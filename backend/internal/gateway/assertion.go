@@ -54,6 +54,9 @@ type SCAProof struct {
 	// Method is how the transaction was confirmed when no device signed it:
 	// the channel and what the person gave, such as "ussd-pin" (USSD-027).
 	Method string `json:"method,omitempty"`
+	// Shown is what the person had before them, for an operation confirmed by
+	// a content (ADR-0145); SummaryHash is then the hash of the content.
+	Shown *ShownProof `json:"shown,omitempty"`
 }
 
 // AssertionClaims are what the gateway tells an upstream about a call.

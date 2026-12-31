@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# What `make e2e-kind` puts on top of kind-values.yaml once the other roles
+# run: the ussd role (USSD-001, DEP-061), which needs their internal listener
+# and an enrolment. The test makes the Secret and the volume named here; its
+# keys are files, so that every pod is the same enrolled runtime without a
+# Vault (development only, SEC-056).
+server:
+  publicBaseURL: https://plux.example.com
+signing:
+  backend: file
+functions:
+  enabled: true
+  artifactKeys:
+    - keyID: "000102030405060708090a0b0c0d0e0f"
+      publicKey: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+ussd:
+  enabled: true
+  dataResidencyRegion: ET
+  tls:
+    existingSecret: plux-ussd-tls
+  config:
+    signing:
+      directory: /var/lib/plux/runtime
+  extraVolumes:
+    - name: runtime
+      persistentVolumeClaim: {claimName: plux-ussd-runtime}
+  extraVolumeMounts:
+    - {name: runtime, mountPath: /var/lib/plux/runtime}
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 1Gi}
+networkPolicy:
+  ussdIngressFrom:
+    - podSelector: {matchLabels: {app.kubernetes.io/component: test}}
+studio:
+  publicBaseUrl: https://studio.example.com

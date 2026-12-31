@@ -28,6 +28,9 @@ const (
 	ReportAccessibility ReportKind = "accessibility"
 	// ReportLocalisation is the localisation report (I18N-008).
 	ReportLocalisation ReportKind = "localisation"
+	// ReportTextPack is the text pack of an app with words for the page of a
+	// secret (ADR-0146).
+	ReportTextPack ReportKind = "text-pack"
 )
 
 // ReportFormat says how a report is returned.
@@ -67,6 +70,7 @@ func reportProducers() map[ReportKind]func(*compiler.Result) (any, error) {
 			}
 			return res.Localisation, nil
 		},
+		ReportTextPack: textPackReport,
 	}
 }
 

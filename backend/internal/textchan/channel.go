@@ -89,6 +89,9 @@ type Text struct {
 	Part int
 	More bool
 	End  bool
+	// Secret is there when Body is the pages of a secret, which the
+	// institution's own gateway writes and takes (ADR-0146).
+	Secret *screen.Secret
 }
 
 // Input is what a reply means: an answer to the screen, or a move to another

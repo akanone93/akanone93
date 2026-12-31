@@ -47,6 +47,9 @@ internal object PluxSecretGuard {
     /** Whether the page itself asks for the protection, which outlives an input. */
     var pageSecure = false
 
+    /** Whether a confirmation is shown, which stays out of recordings. */
+    var confirming = false
+
     val active get() = shown > 0
 
     fun enter(activity: Activity?) {
@@ -62,7 +65,7 @@ internal object PluxSecretGuard {
     fun apply(activity: Activity?) {
         val window = activity?.window ?: return
         val on = active || pageSecure
-        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (on || confirming) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         window.decorView.filterTouchesWhenObscured = on
         // Other apps cannot draw over the window at all (HIDE_OVERLAY_WINDOWS).

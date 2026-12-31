@@ -37,6 +37,7 @@ var engineFeatureTables = []struct {
 	{transfersFeature, ioRuntimes},
 	{transportFeature, transportRuntimes},
 	{moneyFeature, moneyRuntimes},
+	{confirmationFeature, confirmationRuntimes},
 	{formsFeature, formsRuntimes},
 	{formSensitiveFeature, formSensitiveRuntimes},
 	{guardsFeature, guardRuntimes},

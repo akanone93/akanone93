@@ -552,7 +552,7 @@ func (u *unit) checkOperation(pl *plugin, s *schema.DataSource, name string, op 
 	if !passedOn {
 		checkOperationRequest(op, graphql, bad)
 	}
-	u.checkTransfer(pl, op, graphql, file, ptr)
+	u.checkTransfer(pl, op, graphql, s.Confirmation != nil, file, ptr)
 	if op.Input != "" {
 		if te := u.checkType(pl, op.Input, file, ptr+"/input"); te != nil {
 			if _, ok := u.declared(pl, te.name); !ok || te.nullable || te.elem != nil {
@@ -655,6 +655,9 @@ func (u *unit) encodeDataConfig(s *schema.DataSource, file, ptr string, sc *scop
 			mapping["summary"] = t.Summary
 		}
 		obj["transaction"] = mapping
+	}
+	if s.Confirmation != nil {
+		obj["confirmation"] = u.confirmationConfig(s.Confirmation)
 	}
 	u.withMocks(s, obj)
 	return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)

@@ -1266,6 +1266,128 @@ final class ComponentSlot {
       };
 }
 
+/// What may be confirmed. The title is the translation `confirm.<act>`.
+final class ConfirmationAct {
+  const ConfirmationAct({required this.act, required this.rows});
+
+  /// Decodes a JSON object.
+  factory ConfirmationAct.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return ConfirmationAct(
+      act: m['act']! as String,
+      rows: [for (final e in m['rows']! as List<Object?>) ConfirmationRow.fromJson(e!)],
+    );
+  }
+
+  /// The code of what happens.
+  final String act;
+  /// The facts; a content with any other is refused.
+  final List<ConfirmationRow> rows;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'act': act,
+        'rows': [for (final e in rows) e.toJson()],
+      };
+}
+
+/// What happens while another app draws over a confirmation or the screen is
+/// recorded.
+enum ConfirmationObscured {
+  warn('warn'),
+  refuse('refuse');
+
+  const ConfirmationObscured(this.json);
+
+  /// Decodes a JSON value.
+  factory ConfirmationObscured.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown ConfirmationObscured', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
+/// Who makes the challenge of a confirmation, or checks its signature: the Plux
+/// server or the application.
+enum ConfirmationParty {
+  platform('platform'),
+  application('application');
+
+  const ConfirmationParty(this.json);
+
+  /// Decodes a JSON value.
+  factory ConfirmationParty.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown ConfirmationParty', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
+/// A fact that a content of this act may hold. Its label is the translation
+/// `confirm.<key>`.
+final class ConfirmationRow {
+  const ConfirmationRow({required this.key, required this.type, this.codes});
+
+  /// Decodes a JSON object.
+  factory ConfirmationRow.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return ConfirmationRow(
+      key: m['key']! as String,
+      type: ConfirmationRowType.fromJson(m['type']!),
+      codes: m['codes'] == null ? null : [for (final e in m['codes']! as List<Object?>) e! as String],
+    );
+  }
+
+  /// The code of the label.
+  final String key;
+  /// The type of the value, by which the runtime formats it.
+  final ConfirmationRowType type;
+  /// The values a `code` may have, or the rhythms a `schedule` may have
+  /// (absent: all). The word of each is the translation `confirm.<key>.<code>`.
+  final List<String>? codes;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'key': key,
+        'type': type.toJson(),
+        if (codes != null) 'codes': [for (final e in codes!) e],
+      };
+}
+
+/// The type of a value that a person confirms, by which the runtime formats it
+/// (ADR-0145).
+enum ConfirmationRowType {
+  amount('amount'),
+  account('account'),
+  text('text'),
+  name('name'),
+  number('number'),
+  phone('phone'),
+  date('date'),
+  instant('instant'),
+  percent('percent'),
+  schedule('schedule'),
+  code('code');
+
+  const ConfirmationRowType(this.json);
+
+  /// Decodes a JSON value.
+  factory ConfirmationRowType.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown ConfirmationRowType', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
 /// An animation curve (ANI-001, ANI-002).
 enum Curve {
   linear('linear'),
@@ -1294,7 +1416,7 @@ enum Curve {
 
 /// A data source with its value type and design-time mock (SCH-024, DAT-080).
 final class DataSource {
-  const DataSource({required this.id, required this.name, required this.kind, required this.type, required this.mock, this.config, this.route, this.transport, this.money, this.transaction, this.requiresAssurance, this.description});
+  const DataSource({required this.id, required this.name, required this.kind, required this.type, required this.mock, this.config, this.route, this.transport, this.money, this.transaction, this.confirmation, this.requiresAssurance, this.description});
 
   /// Decodes a JSON object.
   factory DataSource.fromJson(Object json) {
@@ -1310,6 +1432,7 @@ final class DataSource {
       transport: m['transport'] == null ? null : DataSourceTransport.fromJson(m['transport']!),
       money: m['money'] == null ? null : DataSourceMoney.fromJson(m['money']!),
       transaction: m['transaction'] == null ? null : DataSourceTransaction.fromJson(m['transaction']!),
+      confirmation: m['confirmation'] == null ? null : DataSourceConfirmation.fromJson(m['confirmation']!),
       requiresAssurance: m['requiresAssurance'] == null ? null : AssuranceLevel.fromJson(m['requiresAssurance']!),
       description: m['description'] == null ? null : m['description']! as String,
     );
@@ -1346,6 +1469,10 @@ final class DataSource {
   /// for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler
   /// enforces that.
   final DataSourceTransaction? transaction;
+  /// The person confirms a content of codes and values before a mutating
+  /// operation is sent (SEC-028, ADR-0145). It takes the place of
+  /// `transaction`.
+  final DataSourceConfirmation? confirmation;
   final AssuranceLevel? requiresAssurance;
   /// Human-readable description.
   final String? description;
@@ -1362,8 +1489,57 @@ final class DataSource {
         if (transport != null) 'transport': transport!.toJson(),
         if (money != null) 'money': money!.toJson(),
         if (transaction != null) 'transaction': transaction!.toJson(),
+        if (confirmation != null) 'confirmation': confirmation!.toJson(),
         if (requiresAssurance != null) 'requiresAssurance': requiresAssurance!.toJson(),
         if (description != null) 'description': description!,
+      };
+}
+
+/// The person confirms a content of codes and values before a mutating
+/// operation is sent (SEC-028, ADR-0145). It takes the place of `transaction`.
+final class DataSourceConfirmation {
+  const DataSourceConfirmation({required this.content, this.evidence, this.challenge, this.verify, this.obscured, required this.acts});
+
+  /// Decodes a JSON object.
+  factory DataSourceConfirmation.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return DataSourceConfirmation(
+      content: m['content']! as String,
+      evidence: m['evidence'] == null ? null : m['evidence']! as String,
+      challenge: m['challenge'] == null ? null : ConfirmationParty.fromJson(m['challenge']!),
+      verify: m['verify'] == null ? null : ConfirmationParty.fromJson(m['verify']!),
+      obscured: m['obscured'] == null ? null : ConfirmationObscured.fromJson(m['obscured']!),
+      acts: [for (final e in m['acts']! as List<Object?>) ConfirmationAct.fromJson(e!)],
+    );
+  }
+
+  /// Pointer into the operation's input to the text that holds the content in
+  /// its canonical form.
+  final String content;
+  /// Pointer into the operation's input where the runtime puts the evidence.
+  /// Required with `verify: application`.
+  final String? evidence;
+  /// Who makes the challenge. `platform` (default): the server, used once.
+  /// `application`: the phone computes it from the app's configuration and the
+  /// content.
+  final ConfirmationParty? challenge;
+  /// Who checks the signature. `platform` (default): the Plux server.
+  /// `application`: the operation gets the evidence and checks it.
+  final ConfirmationParty? verify;
+  /// What happens while another app draws over the sheet or the screen is
+  /// recorded: `warn` (default) or `refuse`.
+  final ConfirmationObscured? obscured;
+  /// What may be confirmed for the source's operations.
+  final List<ConfirmationAct> acts;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'content': content,
+        if (evidence != null) 'evidence': evidence!,
+        if (challenge != null) 'challenge': challenge!.toJson(),
+        if (verify != null) 'verify': verify!.toJson(),
+        if (obscured != null) 'obscured': obscured!.toJson(),
+        'acts': [for (final e in acts) e.toJson()],
       };
 }
 

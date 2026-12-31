@@ -124,6 +124,9 @@ type Transaction struct {
 type Approval struct {
 	ChallengeID string
 	Signature   []byte
+	// Shown describes the pages of a content that was confirmed; empty for a
+	// transaction.
+	Shown []byte
 }
 
 // Event is a telemetry event of the runtime's vocabulary (ANL-001).

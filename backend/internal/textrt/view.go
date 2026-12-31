@@ -58,6 +58,8 @@ type viewPage struct {
 	Local map[string]localValue `json:"local,omitempty"`
 	// PIN is the option that waits for the PIN.
 	PIN string `json:"pin,omitempty"`
+	// Secret is the page on which the institution's own gateway takes it.
+	Secret *secretState `json:"secret,omitempty"`
 
 	of *pageInstance
 }
@@ -351,6 +353,10 @@ func seenHash(parts ...string) string {
 
 func (s *Session) lookAtQuestion(now *viewed, q *question) {
 	now.question = q
+	if q.Secret != nil {
+		s.lookAtSecret(now, q.Secret)
+		return
+	}
 	out := &now.screen
 	out.Title, out.CanBack = q.Title, true
 	out.Error = cmp.Or(out.Error, q.Error)
@@ -369,6 +375,10 @@ func (s *Session) lookAtQuestion(now *viewed, q *question) {
 
 func (s *Session) lookAtPIN(now *viewed, e *element) {
 	now.pin = e
+	if now.at.Secret != nil {
+		s.lookAtSecret(now, now.at.Secret)
+		return
+	}
 	out := &now.screen
 	out.CanBack = true
 	out.Body = append(out.Body, blocks(screen.BlockText, e.option.pin.reason)...)
@@ -479,6 +489,12 @@ func choicesOf(options []*option) []screen.Choice {
 func (s *Session) ask(now *viewed) {
 	e, out := now.asking, &now.screen
 	out.Error = cmp.Or(out.Error, e.problem())
+	if e.input != nil && e.input.secret && s.sealing() != nil {
+		// The secret of a form would pass this server in the clear.
+		out.Body = append(out.Body, blocks(screen.BlockText, s.text(textInApp))...)
+		now.seen, now.asking = seenHash("secret input", now.at.Page, e.id), nil
+		return
+	}
 	if e.input != nil {
 		out.Prompt = e.input.prompt()
 		if out.Prompt.Kind == screen.PromptSecret {
@@ -532,6 +548,8 @@ func (s *Session) reply(ctx context.Context, r screen.Reply) error {
 		v.Error = s.text(textChanged)
 	case now.question != nil:
 		s.answer(ctx, now, r)
+	case now.pin != nil && now.at.Secret != nil:
+		s.giveSealed(ctx, now, r)
 	case now.pin != nil:
 		s.givePIN(ctx, now, r)
 	case now.asking != nil && now.asking.input != nil:
@@ -543,6 +561,7 @@ func (s *Session) reply(ctx context.Context, r screen.Reply) error {
 	case r.Kind == screen.ReplyChoice && r.Index >= 0 && r.Index < len(now.options):
 		s.accept()
 		now.options[r.Index].pick(ctx, now)
+		s.openPIN(ctx, now)
 	default:
 		v.Error = s.text(textChoose)
 	}
@@ -557,7 +576,7 @@ func (s *Session) goBack(ctx context.Context, now *viewed) {
 	case now.question != nil:
 		s.runner.answer(ctx, answer{cancelled: true})
 	case now.pin != nil:
-		now.at.PIN = ""
+		now.at.PIN, now.at.Secret = "", nil
 	case now.before != nil:
 		now.at.reopen(now.before.id)
 	case now.back != nil:
@@ -570,6 +589,10 @@ func (s *Session) goBack(ctx context.Context, now *viewed) {
 func (s *Session) answer(ctx context.Context, now *viewed, r screen.Reply) {
 	q, a := now.question, answer{choice: r.Index}
 	switch {
+	case q.Secret != nil:
+		if a.sealed = s.answerSecret(ctx, q.Secret, r); a.sealed == nil {
+			return
+		}
 	case q.Kind == questionChoice:
 		if r.Kind != screen.ReplyChoice || r.Index < 0 || r.Index >= len(q.Choices) {
 			s.view.Error = s.text(textChoose)

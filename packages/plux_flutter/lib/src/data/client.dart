@@ -42,6 +42,8 @@ import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/sealed/application_session.dart';
+import 'package:plux_flutter/src/security/confirmation_words.dart';
+import 'package:plux_flutter/src/security/content_authoriser.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 
 /// The data limits in force (LIM-001): the app bundle's, else the
@@ -220,6 +222,7 @@ final class DataClient {
     this.onSuccess,
     this.gateway,
     this.authoriser,
+    this.contentAuthoriser,
     this.allowDirect = _always,
     this.minimumTransport = _mapped,
     this.disabled = _never,
@@ -273,6 +276,10 @@ final class DataClient {
   /// Carries the requests of `plux` sources through the gateway (SEC-030);
   /// without one they fail with `PLX-5108`, never going direct.
   final GatewayTransport? gateway;
+
+  /// Has a person confirm the content of mutating operations of sources with
+  /// a general confirmation (ADR-0145); without one they fail.
+  final ContentAuthoriser? contentAuthoriser;
 
   /// Confirms the transactions of mutating operations of sources with a
   /// transaction mapping (SEC-027); without one they fail.
@@ -402,7 +409,8 @@ final class DataClient {
   /// outbox's `Idempotency-Key` (DAT-020).
   ///
   /// A mutating operation of a source with a transaction mapping is a
-  /// transaction (SEC-028): the user confirms it first.
+  /// transaction (SEC-028): the user confirms it first, as they do the content
+  /// of one with a general confirmation (ADR-0145).
   Future<Object?> call(
     DataSourceSpec s,
     OperationSpec op,
@@ -422,9 +430,11 @@ final class DataClient {
         input,
         op.auth,
         onStatus: onStatus,
+        content: op.mutates(s.kind) ? s.confirmation : null,
       );
     }
     final mapping = op.mutates(s.kind) ? s.transaction : null;
+    final content = op.mutates(s.kind) ? s.confirmation : null;
     return switch (s.kind) {
       DataKind.graphql => _exchange(
         s,
@@ -439,6 +449,7 @@ final class DataClient {
         graphql: true,
         onStatus: onStatus,
         transaction: mapping,
+        content: content,
       ),
       _ => _rest(
         s,
@@ -451,6 +462,7 @@ final class DataClient {
         op.auth,
         onStatus: onStatus,
         transaction: mapping,
+        content: content,
       ),
     };
   }
@@ -465,6 +477,7 @@ final class DataClient {
     Map<String, Object?> values,
     bool withAuth, {
     void Function(int status)? onStatus,
+    ConfirmationSpec? content,
   }) => _exchange(
     s,
     caller,
@@ -476,6 +489,7 @@ final class DataClient {
     const {},
     withAuth,
     onStatus: onStatus,
+    content: content,
     way: way,
     application: ApplicationCall(
       name: name,
@@ -500,9 +514,18 @@ final class DataClient {
     bool withAuth, {
     void Function(int status)? onStatus,
     TransactionMapping? transaction,
+    ConfirmationSpec? content,
   }) async {
     final (filled, rest) = fillPath(s, path, values);
-    if (transaction != null) _keepMapped(s, transaction, values, rest);
+    _keepMapped(s, values, rest, [
+      if (transaction != null) ...[
+        transaction.amount,
+        transaction.currency,
+        transaction.payee,
+        ?transaction.summary,
+      ],
+      if (content != null) ...[content.content, ?content.evidence],
+    ]);
     final inQuery = method == 'GET' || method == 'DELETE';
     final query = inQuery ? queryOf(s, rest) : <String, List<String>>{};
     return _exchange(
@@ -517,6 +540,7 @@ final class DataClient {
       withAuth,
       onStatus: onStatus,
       transaction: transaction,
+      content: content,
       pathTemplate: path,
     );
   }
@@ -536,22 +560,17 @@ final class DataClient {
     return '$b$path${names.isEmpty ? '' : '?${names.map((n) => '$n={$n}').join('&')}'}';
   }
 
-  /// Fails when a path placeholder took a value the [transaction] maps: the
+  /// Fails when a path placeholder took a value one of [pointers] names: the
   /// summary is read from the body, so the user would confirm a summary
   /// without it, and a payee missing from the body is one the server binds
   /// (SEC-028, DAT-093).
   static void _keepMapped(
     DataSourceSpec s,
-    TransactionMapping transaction,
     Map<String, Object?> values,
     Map<String, Object?> rest,
+    List<String> pointers,
   ) {
-    for (final pointer in [
-      transaction.amount,
-      transaction.currency,
-      transaction.payee,
-      ?transaction.summary,
-    ]) {
+    for (final pointer in pointers) {
       final member = pointer
           .split('/')
           .elementAtOrNull(1)
@@ -563,8 +582,8 @@ final class DataClient {
         throw DataFailure(
           ActionErrorKind.validation,
           PluxErrorCode.scaDynamicLinkingMismatch,
-          'a path parameter of ${s.name} takes $member, which the '
-          'transaction summary is read from; it is not sent',
+          'a path parameter of ${s.name} takes $member, which what the user '
+          'confirms is read from; it is not sent',
         );
       }
     }
@@ -759,6 +778,7 @@ final class DataClient {
     bool graphql = false,
     void Function(int status)? onStatus,
     TransactionMapping? transaction,
+    ConfirmationSpec? content,
     String? pathTemplate,
     PluxTransport way = PluxTransport.mapped,
     ApplicationCall? application,
@@ -784,7 +804,8 @@ final class DataClient {
       }
       final gateway = viaGateway(s, caller, way: way);
       viaPlux = gateway;
-      if (transaction != null && !gateway) {
+      final serverChecks = content != null && !content.ownChallenge;
+      if ((transaction != null || serverChecks) && !gateway) {
         throw DataFailure(
           ActionErrorKind.permission,
           PluxErrorCode.transactionRequiresGateway,
@@ -811,6 +832,14 @@ final class DataClient {
         );
         checkDomain(url, s, caller);
       }
+      final proof = content == null
+          ? null
+          : await _confirmContent(
+              s,
+              operation!,
+              content,
+              graphql ? _variables(body) : body,
+            );
       final encoded = body == null
           ? null
           : Uint8List.fromList(utf8.encode(jsonEncode(body)));
@@ -841,6 +870,7 @@ final class DataClient {
             encoded,
             token,
             confirmation,
+            proof,
             limits,
             application,
           );
@@ -903,11 +933,14 @@ final class DataClient {
       }
 
       var res = await attempt(token);
-      // A confirmation is single use: a transaction is never sent twice.
+      // A confirmation is single use: a transaction is never sent twice. One
+      // with the phone's own challenge names its act in `ref`, which the
+      // application accepts once, so it may follow a refused token.
       if (res.status == 401 &&
           withAuth &&
           application == null &&
-          confirmation == null) {
+          confirmation == null &&
+          !serverChecks) {
         token = await auth.refresh();
         if (token == null) {
           throw unauthorised(s, 'the token was not refreshed');
@@ -989,6 +1022,7 @@ final class DataClient {
     Uint8List? body,
     String? userToken,
     Confirmation? confirmation,
+    ContentConfirmation? proof,
     DataLimits limits,
     ApplicationCall? application,
   ) {
@@ -1018,6 +1052,8 @@ final class DataClient {
         userToken: userToken,
         confirmation: confirmation,
         application: application,
+        // Of the phone's own challenge the server knows nothing.
+        content: proof == null || proof.challengeId.isEmpty ? null : proof,
       ),
     );
   }
@@ -1041,8 +1077,10 @@ final class DataClient {
         'confirm one',
       );
     }
-    try {
-      return await authoriser.authorise(
+    return _asked(
+      s,
+      operation,
+      () => authoriser.authorise(
         TransactionRequest(
           dataSource: s.name,
           operation: operation,
@@ -1054,7 +1092,80 @@ final class DataClient {
             description: mapping.summary,
           ),
         ),
+      ),
+    );
+  }
+
+  /// The person's confirmation of the content in [input], what the operation
+  /// sends (ADR-0145). Where the application checks it, the evidence is put
+  /// into [input], at a place that must be free: nothing the plugin made is
+  /// taken for evidence.
+  Future<ContentConfirmation> _confirmContent(
+    DataSourceSpec s,
+    String operation,
+    ConfirmationSpec spec,
+    Object? input,
+  ) async {
+    final authoriser = contentAuthoriser;
+    if (authoriser == null) {
+      throw DataFailure.unavailable(
+        '${s.name}.$operation asks for a confirmation, and this runtime '
+        'cannot ask for one',
       );
+    }
+    final evidence = spec.evidence;
+    final (place, member) = evidence == null
+        ? (null, '')
+        : _place(s, input, evidence);
+    final proof = await _asked(
+      s,
+      operation,
+      () => authoriser.authoriseContent(
+        ContentRequest(
+          dataSource: s.name,
+          operation: operation,
+          content: readPointer(input, spec.content),
+          spec: spec,
+          release: s.release,
+        ),
+      ),
+    );
+    place?[member] = proof.evidence;
+    return proof;
+  }
+
+  /// The object that takes the evidence at [pointer] of [input], and the name
+  /// of its member there.
+  static (Map<String, Object?>, String) _place(
+    DataSourceSpec s,
+    Object? input,
+    String pointer,
+  ) {
+    final cut = pointer.lastIndexOf('/');
+    final parent = readPointer(input, pointer.substring(0, cut));
+    final member = pointer
+        .substring(cut + 1)
+        .replaceAll('~1', '/')
+        .replaceAll('~0', '~');
+    if (parent is! Map<String, Object?> || parent.containsKey(member)) {
+      throw DataFailure(
+        ActionErrorKind.validation,
+        PluxErrorCode.scaDynamicLinkingMismatch,
+        'the input of ${s.name} has no free place for the evidence of the '
+        'confirmation; it is not sent',
+      );
+    }
+    return (parent, member);
+  }
+
+  /// Runs [ask], with its refusals as failures of the operation.
+  static Future<T> _asked<T>(
+    DataSourceSpec s,
+    String operation,
+    Future<T> Function() ask,
+  ) async {
+    try {
+      return await ask();
     } on ScaDeclined {
       throw DataFailure(
         ActionErrorKind.cancelled,

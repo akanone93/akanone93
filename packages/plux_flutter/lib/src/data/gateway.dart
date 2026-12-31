@@ -15,6 +15,7 @@ import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/sealed/sealed_call.dart' show AnswerOpener;
+import 'package:plux_flutter/src/security/content_authoriser.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
 
@@ -35,6 +36,7 @@ final class GatewayRequest {
     this.userToken,
     this.confirmation,
     this.application,
+    this.content,
   });
 
   /// The upstream: the data source's name, which the server maps to the
@@ -118,6 +120,10 @@ final class GatewayRequest {
     timeout: timeout,
     application: call,
   );
+
+  /// The confirmation of a content by the server's challenge (ADR-0145), or
+  /// null.
+  final ContentConfirmation? content;
 
   @override
   String toString() => 'GatewayRequest($method $upstream)';

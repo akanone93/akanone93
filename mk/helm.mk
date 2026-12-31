@@ -21,9 +21,9 @@ helm-lint: ## Lint the Helm chart, render it for every ci/*-values.yaml and vali
 	cd tools && $(GO) test -count=1 ./internal/observability/
 
 # Verifies: DEP-003, DEP-004.
-e2e-kind: ## Install the chart on a kind cluster with CloudNativePG, run helm test, a rolling upgrade and two failovers (needs Docker and kubectl)
+e2e-kind: ## Install the chart on a kind cluster with CloudNativePG, run helm test, enrol the ussd role, a rolling upgrade and two failovers (needs Docker and kubectl)
 	docker build -f backend/Dockerfile --target server -t $(E2E_IMAGE) .
-	HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/e2e-kind.sh
+	GO="$(GO)" HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/e2e-kind.sh
 
 # Verifies: DEP-010.
 restore-drill: ## Restore the installation into a new namespace on kind from its backups at a random point in the last hour, verify releases, bundles and the audit chain, and measure RPO and RTO (needs Docker and kubectl)

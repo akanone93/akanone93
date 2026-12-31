@@ -5368,6 +5368,23 @@
       "description": "Size of one request from an HTTP gateway."
     },
     {
+      "key": "ussd.gatewaySessions",
+      "unit": "count",
+      "default": 20000,
+      "max": 1000000,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-021"
+      ],
+      "description": "Sessions that one process of an institution's own USSD gateway keeps at a time (ADR-0146)."
+    },
+    {
       "key": "ussd.homeMenuItems",
       "unit": "count",
       "default": 9,
@@ -5708,6 +5725,23 @@
         "USSD-038"
       ],
       "description": "Phone numbers an app may allowlist for the live session stream."
+    },
+    {
+      "key": "ussd.textPackBytes",
+      "unit": "bytes",
+      "default": 4194304,
+      "max": 67108864,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "USSD-021"
+      ],
+      "description": "Size of the text pack of a release (ADR-0146)."
     },
     {
       "key": "webhooks.perOrg",

@@ -50,6 +50,7 @@
         "ussd.exceptions.request",
         "ussd.manage",
         "ussd.push.manage",
+        "ussd.sessions.end",
         "ussd.shortcodes.manage",
         "ussd.simulate",
         "ussd.view"

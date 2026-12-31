@@ -36,6 +36,16 @@ func TestCheckSources(t *testing.T) {
 		}
 		return u
 	}
+	confirming := func(content string, own bool) compiler.GatewaySource {
+		return source(func(s *compiler.GatewaySource) {
+			s.Transaction, s.Confirmation = nil, &compiler.GatewayConfirmation{Content: content, OwnChallenge: own}
+		})
+	}
+	confirmed := func(content string) Upstream {
+		return upstream(func(u *Upstream) {
+			u.Operations[1].Transaction, u.Operations[1].Confirmation = nil, &Confirmation{Content: content}
+		})
+	}
 	tests := []struct {
 		name     string
 		src      compiler.GatewaySource
@@ -52,6 +62,12 @@ func TestCheckSources(t *testing.T) {
 		{"another payee pointer", source(nil), []Upstream{upstream(func(u *Upstream) { u.Operations[1].Transaction.Payee = "/payee" })}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
 		{"a summary only one side maps", source(nil), []Upstream{upstream(func(u *Upstream) { u.Operations[1].Transaction.Summary = "/memo" })}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
 		{"a registered transaction the document lacks", source(func(s *compiler.GatewaySource) { s.Transaction = nil }), []Upstream{upstream(nil)}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
+		{"a confirmation", confirming("/content", false), []Upstream{confirmed("/content")}, nil},
+		{"a confirmation read elsewhere", confirming("/content", false), []Upstream{confirmed("/order")}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
+		{"a confirmation no operation registers", confirming("/content", false), []Upstream{upstream(func(u *Upstream) { u.Operations[1].Transaction = nil })}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
+		{"a registered confirmation the document lacks", source(func(s *compiler.GatewaySource) { s.Transaction = nil }), []Upstream{confirmed("/content")}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
+		{"a registered confirmation the application checks", confirming("/content", true), []Upstream{confirmed("/content")}, []plxerr.Code{plxerr.SCADynamicLinkingMismatch}},
+		{"a confirmation between app and application", confirming("/content", true), []Upstream{upstream(func(u *Upstream) { u.Operations[1].Transaction = nil })}, nil},
 		{"assurance the upstream and operation do not reach", source(func(s *compiler.GatewaySource) { s.Assurance = "AL3" }), []Upstream{upstream(nil)}, []plxerr.Code{plxerr.AssuranceInsufficient, plxerr.AssuranceInsufficient}},
 		{"assurance the upstream reaches", source(func(s *compiler.GatewaySource) { s.Assurance = "AL1" }), []Upstream{upstream(nil)}, nil},
 		{"assurance only an operation reaches", source(func(s *compiler.GatewaySource) { s.Assurance, s.Operations = "AL2", []string{"pay"} }), []Upstream{upstream(nil)}, nil},

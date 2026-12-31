@@ -28,6 +28,8 @@ type GatewaySource struct {
 	// Transaction is the source's mapping of the fields a transaction
 	// signs; nil for a source that is not a transaction.
 	Transaction *GatewayTransaction
+	// Confirmation is the source's general confirmation; nil without one.
+	Confirmation *GatewayConfirmation
 }
 
 // GatewayTransaction is a source's SCA mapping: JSON Pointers into the
@@ -55,6 +57,7 @@ func (u *unit) noteGatewaySource(s *schema.DataSource, file, ptr string) {
 	if t := s.Transaction; t != nil {
 		g.Transaction = &GatewayTransaction{Amount: t.Amount, Currency: t.Currency, Payee: t.Payee, Summary: t.Summary}
 	}
+	g.Confirmation = gatewayConfirmation(s.Confirmation)
 	var cfg struct {
 		Operations map[string]json.RawMessage `json:"operations"`
 	}

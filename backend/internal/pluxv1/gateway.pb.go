@@ -60,9 +60,13 @@ type CallRequest struct {
 	// plugin is the key of the plugin that makes the call, for the
 	// operation's plugin capability (SEC-080); empty when the operation
 	// names none.
-	Plugin        string `protobuf:"bytes,9,opt,name=plugin,proto3" json:"plugin,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Plugin string `protobuf:"bytes,9,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	// transaction_shown describes what the person had before them when they
+	// confirmed a content (ADR-0145): the canonical object of the release, the
+	// language and the hash of the lines. transaction_signature covers it.
+	TransactionShown []byte `protobuf:"bytes,10,opt,name=transaction_shown,json=transactionShown,proto3" json:"transaction_shown,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CallRequest) Reset() {
@@ -156,6 +160,13 @@ func (x *CallRequest) GetPlugin() string {
 		return x.Plugin
 	}
 	return ""
+}
+
+func (x *CallRequest) GetTransactionShown() []byte {
+	if x != nil {
+		return x.TransactionShown
+	}
+	return nil
 }
 
 type CallResponse struct {
@@ -883,7 +894,7 @@ var File_plux_v1_gateway_proto protoreflect.FileDescriptor
 
 const file_plux_v1_gateway_proto_rawDesc = "" +
 	"\n" +
-	"\x15plux/v1/gateway.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x87\x03\n" +
+	"\x15plux/v1/gateway.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb4\x03\n" +
 	"\vCallRequest\x12\x1a\n" +
 	"\bupstream\x18\x01 \x01(\tR\bupstream\x12\x1c\n" +
 	"\toperation\x18\x02 \x01(\tR\toperation\x12\x16\n" +
@@ -893,7 +904,9 @@ const file_plux_v1_gateway_proto_rawDesc = "" +
 	"\x04body\x18\x06 \x01(\fR\x04body\x128\n" +
 	"\x18transaction_challenge_id\x18\a \x01(\tR\x16transactionChallengeId\x123\n" +
 	"\x15transaction_signature\x18\b \x01(\fR\x14transactionSignature\x12\x16\n" +
-	"\x06plugin\x18\t \x01(\tR\x06plugin\x1a:\n" +
+	"\x06plugin\x18\t \x01(\tR\x06plugin\x12+\n" +
+	"\x11transaction_shown\x18\n" +
+	" \x01(\fR\x10transactionShown\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb4\x01\n" +

@@ -31,7 +31,7 @@ whoever found it, after a test exists that fails without the correction.
 | HRD-10 | Money model, random runs, formal model of the guard, simulated cell | W-REVIEW-B | G1 | XL | open | GRD-054 VER-040–046 VER-054 VER-055 |
 | HRD-11 | An intruder inside each part | W-REVIEW | G1 | XL | open | BRC-001 BRC-003–005 BRC-008 BRC-010 BRC-011 PRT-581 VER-096–098 |
 | HRD-12 | Attack programs that use strong language models | W-REVIEW | HRD-11 | XL | open | BRC-006 BRC-007 SCR-115 VER-099 |
-| HRD-13 | Keys: register, key service, exchange, destruction | W-GUARD | G1 D-15 | XL | open | SCR-022 SCR-031–033 SCR-035 SCR-037 SCR-038 SCR-172 WAL-094 |
+| HRD-13 | Keys: register, key service, exchange, destruction | W-GUARD | G1 | XL | open | SCR-022 SCR-031–033 SCR-035 SCR-037 SCR-038 SCR-172 WAL-094 |
 | HRD-14 | Every fault of the catalogue | W-CORE | G1 | L | open | VER-070 VER-071 |
 | HRD-15 | Fuzzing of every reader of outside data, both products | P-SEC | G1 D-12 | M | open | QA-004 VER-092 |
 | HRD-16 | Scans of servers, portals and Studio | P-SEC | G1 | M | open | QA-008 SEC-109 VER-093 VER-094 |
@@ -41,15 +41,14 @@ whoever found it, after a test exists that fails without the correction.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| HRD-20 | Security of the platform on real phones | P-SEC | G1 D-14 | L | open | DEV-050 SEC-001–004 SEC-006 SEC-007 SEC-027 SEC-041 SEC-042 SEC-053 SEC-054 SEC-070–072 SEC-074 SEC-091 SEC-093 SEC-190 |
+| HRD-20 | Security of the platform on real phones | P-SEC | G1 | L | open | DEV-050 SEC-001–004 SEC-006 SEC-007 SEC-027 SEC-041 SEC-042 SEC-053 SEC-054 SEC-070–072 SEC-074 SEC-091 SEC-093 SEC-190 |
 | HRD-21 | Security of the wallet app on real phones | P-SEC | HRD-20 | M | open | VER-095 |
 | HRD-22 | Audit of the platform across all phases, with the findings that are still open | P-SEC | G1 D-18 | XL | open | GOV-032 |
 | HRD-23 | Threat models brought up to date; what the platform may see | P-SEC | G1 | M | open | PLT-064 PLT-065 PLT-071 SCR-123 SEC-000 |
-| HRD-24 | Penetration test by an outside firm | MAINTAINER | G1 D-17 HRD-16 HRD-20 HRD-21 | L | open | SCR-150 SEC-191 |
 | HRD-25 | Release line: two builders, signatures, merge rules, agents without power | P-OPS | G1 BAS-06 | XL | open | ARC-095 DLV-010 DLV-012 DLV-013 DLV-020–022 QLT-056 SCR-091 SCR-102 SCR-104 SCR-106 SCR-110–112 SCR-152 VER-150 VER-151 VER-153 |
 | HRD-26 | Ready for an incident: signals kept, first hour, playbooks, address for reports | W-GUARD | G1 | L | open | SCR-122 SCR-130–132 SCR-151 |
 | HRD-27 | Data protection of both products | P-SEC | HRD-23 | M | open | SEC-160 |
-| HRD-28 | Close every finding | LEAD | ONE-03 HRD-08 HRD-10 HRD-11 HRD-12 HRD-13 HRD-14 HRD-15 HRD-22 HRD-24 HRD-25 HRD-26 HRD-27 | L | open | — |
+| HRD-28 | Close every finding | LEAD | ONE-03 HRD-08 HRD-10 HRD-11 HRD-12 HRD-13 HRD-14 HRD-15 HRD-22 HRD-25 HRD-26 HRD-27 | L | open | — |
 
 ## Details
 
@@ -92,8 +91,8 @@ A third of the time goes to what changed last. Each finding becomes a test first
 
 ### HRD-13 — Keys
 
-**Do:** the register of every use of a key; a key service with hardware behind it; exchange without a break; limits for the use of each key;
-the watch sees every use; keys destroyed when something leaves. **Done when:** no program of the pre-production cell holds a key in a file.
+**Do:** the register of every use of a key; a key service, tested against a module in software that speaks the same interface; the real hardware comes with PRE-03 and PRE-08; exchange without a break; limits for the use of each key;
+the watch sees every use; keys destroyed when something leaves. **Done when:** no program of the test system holds a key in a file.
 
 ### HRD-14 — Faults
 
@@ -116,7 +115,8 @@ a register of unstable tests that is empty; a person looks at the first pictures
 
 ### HRD-20 and HRD-21 — Real phones
 
-**Do:** the [checklist for real devices](../../security/real-device-checklist.md) on a Pixel, an iPhone and a phone without Google Play; then the wallet app with the
+**Do:** the [checklist for real devices](../../security/real-device-checklist.md) on the maintainer's Android phone; a row that also needs an iPhone or a phone without Google Play moves to
+PRE-19 when this task ends. Then the wallet app with the
 tests of `testing.md` §10.4: storage after use, backup, foreign certificate, app drawn over the page, screenshot, remote control, changed app. **Done when:** `masvs.md` has a result for each control.
 
 ### HRD-22 — Audit across all phases
@@ -128,11 +128,6 @@ maintainer holds (D-18) come first. **Done when:** each row `WIP` of the platfor
 
 **Do:** USSD, AI, mini apps, sealed calls and the PIN gateway in `threat-model.md`, each with the test that proves the defence; proof that the platform sees no content of the wallet;
 the technique list of `SCR-123`. **Done when:** no threat stands without a control and a test.
-
-### HRD-24 — Penetration test by an outside firm
-
-**Scope:** public interfaces, both portals, Studio, the app, USSD, recovery by staff, and from inside each zone with the source code; plus an audit of the code of guard, gates, PIN service, engine,
-sign-in and watch ([security.md §9](../../../wallet/docs/security.md)). **Order it early** (D-17). **Done when:** the second report says that every critical and high finding is closed.
 
 ### HRD-25 — Release line
 

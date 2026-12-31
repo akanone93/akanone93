@@ -255,6 +255,7 @@ func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string
 		}
 		u.checkMoney(pl, s, file, ptr)
 		u.checkSourceRoute(s, file, ptr)
+		u.checkConfirmation(pl, s, file, ptr)
 		u.noteGatewaySource(s, file, ptr)
 		u.checkDirectAssurance(s, file, ptr)
 		out = append(out, d)

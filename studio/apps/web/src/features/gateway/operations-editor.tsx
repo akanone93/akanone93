@@ -6,6 +6,7 @@ import {
   type ConfigBinding,
   ConfigBindingSchema,
   ConfigTier,
+  UpstreamConfirmationSchema,
   type UpstreamOperation,
   UpstreamOperationSchema,
   type UpstreamTransaction,
@@ -181,6 +182,19 @@ function OperationCard(props: {
   const { value: op, m } = props;
   const set = (change: Partial<Omit<UpstreamOperation, "$typeName" | "$unknown">>) =>
     props.onChange(create(UpstreamOperationSchema, { ...op, ...change }));
+  // An operation is confirmed in one form at most, so choosing one drops the other.
+  const confirmWith = (form: Partial<Pick<UpstreamOperation, "transaction" | "confirmation">>) =>
+    props.onChange(
+      create(UpstreamOperationSchema, {
+        name: op.name,
+        methods: op.methods,
+        pathPrefix: op.pathPrefix,
+        requiresAssurance: op.requiresAssurance,
+        plugins: op.plugins,
+        bindings: op.bindings,
+        ...form,
+      }),
+    );
   const setBinding = (at: number, next: ConfigBinding | undefined) =>
     set({ bindings: op.bindings.flatMap((b, i) => (i !== at ? [b] : next === undefined ? [] : [next])) });
   const plugins = [
@@ -226,22 +240,25 @@ function OperationCard(props: {
       <Flag
         label={m.opTransaction}
         checked={op.transaction !== undefined}
-        onChange={(on) =>
-          props.onChange(
-            create(UpstreamOperationSchema, {
-              name: op.name,
-              methods: op.methods,
-              pathPrefix: op.pathPrefix,
-              requiresAssurance: op.requiresAssurance,
-              plugins: op.plugins,
-              bindings: op.bindings,
-              ...(on && { transaction: create(UpstreamTransactionSchema) }),
-            }),
-          )
-        }
+        onChange={(on) => confirmWith(on ? { transaction: create(UpstreamTransactionSchema) } : {})}
       />
       {op.transaction !== undefined && (
         <TransactionFields value={op.transaction} m={m} onChange={(transaction) => set({ transaction })} />
+      )}
+      <Flag
+        label={m.opConfirmation}
+        checked={op.confirmation !== undefined}
+        onChange={(on) => confirmWith(on ? { confirmation: create(UpstreamConfirmationSchema) } : {})}
+      />
+      {op.confirmation !== undefined && (
+        <Field label={m.opContent}>
+          <Input
+            dir="ltr"
+            placeholder="/content"
+            value={op.confirmation.content}
+            onChange={(e) => set({ confirmation: create(UpstreamConfirmationSchema, { content: e.target.value }) })}
+          />
+        </Field>
       )}
       {op.bindings.map((b, i) => (
         <BindingRow

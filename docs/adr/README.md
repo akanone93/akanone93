@@ -146,6 +146,7 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0135](0135-ai-output-is-a-reviewed-proposal.md) | AI output is a proposal that a person accepts, change by change | P12 | Accepted |
 | [0136](0136-mcp-server-as-a-local-command.md) | The MCP server is a local command that reads and proposes | – | Proposed, parked |
 | [0145](0145-general-confirmation.md) | A person can confirm any act of an application, and the application can check it itself | P17 | Accepted |
+| [0146](0146-ussd-gateway-of-an-institution.md) | An institution can take a typed secret itself, before the ussd role | P17 | Accepted |
 | [0150](0150-direct-and-sealed-calls.md) | An application may have its calls passed on unchanged or sealed | P6 | Accepted |
 | [0151](0151-permitted-releases.md) | An application can permit plugin releases itself | P6 | Accepted |
 | [0152](0152-application-session-and-secret-input.md) | The runtime keeps the application's session, signs each call and seals a typed secret | P6 | Accepted |

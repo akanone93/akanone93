@@ -195,7 +195,8 @@ class PluxKeys {
 
     private fun publicTask(call: MethodCall): () -> Any? {
         val alias = alias(call)
-        return { describe(store(), alias, false, false) }
+        val chain = call.argument<Boolean>("chain") == true
+        return { describe(store(), alias, chain, false) }
     }
 
     private fun signTask(call: MethodCall): () -> Any? {

@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -74,7 +75,7 @@ func (e *Engine) perform(ctx context.Context, j *job, r *running) (out outcome) 
 	moved := j.contact.Kind == Begin
 	if !moved {
 		s := shown(run, next)
-		switch in := e.channel.Parse(s, next.Part, j.contact.Budget, j.contact.Sent); {
+		switch in := e.parse(s, next.Part, j.contact); {
 		case in.Reply != nil:
 			if err := run.Reply(ctx, *in.Reply); err != nil {
 				return outcome{err: err}
@@ -87,7 +88,7 @@ func (e *Engine) perform(ctx context.Context, j *job, r *running) (out outcome) 
 		}
 	}
 	out.screen = shown(run, next)
-	if next.Text, err = e.channel.Render(out.screen, next.Part, j.contact.Budget); err != nil {
+	if next.Text, err = e.render(out.screen, next.Part, j.contact.Budget); err != nil {
 		return outcome{err: err}
 	}
 	next.Part = next.Text.Part
@@ -106,6 +107,33 @@ func (e *Engine) perform(ctx context.Context, j *job, r *running) (out outcome) 
 	}
 	out.next = next
 	return out
+}
+
+// parse reads the reply to a screen. A page of a secret is written and taken by
+// the institution's own gateway, so only a key that leaves it arrives here
+// besides a sealed secret.
+func (e *Engine) parse(s screen.Screen, part int, c Contact) Input {
+	switch {
+	case c.Sealed != nil && s.Secret != nil:
+		return Input{Reply: &screen.Reply{Kind: screen.ReplySecret, Sealed: c.Sealed}}
+	case c.Sealed != nil:
+		return Input{Part: part, Invalid: true}
+	case s.Secret == nil:
+		return e.channel.Parse(s, part, c.Budget, c.Sent)
+	}
+	in := e.channel.Parse(screen.Screen{Locale: s.Locale, CanBack: s.CanBack, CanHome: s.CanHome}, 0, c.Budget, c.Sent)
+	if in.Reply == nil || in.Reply.Kind != screen.ReplyBack && in.Reply.Kind != screen.ReplyHome {
+		return Input{Invalid: true}
+	}
+	return in
+}
+
+// render draws a part of a screen. The pages of a secret go out as they are.
+func (e *Engine) render(s screen.Screen, part int, b Budget) (Text, error) {
+	if s.Secret != nil {
+		return Text{Body: strings.Join(s.Secret.Pages, "\n"), Secret: s.Secret}, nil
+	}
+	return e.channel.Render(s, part, b) //nolint:wrapcheck // the channel names itself
 }
 
 // open starts the run of a new session or resumes the one of an open one, on

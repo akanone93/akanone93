@@ -197,6 +197,53 @@ abstract interface class DeviceKeys {
   Future<void> delete(String alias);
 }
 
+/// The public key that signs what the user confirms, for an application that
+/// checks the signatures itself (ADR-0145).
+final class PluxConfirmationKey {
+  /// Creates the description.
+  const PluxConfirmationKey({
+    required this.publicKey,
+    required this.storage,
+    required this.certificates,
+  });
+
+  /// The public key; its `jwk` and `thumbprint` name it.
+  final EcPublicKey publicKey;
+
+  /// Where the private key lies.
+  final KeyStorage storage;
+
+  /// The DER certificates of the Android Key Attestation, the key's own
+  /// first; empty on iOS, which attests the app and not a key.
+  final List<Uint8List> certificates;
+}
+
+/// Keys whose proof by the hardware can be read again later.
+// Only the platform's keys have one.
+// ignore: one_member_abstracts
+abstract interface class AttestedKeys {
+  /// The certificates of the key under [alias], its own first; empty where
+  /// the platform keeps none.
+  Future<List<Uint8List>> attestationOf(String alias);
+}
+
+/// Reads the description of a confirmation key.
+extension ConfirmationKeys on DeviceKeys {
+  /// The key under [alias], or null when there is none.
+  Future<PluxConfirmationKey?> confirmationKey(String alias) async {
+    final key = await load(alias, KeyPurpose.sca);
+    if (key == null) return null;
+    final keys = this;
+    return PluxConfirmationKey(
+      publicKey: key.publicKey,
+      storage: key.storage,
+      certificates: keys is AttestedKeys
+          ? await (keys as AttestedKeys).attestationOf(alias)
+          : const [],
+    );
+  }
+}
+
 /// The alias of the DPoP key of one app in one environment: a fixed prefix
 /// and the first 16 hex characters of SHA-256 over the app id, a NUL and the
 /// environment, so aliases never carry the app's name.
@@ -245,7 +292,8 @@ const _userCancelled = 'PLUX_USER_CANCELLED';
 /// key, a key the platform cannot create, any other platform failure and any
 /// malformed reply fail closed, and the runtime registers again. Messages carry
 /// the platform's error code only, never key material.
-final class PlatformDeviceKeys implements DeviceKeys, UserAuthSigner {
+final class PlatformDeviceKeys
+    implements DeviceKeys, UserAuthSigner, AttestedKeys {
   /// Creates the platform-backed keys.
   const PlatformDeviceKeys();
 
@@ -270,6 +318,14 @@ final class PlatformDeviceKeys implements DeviceKeys, UserAuthSigner {
     final reply = await _call('keyPublic', {'alias': alias});
     if (reply == null) return null;
     return _key(reply, alias, purpose);
+  }
+
+  @override
+  Future<List<Uint8List>> attestationOf(String alias) async {
+    final reply = await _call('keyPublic', {'alias': alias, 'chain': true});
+    return reply == null
+        ? const []
+        : _key(reply, alias, KeyPurpose.sca).attestationChain;
   }
 
   @override

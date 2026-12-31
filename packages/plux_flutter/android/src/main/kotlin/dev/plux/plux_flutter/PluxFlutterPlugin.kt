@@ -128,6 +128,8 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
                 "dial" -> device.dial(call, result)
                 "permissionRequest" -> device.requestPermission(call, result)
                 "secureScreen" -> device.secureScreen(call, result)
+                "confirmationGuard" -> device.confirmationGuard(call, result)
+                "confirmationWatched" -> device.confirmationWatched(result)
                 "biometricAuth" -> device.biometricAuth(call, result)
                 else -> result.notImplemented()
             }

@@ -253,6 +253,18 @@ function Fields(props: {
         rows={4}
         onValid={(transaction) => change({ transaction })}
       />
+      <JsonField
+        label={m.confirmation}
+        help={m.confirmationHelp}
+        error={m.confirmationInvalid}
+        value={source["confirmation"]}
+        seedKey={id}
+        disabled={!canEdit}
+        objectOnly
+        allowEmpty
+        rows={4}
+        onValid={(confirmation) => change({ confirmation })}
+      />
     </div>
   );
 }

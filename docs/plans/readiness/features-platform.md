@@ -13,7 +13,7 @@ without it no payment in the wallet app works. The blocks run side by side.
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FPL-01 | Sealed calls: the runtime encrypts for the application (CR-0010) | P-RUNTIME | BAS-03 D-05 | L | doing | SEC-033 SEC-034 SEC-035 SEC-036 SEC-038 |
-| FPL-02 | Confirmation sheet for any application (CR-0009) | P-USSD | BAS-03 D-05 | L | doing | — |
+| FPL-02 | Confirmation sheet for any application (CR-0009) | P-USSD | BAS-03 D-05 | L | doing | SEC-028 |
 | FPL-03 | Session, secret input, request key, face picture (CR-0012) | P-RUNTIME | FPL-01 | L | doing | SEC-110 SEC-111 SEC-112 SEC-113 |
 | FPL-04 | Proven keys in the assertion (CR-0013) | P-RUNTIME | FPL-03 | M | doing | SEC-037 |
 | FPL-05 | A form for money, and a file from a page | P-RUNTIME | BAS-03 | M | doing | DAT-005 |
@@ -29,7 +29,7 @@ without it no payment in the wallet app works. The blocks run side by side.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 FPL-02 | L | open | — |
+| FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 FPL-02 | L | doing | — |
 | FPL-22 | Studio's part of USSD (rest of U14) | P-USSD | BAS-02 | XL | done | CHN-029 STU-135–150 USSD-039 |
 | FPL-23 | Evidence for every row whose code is merged | P-USSD | BAS-02 D-24 D-25 | L | done | CHN-002–028 CHN-030–033 CLI-009–013 USSD-001–006 USSD-008 USSD-010–036 USSD-038 |
 | FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | doing | DEP-061 DEP-063 DEP-064 NFR-054 USSD-037 USSD-040 |
@@ -52,7 +52,7 @@ without it no payment in the wallet app works. The blocks run side by side.
 | FPL-41 | Carry out the decisions of the end-to-end audit | P-STUDIO | BAS-03 D-09 | L | open | GOV-023 |
 | FPL-42 | The canvas looks like the device and stays fast | P-STUDIO | BAS-03 | L | open | NFR-031 STU-005 STU-120 |
 | FPL-43 | Missing screens: usage and limits, publishing, security of the profile, app settings | P-STUDIO | FPL-41 | L | open | LIM-005 STU-100 |
-| FPL-44 | Studio in German and Arabic, and links to an outside portal (CR-0005) | P-STUDIO | FPL-43 D-07 D-22 | M | open | STU-012 |
+| FPL-44 | Studio in German and Arabic, and links to an outside portal (CR-0005) | P-STUDIO | FPL-43 D-07 | M | open | STU-012 |
 | FPL-45 | Server: metrics of every role, visible jobs | P-OPS | BAS-03 D-08 | M | open | SRV-001 SRV-024 |
 | FPL-46 | One command starts the full stack, for work and for a single machine | P-OPS | BAS-03 | M | open | DEP-002 DEP-020 |
 | FPL-47 | The gaps no walk has touched yet | P-STUDIO | FPL-41 | L | open | — |
@@ -187,7 +187,7 @@ A11. It waits for the end of P17, by order of the maintainer. **Done when:** a p
 
 ### FPL-36 — Close the phase
 
-A12 without the penetration test, which is HRD-24: threat model, privacy, the setup guide with two free defaults,
+A12 without the penetration test, which is PRE-20: threat model, privacy, the setup guide with two free defaults,
 runbook, manual checks, reference app, load test, five nights (D-08). **Done when:** X1 to X7 hold.
 
 ### FPL-41 — Decisions of the end-to-end audit
@@ -209,7 +209,7 @@ calls without a caller has a screen, a command or a written reason.
 
 ### FPL-44 — Languages of Studio, links to a portal
 
-**Do:** every text through the catalogue; a native reader for each language (D-22); a link and sign-in with OpenID
+**Do:** every text through the catalogue; read by native speakers in PRE-18; a link and sign-in with OpenID
 Connect to an outside portal, no shared session. **Done when:** a walk through Studio in German and in Arabic finds no
 untranslated and no broken text.
 

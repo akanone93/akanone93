@@ -36,13 +36,14 @@ RUN cd backend && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trim
         -X github.com/nightCode42/plux3/backend/internal/buildinfo.version=$VERSION \
         -X github.com/nightCode42/plux3/backend/internal/buildinfo.commit=$COMMIT \
         -X github.com/nightCode42/plux3/backend/internal/buildinfo.commitDate=$COMMIT_DATE" \
-      -o /out/ ./cmd/plux-server ./cmd/plux ./cmd/plux-ussd && mkdir -p /out/keys
+      -o /out/ ./cmd/plux-server ./cmd/plux ./cmd/plux-ussd ./cmd/plux-ussd-gateway && mkdir -p /out/keys
 # The third-party notices of each binary, for the target platform.
 COPY scripts/release/go-notices.sh /src/scripts/release/
 RUN cd backend && export CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH && \
     sh ../scripts/release/go-notices.sh /out/notices/plux-server ./cmd/plux-server && \
     sh ../scripts/release/go-notices.sh /out/notices/plux ./cmd/plux && \
-    sh ../scripts/release/go-notices.sh /out/notices/plux-ussd ./cmd/plux-ussd
+    sh ../scripts/release/go-notices.sh /out/notices/plux-ussd ./cmd/plux-ussd && \
+    sh ../scripts/release/go-notices.sh /out/notices/plux-ussd-gateway ./cmd/plux-ussd-gateway
 
 # plux-svgc, the worker's SVG compiler (CMP-031, ADR-0027 Revision), and
 # the Skia path operations it loads. Both are built for the target
@@ -105,6 +106,15 @@ COPY --from=build /out/notices/plux /usr/share/doc/plux/
 COPY --from=build /out/notices/plux-ussd /usr/share/doc/plux-ussd/
 USER nonroot:nonroot
 ENTRYPOINT ["/usr/local/bin/plux"]
+
+# The gateway an institution runs in its own network (ADR-0146).
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS ussd-gateway
+COPY --from=build /out/plux-ussd-gateway /usr/local/bin/plux-ussd-gateway
+COPY --from=build /out/notices/plux-ussd-gateway /usr/share/doc/plux-ussd-gateway/
+USER nonroot:nonroot
+EXPOSE 8443
+ENTRYPOINT ["/usr/local/bin/plux-ussd-gateway"]
+CMD ["-config", "/etc/plux/gateway.yaml"]
 
 # The pinned Bun (the Makefile's BUN_VERSION), which runs the pinned Binaryen
 # release below; the same pair `plux fn build` installs on a developer's

@@ -128,6 +128,9 @@ func (*unit) checkPassedOnSource(s *schema.DataSource, c *dataConfig, cptr strin
 	if s.Transaction != nil {
 		bad(cptr, "the gateway checks a transaction by reading it, which a direct or sealed call excludes")
 	}
+	if g := gatewayConfirmation(s.Confirmation); g != nil && !g.OwnChallenge {
+		bad(cptr, "the gateway checks a confirmation with the server's challenge by reading the call, which a direct or sealed call excludes; use challenge application")
+	}
 	if c.OfflineCapable {
 		bad(cptr+"/offlineCapable", "a direct or sealed call is not kept in the offline outbox: its pass would be too old when it is sent")
 	}

@@ -2844,6 +2844,16 @@ export const limits = [
     description: "Size of one request from an HTTP gateway.",
   },
   {
+    key: "ussd.gatewaySessions",
+    unit: "count",
+    default: 20000,
+    warning: 0,
+    max: 1000000,
+    scopes: ["installation"],
+    phase: "P17",
+    description: "Sessions that one process of an institution's own USSD gateway keeps at a time (ADR-0146).",
+  },
+  {
     key: "ussd.homeMenuItems",
     unit: "count",
     default: 9,
@@ -3022,6 +3032,16 @@ export const limits = [
     scopes: ["installation", "organization", "app"],
     phase: "P17",
     description: "Phone numbers an app may allowlist for the live session stream.",
+  },
+  {
+    key: "ussd.textPackBytes",
+    unit: "bytes",
+    default: 4194304,
+    warning: 0,
+    max: 67108864,
+    scopes: ["installation"],
+    phase: "P17",
+    description: "Size of the text pack of a release (ADR-0146).",
   },
   {
     key: "webhooks.perOrg",

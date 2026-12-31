@@ -6,10 +6,12 @@ package sessions
 import (
 	"bytes"
 	"context"
+	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
+	"github.com/nightCode42/plux3/backend/internal/textrt/screen"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
@@ -104,7 +106,7 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	}
 	shown, target := v.entered(target)
 	if known == nil {
-		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Began: h.o.Now(), Seed: h.o.Parts.NewID()})
+		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Start: e.Start, Began: h.o.Now(), Seed: h.o.Parts.NewID()})
 		if err != nil {
 			return v.fail(ctx, "", err)
 		}
@@ -208,6 +210,14 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 		v.end(ctx, known)
 		return text, outcomePaused
 	}
+	if gone, err := v.endedByApplication(ctx, known); err != nil || gone {
+		if err != nil {
+			return v.fail(ctx, "", err)
+		}
+		locale := who.language(ctx)
+		v.end(ctx, known)
+		return v.refuse(textchan.Notice(textchan.NoticeExpired, locale), locale), outcomeExpired
+	}
 	known.Stepped, known.Answered = true, nil
 	v.acted(ctx, known, who)
 	if err := h.index.save(ctx, v.name, known, lifetimeOf(v.limits)); err != nil {
@@ -222,6 +232,31 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 		return v.refuse(notice(noticeNoPIN, locale), locale), outcomeLimited
 	}
 	return text, outcome
+}
+
+// Endings knows whose sessions the application of the institution has ended;
+// ending.Marks implements it.
+type Endings interface {
+	// Person names the person for the sessions of an environment.
+	Person(ctx context.Context, organization, app, environment, number string) (string, error)
+	// Ended reports whether what began at that time is over.
+	Ended(ctx context.Context, person string, began time.Time) (bool, error)
+}
+
+// endedByApplication reports whether the application has ended this session.
+func (v *visit) endedByApplication(ctx context.Context, known *entry) (bool, error) {
+	endings := v.handler.o.Parts.Endings
+	if endings == nil || known.Number == "" {
+		return false, nil
+	}
+	if known.Ending == "" {
+		var err error
+		at := known.App
+		if known.Ending, err = endings.Person(ctx, at.Organization, at.App, at.Environment, known.Number); err != nil {
+			return false, plxerr.Wrap(plxerr.TextSessionStateUnavailable, err, "whether the session was ended is not known")
+		}
+	}
+	return endings.Ended(ctx, known.Ending, known.Began) //nolint:wrapcheck // a domain error
 }
 
 // end closes a session that is over for the gateway. Nobody waits for an
@@ -266,6 +301,9 @@ func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, w
 		Kind: kind, Session: v.session(known),
 		Organization: known.App.Organization, App: known.App.App, Environment: known.App.Environment,
 		Person: who.at().Person, Sequence: v.event.Sequence, Budget: v.budget, Limits: v.limits,
+	}
+	if s := v.event.Sealed; s != nil {
+		c.Sealed = &screen.Sealed{Envelope: s.Envelope, Statement: s.Statement}
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		c.Deadline = deadline

@@ -67,6 +67,17 @@ func TestUpstreamValidation(t *testing.T) {
 		{"a path prefix with dots", func(u *Upstream) { u.Operations[0].PathPrefix = "/a/../b" }, plxerr.GatewayDestinationRefused},
 		{"a transaction that can GET", func(u *Upstream) { u.Operations[0].Methods = []string{"GET"} }, plxerr.InvalidFormat},
 		{"a transaction with no payee", func(u *Upstream) { u.Operations[0].Transaction.Payee = "" }, plxerr.InvalidFormat},
+		{"a confirmation", func(u *Upstream) {
+			u.Operations[0].Transaction, u.Operations[0].Confirmation = nil, &Confirmation{Content: "/content"}
+		}, 0},
+		{"a confirmation beside a transaction", func(u *Upstream) { u.Operations[0].Confirmation = &Confirmation{Content: "/content"} }, plxerr.InvalidFormat},
+		{"a confirmation without a pointer", func(u *Upstream) {
+			u.Operations[0].Transaction, u.Operations[0].Confirmation = nil, &Confirmation{Content: "content"}
+		}, plxerr.InvalidFormat},
+		{"a confirmation of an operation without a body", func(u *Upstream) {
+			u.Operations[0].Transaction, u.Operations[0].Confirmation = nil, &Confirmation{Content: "/content"}
+			u.Operations[0].Methods = nil
+		}, plxerr.InvalidFormat},
 		{"a transaction pointer that is no pointer", func(u *Upstream) { u.Operations[0].Transaction.Amount = "amount" }, plxerr.InvalidFormat},
 		{"a plugin key in capitals", func(u *Upstream) { u.Operations[0].Plugins = []string{"Shop"} }, plxerr.InvalidFormat},
 		{"mutual TLS without a secret", func(u *Upstream) { u.Auth = Auth{Kind: AuthMTLS} }, plxerr.InvalidFormat},

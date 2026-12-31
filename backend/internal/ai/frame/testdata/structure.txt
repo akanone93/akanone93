@@ -118,12 +118,28 @@ type DataSource = {
   config?: { [name: string]: Json } // Kind-specific configuration, validated from P5
   route?: DataSourceRoute
   transport?: DataSourceTransport
+  money?: DataSourceMoney
   transaction?: {
     amount: string // Pointer to the amount
     currency: string // Pointer to the currency
     payee: string // Pointer to the payee
     summary?: string // Pointer to a human-readable summary
   } // JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking. Requires route `plux`; the compiler enforces that
+  confirmation?: {
+    content: string // Pointer into the operation's input to the text that holds the content in its canonical form
+    evidence?: string // Pointer into the operation's input where the runtime puts the evidence. Required with `verify: application`
+    challenge?: ConfirmationParty // Who makes the challenge. `platform` (default): the server, used once. `application`: the phone computes it from the app's configuration and the content
+    verify?: ConfirmationParty // Who checks the signature. `platform` (default): the Plux server. `application`: the operation gets the evidence and checks it
+    obscured?: ConfirmationObscured // What happens while another app draws over the sheet or the screen is recorded: `warn` (default) or `refuse`
+    acts: {
+      act: string // The code of what happens
+      rows: {
+        key: string // The code of the label
+        type: ConfirmationRowType // The type of the value, by which the runtime formats it
+        codes?: string[] // The values a `code` may have, or the rhythms a `schedule` may have (absent: all). The word of each is the translation `confirm.<key>.<code>`
+      }[] // The facts; a content with any other is refused
+    }[] // What may be confirmed for the source's operations
+  } // The person confirms a content of codes and values before a mutating operation is sent. It takes the place of `transaction`
   requiresAssurance?: AssuranceLevel
   description?: string
 } // A data source with its value type and design-time mock
@@ -214,6 +230,10 @@ type StateMigration = {
 type DataSourceKind = "rest" | "graphql" | "websocket" | "sse" | "function" | "database" | "static"
 type DataSourceRoute = "plux" | "direct" // Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it
 type DataSourceTransport = "mapped" | "direct" | "sealed" // Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it. Both need route `plux`
+type DataSourceMoney = "decimal" | "minorUnits" // How the server writes money, in answers and in requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded
+type ConfirmationParty = "platform" | "application" // Who makes the challenge of a confirmation, or checks its signature: the Plux server or the application
+type ConfirmationObscured = "warn" | "refuse" // What happens while another app draws over a confirmation or the screen is recorded
+type ConfirmationRowType = "amount" | "account" | "text" | "name" | "number" | "phone" | "date" | "instant" | "percent" | "schedule" | "code" // The type of a value that a person confirms, by which the runtime formats it
 type Concurrency = string // Concurrency policy of a trigger: parallel, drop, restart, queue, debounce:<ms> or throttle:<ms>
 type TimerTrigger = {
   name: Name

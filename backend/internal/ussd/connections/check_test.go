@@ -98,7 +98,17 @@ func TestCheck_USSD_002(t *testing.T) {
 		"smpp to this machine":      {"ethio-telecom-smpp", with("host", "127.0.0.1"), map[string]string{"password": "word"}, nil, plxerr.InvalidFormat},
 		"smpp with a wrong port":    {"ethio-telecom-smpp", with("port", canary), map[string]string{"password": "word"}, nil, plxerr.InvalidFormat},
 		"smpp with a wrong bind":    {"ethio-telecom-smpp", with("bindMode", canary), map[string]string{"password": "word"}, nil, plxerr.InvalidFormat},
-		"the simulator":             {"simulator", nil, nil, nil, 0},
+		"an own gateway":            {"plux-ussd-gateway", map[string]string{"clientCertSHA256": strings.Repeat("ab", 32), "country": "ET"}, nil, networks, 0},
+		"an own gateway with an application": {"plux-ussd-gateway", map[string]string{
+			"clientCertSHA256": strings.Repeat("ab", 32), "confirmationPurpose": "bank.pay", "confirmationApplication": "bank",
+		}, nil, networks, 0},
+		"an own gateway without its certificate": {"plux-ussd-gateway", map[string]string{"country": "ET"}, nil, networks, plxerr.InvalidFormat},
+		"an own gateway with a wrong one":        {"plux-ussd-gateway", map[string]string{"clientCertSHA256": canary}, nil, networks, plxerr.GatewayNotAuthenticated},
+		"an own gateway without a network":       {"plux-ussd-gateway", map[string]string{"clientCertSHA256": strings.Repeat("ab", 32)}, nil, nil, plxerr.GatewayNotAuthenticated},
+		"an own gateway with half a name": {"plux-ussd-gateway", map[string]string{
+			"clientCertSHA256": strings.Repeat("ab", 32), "confirmationPurpose": canary,
+		}, nil, networks, plxerr.InvalidFormat},
+		"the simulator": {"simulator", nil, nil, nil, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

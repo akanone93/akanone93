@@ -399,6 +399,43 @@ A named slot.
 | `multiple` | boolean |  |  |
 | `description` | string |  | Human-readable description. |
 
+### ConfirmationAct
+
+What may be confirmed. The title is the translation `confirm.<act>`.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `act` | string | yes | The code of what happens. |
+| `rows` | list of [ConfirmationRow](#confirmationrow) | yes | The facts; a content with any other is refused. |
+
+### ConfirmationObscured
+
+What happens while another app draws over a confirmation or the screen is recorded.
+
+One of `warn`, `refuse`.
+
+### ConfirmationParty
+
+Who makes the challenge of a confirmation, or checks its signature: the Plux server or the application.
+
+One of `platform`, `application`.
+
+### ConfirmationRow
+
+A fact that a content of this act may hold. Its label is the translation `confirm.<key>`.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `key` | string | yes | The code of the label. |
+| `type` | [ConfirmationRowType](#confirmationrowtype) | yes | The type of the value, by which the runtime formats it. |
+| `codes` | list of string |  | The values a `code` may have, or the rhythms a `schedule` may have (absent: all). The word of each is the translation `confirm.<key>.<code>`. |
+
+### ConfirmationRowType
+
+The type of a value that a person confirms, by which the runtime formats it (ADR-0145).
+
+One of `amount`, `account`, `text`, `name`, `number`, `phone`, `date`, `instant`, `percent`, `schedule`, `code`.
+
 ### Curve
 
 An animation curve (ANI-001, ANI-002).
@@ -421,8 +458,22 @@ A data source with its value type and design-time mock (SCH-024, DAT-080).
 | `transport` | [DataSourceTransport](#datasourcetransport) |  | Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. |
 | `money` | [DataSourceMoney](#datasourcemoney) |  | How the server writes money, in answers and in requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded (DAT-005). |
 | `transaction` | [DataSourceTransaction](#datasourcetransaction) |  | JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler enforces that. |
+| `confirmation` | [DataSourceConfirmation](#datasourceconfirmation) |  | The person confirms a content of codes and values before a mutating operation is sent (SEC-028, ADR-0145). It takes the place of `transaction`. |
 | `requiresAssurance` | [AssuranceLevel](#assurancelevel) |  |  |
 | `description` | string |  | Human-readable description. |
+
+### DataSourceConfirmation
+
+The person confirms a content of codes and values before a mutating operation is sent (SEC-028, ADR-0145). It takes the place of `transaction`.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `content` | string | yes | Pointer into the operation's input to the text that holds the content in its canonical form. |
+| `evidence` | string |  | Pointer into the operation's input where the runtime puts the evidence. Required with `verify: application`. |
+| `challenge` | [ConfirmationParty](#confirmationparty) |  | Who makes the challenge. `platform` (default): the server, used once. `application`: the phone computes it from the app's configuration and the content. |
+| `verify` | [ConfirmationParty](#confirmationparty) |  | Who checks the signature. `platform` (default): the Plux server. `application`: the operation gets the evidence and checks it. |
+| `obscured` | [ConfirmationObscured](#confirmationobscured) |  | What happens while another app draws over the sheet or the screen is recorded: `warn` (default) or `refuse`. |
+| `acts` | list of [ConfirmationAct](#confirmationact) | yes | What may be confirmed for the source's operations. |
 
 ### DataSourceKind
 

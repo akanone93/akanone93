@@ -46,6 +46,7 @@ type Calls interface {
 	Call(ctx context.Context, c textrt.Call) (textrt.Response, error)
 	Invoke(ctx context.Context, i textrt.Invocation) (json.RawMessage, error)
 	session.Challenges
+	ContentChallenge(ctx context.Context, t textrt.Transaction) (id string, challenge []byte, err error)
 }
 
 // Messages sends SMS (CHN-027).
@@ -73,6 +74,9 @@ type Parts struct {
 	// Acted remembers that a person answered a screen of an app, for the pushes
 	// that may then ask for their PIN (USSD-029); push.Service has it.
 	Acted func(ctx context.Context, at push.Scope, number string) error
+	// Endings knows whose running sessions the application has ended; nil when
+	// none can be (USSD-020).
+	Endings Endings
 	// NewID returns an identifier for a new record.
 	NewID func() string
 }
@@ -119,6 +123,7 @@ type host struct {
 var (
 	_ textrt.Host        = (*host)(nil)
 	_ textrt.ProfileHost = (*host)(nil)
+	_ textrt.SealingHost = (*host)(nil)
 	_ textrun.Traced     = (*host)(nil)
 )
 

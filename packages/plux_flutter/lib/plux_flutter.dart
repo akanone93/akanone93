@@ -229,6 +229,9 @@ export 'src/sealed/application_security.dart'
         PluxPermittedReleases,
         PluxRequestKey,
         PluxTransport;
+export 'src/security/content_authoriser.dart' show PluxConfirmationIdentity;
+export 'src/security/device_keys.dart'
+    show EcPublicKey, KeyStorage, PluxConfirmationKey;
 export 'src/security/key_wrap.dart'
     show HardwareWrappedSecretStore, KeyWrapper, PlatformKeyWrapper;
 export 'src/security/rasp.dart' show PluxSecurityHost, PluxSecurityModule;

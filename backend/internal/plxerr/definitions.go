@@ -751,6 +751,11 @@ var registry = []Definition{
 		"Accept the tabular approximation, or use a date within the table's range.", false,
 	},
 	{
+		ConfirmationInvalid, "CONFIRMATION_INVALID", SeverityError, "Confirmation cannot be shown",
+		"What a person is asked to confirm needs a title, a label for every row and a word for every code in each language of the app, without placeholders, and a way to check the signature. One of them is missing (SEC-028).",
+		"Add the named translation in the named language, or correct the data source's confirmation.", false,
+	},
+	{
 		TranslationImportInvalid, "TRANSLATION_IMPORT_INVALID", SeverityError, "Translation import invalid",
 		"The imported translation file is not valid for its format, so no translation from it was applied (I18N-009).",
 		"Export the file again from the translation tool in a supported format, and check its structure.", false,

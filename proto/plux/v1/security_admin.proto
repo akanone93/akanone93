@@ -154,6 +154,18 @@ message UpstreamOperation {
   // bindings put server-held configuration values into the request the
   // gateway forwards, at locations only this definition names (DAT-091).
   repeated ConfigBinding bindings = 7;
+  // confirmation, when set, makes the operation one that a person confirms by
+  // a content of codes and values, in place of a transaction (SEC-028,
+  // ADR-0145).
+  UpstreamConfirmation confirmation = 8;
+}
+
+// UpstreamConfirmation says where the content a person confirms lies in the
+// request body, which must be JSON.
+message UpstreamConfirmation {
+  // content is a JSON Pointer (RFC 6901) to the content, which stands in the
+  // body as the text of its canonical form.
+  string content = 1;
 }
 
 // ConfigBinding binds one server-held configuration value into the

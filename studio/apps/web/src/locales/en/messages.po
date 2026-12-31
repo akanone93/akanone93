@@ -6642,6 +6642,18 @@ msgstr "Confirm it's you"
 msgid "refusal.step-up.action"
 msgstr "Confirm with passkey"
 
+#. Field label of what a person confirms before an operation is sent.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmation"
+msgstr "Confirmation (JSON)"
+
+#. Checkbox that makes an operation one the person confirms by a content of codes and values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.confirmation"
+msgstr "Confirmation: the person confirms the values the plugin declares on the device"
+
 #. Button that starts connecting a phone to the Plux Dev app; it asks for the security key first.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -6736,6 +6748,12 @@ msgstr "Content"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.group.content"
+msgstr "Content"
+
+#. Field: the JSON Pointer to the content the person confirms.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.content"
 msgstr "Content"
 
 #. Short content hash of the release.
@@ -25173,6 +25191,12 @@ msgstr "The configuration names no operations."
 msgid "refusal.step-up.failed"
 msgstr "The confirmation did not complete. Try again."
 
+#. Field error.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmationInvalid"
+msgstr "The confirmation must be empty or a JSON object."
+
 #. Confirm dialog body.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -25934,6 +25958,12 @@ msgstr "The plugin's limits could not be loaded."
 #: apps/web/src/features/profile/phones.messages.ts
 msgid "profile.phones.signOutBody"
 msgstr "The Plux Dev app on it can no longer open your apps. You can connect it again at any time."
+
+#. Help text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmationHelp"
+msgstr "The pointer to the content and the acts with their rows; leave empty for none."
 
 #. Shown when the save failed.
 #. js-lingui-explicit-id

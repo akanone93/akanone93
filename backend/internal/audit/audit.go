@@ -438,6 +438,9 @@ const (
 	// USSDPushSettingsSet: the uses, the registered name or the quiet hours of
 	// an app's pushes changed in an environment.
 	USSDPushSettingsSet Action = "ussd.push_settings_set"
+	// USSDSessionsEnded: the application ended the running sessions of a person,
+	// who is not named (USSD-020).
+	USSDSessionsEnded Action = "ussd.sessions_ended"
 	// USSDPushQueued: a push was accepted and waits for its hand-over to the
 	// operator.
 	USSDPushQueued Action = "ussd.push_queued"
@@ -711,7 +714,7 @@ var actions = sorted(
 	USSDDelegateSet, USSDDelegateDeleted, USSDDelegateTested, USSDInstitutionKeyAdded, USSDInstitutionKeyRetired,
 	USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked, USSDExceptionExpired,
 	SMSSettingsSet, SMSQueued,
-	USSDPushSettingsSet, USSDPushQueued,
+	USSDPushSettingsSet, USSDSessionsEnded, USSDPushQueued,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	PINVerified, PINFailed, PINLocked,
 	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,

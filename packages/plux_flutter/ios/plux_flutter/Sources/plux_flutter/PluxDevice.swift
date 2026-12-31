@@ -21,6 +21,7 @@ final class PluxDevice: NSObject, CLLocationManagerDelegate {
   private var location: CLLocationManager?
   private var locationResult: FlutterResult?
   private var secure = false
+  private var confirming = false
   private var cover: UIView?
   private var inactive = false
 
@@ -50,6 +51,18 @@ final class PluxDevice: NSObject, CLLocationManagerDelegate {
     result(nil)
   }
 
+  /// Begins or ends the watch over a confirmation. The app switcher shows it
+  /// blurred. A captured screen is not covered, since the person could not
+  /// read what they confirm: the sheet asks and warns or refuses.
+  func confirmationGuard(_ args: [String: Any], result: @escaping FlutterResult) {
+    guard let enabled = args["enabled"] as? Bool else {
+      return result(FlutterError(code: "PLUX_PLATFORM", message: "enabled", details: nil))
+    }
+    confirming = enabled
+    updateCover()
+    result(nil)
+  }
+
   // willResignActive comes while the application is still active, so the
   // state is kept here rather than read.
   @objc private func resigned() {
@@ -68,7 +81,8 @@ final class PluxDevice: NSObject, CLLocationManagerDelegate {
 
   private func updateCover() {
     let captured = UIScreen.main.isCaptured
-    guard secure, inactive || captured, let window = Self.keyWindow() else {
+    let covered = (secure && (inactive || captured)) || (confirming && inactive)
+    guard covered, let window = Self.keyWindow() else {
       cover?.removeFromSuperview()
       cover = nil
       return

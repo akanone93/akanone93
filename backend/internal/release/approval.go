@@ -226,11 +226,11 @@ func touchesSecurePage(project *schema.Project, changes []ChangelogEntry) bool {
 }
 
 // moneyPlugins lists the plugins ("" for the app) that declare a data source
-// with a transaction mapping, by key.
+// with a transaction mapping or a confirmation, by key.
 func moneyPlugins(sources []compiler.GatewaySource) map[string]bool {
 	out := map[string]bool{}
 	for _, g := range sources {
-		if g.Transaction == nil {
+		if g.Transaction == nil && g.Confirmation == nil {
 			continue
 		}
 		if place, ok := schema.PlaceOf(g.File); ok {

@@ -153,3 +153,10 @@ func isPlain(s string, most int) bool {
 func hidden(r rune) bool {
 	return unicode.In(r, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector) || r == '\u2800'
 }
+
+// wordLength is the number of characters of the longest title, label or word.
+const wordLength = 140
+
+// IsWord reports whether a translation can stand on a confirmation: one plain
+// line, so that it can neither hide a value nor look like a second row.
+func IsWord(s string) bool { return isPlain(s, wordLength) }

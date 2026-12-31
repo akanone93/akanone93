@@ -21,6 +21,7 @@ import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/render/widget_package.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
+import 'package:plux_flutter/src/security/content_authoriser.dart';
 import 'package:plux_flutter/src/security/rasp.dart';
 import 'package:plux_flutter/src/sync/background_sync_config.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -260,6 +261,7 @@ final class PluxConfig {
     this.securityModules = const [],
     this.strongCustomerAuthentication = false,
     this.application,
+    this.confirmationIdentity,
     this.reconstruction,
     this.backgroundSync = const BackgroundSyncConfig(),
   }) : assert(downloadParallelism > 0, 'at least one download at a time'),
@@ -493,6 +495,11 @@ final class PluxConfig {
   /// (SEC-033, SEC-034, ADR-0150): its name, its two root keys and the
   /// weakest way of a call. Without it such a call fails with `PLX-6078`.
   final PluxApplicationSecurity? application;
+
+  /// The two texts from which the phone computes the challenge of a source
+  /// that declares `confirmation.challenge: application` (ADR-0145). Without
+  /// them such a source fails with `PLX-6070`.
+  final PluxConfirmationIdentity? confirmationIdentity;
 
   /// A reconstruction release to show instead of the app's own content
   /// (SEC-142, ADR-0082): the runtime runs in reconstruction mode, as the

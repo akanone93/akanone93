@@ -58,6 +58,9 @@ type Contact struct {
 	Sequence uint64
 	// Sent is what the person typed, on Step. It may be a PIN.
 	Sent string
+	// Sealed is there in the place of Sent when the institution's own gateway
+	// has taken a secret.
+	Sealed *screen.Sealed
 	// Start says what to open, on Begin. Its Locale is also the language of
 	// the engine's own texts when the session is not known.
 	Start  StartOptions

@@ -66,6 +66,11 @@ carry the amount, currency and payee:
 - `amount` should be a string (`"125.50"`) or an integer. A field that is missing, or in the
   wrong type, fails before anything is shown (`PLX-6072`).
 
+**Something else than a payment.** An operation that deletes, approves or changes something has no amount and no payee. Give
+the source a `confirmation` in place of the `transaction`: the application sends a content of codes and values, the plugin's
+translations hold the words, and the sheet shows a title and up to twelve lines. The form, the declaration and how an
+application checks a signature itself are in the [confirmation reference](../reference/confirmation.md).
+
 Then call the operation as any other. The runtime handles the rest. To confirm before a
 longer flow, the action `signTransaction` (`transaction`: `"<source>.<operation>"`, `amount`,
 `payee`) runs the same steps ahead of the `apiCall` and holds the confirmation for the call

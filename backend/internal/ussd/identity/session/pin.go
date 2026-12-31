@@ -47,36 +47,47 @@ func wellFormed(secret string) bool {
 // VerifyPIN has the institution check a PIN and keeps the token it gives for the
 // session (USSD-020 to USSD-023).
 func (i *Identity) VerifyPIN(ctx context.Context, secret string) (textrt.Identity, error) {
-	v, err := i.verify(ctx, secret, "sign-in", nil)
+	how, err := i.pin(ctx, secret, nil)
+	if err != nil {
+		return textrt.Identity{}, err
+	}
+	v, err := i.check(ctx, "sign-in", how)
 	if err != nil {
 		return textrt.Identity{}, err
 	}
 	return textrt.Identity{Authenticated: true, User: v.User}, nil
 }
 
-// verify seals a PIN, counts it, has it checked and acts on the outcome. what
+// pin seals a PIN for the institution.
+func (i *Identity) pin(ctx context.Context, secret string, t *delegate.Transaction) (delegate.Verification, error) {
+	if !wellFormed(secret) {
+		return delegate.Verification{}, plxerr.New(plxerr.PINRejected, "a PIN has %d to %d digits", minPIN, maxPIN)
+	}
+	envelope, err := i.seal(ctx, secret, t)
+	if err != nil {
+		return delegate.Verification{}, err
+	}
+	return delegate.Verification{PIN: envelope, Transaction: t}, nil
+}
+
+// check counts a sealed secret, has it checked and acts on the outcome. what
 // names the occasion in the audit log.
 //
 // The attempt is counted before the institution is asked, so that sessions in
 // parallel cannot share one, and it stays counted when no usable answer comes: an
 // institution that fails only on wrong PINs would otherwise allow any number of
 // them.
-func (i *Identity) verify(ctx context.Context, secret, what string, t *delegate.Transaction) (delegate.Verified, error) {
-	if !wellFormed(secret) {
-		return delegate.Verified{}, plxerr.New(plxerr.PINRejected, "a PIN has %d to %d digits", minPIN, maxPIN)
-	}
-	envelope, err := i.seal(ctx, secret, t)
-	if err != nil {
-		return delegate.Verified{}, err
-	}
+func (i *Identity) check(ctx context.Context, what string, how delegate.Verification) (delegate.Verified, error) {
+	how.ProofKey = i.deps.ProofKey
 	left, err := i.countAttempt(ctx)
 	if err != nil {
 		return delegate.Verified{}, err
 	}
-	v, err := i.deps.Delegate.Verify(ctx, i.caller(), delegate.Verification{PIN: envelope, ProofKey: i.deps.ProofKey, Transaction: t})
+	v, err := i.deps.Delegate.Verify(ctx, i.caller(), how)
 	if err != nil {
 		return delegate.Verified{}, i.failed(ctx, what, "no answer", left, unanswered(err))
 	}
+	i.remember(v.Sealing)
 	switch v.Outcome {
 	case delegate.OK:
 		return v, i.accepted(ctx, what, v)

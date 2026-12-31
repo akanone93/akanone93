@@ -99,6 +99,9 @@ type Request struct {
 	// ChallengeID and Signature answer a transaction challenge.
 	ChallengeID string
 	Signature   []byte
+	// Shown describes what the person had before them, for an operation that
+	// a content confirms (ADR-0145).
+	Shown []byte
 	// Approval is the institution's approval of the transaction, which a text
 	// session has in place of a signature (USSD-027).
 	Approval *delegate.WireApproval
@@ -374,15 +377,17 @@ func checkHeaders(h http.Header) error {
 func checkTransactionShape(c Caller, op Operation, r Request) error {
 	text := c.text != nil
 	switch {
-	case op.Transaction != nil && r.ChallengeID == "":
+	case (op.Confirmation == nil) != (len(r.Shown) == 0):
+		return plxerr.New(plxerr.SCASignatureInvalid, "what was shown is described for an operation that a content confirms, and only for one")
+	case op.signed() && r.ChallengeID == "":
 		return plxerr.New(plxerr.SCAChallengeInvalid, "this operation is a transaction and needs a challenge")
-	case op.Transaction != nil && text && (r.Approval == nil || len(r.Signature) > 0):
+	case op.signed() && text && (r.Approval == nil || len(r.Signature) > 0):
 		return plxerr.New(plxerr.USSDApprovalInvalid, "this operation is a transaction and needs the institution's approval")
 	case !text && r.Approval != nil:
 		return plxerr.New(plxerr.SCASignatureInvalid, "a device confirms a transaction with a signature")
-	case op.Transaction != nil && !text && len(r.Signature) == 0:
+	case op.signed() && !text && len(r.Signature) == 0:
 		return plxerr.New(plxerr.SCASignatureInvalid, "this operation is a transaction and needs a signature")
-	case op.Transaction == nil && (r.ChallengeID != "" || len(r.Signature) > 0 || r.Approval != nil):
+	case !op.signed() && (r.ChallengeID != "" || len(r.Signature) > 0 || r.Approval != nil):
 		return plxerr.New(plxerr.PreconditionFailed, "this operation is not registered as a transaction")
 	}
 	return nil
@@ -393,7 +398,7 @@ func checkTransactionShape(c Caller, op Operation, r Request) error {
 // values to put them in, and a direct or sealed call's so that the assertion
 // covers it (SEC-033). Every other body streams untouched.
 func (p *Pending) NeedsBody() bool {
-	return p.op.Transaction != nil || p.op.jsonBindings() || p.req.Header.Get("Content-Type") == CallContentType
+	return p.op.signed() || p.op.jsonBindings() || p.req.Header.Get("Content-Type") == CallContentType
 }
 
 // ConfigEpoch returns the configuration epoch the call saw, for the
@@ -452,11 +457,11 @@ func (p *Pending) Finish(ctx context.Context, body []byte) (*Plan, error) {
 		sum := sha256.Sum256(body)
 		bodySum = sum[:]
 	}
-	if p.op.Transaction != nil {
+	if p.op.signed() {
 		if g.o.SCA == nil {
 			return nil, plxerr.New(plxerr.TransactionRequiresGateway, "this server cannot verify transactions")
 		}
-		proof, err := g.o.SCA.verify(ctx, p.c, p.up, p.op, p.answer(), body, p.displayed(), p.challengeLifetime())
+		proof, err := p.verify(ctx, body)
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
@@ -491,9 +496,17 @@ func (p *Pending) Finish(ctx context.Context, body []byte) (*Plan, error) {
 	}, nil
 }
 
+// verify checks what confirms the call, in the form its operation has.
+func (p *Pending) verify(ctx context.Context, body []byte) (SCAProof, error) {
+	if p.op.Confirmation != nil {
+		return p.g.o.SCA.verifyContent(ctx, p.c, p.up, p.op, p.answer(), body, contentLimits(p.lim), p.challengeLifetime())
+	}
+	return p.g.o.SCA.verify(ctx, p.c, p.up, p.op, p.answer(), body, p.displayed(), p.challengeLifetime())
+}
+
 // answer is what the call brings to confirm its transaction.
 func (p *Pending) answer() answer {
-	return answer{challengeID: p.req.ChallengeID, signature: p.req.Signature, approval: p.req.Approval}
+	return answer{challengeID: p.req.ChallengeID, signature: p.req.Signature, approval: p.req.Approval, shown: p.req.Shown}
 }
 
 // challengeLifetime is sca.challengeLifetime for the device's app.
@@ -537,13 +550,16 @@ func (g *Gateway) CreateChallengeFor(ctx context.Context, c Caller, upstream, op
 		return Challenge{}, err //nolint:wrapcheck // a domain error
 	}
 	op, ok := up.Operation(operation)
-	if !ok || op.Transaction == nil {
+	if !ok || !op.signed() {
 		return Challenge{}, refused("the upstream has no such transaction")
 	}
 	if _, err := g.admit(ctx, c, assuranceOf(up, op)); err != nil {
 		return Challenge{}, err
 	}
 	life := time.Duration(lim.Get(limits.ScaChallengeLifetime)) * time.Millisecond
+	if op.Confirmation != nil {
+		return g.o.SCA.contentChallenge(ctx, c, up, op, summary, contentLimits(lim), life)
+	}
 	displayed, err := g.displayBindings(ctx, d, op)
 	if err != nil {
 		return Challenge{}, err

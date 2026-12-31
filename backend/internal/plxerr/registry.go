@@ -195,6 +195,7 @@ const (
 	LocaleOverrideInvalid          Code = 1613
 	PseudoLocaleInProduction       Code = 1614
 	CalendarOutOfTable             Code = 1615
+	ConfirmationInvalid            Code = 1616
 	TranslationImportInvalid       Code = 1620
 	TranslationImportKeyUnknown    Code = 1621
 	TranslationImportSourceChanged Code = 1622

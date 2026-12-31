@@ -45,7 +45,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FWA-22 | The wallet app | W-APP | FPL-05 FWA-03 FWA-08 | XL | open | ACC-024 ACC-063–065 ARC-104 ONB-015 PLT-022 PLT-023 PMT-023 PMT-067–069 SCR-062 SCR-073 SCR-074 SCR-080–085 TRF-005 TRF-009 TRF-032 TRF-077 TRS-004 TRS-021 TRS-077 TRS-078 |
-| FWA-23 | The app for everyone: languages, large text, simple and light mode | W-APP | FWA-22 D-22 | L | open | RCH-006 RCH-010 RCH-013 RCH-032 RCH-034–037 RCH-040 RCH-041 RCH-043–045 RCV-011 |
+| FWA-23 | The app for everyone: languages, large text, simple and light mode | W-APP | FWA-22 | L | open | RCH-006 RCH-010 RCH-013 RCH-032 RCH-034–037 RCH-040 RCH-041 RCH-043–045 RCV-011 |
 | FWA-24 | Both portals against the running programs | W-APP | FWA-05 FWA-12 | XL | open | OPS-093 OPS-110 OPS-112 PRT-023 PRT-041 PRT-042 PRT-071 PRT-072 PRT-500 PRT-533 PRT-541 PRT-542 PRT-551 PRT-552 PRT-565 PRT-570 PRT-571 PRT-580 PRT-582 PRT-583 QLT-045 STF-007 |
 | FWA-25 | The wallet over USSD | W-APP | FPL-24 FWA-03 | L | open | ONB-057 PLT-089 |
 | FWA-26 | Releasing and switching off services of the app | W-APP | FPL-06 FWA-22 | M | open | PLT-035 PLT-036 PLT-038 PLT-075 |
@@ -57,8 +57,8 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | RUN-01 | The whole cell with one command | W-ENGINE | FWA-05 FWA-07 FWA-08 FWA-11 FWA-12 | L | open | ARC-044 CFG-116 VER-113 |
 | RUN-02 | Persons and data for tests | W-CORE | RUN-01 | L | open | VER-003 VER-021–023 |
 | RUN-03 | The 83 journeys by machine | TEST-AI | RUN-02 CAS-08 FWA-02 FWA-13 FWA-14 FWA-15 FWA-16 FWA-18 FWA-24 FWA-25 | XL | open | VER-060–062 |
-| RUN-04 | The test server: wallet, platform, portals and simulators together | P-OPS | RUN-01 D-13 FPL-46 | L | open | — |
-| RUN-05 | App builds for the tester | W-APP | FWA-23 RUN-04 D-14 | M | open | — |
+| RUN-04 | The test system: wallet, platform, portals and simulators together | P-OPS | RUN-01 FPL-46 | L | open | — |
+| RUN-05 | App builds for the tester | W-APP | FWA-23 RUN-04 | M | open | — |
 | RUN-06 | Accounts, keys and a reset button for the tester | W-ENGINE | RUN-02 RUN-04 | M | open | — |
 
 ## Details
@@ -208,7 +208,7 @@ an Android phone and an iPhone against the running programs.
 ### FWA-23 — The app for everyone
 
 **Do:** change of language without restart, right to left, line heights for each script, 200 % text, screen readers, read aloud,
-simple mode, light mode; the texts of each service level on the phone; a native reader reads every text about money and security (D-22). **Done when:** the automatic rules pass on all 158 pages; people test it in ONE-01 and TST-03.
+simple mode, light mode; the texts of each service level on the phone; native speakers read the texts in PRE-18. **Done when:** the automatic rules pass on all 158 pages; people test it in ONE-01 and TST-03.
 
 ### FWA-24 — Both portals
 
@@ -242,15 +242,15 @@ searched in every place afterwards. **Done when:** a new set of persons is made 
 **Do:** J-01 to J-83 as programs with the test client of CAS-08; each ends with the check of money, states and messages.
 **Done when:** all pass three times in a row on the whole system. This is the condition for calling in the tester.
 
-### RUN-04 — The test server
+### RUN-04 — The test system
 
-**Do:** wallet cell, platform stack, portals, simulators, a mailbox for messages, on one machine with names and
+It runs on the maintainer's computer until a server is there (D-13, parked). **Do:** wallet cell, platform stack, portals, simulators, a mailbox for messages, on one machine with names and
 certificates; restart and update with one command; no way out to the internet except the platform's own needs.
-**Done when:** Studio, both portals and the app's server answer from outside for named people only.
+**Done when:** Studio, both portals and the app's server answer for the tester and the connected phone, and for nobody else.
 
 ### RUN-05 — App builds for the tester
 
-**Do:** an Android package at once, the internal track at Google Play and TestFlight when D-14 is there; the version shown in the app.
+**Do:** an Android package, installed by a link; the stores and the iPhone come with PRE-13; the version shown in the app.
 **Done when:** the tester installs without a cable and updates by themselves.
 
 ### RUN-06 — Accounts and reset

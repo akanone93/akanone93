@@ -42,11 +42,16 @@ internal class PluxDevice(private val context: Context) :
      */
     var activity: Activity? = null
         set(value) {
+            watcher?.stop()
+            watcher = null
             field = value
             applySecureScreen()
+            if (confirming) watch()
         }
 
     private var secure = false
+    private var confirming = false
+    private var watcher: PluxTouchWatcher? = null
     private var prompting = false
     private val pending = HashMap<Int, MethodChannel.Result>()
     private var nextCode = REQUEST_BASE
@@ -116,7 +121,38 @@ internal class PluxDevice(private val context: Context) :
 
     private fun applySecureScreen() {
         PluxSecretGuard.pageSecure = secure
+        PluxSecretGuard.confirming = confirming
         PluxSecretGuard.apply(activity)
+    }
+
+    /**
+     * Begins or ends the watch over a confirmation: the window stays out of
+     * recordings, and every touch tells whether another window lies above.
+     */
+    fun confirmationGuard(call: MethodCall, result: MethodChannel.Result) {
+        val enabled = call.argument<Boolean>("enabled")
+        if (enabled == null) {
+            result.error("PLUX_PLATFORM", "enabled", null)
+            return
+        }
+        confirming = enabled
+        watcher?.stop()
+        watcher = null
+        applySecureScreen()
+        if (enabled) watch()
+        result.success(null)
+    }
+
+    private fun watch() {
+        watcher = activity?.window?.let { PluxTouchWatcher(it) }
+    }
+
+    /**
+     * Whether the last touch came through a window of another app; true as
+     * well while nothing watches.
+     */
+    fun confirmationWatched(result: MethodChannel.Result) {
+        result.success(watcher?.obscured ?: true)
     }
 
     /**

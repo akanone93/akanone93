@@ -7,8 +7,9 @@
 #   - reproducible archives of plux and plux-server for six platforms, their
 #     SHA256SUMS signed keylessly with cosign, a Homebrew formula and a Scoop
 #     manifest, and SLSA v1.0 Build Level 3 provenance for every archive;
-#   - multi-arch distroless images of plux-server and plux on GHCR, signed
-#     with cosign, with a CycloneDX SBOM attestation and SLSA provenance;
+#   - multi-arch distroless images of plux-server, plux and plux-ussd-gateway
+#     on GHCR, signed with cosign, with a CycloneDX SBOM attestation and SLSA
+#     provenance;
 #   - the render worker image (O-9), which holds the plux CLI and the Flutter
 #     toolchain for the visual diffs, signed and attested the same way.
 # A studio release ships the multi-arch Studio image (DEP-001, CI-006), built
@@ -214,6 +215,20 @@ jobs:
       target: cli
       version: ${{ needs.release.outputs.version }}
 
+  image-ussd-gateway:
+    name: Image plux-ussd-gateway
+    needs: release
+    if: needs.release.outputs.backend == 'true'
+    permissions:
+      contents: read
+      packages: write # push to GHCR
+      id-token: write # keyless cosign signatures
+    uses: ./.github/workflows/image.yml # zizmor: ignore[self-repository] — actionlint 1.7.12 does not accept the $/ form yet
+    with:
+      image: plux-ussd-gateway
+      target: ussd-gateway
+      version: ${{ needs.release.outputs.version }}
+
   provenance-server:
     name: Image provenance plux-server
     needs: image-server
@@ -240,6 +255,21 @@ jobs:
     with:
       image: ${{ needs.image-cli.outputs.name }}
       digest: ${{ needs.image-cli.outputs.digest }}
+      registry-username: ${{ github.actor }}
+    secrets:
+      registry-password: ${{ secrets.GITHUB_TOKEN }}
+
+  provenance-ussd-gateway:
+    name: Image provenance plux-ussd-gateway
+    needs: image-ussd-gateway
+    permissions:
+      actions: read # the generator reads the workflow run
+      id-token: write # sign the provenance
+      packages: write # push it next to the image
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses] — must be a tag, see the header
+    with:
+      image: ${{ needs.image-ussd-gateway.outputs.name }}
+      digest: ${{ needs.image-ussd-gateway.outputs.digest }}
       registry-username: ${{ github.actor }}
     secrets:
       registry-password: ${{ secrets.GITHUB_TOKEN }}

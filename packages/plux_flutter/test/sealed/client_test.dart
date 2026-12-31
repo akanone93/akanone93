@@ -7,6 +7,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart'
@@ -16,6 +17,8 @@ import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/data/transport.dart';
+import 'package:plux_flutter/src/security/confirmation_words.dart';
+import 'package:plux_flutter/src/security/content_authoriser.dart';
 
 const _limits = DataLimits(
   uploadSize: 4096,
@@ -57,7 +60,27 @@ final class _NoTransport implements DataTransport {
   Object? noSuchMethod(Invocation i) => throw StateError('nothing goes out');
 }
 
+/// Confirms everything, as a person who agrees.
+final class _Agrees implements ContentAuthoriser {
+  final asked = <ContentRequest>[];
+
+  @override
+  Future<ContentConfirmation> authoriseContent(ContentRequest request) async {
+    asked.add(request);
+    final b = Uint8List.fromList([1]);
+    return ContentConfirmation(
+      challengeId: '',
+      challenge: b,
+      content: b,
+      shown: b,
+      signature: b,
+      key: 'k',
+    );
+  }
+}
+
 DataSourceSpec _source({
+  ConfirmationSpec? confirmation,
   PluxTransport transport = PluxTransport.sealed,
   bool auth = false,
   DataKind kind = DataKind.rest,
@@ -72,6 +95,7 @@ DataSourceSpec _source({
   auth: auth,
   path: transport == PluxTransport.mapped ? '/list' : '',
   operations: operations,
+  confirmation: confirmation,
 );
 
 void main() {
@@ -83,6 +107,7 @@ void main() {
   );
   (DataClient, _Gateway, List<Object>) rig({
     PluxTransport least = PluxTransport.mapped,
+    ContentAuthoriser? authoriser,
   }) {
     final gateway = _Gateway();
     final reports = <Object>[];
@@ -96,6 +121,7 @@ void main() {
         report: reports.add,
         gateway: gateway,
         minimumTransport: () => least,
+        contentAuthoriser: authoriser,
       ),
       gateway,
       reports,
@@ -129,6 +155,40 @@ void main() {
     await client.call(_source(operations: {'add': op}), op, caller, {});
     final a = gateway.seen.single.application!;
     expect((a.name, a.sealed), ('example.Add', false));
+  });
+
+  test('a sealed operation with a confirmation asks the person and carries the '
+      'evidence inside [SEC-028, SEC-033]', () async {
+    const op = OperationSpec(name: 'pay', auth: false, call: 'example.Pay');
+    const confirmation = ConfirmationSpec(
+      content: '/content',
+      evidence: '/evidence',
+      byApplication: true,
+      ownChallenge: true,
+      acts: <String, ConfirmationActSpec>{},
+    );
+    final source = _source(operations: {'pay': op}, confirmation: confirmation);
+    final agrees = _Agrees();
+    final (client, gateway, _) = rig(authoriser: agrees);
+    await client.call(source, op, caller, {
+      'content': {'act': 'pay'},
+    });
+    expect(agrees.asked.single.content, {'act': 'pay'});
+    final sent = jsonDecode(
+      utf8.decode(gateway.seen.single.body!),
+    ) as Map<String, Object?>;
+    expect(sent['evidence'], isNotNull);
+    expect(gateway.seen.single.content, isNull);
+
+    // A runtime that cannot ask sends nothing.
+    final (silent, unused, _) = rig();
+    await expectLater(
+      silent.call(source, op, caller, {
+        'content': {'act': 'pay'},
+      }),
+      fails(PluxErrorCode.dataSourceUnavailable),
+    );
+    expect(unused.seen, isEmpty);
   });
 
   test('a weaker way than the lowest allowed is refused', () async {

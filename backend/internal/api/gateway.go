@@ -55,7 +55,7 @@ func (s GatewayService) Call(ctx context.Context, req *connect.Request[pluxv1.Ca
 	p, err := s.h.Gateway.Begin(ctx, d, gateway.Request{
 		Upstream: m.GetUpstream(), Operation: m.GetOperation(), Plugin: m.GetPlugin(), Method: m.GetMethod(), Target: m.GetPath(),
 		Header: header, UserToken: req.Header().Get(headerUserToken), ChallengeID: m.GetTransactionChallengeId(), Signature: m.GetTransactionSignature(),
-		ConfigVersion: version,
+		Shown: m.GetTransactionShown(), ConfigVersion: version,
 	})
 	if err != nil {
 		return nil, withEpoch(ctx, s.h.Gateway, d, err)

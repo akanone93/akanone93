@@ -204,7 +204,7 @@ func (j *job) next(now time.Time) *record {
 	if j.contact.Sequence != 0 {
 		r.Sequence = j.contact.Sequence
 	} else if j.contact.Kind == Step {
-		r.Input = j.place.input(j.contact.Sent)
+		r.Input = j.place.input(j.contact)
 	}
 	return r
 }
@@ -381,7 +381,7 @@ func (e *Engine) repeated(p place, r *record, c Contact) bool {
 	if c.Sequence != 0 {
 		return c.Sequence <= r.Sequence
 	}
-	return r.Input != nil && subtle.ConstantTimeCompare(r.Input, p.input(c.Sent)) == 1 &&
+	return r.Input != nil && subtle.ConstantTimeCompare(r.Input, p.input(c)) == 1 &&
 		e.now().Sub(r.SteppedAt) < repeatWindow
 }
 

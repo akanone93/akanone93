@@ -94,6 +94,9 @@ type fixture struct {
 	// userData is where the app keeps what it stores of people; the default is
 	// Plux.
 	userData string
+	// words gives the app the words of a page with a secret, and a payment that
+	// is confirmed in the general form.
+	words bool
 }
 
 func (f fixture) release(t testing.TB) *textrt.Release {
@@ -118,6 +121,9 @@ func (f fixture) release(t testing.TB) *textrt.Release {
 			n := strings.Trim(m, `"@`)
 			return `"01f0c450-6c00-7000-8000-` + strings.Repeat("0", 12-len(n)) + n + `"`
 		}))}
+	}
+	if f.words {
+		withWords(t, project)
 	}
 	res := compiler.Compile(project, compiler.DefaultOptions())
 	if res.App == nil {

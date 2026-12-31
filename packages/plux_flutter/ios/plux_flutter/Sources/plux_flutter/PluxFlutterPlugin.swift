@@ -77,6 +77,10 @@ public class PluxFlutterPlugin: NSObject, FlutterPlugin {
       device.requestPermission(args, result: result)
     case "secureScreen":
       device.secureScreen(args, result: result)
+    case "confirmationGuard":
+      device.confirmationGuard(args, result: result)
+    case "confirmationWatched":
+      result(UIScreen.main.isCaptured)
     case "biometricAuth":
       device.biometricAuth(args, result: result)
     default:

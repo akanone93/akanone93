@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/schema/jcs"
 )
@@ -115,6 +116,15 @@ func text(s *string) string {
 	return *s
 }
 
+// End returns the moment after which the content cannot be confirmed.
+func (c Content) End() (time.Time, error) {
+	at, err := time.Parse(time.RFC3339, c.Until)
+	if err != nil {
+		return time.Time{}, refuse("the end is no moment")
+	}
+	return at, nil
+}
+
 // Canonical returns the bytes of a content, which are what is signed.
 func (c Content) Canonical(most Limits) ([]byte, error) {
 	if err := c.check(most); err != nil {
@@ -185,15 +195,16 @@ func (c Content) Words() []string {
 	out := []string{TitleKey(c.Act)}
 	for _, r := range c.Rows {
 		out = append(out, LabelKey(r.Key))
-		if w := r.word(); w != "" {
+		if w := r.Code(); w != "" {
 			out = append(out, WordKey(r.Key, w))
 		}
 	}
 	return out
 }
 
-// word is the code in a row's value that a translation says in words.
-func (r Row) word() string {
+// Code is the code in a row's value that a translation says in words, or
+// nothing.
+func (r Row) Code() string {
 	switch r.Type {
 	case TypeCode:
 		return r.Value

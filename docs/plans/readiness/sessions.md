@@ -49,7 +49,7 @@ decisions of the maintainer: whoever pastes the text gives them. Delete a line i
 - **First:** the app skeleton (A6.3) exists only in the session. Save it before anything else.
 - **Waits:** FPL-34 for the key of the evaluation (D-08); go on with FPL-32 and FPL-33 meanwhile. FPL-35 for the end of USSD.
 - **Others wait for you:** the test cases of the platform (CAS-07) for FPL-36.
-- **Not yours:** the outside penetration test (HRD-24), MCP, everything of USSD.
+- **Not yours:** the outside penetration test (PRE-20), MCP, everything of USSD.
 
 ```text
 Continue where you stopped. From now on your role is P-AI in the lead's plan for the whole project.
@@ -263,12 +263,12 @@ Rules
 
 ### `TESTER`
 
-**Order:** ONE-01 DOC-15 TST-01 TST-03 TST-04
+**Order:** ONE-01 DOC-15 TST-01 TST-03 PRE-19
 
 - Begins when RUN-06 is done: accounts, app and reset button are there. Reads [test-cases.md](test-cases.md) first.
 
 ### `MAINTAINER`
 
-**Order:** BAS-07 BAS-09 PRE-01 PRE-12 HRD-24 PRE-16 PRE-17
+**Order:** BAS-07 BAS-09 PRE-01 PRE-12 PRE-20 PRE-18 PRE-16 PRE-17
 
-- First the decisions D-01 to D-07 and D-21, then what others need time for ([overview §7](README.md#7-begin-now-because-others-need-time)).
+- Now only the decisions about features. Everything that needs other people or money is parked until stage 5 ([overview §7](README.md#7-parked-until-stage-5)).

@@ -35,6 +35,9 @@ const (
 	CapabilitySIMSwap
 	// CapabilityUCS2 shows screens in UCS-2 (USSD-016).
 	CapabilityUCS2
+	// CapabilitySecrets is that of an institution's own gateway: it writes the
+	// page of a secret itself and seals what is typed (CR-0007).
+	CapabilitySecrets
 )
 
 // Has reports whether every capability of want is in c.
@@ -84,6 +87,26 @@ type Event struct {
 	Network string
 	// ReceivedAt is when the server had the message.
 	ReceivedAt time.Time
+	// Start is the word of an institution's own gateway that the number has
+	// dialled, on EventBegin (CR-0007). Every other connection sends none.
+	Start string
+	// Sealed is there in the place of Text when the person typed a secret at
+	// such a gateway.
+	Sealed *Sealed
+}
+
+// Sealed is a secret as the institution's own gateway passes it on: only the
+// application can open it.
+type Sealed struct {
+	// Envelope is canonical, and Statement the gateway's word for it (package
+	// ussd/sealed).
+	Envelope, Statement string
+}
+
+// SecretPage is what the institution's own gateway needs to write a page with a
+// secret itself, and to seal what is typed (package ussd/link).
+type SecretPage struct {
+	Content, Language, Release, Challenge, Nonce, ID string
 }
 
 // Encoding is how a screen's text travels.
@@ -102,6 +125,9 @@ type Reply struct {
 	Encoding Encoding
 	// End closes the session after the screen.
 	End bool
+	// Secret is there when Text is the pages of a secret, joined by a line
+	// feed. Only a connection with CapabilitySecrets gets one.
+	Secret *SecretPage
 }
 
 // Handler answers the events of every adapter. It returns within the

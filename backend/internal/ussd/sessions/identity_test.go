@@ -5,6 +5,7 @@ package sessions_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
@@ -158,6 +159,12 @@ func (g gateway) Challenge(context.Context, textrt.Transaction) (string, error) 
 	g.bank.mu.Lock()
 	defer g.bank.mu.Unlock()
 	return "ch-" + strconv.Itoa(len(g.bank.records)), nil
+}
+
+func (g gateway) ContentChallenge(ctx context.Context, t textrt.Transaction) (string, []byte, error) {
+	id, err := g.Challenge(ctx, t)
+	sum := sha256.Sum256(append([]byte(id), t.Summary...))
+	return id, sum[:], err
 }
 
 // withInstitution gives the rig a bank with one customer, the caller.

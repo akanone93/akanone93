@@ -298,6 +298,10 @@ final class ActiveRelease {
     }
   }
 
+  /// The digest of a bundle, as the signed manifest names it.
+  String digest(String key) =>
+      'sha256:${record.bundles.firstWhere((b) => b.key == key).hash}';
+
   /// The meta section of a bundle, checked on first use.
   fbs.Meta meta(String key) {
     final b = bundle(key);

@@ -276,8 +276,28 @@ func (rcv *ChannelSettings) RiskLimitsLength() int {
 	return 0
 }
 
+func (rcv *ChannelSettings) TextKeys(obj *TextKey, j int) bool {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(38))
+	if o != 0 {
+		x := rcv._tab.Vector(o)
+		x += flatbuffers.UOffsetT(j) * 4
+		x = rcv._tab.Indirect(x)
+		obj.Init(rcv._tab.Bytes, x)
+		return true
+	}
+	return false
+}
+
+func (rcv *ChannelSettings) TextKeysLength() int {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(38))
+	if o != 0 {
+		return rcv._tab.VectorLen(o)
+	}
+	return 0
+}
+
 func ChannelSettingsStart(builder *flatbuffers.Builder) {
-	builder.StartObject(17)
+	builder.StartObject(18)
 }
 func ChannelSettingsAddChannel(builder *flatbuffers.Builder, channel TextChannel) {
 	builder.PrependByteSlot(0, byte(channel), 0)
@@ -340,6 +360,12 @@ func ChannelSettingsAddRiskLimits(builder *flatbuffers.Builder, riskLimits flatb
 	builder.PrependUOffsetTSlot(16, flatbuffers.UOffsetT(riskLimits), 0)
 }
 func ChannelSettingsStartRiskLimitsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+	return builder.StartVector(4, numElems, 4)
+}
+func ChannelSettingsAddTextKeys(builder *flatbuffers.Builder, textKeys flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(17, flatbuffers.UOffsetT(textKeys), 0)
+}
+func ChannelSettingsStartTextKeysVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
 }
 func ChannelSettingsEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {

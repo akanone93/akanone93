@@ -18705,6 +18705,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.DecideShortCodeResponse'
+  /plux.v1.UssdService/EndUssdSessions:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: EndUssdSessions
+      description: |-
+        EndUssdSessions ends the running sessions of a person, for the application
+         of the institution: a stolen phone, a new PIN, a closed account. Each ends
+         with the person's next reply; what they dial later is not touched
+         (USSD-020). The answer does not say whether there was a session.
+      operationId: plux.v1.UssdService.EndUssdSessions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.EndUssdSessionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.EndUssdSessionsResponse'
   /plux.v1.UssdService/GetShortCodeRoutes:
     post:
       tags:
@@ -21986,6 +22029,14 @@ components:
             plugin is the key of the plugin that makes the call, for the
              operation's plugin capability (SEC-080); empty when the operation
              names none.
+        transactionShown:
+          type: string
+          title: transaction_shown
+          format: byte
+          description: |-
+            transaction_shown describes what the person had before them when they
+             confirmed a content (ADR-0145): the canonical object of the release, the
+             language and the hash of the lines. transaction_signature covers it.
       title: CallRequest
       additionalProperties: false
     plux.v1.CallResponse:
@@ -26821,6 +26872,27 @@ components:
       type: object
       title: EndAppApprovalsResponse
       additionalProperties: false
+    plux.v1.EndUssdSessionsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        number:
+          type: string
+          title: number
+          description: |-
+            number is the person's phone number in E.164. It appears in no log or
+             audit entry.
+      title: EndUssdSessionsRequest
+      additionalProperties: false
+    plux.v1.EndUssdSessionsResponse:
+      type: object
+      title: EndUssdSessionsResponse
+      additionalProperties: false
     plux.v1.EnrolRequestKeyRequest:
       type: object
       properties:
@@ -30317,6 +30389,12 @@ components:
             - $ref: '#/components/schemas/plux.v1.ReportFormat'
           title: format
           description: format defaults to JSON.
+        environmentId:
+          type: string
+          title: environment_id
+          description: |-
+            environment_id names the environment whose key signed a text pack;
+             unused for the other kinds.
       title: GetReportRequest
       additionalProperties: false
     plux.v1.GetReportResponse:
@@ -30331,6 +30409,13 @@ components:
           type: string
           title: content_type
           description: content_type is "application/json" or "text/html; charset=utf-8".
+        signature:
+          type: string
+          title: signature
+          format: byte
+          description: |-
+            signature is the JSON file that belongs beside a text pack; empty for the
+             other kinds.
       title: GetReportResponse
       additionalProperties: false
     plux.v1.GetRequestRequest:
@@ -38003,6 +38088,7 @@ components:
         - REPORT_KIND_UNSPECIFIED
         - REPORT_KIND_ACCESSIBILITY
         - REPORT_KIND_LOCALISATION
+        - REPORT_KIND_TEXT_PACK
       description: ReportKind says which report of a release to return.
     plux.v1.ReportRunRequest:
       type: object
@@ -43229,6 +43315,20 @@ components:
       title: UpstreamApiKey
       additionalProperties: false
       description: UpstreamApiKey authenticates with a static key in a header.
+    plux.v1.UpstreamConfirmation:
+      type: object
+      properties:
+        content:
+          type: string
+          title: content
+          description: |-
+            content is a JSON Pointer (RFC 6901) to the content, which stands in the
+             body as the text of its canonical form.
+      title: UpstreamConfirmation
+      additionalProperties: false
+      description: |-
+        UpstreamConfirmation says where the content a person confirms lies in the
+         request body, which must be JSON.
     plux.v1.UpstreamMtls:
       type: object
       properties:
@@ -43339,6 +43439,14 @@ components:
           description: |-
             bindings put server-held configuration values into the request the
              gateway forwards, at locations only this definition names (DAT-091).
+        confirmation:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UpstreamConfirmation'
+          title: confirmation
+          description: |-
+            confirmation, when set, makes the operation one that a person confirms by
+             a content of codes and values, in place of a transaction (SEC-028,
+             ADR-0145).
       title: UpstreamOperation
       additionalProperties: false
       description: |-

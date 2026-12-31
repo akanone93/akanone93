@@ -586,6 +586,7 @@ func (u *unit) checkChannels() {
 			u.checkEntryPage(pl)
 		}
 	}
+	u.checkSecretPages()
 	u.checkDevicePlaces()
 	u.checkHomeMenu()
 	u.checkRiskLimits()
@@ -848,6 +849,7 @@ func (u *unit) appSettings(e *valueEnc, texts *channelTexts, features flatbuffer
 	title, more, back, home := e.value(texts.title), e.value(texts.more), e.value(texts.back), e.value(texts.home)
 	menu := u.homeMenu(e, a.HomeMenu, texts.menu)
 	limitsVec := riskLimits(b, a.RiskLimits)
+	names := u.textKeys(b)
 	var link flatbuffers.UOffsetT
 	if a.AppLink != "" {
 		link = b.CreateString(a.AppLink)
@@ -867,6 +869,7 @@ func (u *unit) appSettings(e *valueEnc, texts *channelTexts, features flatbuffer
 	addOptional(b, back, fbs.ChannelSettingsAddBackLabel)
 	addOptional(b, home, fbs.ChannelSettingsAddHomeLabel)
 	addOptional(b, limitsVec, fbs.ChannelSettingsAddRiskLimits)
+	addOptional(b, names, fbs.ChannelSettingsAddTextKeys)
 	return fbs.ChannelSettingsEnd(b)
 }
 

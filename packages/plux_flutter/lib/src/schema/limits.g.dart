@@ -711,6 +711,9 @@ enum PluxLimit {
   ussdExceptionsPerApp('ussd.exceptionsPerApp', PluxLimitUnit.count, 20, 0, 200),
   /// Size of one request from an HTTP gateway.
   ussdGatewayRequestBytes('ussd.gatewayRequestBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// Sessions that one process of an institution's own USSD gateway keeps at a
+  /// time (ADR-0146).
+  ussdGatewaySessions('ussd.gatewaySessions', PluxLimitUnit.count, 20000, 0, 1000000),
   /// Entries of an app's USSD home menu or of an organisation's menu for a
   /// shared code.
   ussdHomeMenuItems('ussd.homeMenuItems', PluxLimitUnit.count, 9, 0, 50),
@@ -751,6 +754,8 @@ enum PluxLimit {
   ussdSubCodeDepth('ussd.subCodeDepth', PluxLimitUnit.count, 4, 0, 8),
   /// Phone numbers an app may allowlist for the live session stream.
   ussdTestNumbersPerApp('ussd.testNumbersPerApp', PluxLimitUnit.count, 20, 0, 200),
+  /// Size of the text pack of a release (ADR-0146).
+  ussdTextPackBytes('ussd.textPackBytes', PluxLimitUnit.bytes, 4194304, 0, 67108864),
   /// Outbound webhook endpoints one organisation may configure.
   webhooksPerOrg('webhooks.perOrg', PluxLimitUnit.count, 50, 0, 1000);
 

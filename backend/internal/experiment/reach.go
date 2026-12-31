@@ -159,11 +159,11 @@ func appMoney(data []byte) bool {
 	return json.Unmarshal(data, &doc) == nil && hasTransaction(doc.DataSources)
 }
 
-// hasTransaction reports whether any data source maps a transaction, which is
-// how a flow that involves money is marked (SEC-028).
+// hasTransaction reports whether any data source maps a transaction or asks
+// for a confirmation, which is how a flow that involves money is marked (SEC-028).
 func hasTransaction(sources []schema.DataSource) bool {
 	for _, d := range sources {
-		if d.Transaction != nil {
+		if d.Transaction != nil || d.Confirmation != nil {
 			return true
 		}
 	}

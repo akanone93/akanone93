@@ -58,6 +58,11 @@ service UssdService {
   // ReadUssdDebugEvents returns the dev events of the sessions of the test
   // numbers after a sequence; a client that follows calls it again.
   rpc ReadUssdDebugEvents(ReadUssdDebugEventsRequest) returns (ReadUssdDebugEventsResponse) {}
+  // EndUssdSessions ends the running sessions of a person, for the application
+  // of the institution: a stolen phone, a new PIN, a closed account. Each ends
+  // with the person's next reply; what they dial later is not touched
+  // (USSD-020). The answer does not say whether there was a session.
+  rpc EndUssdSessions(EndUssdSessionsRequest) returns (EndUssdSessionsResponse) {}
 }
 
 // ShortCodeState is how far a short code has come (USSD-012).
@@ -455,6 +460,14 @@ message ReadUssdDebugEventsResponse {
   // events carry their sequence, as in a device's dev session.
   repeated DevEvent events = 1;
 }
+message EndUssdSessionsRequest {
+  string app_id = 1;
+  string environment = 2;
+  // number is the person's phone number in E.164. It appears in no log or
+  // audit entry.
+  string number = 3;
+}
+message EndUssdSessionsResponse {}
 
 // UssdPushService serves the sessions an app starts from the network's side
 // (USSD-029, ADR-0130). Every use is off until it is switched on with an

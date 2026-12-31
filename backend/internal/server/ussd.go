@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/api"
+	"github.com/nightCode42/plux3/backend/internal/cache"
 	"github.com/nightCode42/plux3/backend/internal/textmeter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/ending"
 	"github.com/nightCode42/plux3/backend/internal/ussd/telemetry"
 
 	"github.com/jackc/pgx/v5"
@@ -195,6 +197,30 @@ func buildUSSDPush(k *serviceKit, svc *Services) (*ussdpush.Service, error) {
 		return nil, fmt.Errorf("server: %w", err)
 	}
 	return s, nil
+}
+
+// buildUSSDEndings builds the operation with which an application ends the
+// running sessions of a person (USSD-020).
+func buildUSSDEndings(k *serviceKit) (*ending.Service, error) {
+	marks, err := ussdMarks(k.shared, keyring.Keys{DB: k.db, Crypter: k.backend}.NumberHash, k.set)
+	if err != nil {
+		return nil, err
+	}
+	s, err := ending.New(k.db, k.log, marks)
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
+}
+
+// ussdMarks are the ends of sessions as the api role writes and the ussd role
+// reads them.
+func ussdMarks(shared cache.Cache, hash ending.Hash, set limits.Set) (*ending.Marks, error) {
+	m, err := ending.NewMarks(shared, hash, time.Duration(set.Get(limits.UssdSessionLifetime))*time.Millisecond, nil)
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return m, nil
 }
 
 // openUSSD connects the ussd role with its own database user. Without one the

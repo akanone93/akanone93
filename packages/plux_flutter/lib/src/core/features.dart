@@ -5,7 +5,7 @@
 /// `pxl.v1`, `pxl.regex.v1` and `pxl.phone.v1` (0.3.0), the locale groups
 /// `pxl.format.v1`, `pxl.l10n.v1` and `pxl.calendar.v1` (0.5.0), `navigation.guards.v1`
 /// (route guards, ADR-0040), `data.v1` (the data layer, ADR-0048) with `data.streams.v1`, `data.outbox.v1` and
-/// `data.transfers.v1`, the state
+/// `data.transfers.v1` and the general confirmation's `data.confirmation.v1`, the state
 /// engine's `state.write.v1`, `state.computed.v1` and `state.persistence.v1`,
 /// forms' `forms.v1`, `forms.v2` (ADR-0047) and `forms.sensitive.v1`, `security.secureui.v1`, the device actions' `device.v1`,
 /// confidential bundles' `security.confidential.v1` (SEC-053, ADR-0055),
@@ -83,6 +83,10 @@ final class RuntimeFeatures {
   /// The data layer (ADR-0048): a bundle declaring a REST or GraphQL
   /// source requires it.
   static const Set<String> data = {'data.v1'};
+
+  /// The general confirmation of a content of codes and values (SEC-028,
+  /// ADR-0145), first in 0.6.0.
+  static const Set<String> confirmation = {'data.confirmation.v1'};
 
   /// The data layer's streams, offline outbox and file transfers
   /// (DAT-012, DAT-020, DAT-031): a bundle declaring a WebSocket, SSE or
@@ -169,6 +173,7 @@ final class RuntimeFeatures {
         actions.contains(feature) ||
         messaging.contains(feature) ||
         data.contains(feature) ||
+        confirmation.contains(feature) ||
         dataIo.contains(feature) ||
         state.contains(feature)) {
       return true;

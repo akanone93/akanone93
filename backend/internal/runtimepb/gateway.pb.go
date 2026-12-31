@@ -259,7 +259,10 @@ type Approval struct {
 	Signature string `protobuf:"bytes,2,opt,name=signature,proto3" json:"signature,omitempty"`
 	KeyId     string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// signed_at is an RFC 3339 time; the signature covers its text.
-	SignedAt      string `protobuf:"bytes,4,opt,name=signed_at,json=signedAt,proto3" json:"signed_at,omitempty"`
+	SignedAt string `protobuf:"bytes,4,opt,name=signed_at,json=signedAt,proto3" json:"signed_at,omitempty"`
+	// shown describes the page of a content that was confirmed; empty for a
+	// transaction.
+	Shown         []byte `protobuf:"bytes,5,opt,name=shown,proto3" json:"shown,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -320,6 +323,13 @@ func (x *Approval) GetSignedAt() string {
 		return x.SignedAt
 	}
 	return ""
+}
+
+func (x *Approval) GetShown() []byte {
+	if x != nil {
+		return x.Shown
+	}
+	return nil
 }
 
 type CallResponse struct {
@@ -457,7 +467,9 @@ type CreateChallengeResponse struct {
 	ExpiresAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	// summary is what the institution approves: the request's summary with the
 	// values the server holds for the transaction.
-	Summary       []byte `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	Summary []byte `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	// challenge is what a page of a secret is bound to (USSD-021).
+	Challenge     []byte `protobuf:"bytes,4,opt,name=challenge,proto3" json:"challenge,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -509,6 +521,13 @@ func (x *CreateChallengeResponse) GetExpiresAt() *timestamppb.Timestamp {
 func (x *CreateChallengeResponse) GetSummary() []byte {
 	if x != nil {
 		return x.Summary
+	}
+	return nil
+}
+
+func (x *CreateChallengeResponse) GetChallenge() []byte {
+	if x != nil {
+		return x.Challenge
 	}
 	return nil
 }
@@ -1103,12 +1122,13 @@ const file_plux_internal_runtime_v1_gateway_proto_rawDesc = "" +
 	" \x01(\v2\".plux.internal.runtime.v1.ApprovalR\bapproval\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x7f\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x95\x01\n" +
 	"\bApproval\x12!\n" +
 	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\tR\tsignature\x12\x15\n" +
 	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12\x1b\n" +
-	"\tsigned_at\x18\x04 \x01(\tR\bsignedAt\"\xc5\x01\n" +
+	"\tsigned_at\x18\x04 \x01(\tR\bsignedAt\x12\x14\n" +
+	"\x05shown\x18\x05 \x01(\fR\x05shown\"\xc5\x01\n" +
 	"\fCallResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\x05R\x06status\x12M\n" +
 	"\aheaders\x18\x02 \x03(\v23.plux.internal.runtime.v1.CallResponse.HeadersEntryR\aheaders\x12\x12\n" +
@@ -1120,12 +1140,13 @@ const file_plux_internal_runtime_v1_gateway_proto_rawDesc = "" +
 	"\asession\x18\x01 \x01(\v2!.plux.internal.runtime.v1.SessionR\asession\x12\x1a\n" +
 	"\bupstream\x18\x02 \x01(\tR\bupstream\x12\x1c\n" +
 	"\toperation\x18\x03 \x01(\tR\toperation\x12\x18\n" +
-	"\asummary\x18\x04 \x01(\fR\asummary\"\x91\x01\n" +
+	"\asummary\x18\x04 \x01(\fR\asummary\"\xaf\x01\n" +
 	"\x17CreateChallengeResponse\x12!\n" +
 	"\fchallenge_id\x18\x01 \x01(\tR\vchallengeId\x129\n" +
 	"\n" +
 	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x18\n" +
-	"\asummary\x18\x03 \x01(\fR\asummary\"\xc1\x01\n" +
+	"\asummary\x18\x03 \x01(\fR\asummary\x12\x1c\n" +
+	"\tchallenge\x18\x04 \x01(\fR\tchallenge\"\xc1\x01\n" +
 	"\rInvokeRequest\x12;\n" +
 	"\asession\x18\x01 \x01(\v2!.plux.internal.runtime.v1.SessionR\asession\x12\x1a\n" +
 	"\bfunction\x18\x02 \x01(\tR\bfunction\x12\x18\n" +

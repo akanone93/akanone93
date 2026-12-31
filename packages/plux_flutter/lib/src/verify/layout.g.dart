@@ -63,7 +63,7 @@ const List<TableLayout> tableLayouts = [
   TableLayout('ChannelMenuEntry', [
     FieldLayout('plugin', 0, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('page', 1, FieldKind.struct, 16, 8, -1, required: false),
-    FieldLayout('label', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('label', 2, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 8
   TableLayout('ChannelRiskLimit', [
@@ -79,21 +79,22 @@ const List<TableLayout> tableLayouts = [
   TableLayout('ChannelSettings', [
     FieldLayout('channel', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('features', 1, FieldKind.vectorString, 0, 0, -1, required: false),
-    FieldLayout('label', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('label', 2, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('entry_page', 3, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('pages', 4, FieldKind.vectorTable, 0, 0, 55, required: false),
     FieldLayout('text_only', 5, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('title', 6, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('title', 6, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('home_menu', 7, FieldKind.vectorTable, 0, 0, 7, required: false),
     FieldLayout('user_data', 8, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('slow_call', 9, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('consent', 10, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('app_link', 11, FieldKind.string, 0, 0, -1, required: false),
     FieldLayout('handoff', 12, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('more_label', 13, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('back_label', 14, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('home_label', 15, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('more_label', 13, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('back_label', 14, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('home_label', 15, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('risk_limits', 16, FieldKind.vectorTable, 0, 0, 8, required: false),
+    FieldLayout('text_keys', 17, FieldKind.vectorTable, 0, 0, 77, required: false),
   ]),
   // 10
   TableLayout('Collection', [
@@ -147,7 +148,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('name', 1, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('kind', 2, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('type', 3, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('config', 4, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('config', 4, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 17
   TableLayout('DeepLinkRoute', [
@@ -181,12 +182,12 @@ const List<TableLayout> tableLayouts = [
   // 22
   TableLayout('Entry', [
     FieldLayout('key', 0, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('value', 1, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 1, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 23
   TableLayout('EnvironmentValue', [
     FieldLayout('environment', 0, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('value', 1, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 1, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 24
   TableLayout('ExperimentDefaults', [
@@ -197,13 +198,13 @@ const List<TableLayout> tableLayouts = [
   // 25
   TableLayout('ExperimentProp', [
     FieldLayout('name', 0, FieldKind.string, 0, 0, -1, required: false),
-    FieldLayout('value', 1, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 1, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('variants', 2, FieldKind.vectorTable, 0, 0, 26, required: false),
   ]),
   // 26
   TableLayout('ExperimentVariantValue', [
     FieldLayout('variant', 0, FieldKind.string, 0, 0, -1, required: false),
-    FieldLayout('value', 1, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 1, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 27
   TableLayout('FieldRename', [
@@ -214,7 +215,7 @@ const List<TableLayout> tableLayouts = [
   TableLayout('Flag', [
     FieldLayout('name', 0, FieldKind.string, 0, 0, -1, required: true),
     FieldLayout('type', 1, FieldKind.string, 0, 0, -1, required: false),
-    FieldLayout('default', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('default', 2, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 29
   TableLayout('Form', [
@@ -226,7 +227,7 @@ const List<TableLayout> tableLayouts = [
   TableLayout('FormField', [
     FieldLayout('name', 0, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('type', 1, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('initial', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('initial', 2, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('validators', 3, FieldKind.vectorTable, 0, 0, 31, required: false),
     FieldLayout('sensitive', 4, FieldKind.scalar, 1, 1, -1, required: false),
   ]),
@@ -234,8 +235,8 @@ const List<TableLayout> tableLayouts = [
   TableLayout('FormValidator', [
     FieldLayout('kind', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('message', 1, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('min', 2, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('max', 3, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('min', 2, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('max', 3, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('pattern', 4, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('region', 5, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('max_scale', 6, FieldKind.scalar, 4, 4, -1, required: false),
@@ -243,7 +244,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('rule', 8, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('graph', 9, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('debounce_ms', 10, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('message_ref', 11, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('message_ref', 11, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 32
   TableLayout('FunctionGrant', [
@@ -291,7 +292,7 @@ const List<TableLayout> tableLayouts = [
   // 38
   TableLayout('Keyframe', [
     FieldLayout('at_us', 0, FieldKind.scalar, 8, 8, -1, required: false),
-    FieldLayout('value', 1, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 1, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('curve', 2, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('cubic', 3, FieldKind.vectorScalar, 4, 4, -1, required: false),
   ]),
@@ -356,7 +357,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('deep_links', 24, FieldKind.table, 0, 0, 18, required: false),
     FieldLayout('push', 25, FieldKind.table, 0, 0, 60, required: false),
     FieldLayout('components', 26, FieldKind.vectorTable, 0, 0, 13, required: false),
-    FieldLayout('triggers', 27, FieldKind.vectorTable, 0, 0, 82, required: false),
+    FieldLayout('triggers', 27, FieldKind.vectorTable, 0, 0, 83, required: false),
     FieldLayout('host_events', 28, FieldKind.vectorTable, 0, 0, 35, required: false),
     FieldLayout('localisation', 29, FieldKind.table, 0, 0, 41, required: false),
     FieldLayout('experiments', 30, FieldKind.vectorTable, 0, 0, 24, required: false),
@@ -392,7 +393,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('handlers', 5, FieldKind.vectorTable, 0, 0, 34, required: false),
     FieldLayout('children', 6, FieldKind.vectorScalar, 4, 4, -1, required: false),
     FieldLayout('slots', 7, FieldKind.vectorTable, 0, 0, 67, required: false),
-    FieldLayout('visible', 8, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('visible', 8, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('semantics', 9, FieldKind.table, 0, 0, 64, required: false),
     FieldLayout('test_id', 10, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('overrides', 11, FieldKind.vectorTable, 0, 0, 52, required: false),
@@ -401,7 +402,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('native_slot', 14, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('animation', 15, FieldKind.table, 0, 0, 49, required: false),
     FieldLayout('direction', 16, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('variant', 17, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('variant', 17, FieldKind.table, 0, 0, 86, required: false),
     FieldLayout('channels', 18, FieldKind.vectorTable, 0, 0, 50, required: false),
   ]),
   // 49
@@ -411,17 +412,17 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('delay_us', 2, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('props', 3, FieldKind.vectorScalar, 4, 4, -1, required: false),
     FieldLayout('reduce_motion', 4, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('enter', 5, FieldKind.table, 0, 0, 81, required: false),
-    FieldLayout('exit', 6, FieldKind.table, 0, 0, 81, required: false),
-    FieldLayout('hero', 7, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('enter', 5, FieldKind.table, 0, 0, 82, required: false),
+    FieldLayout('exit', 6, FieldKind.table, 0, 0, 82, required: false),
+    FieldLayout('hero', 7, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('cubic', 8, FieldKind.vectorScalar, 4, 4, -1, required: false),
   ]),
   // 50
   TableLayout('NodeChannel', [
     FieldLayout('channel', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('hide', 1, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('label', 2, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('text', 3, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('label', 2, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('text', 3, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('alternative', 4, FieldKind.scalar, 4, 4, -1, required: false),
   ]),
   // 51
@@ -441,7 +442,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('key', 1, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('route', 2, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('kind', 3, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('title', 4, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('title', 4, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('params', 5, FieldKind.vectorTable, 0, 0, 56, required: false),
     FieldLayout('state', 6, FieldKind.vectorTable, 0, 0, 71, required: false),
     FieldLayout('data_sources', 7, FieldKind.vectorTable, 0, 0, 16, required: false),
@@ -453,7 +454,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('nodes', 13, FieldKind.vectorTable, 0, 0, 48, required: false),
     FieldLayout('strings', 14, FieldKind.vectorString, 0, 0, -1, required: false),
     FieldLayout('result', 15, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('triggers', 16, FieldKind.vectorTable, 0, 0, 82, required: false),
+    FieldLayout('triggers', 16, FieldKind.vectorTable, 0, 0, 83, required: false),
     FieldLayout('forms', 17, FieldKind.vectorTable, 0, 0, 29, required: false),
     FieldLayout('transition_timeline', 18, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('channels', 19, FieldKind.vectorTable, 0, 0, 54, required: false),
@@ -463,7 +464,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('channel', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('exclude', 1, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('only', 2, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('title', 3, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('title', 3, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 55
   TableLayout('PageEntry', [
@@ -477,7 +478,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('name', 1, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('type', 2, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('required', 3, FieldKind.scalar, 1, 1, -1, required: false),
-    FieldLayout('default', 4, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('default', 4, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('sensitive', 5, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('environment_values', 6, FieldKind.vectorTable, 0, 0, 23, required: false),
   ]),
@@ -493,7 +494,7 @@ const List<TableLayout> tableLayouts = [
   // 59
   TableLayout('Prop', [
     FieldLayout('id', 0, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('value', 1, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 1, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 60
   TableLayout('Push', [
@@ -515,7 +516,7 @@ const List<TableLayout> tableLayouts = [
   ]),
   // 63
   TableLayout('Schemas', [
-    FieldLayout('types', 0, FieldKind.vectorTable, 0, 0, 83, required: false),
+    FieldLayout('types', 0, FieldKind.vectorTable, 0, 0, 84, required: false),
     FieldLayout('state', 1, FieldKind.vectorTable, 0, 0, 71, required: false),
     FieldLayout('data_sources', 2, FieldKind.vectorTable, 0, 0, 16, required: false),
     FieldLayout('collections', 3, FieldKind.vectorTable, 0, 0, 10, required: false),
@@ -528,9 +529,9 @@ const List<TableLayout> tableLayouts = [
   ]),
   // 64
   TableLayout('Semantics', [
-    FieldLayout('label', 0, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('hint', 1, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('value', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('label', 0, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('hint', 1, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('value', 2, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('header', 3, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('button', 4, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('live_region', 5, FieldKind.scalar, 1, 1, -1, required: false),
@@ -548,8 +549,8 @@ const List<TableLayout> tableLayouts = [
   // 66
   TableLayout('ShellTab', [
     FieldLayout('key', 0, FieldKind.string, 0, 0, -1, required: false),
-    FieldLayout('label', 1, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('icon', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('label', 1, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('icon', 2, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('initial_route', 3, FieldKind.string, 0, 0, -1, required: false),
   ]),
   // 67
@@ -562,7 +563,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('id', 0, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('key', 1, FieldKind.string, 0, 0, -1, required: false),
     FieldLayout('params', 2, FieldKind.vectorTable, 0, 0, 56, required: false),
-    FieldLayout('text', 3, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('text', 3, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 69
   TableLayout('SourceMap', [
@@ -581,7 +582,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('id', 0, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('name', 1, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('type', 2, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('default', 3, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('default', 3, FieldKind.table, 0, 0, 85, required: false),
     FieldLayout('computed', 4, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('persistence', 5, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('sensitive', 6, FieldKind.scalar, 1, 1, -1, required: false),
@@ -622,19 +623,24 @@ const List<TableLayout> tableLayouts = [
   TableLayout('Style', [
     FieldLayout('id', 0, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('type', 1, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('value', 2, FieldKind.table, 0, 0, 84, required: false),
+    FieldLayout('value', 2, FieldKind.table, 0, 0, 85, required: false),
   ]),
   // 76
   TableLayout('Styles', [
     FieldLayout('styles', 0, FieldKind.vectorTable, 0, 0, 75, required: false),
-    FieldLayout('tokens', 1, FieldKind.vectorTable, 0, 0, 79, required: false),
+    FieldLayout('tokens', 1, FieldKind.vectorTable, 0, 0, 80, required: false),
   ]),
   // 77
+  TableLayout('TextKey', [
+    FieldLayout('name', 0, FieldKind.string, 0, 0, -1, required: false),
+    FieldLayout('key', 1, FieldKind.struct, 16, 8, -1, required: false),
+  ]),
+  // 78
   TableLayout('Timeline', [
     FieldLayout('id', 0, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('duration_us', 1, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('repeat', 2, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('tracks', 3, FieldKind.vectorTable, 0, 0, 80, required: false),
+    FieldLayout('tracks', 3, FieldKind.vectorTable, 0, 0, 81, required: false),
     FieldLayout('name', 4, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('page', 5, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('delay_us', 6, FieldKind.scalar, 8, 8, -1, required: false),
@@ -649,31 +655,31 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('driver_extent', 15, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('spring', 16, FieldKind.table, 0, 0, 70, required: false),
   ]),
-  // 78
-  TableLayout('Timelines', [
-    FieldLayout('timelines', 0, FieldKind.vectorTable, 0, 0, 77, required: false),
-  ]),
   // 79
-  TableLayout('Token', [
-    FieldLayout('path', 0, FieldKind.string, 0, 0, -1, required: true),
-    FieldLayout('light', 1, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('dark', 2, FieldKind.table, 0, 0, 84, required: false),
-    FieldLayout('type', 3, FieldKind.string, 0, 0, -1, required: false),
+  TableLayout('Timelines', [
+    FieldLayout('timelines', 0, FieldKind.vectorTable, 0, 0, 78, required: false),
   ]),
   // 80
+  TableLayout('Token', [
+    FieldLayout('path', 0, FieldKind.string, 0, 0, -1, required: true),
+    FieldLayout('light', 1, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('dark', 2, FieldKind.table, 0, 0, 85, required: false),
+    FieldLayout('type', 3, FieldKind.string, 0, 0, -1, required: false),
+  ]),
+  // 81
   TableLayout('Track', [
     FieldLayout('prop', 0, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('keyframes', 1, FieldKind.vectorTable, 0, 0, 38, required: false),
     FieldLayout('node', 2, FieldKind.struct, 16, 8, -1, required: false),
   ]),
-  // 81
+  // 82
   TableLayout('Transition', [
     FieldLayout('kind', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('duration_us', 1, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('curve', 2, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('cubic', 3, FieldKind.vectorScalar, 4, 4, -1, required: false),
   ]),
-  // 82
+  // 83
   TableLayout('Trigger', [
     FieldLayout('kind', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('name', 1, FieldKind.string, 0, 0, -1, required: false),
@@ -681,13 +687,13 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('repeat', 3, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('handler', 4, FieldKind.table, 0, 0, 34, required: false),
   ]),
-  // 83
+  // 84
   TableLayout('TypeDecl', [
     FieldLayout('name', 0, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('fields', 1, FieldKind.vectorTable, 0, 0, 56, required: false),
     FieldLayout('members', 2, FieldKind.vectorScalar, 4, 4, -1, required: false),
   ]),
-  // 84
+  // 85
   TableLayout('Value', [
     FieldLayout('kind', 0, FieldKind.scalar, 1, 1, -1, required: false),
     FieldLayout('i', 1, FieldKind.scalar, 8, 8, -1, required: false),
@@ -697,20 +703,20 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('unscaled', 5, FieldKind.vectorScalar, 1, 1, -1, required: false),
     FieldLayout('scale', 6, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('uuid', 7, FieldKind.struct, 16, 8, -1, required: false),
-    FieldLayout('items', 8, FieldKind.vectorTable, 0, 0, 84, required: false),
+    FieldLayout('items', 8, FieldKind.vectorTable, 0, 0, 85, required: false),
     FieldLayout('entries', 9, FieldKind.vectorTable, 0, 0, 22, required: false),
   ]),
-  // 85
+  // 86
   TableLayout('Variant', [
     FieldLayout('experiment', 0, FieldKind.scalar, 4, 4, -1, required: false),
-    FieldLayout('arms', 1, FieldKind.vectorTable, 0, 0, 86, required: false),
+    FieldLayout('arms', 1, FieldKind.vectorTable, 0, 0, 87, required: false),
   ]),
-  // 86
+  // 87
   TableLayout('VariantArm', [
     FieldLayout('name', 0, FieldKind.scalar, 4, 4, -1, required: false),
     FieldLayout('node', 1, FieldKind.scalar, 4, 4, -1, required: false),
   ]),
-  // 87
+  // 88
   TableLayout('WasmModule', [
     FieldLayout('id', 0, FieldKind.struct, 16, 8, -1, required: false),
     FieldLayout('hash', 1, FieldKind.vectorScalar, 1, 1, -1, required: false),
@@ -733,6 +739,6 @@ const Map<String, int> rootLayouts = {
   'PXSG': 74, // Strings
   'PXSM': 69, // SourceMap
   'PXST': 76, // Styles
-  'PXTL': 78, // Timelines
-  'PXWM': 87, // WasmModule
+  'PXTL': 79, // Timelines
+  'PXWM': 88, // WasmModule
 };

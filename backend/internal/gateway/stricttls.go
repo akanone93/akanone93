@@ -66,7 +66,7 @@ func (a Auth) apply(c *tls.Config, own tls.Certificate) error {
 		if a.tooLong(leaf) {
 			return plxerr.New(plxerr.GatewayUpstreamFailed, "the certificate of the upstream is valid for longer than %d hours", a.MaxCertificateHours)
 		}
-		if len(a.ServerNames) > 0 && !slices.ContainsFunc(a.ServerNames, func(n string) bool { return carries(leaf, n) }) {
+		if len(a.ServerNames) > 0 && !slices.ContainsFunc(a.ServerNames, func(n string) bool { return namedIn(leaf, n) }) {
 			return plxerr.New(plxerr.GatewayUpstreamFailed, "the certificate of the upstream carries none of the expected names")
 		}
 		return nil
@@ -79,9 +79,9 @@ func (a Auth) tooLong(c *x509.Certificate) bool {
 	return a.MaxCertificateHours > 0 && c.NotAfter.Sub(c.NotBefore) > time.Duration(a.MaxCertificateHours)*time.Hour
 }
 
-// carries reports whether a certificate names exactly name, as a URI or a
+// namedIn reports whether a certificate names exactly name, as a URI or a
 // DNS name. A wildcard of the certificate does not count.
-func carries(c *x509.Certificate, name string) bool {
+func namedIn(c *x509.Certificate, name string) bool {
 	return slices.ContainsFunc(c.DNSNames, func(n string) bool { return strings.EqualFold(n, name) }) ||
 		slices.ContainsFunc(c.URIs, func(u *url.URL) bool { return u.String() == name })
 }

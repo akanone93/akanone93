@@ -9,6 +9,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 	"github.com/nightCode42/plux3/backend/internal/schema/registry"
+	"github.com/nightCode42/plux3/backend/internal/textrt/screen"
 )
 
 // This file is where the parts of the executor meet. The view turns the page
@@ -72,6 +73,8 @@ type question struct {
 	Error   string   `json:"error,omitempty"`
 	Label   string   `json:"label,omitempty"`
 	Choices []string `json:"choices,omitempty"`
+	// Secret is there when the institution's own gateway takes the answer.
+	Secret *secretState `json:"secret,omitempty"`
 	// Data is what the action needs to go on, for itself.
 	Data json.RawMessage `json:"data,omitempty"`
 }
@@ -83,6 +86,9 @@ type answer struct {
 	choice    int
 	// secret is what was typed for a PIN, for this one call.
 	secret string
+	// sealed is there in its place when the institution's own gateway took
+	// it.
+	sealed *screen.Sealed
 }
 
 // String hides the secret from every form of print.

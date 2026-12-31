@@ -25,6 +25,9 @@ const (
 	// USSDRuntimesManage enrols, rotates and revokes server runtimes; the call
 	// also needs an installation administrator (USSD-031).
 	USSDRuntimesManage Permission = "ussd.runtimes.manage"
+	// USSDSessionsEnd ends the running sessions of a person; the application of
+	// an institution has it (USSD-020).
+	USSDSessionsEnd Permission = "ussd.sessions.end"
 	// USSDShortCodesManage registers short codes and changes their routes
 	// (USSD-012, USSD-013).
 	USSDShortCodesManage Permission = "ussd.shortcodes.manage"

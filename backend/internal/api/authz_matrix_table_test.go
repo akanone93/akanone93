@@ -551,6 +551,9 @@ var matrix = map[string]entry{
 	"UssdService/RemoveUssdTestNumber": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.RemoveUssdTestNumberRequest{AppId: f.app, Environment: "development", Id: unknownID}
 	})),
+	"UssdService/EndUssdSessions": atPerm(auth.USSDSessionsEnd, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.EndUssdSessionsRequest{AppId: f.app, Environment: "development"}
+	})),
 	"UssdService/ReadUssdDebugEvents": atPerm(auth.USSDDebug, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.ReadUssdDebugEventsRequest{AppId: f.app, Environment: "development"}
 	})),

@@ -6642,6 +6642,18 @@ msgstr "أكّد هويتك"
 msgid "refusal.step-up.action"
 msgstr "التأكيد بمفتاح المرور"
 
+#. Field label of what a person confirms before an operation is sent.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmation"
+msgstr "التأكيد (JSON)"
+
+#. Checkbox that makes an operation one the person confirms by a content of codes and values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.confirmation"
+msgstr "تأكيد: يؤكد الشخص على الجهاز القيم التي يحددها الملحق"
+
 #. Button that starts connecting a phone to the Plux Dev app; it asks for the security key first.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -6736,6 +6748,12 @@ msgstr "المحتوى"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.group.content"
+msgstr "المحتوى"
+
+#. Field: the JSON Pointer to the content the person confirms.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.content"
 msgstr "المحتوى"
 
 #. Short content hash of the release.
@@ -25173,6 +25191,12 @@ msgstr "لا تذكر الإعدادات أي عمليات."
 msgid "refusal.step-up.failed"
 msgstr "لم يكتمل التأكيد. حاول مرة أخرى."
 
+#. Field error.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmationInvalid"
+msgstr "يجب أن يكون التأكيد فارغًا أو كائن JSON."
+
 #. Confirm dialog body.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -25934,6 +25958,12 @@ msgstr "تعذر تحميل حدود الإضافة."
 #: apps/web/src/features/profile/phones.messages.ts
 msgid "profile.phones.signOutBody"
 msgstr "لن يستطيع تطبيق Plux Dev عليه فتح تطبيقاتك بعد الآن. يمكنك توصيله مرة أخرى في أي وقت."
+
+#. Help text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmationHelp"
+msgstr "المؤشر إلى المحتوى والإجراءات مع صفوفها؛ اتركه فارغًا إن لم تكن هناك."
 
 #. Shown when the save failed.
 #. js-lingui-explicit-id

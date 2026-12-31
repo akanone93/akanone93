@@ -105,6 +105,8 @@ import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/security/app_approval.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/confirm_sheet.dart';
+import 'package:plux_flutter/src/security/confirmation_sheet.dart';
+import 'package:plux_flutter/src/security/content_authoriser.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/key_wrap.dart';
 import 'package:plux_flutter/src/security/pins.dart';
@@ -860,6 +862,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     assurance: () => assurance.value,
     gateway: _worker,
     authoriser: _sca,
+    contentAuthoriser: _content,
     allowDirect: () =>
         settings.value.flag(SecuritySetting.allowDirectDataSources),
     minimumTransport: _minimumTransport,
@@ -911,6 +914,33 @@ final class PluxRuntime with WidgetsBindingObserver {
     alias: scaKeyAlias(config.appId, config.environment),
     context: () => navigatorKey?.currentState?.overlay?.context,
   );
+
+  /// The confirmation of a content of codes and values (SEC-028, ADR-0145),
+  /// with the same key.
+  late final ScaContentAuthoriser _content = ScaContentAuthoriser(
+    challenges: _worker,
+    keys: _sca.keys,
+    signer: _sca.signer,
+    confirmer: const SheetContentConfirmer(),
+    alias: _sca.alias,
+    context: _sca.context,
+    locale: () => _container?.read(localeControllerProvider),
+    limits: () {
+      final limits = active.value?.limits ?? const <String, int>{};
+      return (
+        rows: limits.valueOf(PluxLimit.scaContentRows),
+        bytes: limits.valueOf(PluxLimit.scaContentBytes),
+      );
+    },
+    identity: config.confirmationIdentity,
+  );
+
+  /// The public key that signs what the user confirms, or null while the
+  /// device has none. An application that checks confirmations itself
+  /// registers it, with its own proof of who the person is; on Android with
+  /// the certificates that prove it lies in the phone's secure hardware.
+  Future<PluxConfirmationKey?> confirmationKey() =>
+      _sca.keys.confirmationKey(_sca.alias);
 
   /// What the user started on a text channel and has to approve here
   /// (USSD-028).

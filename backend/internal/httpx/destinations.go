@@ -60,6 +60,9 @@ const (
 	KindUSSDOperator Kind = "ussd.operator"
 	// KindUSSDProvider is the HTTP interface of an operator or aggregator.
 	KindUSSDProvider Kind = "ussd.provider"
+	// KindUSSDRole is the ussd role, as the institution's own gateway reaches
+	// it (ADR-0146).
+	KindUSSDRole Kind = "ussd.role"
 	// KindAuthDelegate is the endpoint of an institution that verifies the
 	// PIN of a person on USSD.
 	KindAuthDelegate Kind = "ussd.auth-delegate"
@@ -240,6 +243,12 @@ var registry = []Destination{
 		Purpose:      "Sends SMS and push sessions through an operator's or aggregator's API (USSD-004, USSD-006).",
 		ConfiguredBy: ByOrganisation, Setting: "USSD adapters (Studio, USSD)",
 		Default: DefaultNone, Data: "Telephone numbers, the texts of screens and messages, and the provider's credential.",
+	},
+	{
+		Kind: KindUSSDRole, Name: "The ussd role, from the institution's own gateway",
+		Purpose:      "Carries USSD sessions from the program plux-ussd-gateway to the ussd role (USSD-021).",
+		ConfiguredBy: ByOperator, Setting: "`role.url` in the configuration of plux-ussd-gateway",
+		Default: DefaultNone, Data: "Telephone numbers, what is typed on ordinary pages, and secrets only as envelopes sealed to the institution's application.",
 	},
 	{
 		Kind: KindAuthDelegate, Name: "Auth delegate",

@@ -66,3 +66,25 @@ func (q *Queries) InsertReleaseReport(ctx context.Context, arg InsertReleaseRepo
 	)
 	return err
 }
+
+const putReleaseReport = `-- name: PutReleaseReport :exec
+INSERT INTO release_reports (release_id, kind, organization_id, content) VALUES ($1, $2, $3, $4)
+ON CONFLICT (release_id, kind) DO UPDATE SET content = EXCLUDED.content
+`
+
+type PutReleaseReportParams struct {
+	ReleaseID      pgtype.UUID
+	Kind           string
+	OrganizationID pgtype.UUID
+	Content        []byte
+}
+
+func (q *Queries) PutReleaseReport(ctx context.Context, arg PutReleaseReportParams) error {
+	_, err := q.db.Exec(ctx, putReleaseReport,
+		arg.ReleaseID,
+		arg.Kind,
+		arg.OrganizationID,
+		arg.Content,
+	)
+	return err
+}

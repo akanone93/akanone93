@@ -7,12 +7,15 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"slices"
+	"sync"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
+	"github.com/nightCode42/plux3/backend/internal/confirm"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/textpack"
 )
 
 // supportedFeatures are the features of the text channels this executor
@@ -60,7 +63,13 @@ type Release struct {
 	sensitiveUser map[string]bool
 	limits        limits.Set
 	size          int64
+	// words are the app's texts by name, read when a session first needs
+	// them for a gateway that writes the page of a secret.
+	words func() (confirm.Pack, error)
 }
+
+// pack is the text pack of the app's bundle.
+func (r *Release) pack() (confirm.Pack, error) { return r.words() }
 
 // Open reads a release. Each bundle is compared with its signed hash before
 // any of its content is read (SEC-052): the hash covers the directory, and
@@ -100,6 +109,12 @@ func open(src Source, o Options, everything bool) (*Release, error) {
 		return nil, err
 	}
 	r.app, r.size, r.supported = app, size, app.supported()
+	r.words = func() (confirm.Pack, error) { return confirm.Pack{}, textpack.ErrNone }
+	if textpack.Has(b) {
+		// The bundle stays in memory for it.
+		r.size += int64(len(src.App.Data))
+		r.words = sync.OnceValues(func() (confirm.Pack, error) { return textpack.Of(b) })
+	}
 	for _, u := range app.user {
 		if u.sensitive {
 			r.sensitiveUser[u.name] = true

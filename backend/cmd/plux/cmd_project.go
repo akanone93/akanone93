@@ -1088,7 +1088,7 @@ func (e env) releaseMove(ctx context.Context, cl *clients, c common, sub, arg, e
 
 // releaseReport fetches a report of a release (A11Y-008) and writes it to
 // a file, or to standard output.
-func (e env) releaseReport(ctx context.Context, cl *clients, c common, arg, kind, format, out string) int {
+func (e env) releaseReport(ctx context.Context, cl *clients, c common, arg, kind, format, out, envID string) int {
 	seq, err := strconv.ParseInt(arg, 10, 64)
 	if err != nil || seq <= 0 {
 		return e.fail("release", usageError("the sequence must be a positive number"))
@@ -1099,8 +1099,13 @@ func (e env) releaseReport(ctx context.Context, cl *clients, c common, arg, kind
 		req.Kind = pluxv1.ReportKind_REPORT_KIND_ACCESSIBILITY
 	case "localisation":
 		req.Kind = pluxv1.ReportKind_REPORT_KIND_LOCALISATION
+	case "text-pack":
+		if envID == "" || out == "" {
+			return e.fail("release", usageError("a text pack needs --env, whose key signed it, and --out"))
+		}
+		req.Kind, req.EnvironmentId = pluxv1.ReportKind_REPORT_KIND_TEXT_PACK, envID
 	default:
-		return e.fail("release", usageError("--kind is accessibility or localisation"))
+		return e.fail("release", usageError("--kind is accessibility, localisation or text-pack"))
 	}
 	switch format {
 	case "json":
@@ -1120,6 +1125,11 @@ func (e env) releaseReport(ctx context.Context, cl *clients, c common, arg, kind
 	}
 	if err := os.WriteFile(out, res.Msg.GetContent(), 0o644); err != nil { //nolint:gosec // G306: a report is meant to be shared.
 		return e.fail("release", fmt.Errorf("write %s: %w", out, err))
+	}
+	if signature := res.Msg.GetSignature(); len(signature) > 0 {
+		if err := os.WriteFile(out+".sig", signature, 0o644); err != nil { //nolint:gosec // G306: a signature is public.
+			return e.fail("release", fmt.Errorf("write %s.sig: %w", out, err))
+		}
 	}
 	return e.emit(c.json, map[string]any{"sequence": seq, "kind": kind, "format": format, "file": out},
 		fmt.Sprintf("Wrote the %s report of release %d to %s.", kind, seq, out))
@@ -1197,7 +1207,8 @@ type releaseFlags struct {
 // checkBreakGlass refuses with the reason.
 func (r *releaseFlags) register(set *flag.FlagSet, sub string) {
 	if sub == "report" {
-		set.StringVar(&r.kind, "kind", "accessibility", "the report: accessibility or localisation")
+		set.StringVar(&r.kind, "kind", "accessibility", "the report: accessibility, localisation or text-pack")
+		set.StringVar(&r.env, "env", "", "the environment `key` whose key signed a text pack")
 		set.StringVar(&r.format, "format", "json", "the report format: json or html")
 		set.StringVar(&r.out, "out", "", "write the report to this `file` instead of standard output")
 		return
@@ -1269,7 +1280,7 @@ func (e env) release(args []string) int {
 	case "list":
 		return e.releaseList(ctx, cl, c, envID)
 	case "report":
-		return e.releaseReport(ctx, cl, c, rest[0], rf.kind, rf.format, rf.out)
+		return e.releaseReport(ctx, cl, c, rest[0], rf.kind, rf.format, rf.out, envID)
 	}
 	return e.releaseMove(ctx, cl, c, args[0], rest[0], envID, rf.env, rf.channel, moveOptions{notes: rf.notes, wait: rf.wait, bg: rf.bg})
 }

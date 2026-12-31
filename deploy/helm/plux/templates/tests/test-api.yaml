@@ -6,7 +6,9 @@
 # without a device token and DPoP proof (SEC-021): a 401 that carries the
 # server's DPoP nonce, not a 404 or a gateway error. The dev session socket
 # (DEV-002): a WebSocket upgrade request to /dev/socket without a ticket reaches
-# the server and is refused with 401 (not a 404, nor a 101 upgrade).
+# the server and is refused with 401 (not a 404, nor a 101 upgrade). With the
+# ussd role: it is ready, which it is only as an enrolled runtime (USSD-031),
+# and gives a caller without the secret of a connection nothing (USSD-011).
 {{- $scheme := ternary "https" "http" (eq (include "plux.apiTLS" .) "true") }}
 apiVersion: v1
 kind: Pod
@@ -55,6 +57,15 @@ spec:
             "$base/dev/socket")
           cat /tmp/headers
           test "$status" = 401
+          {{- if .Values.ussd.enabled }}
+          ussd="{{ ternary "https" "http" (not (empty .Values.ussd.tls.existingSecret)) }}://{{ include "plux.fullname" . }}-ussd:{{ .Values.ussd.service.port }}"
+          echo; echo "GET /readyz of the ussd role"
+          curl -sSk --max-time 10 --retry 20 --retry-all-errors --retry-delay 3 -f "$ussd/readyz"
+          echo; echo "POST /ussd/v1/gateways without a connection"
+          status=$(curl -sSk --max-time 10 -o /dev/null -w '%{http_code}' -X POST -d '{}' \
+            "$ussd/ussd/v1/gateways/00000000-0000-0000-0000-000000000000/none")
+          test "$status" = 404
+          {{- end }}
           echo "ok"
       resources:
         {{- toYaml .Values.test.resources | nindent 8 }}

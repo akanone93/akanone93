@@ -68,6 +68,9 @@ func TestTransportRules(t *testing.T) {
 			delete(c, "operations")
 			c["path"] = "/x"
 		}, plxerr.DataSourceConfigInvalid, source + "/config/call"},
+		"a confirmation the server checks": {"", func(s, _, _ map[string]any) {
+			s["confirmation"] = map[string]any{"content": "/c", "acts": []any{map[string]any{"act": "add", "rows": []any{map[string]any{"key": "name", "type": "text"}}}}}
+		}, plxerr.DataSourceConfigInvalid, source + "/config"},
 		"a transaction": {"", func(s, _, _ map[string]any) {
 			s["transaction"] = map[string]any{"amount": "/a", "currency": "/b", "payee": "/c"}
 		}, plxerr.DataSourceConfigInvalid, source + "/config"},

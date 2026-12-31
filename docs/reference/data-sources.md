@@ -163,6 +163,10 @@ that sends the same transaction: a different one fails with `PLX-6072`, and the
 confirmation is spent either way. Its output is the challenge ID; the `declined` branch is
 taken when the user declines.
 
+**Confirmations** (`SEC-028`, ADR-0145). A source with a `confirmation` has the person confirm a content of codes and
+values before every mutating operation, on the runtime's own sheet and with the words of the plugin's translations. See the
+[confirmation reference](confirmation.md).
+
 The SCA key is made at registration when `PluxConfig.strongCustomerAuthentication` is set
 (a device registered earlier registers again, once, the first time it signs). It needs a
 screen lock; where it cannot be made the device registers without it and a transaction

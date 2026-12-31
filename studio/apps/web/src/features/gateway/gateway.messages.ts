@@ -258,6 +258,16 @@ export function gatewayMessages(i18n: I18n) {
       message: "Transaction: the person confirms the amount and the payee on the device",
       comment: "Checkbox that makes an operation a transaction with strong customer authentication.",
     }),
+    opConfirmation: i18n._({
+      id: "gateway.op.confirmation",
+      message: "Confirmation: the person confirms the values the plugin declares on the device",
+      comment: "Checkbox that makes an operation one the person confirms by a content of codes and values.",
+    }),
+    opContent: i18n._({
+      id: "gateway.op.content",
+      message: "Content",
+      comment: "Field: the JSON Pointer to the content the person confirms.",
+    }),
     opPointersHint: i18n._({
       id: "gateway.op.pointersHint",
       message: "Where these values are in the JSON body of the request, as JSON Pointers such as /amount.",

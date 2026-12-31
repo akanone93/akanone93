@@ -327,6 +327,9 @@ func (s *Service) signRelease(ctx context.Context, q *dbgen.Queries, channel dbg
 	if err != nil {
 		return pgtype.UUID{}, failure(err, "manifest")
 	}
+	if err := s.signTextPack(ctx, q, env, rel); err != nil {
+		return pgtype.UUID{}, err
+	}
 	return storage.MustUUID(id), nil
 }
 

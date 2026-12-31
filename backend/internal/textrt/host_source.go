@@ -32,9 +32,11 @@ type sourceSpec struct {
 	// which a text channel never has.
 	assured     bool
 	transaction *transactionMapping
-	static      pxl.Value
-	database    *databaseSpec
-	function    string
+	// confirmation is the general form of what a person confirms.
+	confirmation *confirmationMapping
+	static       pxl.Value
+	database     *databaseSpec
+	function     string
 	// mock is the design-time value of a development bundle, which only a
 	// MockHost shows (DAT-080).
 	mock   pxl.Value
@@ -183,6 +185,9 @@ func readSource(m *sourceModel, owner *ownerModel) *sourceSpec {
 	}
 	if t, ok := c.object("transaction"); ok {
 		s.transaction = &transactionMapping{amount: t.text("amount"), currency: t.text("currency"), payee: t.text("payee"), summary: t.text("summary")}
+	}
+	if t, ok := c.object("confirmation"); ok {
+		s.confirmation = readConfirmation(t)
 	}
 	if p, ok := c.object("pagination"); ok {
 		s.page = &pageSpec{

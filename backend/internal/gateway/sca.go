@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -103,6 +102,8 @@ type answer struct {
 	challengeID string
 	signature   []byte
 	approval    *delegate.WireApproval
+	// shown describes what the person had before them, for a content.
+	shown []byte
 }
 
 // record is what the cache keeps of a challenge. Device is the subject of the
@@ -324,12 +325,7 @@ func (s *SCA) spend(ctx context.Context, c Caller, challengeID, upstream, operat
 // SigningInput. It is the one check of such a signature, for a transaction as
 // for an approval in the registered app (USSD-028).
 func VerifySignature(key *ecdsa.PublicKey, challenge, summary, signature []byte) bool {
-	if key == nil || len(signature) != SignatureSize {
-		return false
-	}
-	digest := sha256.Sum256(SigningInput(challenge, summary))
-	r, s := new(big.Int).SetBytes(signature[:SignatureSize/2]), new(big.Int).SetBytes(signature[SignatureSize/2:])
-	return ecdsa.Verify(key, digest[:], r, s)
+	return verifyES256(key, SigningInput(challenge, summary), signature)
 }
 
 // checkSignature verifies the device's signature over the challenge

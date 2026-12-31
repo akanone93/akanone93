@@ -28,12 +28,38 @@ type Screen struct {
 	Locale string
 	// CanBack and CanHome say which controls lead somewhere.
 	CanBack, CanHome bool
+	// Secret is there when the institution's own gateway writes the screen and
+	// takes what is typed (ADR-0146). Nothing but it is then shown.
+	Secret *Secret
 	// End closes the session once the screen is shown.
 	End bool
 	// Labels are the app's own labels of the controls, by control name;
 	// absent names have the channel's label (USSD-015).
 	Labels map[string]string
 }
+
+// Secret is a page on which the institution's own gateway asks for a secret.
+// The pages are what it will write itself; it compares.
+type Secret struct {
+	Content   string   `json:"content"`
+	Language  string   `json:"language"`
+	Release   string   `json:"release"`
+	Challenge string   `json:"challenge"`
+	Nonce     string   `json:"nonce"`
+	ID        string   `json:"id,omitempty"`
+	Pages     []string `json:"pages"`
+}
+
+// Sealed is a secret as that gateway passes it on: an envelope that only the
+// institution's application opens, and the gateway's statement that it was
+// typed.
+type Sealed struct{ Envelope, Statement string }
+
+// String keeps both out of every formatted value (SEC-092).
+func (Sealed) String() string { return "sealed" }
+
+// GoString does the same for %#v.
+func (Sealed) GoString() string { return "sealed" }
 
 // Block is a piece of text.
 type Block struct {
@@ -121,6 +147,9 @@ type Reply struct {
 	Kind  ReplyKind
 	Index int
 	Text  string
+	// Sealed is there in the place of Text when the institution's own
+	// gateway took the secret.
+	Sealed *Sealed
 }
 
 // GoString keeps a secret out of every formatted value (SEC-092).

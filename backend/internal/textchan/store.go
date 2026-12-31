@@ -176,7 +176,12 @@ func joined(parts ...string) []byte {
 }
 
 // input is the hash that recognises a repeated reply.
-func (p place) input(sent string) []byte { return p.mac("input", p.session, sent) }
+func (p place) input(c Contact) []byte {
+	if c.Sealed != nil {
+		return p.mac("input", p.session, c.Sealed.Envelope, c.Sealed.Statement)
+	}
+	return p.mac("input", p.session, c.Sent)
+}
 
 func (s *store) recordKey(p place) string { return "text:" + s.channel + ":" + p.session }
 func (s *store) claimKey(p place) string  { return "text-claim:" + s.channel + ":" + p.session }

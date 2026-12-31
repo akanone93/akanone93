@@ -357,6 +357,9 @@ From P6 this is the STRIDE model `SEC-000` requires, reviewed at the end of ever
 | Spoofed caller number | Gateway ingress | Authenticated gateways only; the number is trusted only from them (`USSD-011`) |
 | SIM swap takeover | Possession factor | SIM-swap query and block window; a policy when unknown; lockout; optional in-app approval |
 | PIN capture | Operator, aggregator, Plux edge | Exposure on the channel is accepted and documented; in Plux the PIN stays in memory, is sealed to the institution and is never logged or stored (`USSD-021`) |
+| A compromised `ussd` role asks for a PIN or changes the page | The institution's own gateway, where one runs | The gateway writes the page itself from the signed text pack and the content, and ends the session at one different character; no other page may ask for a secret; the envelope is bound to content, page and session, so it opens nothing else (`USSD-021`, ADR-0146) |
+| Forged envelope or dial | The institution's application | The gateway signs that a number has dialled and that the digits came from the operator's line; without that word the application opens nothing (`USSD-021`, ADR-0146) |
+| Stolen phone during a session | Session | The application ends the person's running sessions; each stops at the next reply, and none goes on while that cannot be asked (`USSD-020`) |
 | PIN guessing | Identity | Lockout and rate limits per number and app (`USSD-023`) |
 | Token theft | Between role and gateway | Tokens bound to the runtime key and the session; short lifetimes |
 | Replay or duplicate delivery | Gateway retries | Idempotent steps and idempotency keys |

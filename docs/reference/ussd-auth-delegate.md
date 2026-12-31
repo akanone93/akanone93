@@ -46,6 +46,7 @@ Byte strings are base64url without padding (RFC 4648 §5), times are RFC 3339.
 | `msisdn` | The number in E.164, as the operator passed it on an authenticated connection |
 | `locale` | The language of the session; may be absent |
 | `network` | The operator's code (MCC and MNC); may be absent |
+| `start` | Only from the [institution's own gateway](ussd-gateway.md): its signed statement that this number has dialled |
 
 ### `identify`
 
@@ -60,6 +61,7 @@ Byte strings are base64url without padding (RFC 4648 §5), times are RFC 3339.
 | `user` | The user context the app reads as `user.*`; send only what the screens show |
 | `consent` | `granted`, `refused` or `unknown`; absent means `unknown` |
 | `locale` | The language the customer prefers |
+| `sealing` | Only for the institution's own gateway: `{"nonce", "id"}` for the first secret, each 1 to 128 printable characters. Without it Plux makes a random `nonce` and no `id` |
 
 ### `verify`
 
@@ -70,6 +72,18 @@ The request adds:
 | `pin` | The [envelope](#the-pin-envelope) |
 | `cnf.jkt` | The RFC 7638 thumbprint of the key that will sign the calls made with the token; may be absent |
 | `transaction` | Only when the PIN confirms a transaction: `challengeId`, `summary` (the canonical JSON of what the person was shown) and `summaryHash` (its SHA-256) |
+
+From the institution's own gateway a request has these members in the place of `pin` and
+`transaction`:
+
+| Member | Meaning |
+|---|---|
+| `secret` | `envelope` and `statement` ([gateway](ussd-gateway.md) §4 and §5), both as text |
+| `content`, `shown` | The canonical content that was confirmed, and what the person was shown, as text ([general confirmation](confirmation.md)). Before private pages the content is the act `view` without rows |
+| `challenge` | The 32 bytes of the challenge in base64url. The application computes it again where it knows the parts |
+| `challengeId` | Only when a data source sends something: the challenge at the gateway of Plux, which the approval covers |
+
+A reply `ok` or `wrong` may hold `sealing` for the next secret.
 
 ```json
 {"v": 1, "outcome": "ok", "userId": "cust-8841", "user": {}, "token": "eyJ…", "expiresIn": 300}
@@ -167,6 +181,10 @@ each (64 bytes, as in RFC 7518 §3.4, not ASN.1). It covers the text `plux/ussd-
 `challengeId`, the 32 bytes of the summary's SHA-256 and the text of `signedAt`, each of the three
 preceded by its length as a 4-byte big-endian number. The first text has no length before it.
 
+For a content that was confirmed on the institution's own gateway, the SHA-256 is that of the 96
+signed bytes of [confirmation.md](confirmation.md) §4 (challenge, hash of the content, hash of
+`shown`) in the place of the summary's.
+
 Plux verifies the signature against the challenge it issued and the summary it showed, with the key
 the app registered. An approval is valid for 300 seconds and at most 60 seconds ahead of Plux's
 clock. Use another key for approvals than for envelopes.
@@ -180,6 +198,15 @@ not open do not count as an attempt, because the person typed neither.
 
 Plux sends `verify` and `consent` once and never repeats them by itself. It repeats `identify` once,
 with the same `id`, when the connection failed before a response began.
+
+## Ending the sessions of a person
+
+After a stolen phone, a new PIN or a closed account the application calls
+`UssdService.EndUssdSessions` with the app, the key of the environment and the number in E.164. It
+signs in with a workload identity that has the permission `ussd.sessions.end`. Every session the
+number has then ends with the person's next reply, and Plux forgets its token. What is dialled later
+is not touched: the application itself decides in `identify` and `verify` whom it lets in. The
+answer does not say whether there was a session. End the token on your side in the same step.
 
 ## When something is wrong
 

@@ -5,9 +5,11 @@ package sessions
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 
+	"github.com/nightCode42/plux3/backend/internal/confirm"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
@@ -199,6 +201,82 @@ func (h *host) Approve(ctx context.Context, t textrt.Transaction, secret string)
 		return textrt.Approval{}, err //nolint:wrapcheck // a domain error
 	}
 	return out, h.keep(ctx, i)
+}
+
+// Seals says whether the institution's own gateway takes the secrets of the
+// session.
+func (h *host) Seals() bool { return h.caller.at().Own.Secrets }
+
+// OpenSecret gives the one-time values of the page of a content (USSD-021).
+func (h *host) OpenSecret(ctx context.Context, r textrt.SecretRequest) (textrt.SecretTicket, error) {
+	i, err := h.sealed(ctx)
+	if err != nil {
+		return textrt.SecretTicket{}, err
+	}
+	next, err := i.NextSecret()
+	if err != nil {
+		return textrt.SecretTicket{}, err //nolint:wrapcheck // the identity names itself
+	}
+	out := textrt.SecretTicket{Nonce: next.Nonce, ID: next.ID}
+	own := h.caller.at().Own
+	switch {
+	case r.DataSource == "":
+		if _, err := rand.Read(out.Challenge[:]); err != nil {
+			return textrt.SecretTicket{}, fmt.Errorf("sessions: challenge: %w", err)
+		}
+	case r.OwnChallenge && (own.Purpose == "" || own.Application == ""):
+		return textrt.SecretTicket{}, plxerr.New(plxerr.PreconditionFailed, "the connection does not name the purpose and the application of a confirmation")
+	case r.OwnChallenge:
+		out.Challenge = confirm.Challenge(own.Purpose, own.Application, r.Content)
+	default:
+		calls, err := h.calls()
+		if err != nil {
+			return textrt.SecretTicket{}, err
+		}
+		id, challenge, err := calls.ContentChallenge(ctx, textrt.Transaction{DataSource: r.DataSource, Operation: r.Operation, Summary: r.Content})
+		if err != nil {
+			return textrt.SecretTicket{}, err //nolint:wrapcheck // a domain error
+		}
+		if id == "" || len(challenge) != confirm.ChallengeSize {
+			return textrt.SecretTicket{}, plxerr.New(plxerr.USSDApprovalInvalid, "the gateway opened no challenge")
+		}
+		out.ChallengeID, out.Challenge = id, [confirm.ChallengeSize]byte(challenge)
+	}
+	return out, h.keep(ctx, i)
+}
+
+// sealed returns the person of a session that takes sealed secrets.
+func (h *host) sealed(ctx context.Context) (*session.Identity, error) {
+	if !h.Seals() {
+		return nil, plxerr.New(plxerr.PreconditionFailed, "the session did not come through a gateway that seals")
+	}
+	if err := h.caller.mayTakePIN(); err != nil {
+		return nil, err
+	}
+	return h.identity(ctx)
+}
+
+// VerifySealed has the institution check a sealed secret.
+func (h *host) VerifySealed(ctx context.Context, s textrt.SealedSecret) (textrt.Identity, error) {
+	i, err := h.sealed(ctx)
+	if err != nil {
+		return textrt.Identity{}, err
+	}
+	out, err := i.VerifySealed(ctx, s)
+	// The institution's values for the next secret are kept also after a wrong
+	// one.
+	return out, errors.Join(err, h.keep(ctx, i))
+}
+
+// ApproveSealed has the institution check a sealed secret with the content it
+// confirms.
+func (h *host) ApproveSealed(ctx context.Context, t textrt.Transaction, s textrt.SealedSecret) (textrt.Approval, error) {
+	i, err := h.sealed(ctx)
+	if err != nil {
+		return textrt.Approval{}, err
+	}
+	out, err := i.ApproveSealed(ctx, t, s)
+	return out, errors.Join(err, h.keep(ctx, i))
 }
 
 // withdraw takes a transaction that did not happen out of the day's count.

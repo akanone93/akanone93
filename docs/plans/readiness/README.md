@@ -85,10 +85,10 @@ flowchart LR
 |---|---|
 | **G0** Common base | All finished work is on `plux3_cld`; every check of both products is green on one commit; no session holds work that is not pushed; the decisions D-01 to D-07 and D-21 are answered |
 | **G1** Features complete | Every task of stage 0 and 1 is done, the test cases are written. No call between programs is refused because its other side is missing. One command starts the whole system. The 83 journeys pass by machine. From here on only faults are corrected, and the forms of bundles, documents and interfaces only grow; a new feature needs a decision of the maintainer |
-| **G2** Security closed | The first test round is corrected. Every row was reviewed by somebody who did not write it. No critical or high finding is open, including those of the outside penetration test |
+| **G2** Security closed | The first test round is corrected. Every row was reviewed by somebody who did not write it. No critical or high finding is open |
 | **G3** Documents complete | Every manual was followed from start to end by a person who did not write it, on the frozen release |
 | **G4** Accepted | The final round passed: all cases of priority 1 and 2 by the tester, and the suite for the interfaces on seven nights in a row |
-| **G5** Ready | Load, failover and recovery met their targets, the rehearsal passed, and the launch checklist has a proof for each point. The maintainer decides |
+| **G5** Ready | The outside penetration test is passed. Load, failover and recovery met their targets, the rehearsal passed, and the launch checklist has a proof for each point. The maintainer decides |
 
 **Starting early.** A task marked `early` may begin before its gate, because it changes no code under test: planning
 the manuals, ordering servers and accounts, building the installation. Test cases and the test client are part of
@@ -184,7 +184,7 @@ answer stands in this table or in the file it names.
 | D-02 | The repository is public. It holds the wallet system, which is not open source, and its list of open points. Make it private? | Yes, now. The open part of the platform can be published later from a clean export | G0 | open |
 | D-03 | May CI run for `plux3_cld`, and may the wallet get its own workflow? | Yes to both. A private repository pays for its minutes, so a runner of your own is worth it | G0 | open |
 | D-04 | When does `plux3_cld` go to `main`? | Once at G0, then once at each gate. `main` is more than 2,200 commits behind | G0 | open |
-| D-05 | Confirmation, sealed calls, secret input, proven keys: nine questions, listed below | As recommended, and before all other features. No payment in the app works without them | G0 | open |
+| D-05 | Confirmation, sealed calls, secret input, proven keys: nine questions, listed below | As recommended, and before all other features. No payment in the app works without them | G0 | answered: yes, 2026-12-31 |
 | D-06 | Who receives a PIN typed over USSD: three questions, listed below | As recommended: a small gateway program that only passes it on sealed | G0 | answered: yes, 2026-12-31 |
 | D-07 | Links between Studio and portals, mini apps, signals for the watch: three requests, listed below | As recommended | G0 | open |
 | D-08 | The ten points in [p12.md §6.2](../p12.md), and an account with a key for the evaluation (`PLUX_AI_EVAL_KEY`) | Confirm the ten points; one hosted model with an open licence and one local model | FPL-34 FPL-45 | open |
@@ -192,16 +192,16 @@ answer stands in this table or in the file it names.
 | D-10 | May `payments` and `transfers` ask `agents` whether an outlet may serve a customer in cash (`AGT-081`, `AGT-082`)? | Yes, one new operation, `agent.ServeFromFloat` | FWA-16 | open |
 | D-11 | One sheet with the last open questions of the wallet: access rights, PIN, stop orders, gaps of the documents. `W-CORE` prepares it in FWA-01, each question with a recommendation; the lead brings it to you | Answer the sheet in one sitting | FWA-02 FWA-04 FWA-08 FWA-11 FWA-12 FWA-13 FWA-16 FWA-21 | open |
 | D-12 | `libfuzzer-sys` as a library for tests only (`VER-092`) | Yes. It reaches no product | HRD-15 | open |
-| D-13 | A server on which the tester and the agents work | One Linux machine: 8 vCPU, 32 GB memory, 200 GB disk, a public name, reachable only for named people | RUN-04 | open |
-| D-14 | Test phones and store accounts | A Pixel 6a or newer, an iPhone with iOS 17 or newer, a phone without Google Play, a small phone with 2 GB; accounts of an organisation at Google and Apple | RUN-05 | open |
+| D-13 | A server on which the tester and the agents work | One Linux machine: 8 vCPU, 32 GB memory, 200 GB disk, a public name, reachable only for named people | PRE-01 | open |
+| D-14 | Test phones and store accounts | A Pixel 6a or newer, an iPhone with iOS 17 or newer, a phone without Google Play, a small phone with 2 GB; accounts of an organisation at Google and Apple | PRE-13 PRE-19 PRE-06 | open |
 | D-15 | Where pre-production runs: provider, two places, key hardware | Decide with D-16, because the law of the country says where data may lie | PRE-01 | open |
 | D-16 | The first institution and country, and a person who answers for its rules | One country first. Without it the country pack stays the example `XT` | PRE-10 | open |
-| D-17 | The firm for the outside penetration test, its budget and its dates | Choose now, start after G1. Good firms are booked for months | HRD-24 | open |
+| D-17 | The firm for the outside penetration test, its budget and its dates | Choose now, start after G1. Good firms are booked for months | PRE-20 | open |
 | D-18 | Security findings of the end-to-end audit were given to you directly. Will you hand them to `P-SEC`? | Yes, in its own conversation, not in a file | HRD-22 | open |
 | D-19 | Where the wallet's manuals are published, and in which languages | A site of its own with sign-in; English first, then Amharic, Arabic and German | DOC-01 | open |
 | D-20 | Legal work: licence texts, contributor agreement, privacy notice, terms | One lawyer for all; the list stands in PRE-12 | PRE-12 | open |
 | D-21 | Which account takes which role? Decided on 2026-12-30: the lead only coordinates, everything else is done by the other accounts | Six in stage 1 (see §4); each gets the start text of [sessions.md](sessions.md) | G0 | open |
-| D-22 | People who speak the languages and read the texts: German, Arabic, Amharic | One for each language, for the screens in stage 1 and the manuals in stage 3 | FPL-44 FWA-23 DOC-14 | open |
+| D-22 | People who speak the languages and read the texts: German, Arabic, Amharic | One for each language, for the screens in stage 1 and the manuals in stage 3 | PRE-18 | open |
 | D-23 | May the review of a module begin before G1, once no open task touches it? | Yes. It keeps your order for each module and shortens the longest stage. The plan does not assume it | — | open |
 | D-24 | Three questions of the USSD session: (a) may the token exchange serve two more uses, `plux:messaging` (an SMS from the phone) and `plux:approval` (approve in the app what was begun over USSD); (b) may ADR-0128 name `list`, `erase`, `export` and the hand-over of personal-data requests; (c) may an institution stand at a private address? | (a) Yes, off by default: the token of the institution stays the only proof of the person. (b) Yes, the code already does it. (c) Yes, off by default, per connection, by an administrator, as the gateway has it (`allowPrivateAddresses`) | FPL-23 | answered: yes, 2026-12-31 |
 | D-25 | The command-line tool is Apache-2.0 but links AGPL code: the USSD adapters and simulator, and with them the executor (`textrt`), `textchan` and the renderer; older: `httpx`, `netsim`. ADR-0022 forbids it. Relicense or separate? | Separate: `plux ussd simulate` and `contract` become a small AGPL program that the tool starts. Under Apache-2.0 anybody could offer the executor as a closed service. Only the general helpers `httpx` and `netsim` become Apache-2.0. A test keeps the border | FPL-23 | answered: yes, 2026-12-31 |
@@ -229,9 +229,13 @@ session that builds it; the start texts in [sessions.md](sessions.md) therefore 
 
 CR-0006 belongs to the parked phase P13 and needs no answer now.
 
-## 7. Begin now, because others need time
+## 7. Parked until stage 5
 
-| What | Who | Why now |
+By decision of the maintainer on 2026-12-31 everything that needs other people, contracts or money waits until its stage: D-13 to D-17, D-20 and D-22. No task
+of the stages 0 to 4 waits for it. Until then the maintainer's computer and Android phone serve for the tests. The price: these waiting
+times then count in full, so the lead reminds of them when G2 opens.
+
+| What | Who | What to know |
 |---|---|---|
 | Accounts at Google and Apple in the name of an organisation | MAINTAINER | Apple takes banking apps only from the legal entity behind the service ([guideline 5.1.1(ix)](https://developer.apple.com/app-store/review/guidelines/)). A new personal account at Google must first run a closed test with at least 12 people for 14 days ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)) |
 | Penetration test firm | MAINTAINER | Long waiting lists; it needs scope, accounts and a frozen release |

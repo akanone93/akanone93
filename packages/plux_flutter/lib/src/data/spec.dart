@@ -18,6 +18,7 @@ import 'package:plux_flutter/src/render/sections.dart';
 import 'package:plux_flutter/src/render/values.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/security/assurance.dart';
+import 'package:plux_flutter/src/security/confirmation_words.dart';
 
 /// Evaluates a configured value against PXL roots.
 typedef DataValue = Object? Function(Map<String, Object?> roots);
@@ -344,6 +345,8 @@ final class DataSourceSpec {
     this.requiresAssurance = 0,
     this.route = DataRoute.plux,
     this.transaction,
+    this.confirmation,
+    this.release = '',
     this.staticValue,
     this.transport = PluxTransport.mapped,
     this.money = MoneyForm.decimal,
@@ -352,12 +355,14 @@ final class DataSourceSpec {
 
   /// Decodes a source of a bundle; [strings] is the table of the section
   /// that declares it, [plugin] the bundle whose programs its expressions
-  /// are. Throws [PluxException] for a malformed configuration.
+  /// are and [release] its digest. Throws [PluxException] for a malformed
+  /// configuration.
   factory DataSourceSpec.decode(
     fbs.DataSource d, {
     required StringTable strings,
     required BundleView plugin,
     required PxlLimits limits,
+    String release = '',
   }) {
     final name = strings(d.name);
     final kind = switch (d.kind) {
@@ -437,12 +442,23 @@ final class DataSourceSpec {
         requiresAssurance: assuranceOf(literal['requiresAssurance']),
         route: literal['route'] == 'direct' ? DataRoute.direct : DataRoute.plux,
         transaction: _transaction(literal['transaction']),
+        confirmation: switch (literal['confirmation']) {
+          final Map<String, Object?> c => ConfirmationSpec.read(c),
+          null => null,
+          _ => throw const FormatException('confirmation'),
+        },
+        release: release,
         staticValue: kind == DataKind.staticValue ? literal['value'] : null,
         transport: _transport(literal['transport'])!,
         money: literal['money'] == 'minorUnits'
             ? MoneyForm.minorUnits
             : MoneyForm.decimal,
         call: literal['call'] as String? ?? '',
+      );
+    } on FormatException catch (e) {
+      throw PluxException(
+        PluxErrorCode.bundleMalformed,
+        'data source $name: malformed configuration (${e.message})',
       );
     } on TypeError catch (e) {
       throw PluxException(
@@ -485,6 +501,14 @@ final class DataSourceSpec {
 
   /// The name of its load in the application, for a direct or sealed call.
   final String call;
+
+  /// The general confirmation of a mutating operation of the source
+  /// (SEC-028, ADR-0145), or null.
+  final ConfirmationSpec? confirmation;
+
+  /// The digest of the bundle that declares the source, as the signed
+  /// manifest names it, or empty where a source is made without one.
+  final String release;
 
   /// The base URL per environment key (DAT-003).
   final Map<String, String> baseUrls;

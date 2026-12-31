@@ -6642,6 +6642,18 @@ msgstr "Bestätige, dass du es bist"
 msgid "refusal.step-up.action"
 msgstr "Mit Passkey bestätigen"
 
+#. Field label of what a person confirms before an operation is sent.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmation"
+msgstr "Bestätigung (JSON)"
+
+#. Checkbox that makes an operation one the person confirms by a content of codes and values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.confirmation"
+msgstr "Bestätigung: die Person bestätigt auf dem Gerät die Werte, die das Plugin angibt"
+
 #. Button that starts connecting a phone to the Plux Dev app; it asks for the security key first.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -6736,6 +6748,12 @@ msgstr "Inhalt"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.group.content"
+msgstr "Inhalt"
+
+#. Field: the JSON Pointer to the content the person confirms.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.content"
 msgstr "Inhalt"
 
 #. Short content hash of the release.
@@ -25173,6 +25191,12 @@ msgstr "Die Konfiguration nennt keine Operationen."
 msgid "refusal.step-up.failed"
 msgstr "Die Bestätigung wurde nicht abgeschlossen. Versuche es erneut."
 
+#. Field error.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmationInvalid"
+msgstr "Die Bestätigung muss leer oder ein JSON-Objekt sein."
+
 #. Confirm dialog body.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -25934,6 +25958,12 @@ msgstr "Die Limits des Plugins konnten nicht geladen werden."
 #: apps/web/src/features/profile/phones.messages.ts
 msgid "profile.phones.signOutBody"
 msgstr "Die Plux-Dev-App darauf kann Ihre Apps nicht mehr öffnen. Sie können es jederzeit erneut verbinden."
+
+#. Help text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/data/data.messages.ts
+msgid "data.confirmationHelp"
+msgstr "Der Zeiger auf den Inhalt und die Vorgänge mit ihren Zeilen; leer lassen für keine."
 
 #. Shown when the save failed.
 #. js-lingui-explicit-id
