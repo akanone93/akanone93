@@ -75,8 +75,8 @@ func TestCatalogueEqualsTheConstants_GOV_002(t *testing.T) {
 func TestCatalogueEntries_GOV_002(t *testing.T) {
 	t.Parallel()
 	cat := auth.Catalogue()
-	if len(cat) != 69 {
-		t.Errorf("the catalogue has %d permissions, want 69 (24 existing, 26 of P9, 2 of P10, 4 of P11, 2 of P12, 11 of P17)", len(cat))
+	if len(cat) != 70 {
+		t.Errorf("the catalogue has %d permissions, want 70 (24 existing, 26 of P9, 2 of P10, 4 of P11, 2 of P12, 11 of P17, 1 of the watch)", len(cat))
 	}
 	for i, e := range cat {
 		if e.Description == "" || !strings.HasSuffix(e.Description, ".") {
@@ -160,6 +160,8 @@ func TestStepUpOfExistingPermissionsIsUnchanged_GOV_002(t *testing.T) {
 // P17 adds the ten permissions of the USSD channel: the Admin holds all but
 // ussd.runtimes.manage, the Developer runs and follows simulated and test
 // sessions, and the Viewer reads the configuration (ADR-0123).
+// watch.read, which reads release records and key use for an outside watch,
+// is held by the Admin and the Auditor (SEC-145, ADR-0155).
 func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 	t.Parallel()
 	held := map[auth.Role][]auth.Permission{
@@ -174,6 +176,7 @@ func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 			auth.AIManage, auth.AIUse,
 			auth.SMSTemplatesManage, auth.USSDAdaptersManage, auth.USSDDebug, auth.USSDExceptionsRequest,
 			auth.USSDManage, auth.USSDPushManage, auth.USSDSessionsEnd, auth.USSDShortCodesManage, auth.USSDSimulate, auth.USSDView,
+			auth.WatchRead,
 		},
 		auth.RoleDeveloper: {
 			auth.AppRead, auth.FunctionDeploy, auth.FunctionRead, auth.OrganizationRead, auth.PluginEdit,
