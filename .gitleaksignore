@@ -22,3 +22,12 @@ ee/backend/internal/stdwebhook/testdata/standard_webhooks_vectors.json:generic-a
 70d77e5a496758b99ccc2bdd43c057ad7c5560dc:studio/apps/bff/src/signin.test.ts:generic-api-key:175
 70d77e5a496758b99ccc2bdd43c057ad7c5560dc:studio/apps/bff/src/bff.test.ts:generic-api-key:14
 70d77e5a496758b99ccc2bdd43c057ad7c5560dc:studio/e2e/playwright.config.ts:generic-api-key:40
+# USSD gateway contract vectors (ADR-0146): signed statements about the invented
+# number +251911223344, made with a key derived from fixed bytes in the test that
+# writes the file. They have the form of a JWT and open nothing.
+schema/testdata/ussd/secret-envelope/vectors.json:jwt:127
+schema/testdata/ussd/secret-envelope/vectors.json:jwt:135
+schema/testdata/ussd/secret-envelope/vectors.json:jwt:143
+schema/testdata/ussd/secret-envelope/vectors.json:jwt:148
+schema/testdata/ussd/secret-envelope/vectors.json:jwt:153
+schema/testdata/ussd/secret-envelope/vectors.json:jwt:158
