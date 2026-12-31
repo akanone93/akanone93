@@ -188,6 +188,7 @@ and the iOS reference of spec §30.1. The maintainer records them from the same 
 |---|---|---|---|---|---|
 | Samsung Galaxy A34 5G (SM-A346E), mid-tier, Android 16 | 272.7 ms; first in the process 480.2 ms | 66.3 ms; cold 99.0 ms | 48.0 ms; native control 37.6 ms | 31.1 MiB; p50 30.0 MiB | 2026-12-09, `f3d9dfb3` with the frame recorder's fix |
 | The same phone, later that day | 21.7 ms; first in the process 294.9 ms | 48.1 ms; cold 47.2 ms | 35.4 ms; native control 25.2 ms | 45.8 MiB; p50 45.5 MiB | 2026-12-09, with the AVIF probe decoded once and the sync isolate's HTTP client made at its first request |
+| The same phone, runtime 0.7.0 | 19.5 ms; first in the process 209.4 ms (p50 74.5) | 38.2 ms; cold 56.0 ms | 28.8 ms; native control 26.6 ms | 43.9 MiB; p50 17.8 MiB | 2026-12-31, `0825c8e29` |
 | Low-end Android, iOS | not yet measured | not yet measured | — | not yet measured | — |
 
 Five runs, ten samples each where the metric repeats. The display ran at 60 Hz in the first
@@ -207,6 +208,11 @@ spans inside `Plux.initialize` (`plux.initialize.*`, `plux.sync.*`) show it.
   fifth, 23–31 MiB in the first session) is not known: the call now ends some 200 ms sooner, so
   the probe's decoder buffers may still be held when the size is read. It needs both runtimes
   measured in one session.
+
+The run of 2026-12-31 (display at 120 Hz) has the probe's kept answer: the first call of a process
+fell from 294.9 to 209.4 ms at p95 and to 74.5 ms at the median. It is still above the 50 ms of
+L1-RUN-007. Of the frames, 0.2 % of the list's and 0.4 % of the scrolling page's came late at p95 of the runs.
+The memory overhead stays uneven: 13 to 50 MiB in five runs.
 
 Against the mid-tier budgets, as measured first:
 
