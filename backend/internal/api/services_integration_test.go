@@ -50,6 +50,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/gitsync"
 	"github.com/nightCode42/plux3/backend/internal/golden"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
@@ -211,7 +212,9 @@ type world struct {
 	db      *storage.DB
 	events  pluxv1connect.TelemetryServiceClient
 	devices *device.Service
-	fakes   *deviceFakes
+	// inApp keeps the approvals of USSD-028, whose users are appUsers.
+	inApp *inapp.Service
+	fakes *deviceFakes
 	// base is the URL the world is served at, which proofs are bound to.
 	base string
 	// deviceAuth is the device authentication in front of the handlers.
@@ -436,12 +439,15 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return tenancyService.Effective(ctx, tx, org, "", "")
 		},
-		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
-			return messagekeys.NumberHash(ctx, q, backend, app, number)
-		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, backend, app)
 		}),
+		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
+			return messagekeys.NumberHash(ctx, q, backend, app, number)
+		},
+		PersonHash: func(ctx context.Context, q *dbgen.Queries, _, app, person string) ([]byte, error) {
+			return inapp.PersonHash(ctx, q, backend, app, person)
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -570,8 +576,15 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	approvalsInApp, err := inapp.New(inapp.Options{
+		DB: db, Crypter: backend, Audit: log, IDs: gen, Keys: devices, Users: appUsers{}, Production: devices.EnvironmentIsProduction, Now: cfg.Now,
+		Limits: func(context.Context, pgx.Tx, string, string) (limits.Set, error) { return set, nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	h := &api.Handlers{
-		Messaging: messages, UssdPushes: pushes,
+		Messaging: messages, UssdPushes: pushes, InApp: approvalsInApp,
 		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
@@ -786,6 +799,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		resolver:       resolver,
 		events:         pluxv1connect.NewTelemetryServiceClient(srv.Client(), srv.URL),
 		devices:        devices,
+		inApp:          approvalsInApp,
 		fakes:          fakes,
 		base:           base,
 

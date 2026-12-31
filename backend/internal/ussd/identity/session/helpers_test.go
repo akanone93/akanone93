@@ -230,6 +230,20 @@ func (a inApp) Approved(_ context.Context, action session.Action) (bool, error) 
 	return a.ok, a.err
 }
 
+// inAppOnce approves an action once, as the server does, and remembers what it was
+// asked.
+type inAppOnce struct {
+	approved bool
+	asked    []session.Action
+}
+
+func (a *inAppOnce) Approved(_ context.Context, action session.Action) (bool, error) {
+	a.asked = append(a.asked, action)
+	ok := a.approved
+	a.approved = false
+	return ok, nil
+}
+
 // sealer is AES-GCM with a key of the test.
 type sealer struct{ aead cipher.AEAD }
 

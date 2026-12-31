@@ -10,12 +10,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/go-jose/go-jose/v4"
 )
 
-// Marker is the value of the "plux" key every message carries; the host
-// hands the payload to Plux.handleSilentPush, which recognises it.
+// Marker is the value of the "plux" key of a silent push; the host hands the
+// payload of every message with the key to Plux.handleSilentPush, which
+// recognises it.
 const Marker = "control"
 
 // Provider names the service that delivers to a token.
@@ -27,11 +29,24 @@ const (
 	APNs Provider = "apns"
 )
 
-// Message is what a silent push says: that this app's control document
-// has changed. It has no other content by design.
+// Message is what a push says. A silent one says that this app's control
+// document has changed, and has no other content by design.
 type Message struct {
 	// AppID is the app's identifier.
 	AppID string
+	// Marker says what the message is; empty is the silent push.
+	Marker string
+	// Text is shown to the person; nil shows nothing.
+	Text *Text
+	// Until is when the message is of no more use; zero sets no end.
+	Until time.Time
+}
+
+func (m Message) marker() string {
+	if m.Marker == "" {
+		return Marker
+	}
+	return m.Marker
 }
 
 // Sender delivers a message to one device token.

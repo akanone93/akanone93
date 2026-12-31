@@ -40,6 +40,9 @@ type Options struct {
 	UserData UserData
 	// NumberHash finds what is kept by the number of an end user.
 	NumberHash NumberHash
+	// PersonHash finds what is kept by the institution's identity of an end user
+	// for the approvals in the registered app.
+	PersonHash PersonHash
 	// Institutions reaches what the institutions keep for them. It is nil
 	// where no app has a storage delegate.
 	Institutions Institutions
@@ -55,8 +58,8 @@ type Service struct {
 
 // NewService returns the service.
 func NewService(o Options) (*Service, error) {
-	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.UserData == nil || o.NumberHash == nil {
-		return nil, errors.New("dsr: a database, an audit log, identifiers, limits, the user data and the number hash are required")
+	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.UserData == nil || o.NumberHash == nil || o.PersonHash == nil {
+		return nil, errors.New("dsr: a database, an audit log, identifiers, limits, the user data and the hashes of numbers and persons are required")
 	}
 	now := o.Now
 	if now == nil {

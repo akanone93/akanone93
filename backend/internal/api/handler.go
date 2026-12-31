@@ -34,6 +34,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/gitsync"
 	"github.com/nightCode42/plux3/backend/internal/golden"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
@@ -108,6 +109,9 @@ type Handlers struct {
 	Messaging *messaging.Service
 	// UssdPushes serves UssdPushService (USSD-029); nil leaves it unmounted.
 	UssdPushes *ussdpush.Service
+	// InApp keeps what waits for a person in the app, for the approvals of
+	// ScaService (USSD-028); nil leaves them unimplemented.
+	InApp *inapp.Service
 	// Runtimes serves ServerRuntimeService (USSD-031, USSD-032); nil leaves it
 	// unmounted.
 	Runtimes *runtimes.Service

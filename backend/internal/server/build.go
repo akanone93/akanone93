@@ -340,6 +340,7 @@ func addWorkers(workers *jobs.Workers, services *Services, deps WorkDeps, log *s
 			jobs.AddWorker(workers, &reconstructWorker{svc: services})
 		}
 		jobs.AddWorker(workers, &pushWorker{svc: services})
+		jobs.AddWorker(workers, &approvalPushWorker{svc: services})
 		jobs.AddWorker(workers, &deltaWorker{svc: services})
 	}
 	if services.ReleaseRequests != nil && deps.Renderer != nil {

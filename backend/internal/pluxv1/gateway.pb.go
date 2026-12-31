@@ -414,6 +414,415 @@ func (x *CreateTransactionChallengeResponse) GetDisplayed() []*DisplayedValue {
 	return nil
 }
 
+type GetAppApprovalRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	DeviceId string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	// user_token is the Plux user token that TokenService.ExchangeUserToken
+	// returned for the audience `plux:approval`, or empty when the device has none.
+	UserToken     string `protobuf:"bytes,2,opt,name=user_token,json=userToken,proto3" json:"user_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppApprovalRequest) Reset() {
+	*x = GetAppApprovalRequest{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppApprovalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppApprovalRequest) ProtoMessage() {}
+
+func (x *GetAppApprovalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppApprovalRequest.ProtoReflect.Descriptor instead.
+func (*GetAppApprovalRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetAppApprovalRequest) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *GetAppApprovalRequest) GetUserToken() string {
+	if x != nil {
+		return x.UserToken
+	}
+	return ""
+}
+
+type GetAppApprovalResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// asked says whether the app asks for such approvals at all. When it does not,
+	// the device has nothing more to do.
+	Asked bool `protobuf:"varint,1,opt,name=asked,proto3" json:"asked,omitempty"`
+	// user_token_required says that the device has to exchange its user's token for
+	// the audience `plux:approval` and ask again. It is the same whether or not an
+	// action waits.
+	UserTokenRequired bool `protobuf:"varint,2,opt,name=user_token_required,json=userTokenRequired,proto3" json:"user_token_required,omitempty"`
+	// approval is the action that waits, if there is one.
+	Approval      *AppApproval `protobuf:"bytes,3,opt,name=approval,proto3" json:"approval,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppApprovalResponse) Reset() {
+	*x = GetAppApprovalResponse{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppApprovalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppApprovalResponse) ProtoMessage() {}
+
+func (x *GetAppApprovalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppApprovalResponse.ProtoReflect.Descriptor instead.
+func (*GetAppApprovalResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetAppApprovalResponse) GetAsked() bool {
+	if x != nil {
+		return x.Asked
+	}
+	return false
+}
+
+func (x *GetAppApprovalResponse) GetUserTokenRequired() bool {
+	if x != nil {
+		return x.UserTokenRequired
+	}
+	return false
+}
+
+func (x *GetAppApprovalResponse) GetApproval() *AppApproval {
+	if x != nil {
+		return x.Approval
+	}
+	return nil
+}
+
+// AppApproval is an action that waits for the person in the registered app
+// (USSD-028).
+type AppApproval struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ApprovalId string                 `protobuf:"bytes,1,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
+	// data_source and operation name the transaction, as for
+	// CreateTransactionChallenge.
+	DataSource string `protobuf:"bytes,2,opt,name=data_source,json=dataSource,proto3" json:"data_source,omitempty"`
+	Operation  string `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
+	// challenge is random and single-use. The SCA key signs it followed by
+	// transaction_summary_jcs, as for a transaction (SEC-027).
+	Challenge []byte `protobuf:"bytes,4,opt,name=challenge,proto3" json:"challenge,omitempty"`
+	// transaction_summary_jcs is the RFC 8785 canonical JSON of what the person
+	// was shown on the text channel, and what the device shows them.
+	TransactionSummaryJcs []byte `protobuf:"bytes,5,opt,name=transaction_summary_jcs,json=transactionSummaryJcs,proto3" json:"transaction_summary_jcs,omitempty"`
+	// expires_at is when the action stops waiting.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppApproval) Reset() {
+	*x = AppApproval{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppApproval) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppApproval) ProtoMessage() {}
+
+func (x *AppApproval) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppApproval.ProtoReflect.Descriptor instead.
+func (*AppApproval) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *AppApproval) GetApprovalId() string {
+	if x != nil {
+		return x.ApprovalId
+	}
+	return ""
+}
+
+func (x *AppApproval) GetDataSource() string {
+	if x != nil {
+		return x.DataSource
+	}
+	return ""
+}
+
+func (x *AppApproval) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *AppApproval) GetChallenge() []byte {
+	if x != nil {
+		return x.Challenge
+	}
+	return nil
+}
+
+func (x *AppApproval) GetTransactionSummaryJcs() []byte {
+	if x != nil {
+		return x.TransactionSummaryJcs
+	}
+	return nil
+}
+
+func (x *AppApproval) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type AnswerAppApprovalRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	DeviceId string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	// user_token is the token of GetAppApprovalRequest.
+	UserToken  string `protobuf:"bytes,2,opt,name=user_token,json=userToken,proto3" json:"user_token,omitempty"`
+	ApprovalId string `protobuf:"bytes,3,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
+	// approve is false to decline.
+	Approve bool `protobuf:"varint,4,opt,name=approve,proto3" json:"approve,omitempty"`
+	// signature is the SCA key's ES256 signature, r followed by s, over the
+	// challenge followed by the summary; empty to decline.
+	Signature     []byte `protobuf:"bytes,5,opt,name=signature,proto3" json:"signature,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerAppApprovalRequest) Reset() {
+	*x = AnswerAppApprovalRequest{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerAppApprovalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerAppApprovalRequest) ProtoMessage() {}
+
+func (x *AnswerAppApprovalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerAppApprovalRequest.ProtoReflect.Descriptor instead.
+func (*AnswerAppApprovalRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *AnswerAppApprovalRequest) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *AnswerAppApprovalRequest) GetUserToken() string {
+	if x != nil {
+		return x.UserToken
+	}
+	return ""
+}
+
+func (x *AnswerAppApprovalRequest) GetApprovalId() string {
+	if x != nil {
+		return x.ApprovalId
+	}
+	return ""
+}
+
+func (x *AnswerAppApprovalRequest) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+func (x *AnswerAppApprovalRequest) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
+type AnswerAppApprovalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerAppApprovalResponse) Reset() {
+	*x = AnswerAppApprovalResponse{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerAppApprovalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerAppApprovalResponse) ProtoMessage() {}
+
+func (x *AnswerAppApprovalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerAppApprovalResponse.ProtoReflect.Descriptor instead.
+func (*AnswerAppApprovalResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{8}
+}
+
+type EndAppApprovalsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DeviceId      string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndAppApprovalsRequest) Reset() {
+	*x = EndAppApprovalsRequest{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndAppApprovalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndAppApprovalsRequest) ProtoMessage() {}
+
+func (x *EndAppApprovalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndAppApprovalsRequest.ProtoReflect.Descriptor instead.
+func (*EndAppApprovalsRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *EndAppApprovalsRequest) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+type EndAppApprovalsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndAppApprovalsResponse) Reset() {
+	*x = EndAppApprovalsResponse{}
+	mi := &file_plux_v1_gateway_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndAppApprovalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndAppApprovalsResponse) ProtoMessage() {}
+
+func (x *EndAppApprovalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_gateway_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndAppApprovalsResponse.ProtoReflect.Descriptor instead.
+func (*EndAppApprovalsResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{10}
+}
+
 // DisplayedValue is a server-held value of a transaction that the user
 // sees before confirming it, such as the payee (DAT-093).
 type DisplayedValue struct {
@@ -428,7 +837,7 @@ type DisplayedValue struct {
 
 func (x *DisplayedValue) Reset() {
 	*x = DisplayedValue{}
-	mi := &file_plux_v1_gateway_proto_msgTypes[4]
+	mi := &file_plux_v1_gateway_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -440,7 +849,7 @@ func (x *DisplayedValue) String() string {
 func (*DisplayedValue) ProtoMessage() {}
 
 func (x *DisplayedValue) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_gateway_proto_msgTypes[4]
+	mi := &file_plux_v1_gateway_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -453,7 +862,7 @@ func (x *DisplayedValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisplayedValue.ProtoReflect.Descriptor instead.
 func (*DisplayedValue) Descriptor() ([]byte, []int) {
-	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{4}
+	return file_plux_v1_gateway_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DisplayedValue) GetLabel() string {
@@ -510,15 +919,48 @@ const file_plux_v1_gateway_proto_rawDesc = "" +
 	"\n" +
 	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x126\n" +
 	"\x17transaction_summary_jcs\x18\x04 \x01(\fR\x15transactionSummaryJcs\x125\n" +
-	"\tdisplayed\x18\x05 \x03(\v2\x17.plux.v1.DisplayedValueR\tdisplayed\"<\n" +
+	"\tdisplayed\x18\x05 \x03(\v2\x17.plux.v1.DisplayedValueR\tdisplayed\"S\n" +
+	"\x15GetAppApprovalRequest\x12\x1b\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x1d\n" +
+	"\n" +
+	"user_token\x18\x02 \x01(\tR\tuserToken\"\x90\x01\n" +
+	"\x16GetAppApprovalResponse\x12\x14\n" +
+	"\x05asked\x18\x01 \x01(\bR\x05asked\x12.\n" +
+	"\x13user_token_required\x18\x02 \x01(\bR\x11userTokenRequired\x120\n" +
+	"\bapproval\x18\x03 \x01(\v2\x14.plux.v1.AppApprovalR\bapproval\"\xfe\x01\n" +
+	"\vAppApproval\x12\x1f\n" +
+	"\vapproval_id\x18\x01 \x01(\tR\n" +
+	"approvalId\x12\x1f\n" +
+	"\vdata_source\x18\x02 \x01(\tR\n" +
+	"dataSource\x12\x1c\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\x12\x1c\n" +
+	"\tchallenge\x18\x04 \x01(\fR\tchallenge\x126\n" +
+	"\x17transaction_summary_jcs\x18\x05 \x01(\fR\x15transactionSummaryJcs\x129\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xaf\x01\n" +
+	"\x18AnswerAppApprovalRequest\x12\x1b\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x1d\n" +
+	"\n" +
+	"user_token\x18\x02 \x01(\tR\tuserToken\x12\x1f\n" +
+	"\vapproval_id\x18\x03 \x01(\tR\n" +
+	"approvalId\x12\x18\n" +
+	"\aapprove\x18\x04 \x01(\bR\aapprove\x12\x1c\n" +
+	"\tsignature\x18\x05 \x01(\fR\tsignature\"\x1b\n" +
+	"\x19AnswerAppApprovalResponse\"5\n" +
+	"\x16EndAppApprovalsRequest\x12\x1b\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\x19\n" +
+	"\x17EndAppApprovalsResponse\"<\n" +
 	"\x0eDisplayedValue\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value2G\n" +
 	"\x0eGatewayService\x125\n" +
-	"\x04Call\x12\x14.plux.v1.CallRequest\x1a\x15.plux.v1.CallResponse\"\x002\x85\x01\n" +
+	"\x04Call\x12\x14.plux.v1.CallRequest\x1a\x15.plux.v1.CallResponse\"\x002\x90\x03\n" +
 	"\n" +
 	"ScaService\x12w\n" +
-	"\x1aCreateTransactionChallenge\x12*.plux.v1.CreateTransactionChallengeRequest\x1a+.plux.v1.CreateTransactionChallengeResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
+	"\x1aCreateTransactionChallenge\x12*.plux.v1.CreateTransactionChallengeRequest\x1a+.plux.v1.CreateTransactionChallengeResponse\"\x00\x12S\n" +
+	"\x0eGetAppApproval\x12\x1e.plux.v1.GetAppApprovalRequest\x1a\x1f.plux.v1.GetAppApprovalResponse\"\x00\x12\\\n" +
+	"\x11AnswerAppApproval\x12!.plux.v1.AnswerAppApprovalRequest\x1a\".plux.v1.AnswerAppApprovalResponse\"\x00\x12V\n" +
+	"\x0fEndAppApprovals\x12\x1f.plux.v1.EndAppApprovalsRequest\x1a .plux.v1.EndAppApprovalsResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
 
 var (
 	file_plux_v1_gateway_proto_rawDescOnce sync.Once
@@ -532,31 +974,46 @@ func file_plux_v1_gateway_proto_rawDescGZIP() []byte {
 	return file_plux_v1_gateway_proto_rawDescData
 }
 
-var file_plux_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_plux_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_plux_v1_gateway_proto_goTypes = []any{
 	(*CallRequest)(nil),                        // 0: plux.v1.CallRequest
 	(*CallResponse)(nil),                       // 1: plux.v1.CallResponse
 	(*CreateTransactionChallengeRequest)(nil),  // 2: plux.v1.CreateTransactionChallengeRequest
 	(*CreateTransactionChallengeResponse)(nil), // 3: plux.v1.CreateTransactionChallengeResponse
-	(*DisplayedValue)(nil),                     // 4: plux.v1.DisplayedValue
-	nil,                                        // 5: plux.v1.CallRequest.HeadersEntry
-	nil,                                        // 6: plux.v1.CallResponse.HeadersEntry
-	(*timestamppb.Timestamp)(nil),              // 7: google.protobuf.Timestamp
+	(*GetAppApprovalRequest)(nil),              // 4: plux.v1.GetAppApprovalRequest
+	(*GetAppApprovalResponse)(nil),             // 5: plux.v1.GetAppApprovalResponse
+	(*AppApproval)(nil),                        // 6: plux.v1.AppApproval
+	(*AnswerAppApprovalRequest)(nil),           // 7: plux.v1.AnswerAppApprovalRequest
+	(*AnswerAppApprovalResponse)(nil),          // 8: plux.v1.AnswerAppApprovalResponse
+	(*EndAppApprovalsRequest)(nil),             // 9: plux.v1.EndAppApprovalsRequest
+	(*EndAppApprovalsResponse)(nil),            // 10: plux.v1.EndAppApprovalsResponse
+	(*DisplayedValue)(nil),                     // 11: plux.v1.DisplayedValue
+	nil,                                        // 12: plux.v1.CallRequest.HeadersEntry
+	nil,                                        // 13: plux.v1.CallResponse.HeadersEntry
+	(*timestamppb.Timestamp)(nil),              // 14: google.protobuf.Timestamp
 }
 var file_plux_v1_gateway_proto_depIdxs = []int32{
-	5, // 0: plux.v1.CallRequest.headers:type_name -> plux.v1.CallRequest.HeadersEntry
-	6, // 1: plux.v1.CallResponse.headers:type_name -> plux.v1.CallResponse.HeadersEntry
-	7, // 2: plux.v1.CreateTransactionChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
-	4, // 3: plux.v1.CreateTransactionChallengeResponse.displayed:type_name -> plux.v1.DisplayedValue
-	0, // 4: plux.v1.GatewayService.Call:input_type -> plux.v1.CallRequest
-	2, // 5: plux.v1.ScaService.CreateTransactionChallenge:input_type -> plux.v1.CreateTransactionChallengeRequest
-	1, // 6: plux.v1.GatewayService.Call:output_type -> plux.v1.CallResponse
-	3, // 7: plux.v1.ScaService.CreateTransactionChallenge:output_type -> plux.v1.CreateTransactionChallengeResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	12, // 0: plux.v1.CallRequest.headers:type_name -> plux.v1.CallRequest.HeadersEntry
+	13, // 1: plux.v1.CallResponse.headers:type_name -> plux.v1.CallResponse.HeadersEntry
+	14, // 2: plux.v1.CreateTransactionChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
+	11, // 3: plux.v1.CreateTransactionChallengeResponse.displayed:type_name -> plux.v1.DisplayedValue
+	6,  // 4: plux.v1.GetAppApprovalResponse.approval:type_name -> plux.v1.AppApproval
+	14, // 5: plux.v1.AppApproval.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 6: plux.v1.GatewayService.Call:input_type -> plux.v1.CallRequest
+	2,  // 7: plux.v1.ScaService.CreateTransactionChallenge:input_type -> plux.v1.CreateTransactionChallengeRequest
+	4,  // 8: plux.v1.ScaService.GetAppApproval:input_type -> plux.v1.GetAppApprovalRequest
+	7,  // 9: plux.v1.ScaService.AnswerAppApproval:input_type -> plux.v1.AnswerAppApprovalRequest
+	9,  // 10: plux.v1.ScaService.EndAppApprovals:input_type -> plux.v1.EndAppApprovalsRequest
+	1,  // 11: plux.v1.GatewayService.Call:output_type -> plux.v1.CallResponse
+	3,  // 12: plux.v1.ScaService.CreateTransactionChallenge:output_type -> plux.v1.CreateTransactionChallengeResponse
+	5,  // 13: plux.v1.ScaService.GetAppApproval:output_type -> plux.v1.GetAppApprovalResponse
+	8,  // 14: plux.v1.ScaService.AnswerAppApproval:output_type -> plux.v1.AnswerAppApprovalResponse
+	10, // 15: plux.v1.ScaService.EndAppApprovals:output_type -> plux.v1.EndAppApprovalsResponse
+	11, // [11:16] is the sub-list for method output_type
+	6,  // [6:11] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_plux_v1_gateway_proto_init() }
@@ -570,7 +1027,7 @@ func file_plux_v1_gateway_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_v1_gateway_proto_rawDesc), len(file_plux_v1_gateway_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

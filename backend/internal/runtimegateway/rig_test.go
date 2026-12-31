@@ -34,6 +34,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/dpop"
 	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimegateway"
 	"github.com/nightCode42/plux3/backend/internal/runtimeproof"
@@ -202,6 +203,18 @@ func (f *functions) Invoke(ctx context.Context, c function.Caller, call function
 		return function.Result{}, err
 	}
 	return f.answer, f.err
+}
+
+// approvals keeps the actions that wait in the app, and answers what a test says.
+type approvals struct {
+	ok    bool
+	err   error
+	asked []inapp.Action
+}
+
+func (a *approvals) Approved(_ context.Context, action inapp.Action) (bool, error) {
+	a.asked = append(a.asked, action)
+	return a.ok, a.err
 }
 
 // seen is one request the customer's API received.

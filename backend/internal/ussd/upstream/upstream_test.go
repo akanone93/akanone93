@@ -26,6 +26,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
 	"github.com/nightCode42/plux3/backend/internal/ussd/upstream"
 )
 
@@ -45,6 +46,17 @@ type role struct {
 	config    func(*runtimepb.ReadConfigRequest) (*runtimepb.ReadConfigResponse, error)
 	delegate  func(context.Context, *runtimepb.CallDelegateRequest) (*runtimepb.CallDelegateResponse, error)
 	invoked   int
+	// approval answers a request for one, and asked counts them.
+	approval error
+	asked    int
+}
+
+func (r *role) RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error) {
+	r.asked++
+	if r.approval != nil {
+		return nil, r.approval
+	}
+	return connect.NewResponse(&runtimepb.RequestApprovalResponse{Approved: true}), nil
 }
 
 func (r *role) CallDelegate(ctx context.Context, q *connect.Request[runtimepb.CallDelegateRequest]) (*connect.Response[runtimepb.CallDelegateResponse], error) {
@@ -160,6 +172,37 @@ func TestProof_USSD_022(t *testing.T) {
 	}
 	if _, err := host(t, gatewayURL, apiURL, spy{err: errors.New("the key is away")}, nil).Call(t.Context(), textrt.Call{}); err == nil || code(err) != 0 {
 		t.Errorf("without a proof: %v", err)
+	}
+}
+
+// The approval in the registered app is asked for at the api role, which keeps it,
+// with a proof of its own. An answer that does not come is no approval.
+//
+// Verifies: USSD-028, USSD-022.
+func TestApproved_USSD_028(t *testing.T) {
+	t.Parallel()
+	gateway, api := &role{}, &role{}
+	gatewayURL, _ := start(t, gateway)
+	apiURL, atAPI := start(t, api)
+	h := host(t, gatewayURL, apiURL, spy{}, nil)
+	transfer := session.Action{Subject: session.Subject{DataSource: "bank", Operation: "transfer"}, Summary: []byte(`{}`), UserID: "person-7"}
+	if ok, err := h.Approved(t.Context(), transfer); !ok || err != nil {
+		t.Fatalf("%v, %v", ok, err)
+	}
+	header, hash := atAPI()
+	if want := runtimepbconnect.RuntimeGatewayServiceRequestApprovalProcedure + " session-1 " + hash; header.Get(runtimeproof.Header) != want {
+		t.Errorf("the proof is over %q", header.Get(runtimeproof.Header))
+	}
+	if api.asked != 1 || gateway.asked != 0 {
+		t.Error("the approval was not asked for at the api role")
+	}
+	api.approval = connect.NewError(connect.CodeUnavailable, errors.New("SECRET"))
+	if ok, err := h.Approved(t.Context(), transfer); ok || err == nil || strings.Contains(err.Error(), "SECRET") {
+		t.Errorf("a failed request: %v, %v", ok, err)
+	}
+	away := host(t, gatewayURL, apiURL, spy{}, func(context.Context) (upstream.Evidence, error) { return upstream.Evidence{}, errors.New("away") })
+	if ok, err := away.Approved(t.Context(), transfer); ok || err == nil {
+		t.Errorf("a session that cannot say who it is for: %v, %v", ok, err)
 	}
 }
 

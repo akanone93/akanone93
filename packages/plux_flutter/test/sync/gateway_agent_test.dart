@@ -33,6 +33,9 @@ const _refreshPath = '/plux.v1.TokenService/RefreshDeviceToken';
 const _callPath = '/plux.v1.GatewayService/Call';
 const _invokePath = '/plux.v1.FunctionService/Invoke';
 const _exchangePath = '/plux.v1.TokenService/ExchangeUserToken';
+const _waitingPath = '/plux.v1.ScaService/GetAppApproval';
+const _answerPath = '/plux.v1.ScaService/AnswerAppApproval';
+const _endPath = '/plux.v1.ScaService/EndAppApprovals';
 const _scaPath = '/plux.v1.ScaService/CreateTransactionChallenge';
 
 final _registration = Uint8List.fromList([for (var i = 1; i <= 32; i++) i]);
@@ -892,6 +895,119 @@ void main() {
         expect(rig.at(_enrolPath), isEmpty);
       },
     );
+  });
+
+  group('what waits for the user in the app', () {
+    http.Response needsUser() =>
+        _json({'asked': true, 'userTokenRequired': true});
+    http.Response waits() => _json({
+      'asked': true,
+      'approval': {
+        'approvalId': 'ap-1',
+        'dataSource': 'bank',
+        'operation': 'transfer',
+        'challenge': base64.encode(_scaChallenge),
+        'transactionSummaryJcs': base64.encode(utf8.encode('{"amount":"1"}')),
+        'expiresAt': '2100-01-01T00:00:00Z',
+      },
+    });
+
+    test('an app that asks for no approvals costs one call and no exchange [USSD-028]', () async {
+      final rig = _Rig();
+      expect(await rig.agent.waitingApproval('host-1'), isNull);
+      expect(rig.at(_waitingPath).single.body, {
+        'deviceId': 'dev-1',
+        'userToken': '',
+      });
+      expect(rig.at(_exchangePath), isEmpty);
+      rig.script[_waitingPath] = [
+        () => _json({'code': 'unimplemented', 'message': ''}, status: 404),
+      ];
+      expect(await rig.agent.waitingApproval('host-1'), isNull);
+    });
+
+    test('the host token is exchanged for approvals once the server asks who the user is, and kept [USSD-028] [SEC-026]', () async {
+      final rig = _Rig();
+      rig.script[_waitingPath] = [needsUser, waits, waits];
+      final a = await rig.agent.waitingApproval('host-1');
+      expect(a!.id, 'ap-1');
+      expect(a.challenge, _scaChallenge);
+      expect(utf8.decode(a.summaryJcs), '{"amount":"1"}');
+      expect(rig.at(_exchangePath).single.body['audience'], 'plux:approval');
+      expect(rig.at(_exchangePath).single.body['subjectToken'], 'host-1');
+      expect(rig.at(_waitingPath).last.body['userToken'], 'utok-1');
+      expect(rig.at(_waitingPath).last.headers['dpop'], isNotNull);
+      await rig.agent.waitingApproval('host-1');
+      expect(rig.at(_waitingPath).last.body['userToken'], 'utok-1');
+
+      final signature = Uint8List.fromList(List.filled(64, 9));
+      await rig.agent.answerApproval('host-1', a.id, signature);
+      await rig.agent.answerApproval('host-1', a.id, null);
+      expect(
+        [for (final s in rig.at(_answerPath)) s.body],
+        [
+          {
+            'deviceId': 'dev-1',
+            'userToken': 'utok-1',
+            'approvalId': 'ap-1',
+            'approve': true,
+            'signature': base64.encode(signature),
+          },
+          {
+            'deviceId': 'dev-1',
+            'userToken': 'utok-1',
+            'approvalId': 'ap-1',
+            'approve': false,
+          },
+        ],
+      );
+      expect(rig.at(_exchangePath), hasLength(1));
+    });
+
+    test(
+      'another user and a sign-out leave the held token behind [USSD-028]',
+      () async {
+        final rig = _Rig();
+        rig.script[_waitingPath] = [needsUser, waits, needsUser, needsUser];
+        await rig.agent.waitingApproval('host-1');
+        expect(
+          await rig.agent.waitingApproval('host-2'),
+          isNull,
+          reason: 'a server that still does not know the user shows nothing',
+        );
+        expect(rig.at(_waitingPath)[2].body['userToken'], '');
+        expect(rig.at(_exchangePath).last.body['subjectToken'], 'host-2');
+        await rig.agent.endApprovals();
+        expect(rig.at(_endPath).single.body, {'deviceId': 'dev-1'});
+        await rig.agent.waitingApproval('host-2');
+        expect(rig.at(_waitingPath).last.body['userToken'], '');
+      },
+    );
+
+    test('a refusal is a data failure with its code, and a broken approval is one too [USSD-028]', () async {
+      final rig = _Rig();
+      rig.script[_waitingPath] = [
+        () => _plx(403, 'permission_denied', 'PLX-6002'),
+        () => _json({
+          'asked': true,
+          'approval': {'approvalId': 'ap-1', 'challenge': '?'},
+        }),
+      ];
+      await expectLater(
+        rig.agent.waitingApproval('host-1'),
+        throwsA(
+          isA<DataFailure>().having(
+            (f) => f.code,
+            'code',
+            PluxErrorCode.assuranceInsufficient,
+          ),
+        ),
+      );
+      await expectLater(
+        rig.agent.waitingApproval('host-1'),
+        throwsA(isA<DataFailure>()),
+      );
+    });
   });
 
   group('a transaction, from the challenge to the call', () {

@@ -15947,6 +15947,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.ResumeRolloutResponse'
+  /plux.v1.ScaService/AnswerAppApproval:
+    post:
+      tags:
+        - plux.v1.ScaService
+      summary: AnswerAppApproval
+      description: |-
+        AnswerAppApproval approves or declines that action. An action is answered
+         once; a signature that does not verify ends it as well (USSD-028).
+      operationId: plux.v1.ScaService.AnswerAppApproval
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.AnswerAppApprovalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.AnswerAppApprovalResponse'
   /plux.v1.ScaService/CreateTransactionChallenge:
     post:
       tags:
@@ -15989,6 +16030,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.CreateTransactionChallengeResponse'
+  /plux.v1.ScaService/EndAppApprovals:
+    post:
+      tags:
+        - plux.v1.ScaService
+      summary: EndAppApprovals
+      description: |-
+        EndAppApprovals makes the server forget who is signed in on this device. A
+         runtime calls it when the person signs out (USSD-028).
+      operationId: plux.v1.ScaService.EndAppApprovals
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.EndAppApprovalsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.EndAppApprovalsResponse'
+  /plux.v1.ScaService/GetAppApproval:
+    post:
+      tags:
+        - plux.v1.ScaService
+      summary: GetAppApproval
+      description: |-
+        GetAppApproval returns the action that the person signed in on this device
+         started on a text channel, such as USSD, and has to approve here (USSD-028).
+         The device needs AL2 and an enrolled SCA key.
+      operationId: plux.v1.ScaService.GetAppApproval
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetAppApprovalRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetAppApprovalResponse'
   /plux.v1.SearchService/Search:
     post:
       tags:
@@ -20683,6 +20807,36 @@ components:
       title: AndroidEvidence
       additionalProperties: false
       description: AndroidEvidence is the proof an Android device offers (SEC-003).
+    plux.v1.AnswerAppApprovalRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          title: device_id
+        userToken:
+          type: string
+          title: user_token
+          description: user_token is the token of GetAppApprovalRequest.
+        approvalId:
+          type: string
+          title: approval_id
+        approve:
+          type: boolean
+          title: approve
+          description: approve is false to decline.
+        signature:
+          type: string
+          title: signature
+          format: byte
+          description: |-
+            signature is the SCA key's ES256 signature, r followed by s, over the
+             challenge followed by the summary; empty to decline.
+      title: AnswerAppApprovalRequest
+      additionalProperties: false
+    plux.v1.AnswerAppApprovalResponse:
+      type: object
+      title: AnswerAppApprovalResponse
+      additionalProperties: false
     plux.v1.App:
       type: object
       properties:
@@ -20741,6 +20895,45 @@ components:
              text is laid out with the device's fonts (STU-006).
       title: App
       additionalProperties: false
+    plux.v1.AppApproval:
+      type: object
+      properties:
+        approvalId:
+          type: string
+          title: approval_id
+        dataSource:
+          type: string
+          title: data_source
+          description: |-
+            data_source and operation name the transaction, as for
+             CreateTransactionChallenge.
+        operation:
+          type: string
+          title: operation
+        challenge:
+          type: string
+          title: challenge
+          format: byte
+          description: |-
+            challenge is random and single-use. The SCA key signs it followed by
+             transaction_summary_jcs, as for a transaction (SEC-027).
+        transactionSummaryJcs:
+          type: string
+          title: transaction_summary_jcs
+          format: byte
+          description: |-
+            transaction_summary_jcs is the RFC 8785 canonical JSON of what the person
+             was shown on the text channel, and what the device shows them.
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+          description: expires_at is when the action stops waiting.
+      title: AppApproval
+      additionalProperties: false
+      description: |-
+        AppApproval is an action that waits for the person in the registered app
+         (USSD-028).
     plux.v1.AppLimitUsage:
       type: object
       properties:
@@ -26573,6 +26766,18 @@ components:
       title: EditorSessionEntry
       additionalProperties: false
       description: EditorSessionEntry is one document a tagged write changed.
+    plux.v1.EndAppApprovalsRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          title: device_id
+      title: EndAppApprovalsRequest
+      additionalProperties: false
+    plux.v1.EndAppApprovalsResponse:
+      type: object
+      title: EndAppApprovalsResponse
+      additionalProperties: false
     plux.v1.EnrolScaKeyRequest:
       type: object
       properties:
@@ -26981,7 +27186,9 @@ components:
           title: audience
           description: |-
             audience is what the new token is for (RFC 8693 `audience`): a gateway
-             upstream, or `function:<name>` for a server function (SEC-026).
+             upstream, `function:<name>` for a server function (SEC-026), or
+             `plux:approval` to see and answer what waits for the person in the app
+             (USSD-028).
       title: ExchangeUserTokenRequest
       additionalProperties: false
     plux.v1.ExchangeUserTokenResponse:
@@ -28522,6 +28729,43 @@ components:
           title: limits
           description: limits are the organisation's monthly quota and the caller's own.
       title: GetAiUsageResponse
+      additionalProperties: false
+    plux.v1.GetAppApprovalRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          title: device_id
+        userToken:
+          type: string
+          title: user_token
+          description: |-
+            user_token is the Plux user token that TokenService.ExchangeUserToken
+             returned for the audience `plux:approval`, or empty when the device has none.
+      title: GetAppApprovalRequest
+      additionalProperties: false
+    plux.v1.GetAppApprovalResponse:
+      type: object
+      properties:
+        asked:
+          type: boolean
+          title: asked
+          description: |-
+            asked says whether the app asks for such approvals at all. When it does not,
+             the device has nothing more to do.
+        userTokenRequired:
+          type: boolean
+          title: user_token_required
+          description: |-
+            user_token_required says that the device has to exchange its user's token for
+             the audience `plux:approval` and ask again. It is the same whether or not an
+             action waits.
+        approval:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.AppApproval'
+          title: approval
+          description: approval is the action that waits, if there is one.
+      title: GetAppApprovalResponse
       additionalProperties: false
     plux.v1.GetAppRequest:
       type: object

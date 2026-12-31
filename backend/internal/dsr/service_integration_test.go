@@ -13,10 +13,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/dsr"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	messagekeys "github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
@@ -124,6 +126,9 @@ func newWorld(t *testing.T) *world {
 		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
 			return messagekeys.NumberHash(ctx, q, signer, app, number)
 		},
+		PersonHash: func(ctx context.Context, q *dbgen.Queries, _, app, person string) ([]byte, error) {
+			return inapp.PersonHash(ctx, q, signer, app, person)
+		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, _, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, signer, app)
 		}),
@@ -192,6 +197,7 @@ func (w *world) seedDevice(x tenant) string {
 	w.exec(x.org, `INSERT INTO dev_session_devices (id, organization_id, session_id, device_id, dpop_thumbprint, paired_at) VALUES ($1, $2, $3, $4, 'jkt', now())`,
 		storage.MustUUID(w.id()), o, session, d)
 	w.exec(x.org, `INSERT INTO device_sca_keys (device_id, organization_id, public_key, jkt, key_storage, attestation_provider) VALUES ($1, $2, '\x02', 'jkt', 'hardware', 'none')`, dev, o)
+	w.seedApproval(x, dev, []byte(d)[4:])
 	w.exec(x.org, `INSERT INTO device_push_tokens (device_id, organization_id, app_id, environment_id, provider, ciphertext, wrapped_key, key_id) VALUES ($1, $2, $3, $4, 'fcm', '\x03', '\x04', 'k1')`, dev, o, a, e)
 	w.exec(x.org, `INSERT INTO session_replays (id, organization_id, app_id, environment_id, device_id, started_at, duration_ms, event_count, bytes, events, created_at, expires_at)
 		VALUES ($1, $2, $3, $4, $5, now(), 1, 1, 2, '[]', now(), now() + interval '1 day')`, storage.MustUUID(w.id()), o, a, e, dev)
@@ -200,6 +206,17 @@ func (w *world) seedDevice(x tenant) string {
 	w.exec(x.org, `INSERT INTO analytics_events (id, organization_id, app_id, environment_id, device_id, name, time) VALUES ($1, $2, $3, $4, $5, 'open', now())`,
 		storage.MustUUID(w.id()), o, a, e, dev)
 	return d
+}
+
+// seedApproval records that a person is signed in on a device and declined an
+// action on it.
+func (w *world) seedApproval(x tenant, device pgtype.UUID, person []byte) {
+	w.t.Helper()
+	w.exec(x.org, `INSERT INTO device_end_users (device_id, organization_id, app_id, environment_id, person_hash, proven_until) VALUES ($1, $2, $3, $4, $5, now())`,
+		device, x.org, x.app, x.env, person)
+	w.exec(x.org, `INSERT INTO inapp_approvals (id, organization_id, app_id, environment_id, person_hash, action_hash, data_source, operation, sealed, challenge, state, device_id, created_at, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $5, 'core', 'transfer', 'sealed text', $5, 'declined', $6, now(), now() + interval '5 minutes')`,
+		w.id(), x.org, x.app, x.env, person, device)
 }
 
 // seedUser puts a row into every store keyed by a pseudonymous user.
@@ -233,6 +250,7 @@ func (w *world) count(x tenant, table, column, id string) int {
 // deviceTables are the stores a device is erased from, with their key column.
 var deviceTables = map[string]string{
 	"telemetry_events": "device_id", "analytics_events": "device_id", "session_replays": "device_id", "device_push_tokens": "device_id",
+	"device_end_users": "device_id", "inapp_approvals": "device_id",
 	"device_sca_keys": "device_id", "device_tokens": "device_id", "device_bundles": "device_id", "error_group_devices": "device_id", "dev_session_devices": "device_id", "devices": "id",
 }
 

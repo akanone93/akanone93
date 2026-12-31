@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -83,36 +84,50 @@ func newFCMSender(raw []byte, client *http.Client, sendBase, tokenURL string, no
 	return &fcmSender{account: acct, key: key, client: client, sendBase: strings.TrimSuffix(sendBase, "/"), tokenURL: tokenURL, now: now}, nil
 }
 
-// fcmMessage is the body of a send request. It has a data member and no
-// notification member, so the message shows nothing and carries no content;
+// fcmMessage is the body of a send request. A silent one has a data member and
+// no notification member, so the message shows nothing and carries no content;
 // the apns member makes the same message a silent background push for an
 // iOS device that registered through FCM.
 type fcmMessage struct {
 	Message struct {
-		Token   string            `json:"token"`
-		Data    map[string]string `json:"data"`
-		Android struct {
+		Token        string            `json:"token"`
+		Data         map[string]string `json:"data"`
+		Notification *fcmText          `json:"notification,omitempty"`
+		Android      struct {
 			Priority string `json:"priority"`
+			TTL      string `json:"ttl,omitempty"`
 		} `json:"android"`
 		APNS struct {
 			Headers map[string]string `json:"headers"`
 			Payload struct {
 				APS struct {
-					ContentAvailable int `json:"content-available"`
+					ContentAvailable int `json:"content-available,omitempty"`
 				} `json:"aps"`
 			} `json:"payload"`
 		} `json:"apns"`
 	} `json:"message"`
 }
 
+type fcmText struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
 // body renders the message for one token.
-func fcmBody(token string, m Message) ([]byte, error) {
+func fcmBody(token string, m Message, now time.Time) ([]byte, error) {
 	var out fcmMessage
 	out.Message.Token = token
-	out.Message.Data = map[string]string{"plux": Marker, "app": m.AppID}
+	out.Message.Data = map[string]string{"plux": m.marker(), "app": m.AppID}
 	out.Message.Android.Priority = "high"
-	out.Message.APNS.Headers = map[string]string{"apns-push-type": "background", "apns-priority": "5"}
-	out.Message.APNS.Payload.APS.ContentAvailable = 1
+	out.Message.APNS.Headers = apnsHeaders(m)
+	if m.Text == nil {
+		out.Message.APNS.Payload.APS.ContentAvailable = 1
+	} else {
+		out.Message.Notification = &fcmText{Title: m.Text.Title, Body: m.Text.Body}
+	}
+	if !m.Until.IsZero() {
+		out.Message.Android.TTL = strconv.FormatInt(max(0, int64(m.Until.Sub(now)/time.Second)), 10) + "s"
+	}
 	b, err := json.Marshal(out)
 	if err != nil {
 		return nil, fmt.Errorf("push: %w", err)
@@ -122,7 +137,7 @@ func fcmBody(token string, m Message) ([]byte, error) {
 
 // Send delivers one message.
 func (f *fcmSender) Send(ctx context.Context, token string, m Message) error {
-	body, err := fcmBody(token, m)
+	body, err := fcmBody(token, m, f.now())
 	if err != nil {
 		return err
 	}

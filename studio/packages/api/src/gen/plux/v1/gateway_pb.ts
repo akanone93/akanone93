@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/gateway.proto.
  */
 export const file_plux_v1_gateway: GenFile = /*@__PURE__*/
-  fileDesc("ChVwbHV4L3YxL2dhdGV3YXkucHJvdG8SB3BsdXgudjEikwIKC0NhbGxSZXF1ZXN0EhAKCHVwc3RyZWFtGAEgASgJEhEKCW9wZXJhdGlvbhgCIAEoCRIOCgZtZXRob2QYAyABKAkSDAoEcGF0aBgEIAEoCRIyCgdoZWFkZXJzGAUgAygLMiEucGx1eC52MS5DYWxsUmVxdWVzdC5IZWFkZXJzRW50cnkSDAoEYm9keRgGIAEoDBIgChh0cmFuc2FjdGlvbl9jaGFsbGVuZ2VfaWQYByABKAkSHQoVdHJhbnNhY3Rpb25fc2lnbmF0dXJlGAggASgMEg4KBnBsdWdpbhgJIAEoCRouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKRAQoMQ2FsbFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIzCgdoZWFkZXJzGAIgAygLMiIucGx1eC52MS5DYWxsUmVzcG9uc2UuSGVhZGVyc0VudHJ5EgwKBGJvZHkYAyABKAwaLgoMSGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiwQEKIUNyZWF0ZVRyYW5zYWN0aW9uQ2hhbGxlbmdlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSEwoLZGF0YV9zb3VyY2UYAiABKAkSEQoJb3BlcmF0aW9uGAMgASgJEh8KF3RyYW5zYWN0aW9uX3N1bW1hcnlfamNzGAQgASgMEhAKCGZ1bmN0aW9uGAUgASgJEhgKEGZ1bmN0aW9uX3ZlcnNpb24YBiABKA0SFAoMaW5wdXRfc2hhMjU2GAcgASgMIsoBCiJDcmVhdGVUcmFuc2FjdGlvbkNoYWxsZW5nZVJlc3BvbnNlEhQKDGNoYWxsZW5nZV9pZBgBIAEoCRIRCgljaGFsbGVuZ2UYAiABKAwSLgoKZXhwaXJlc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoXdHJhbnNhY3Rpb25fc3VtbWFyeV9qY3MYBCABKAwSKgoJZGlzcGxheWVkGAUgAygLMhcucGx1eC52MS5EaXNwbGF5ZWRWYWx1ZSIuCg5EaXNwbGF5ZWRWYWx1ZRINCgVsYWJlbBgBIAEoCRINCgV2YWx1ZRgCIAEoCTJFCg5HYXRld2F5U2VydmljZRIzCgRDYWxsEhQucGx1eC52MS5DYWxsUmVxdWVzdBoVLnBsdXgudjEuQ2FsbFJlc3BvbnNlMoMBCgpTY2FTZXJ2aWNlEnUKGkNyZWF0ZVRyYW5zYWN0aW9uQ2hhbGxlbmdlEioucGx1eC52MS5DcmVhdGVUcmFuc2FjdGlvbkNoYWxsZW5nZVJlcXVlc3QaKy5wbHV4LnYxLkNyZWF0ZVRyYW5zYWN0aW9uQ2hhbGxlbmdlUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChVwbHV4L3YxL2dhdGV3YXkucHJvdG8SB3BsdXgudjEikwIKC0NhbGxSZXF1ZXN0EhAKCHVwc3RyZWFtGAEgASgJEhEKCW9wZXJhdGlvbhgCIAEoCRIOCgZtZXRob2QYAyABKAkSDAoEcGF0aBgEIAEoCRIyCgdoZWFkZXJzGAUgAygLMiEucGx1eC52MS5DYWxsUmVxdWVzdC5IZWFkZXJzRW50cnkSDAoEYm9keRgGIAEoDBIgChh0cmFuc2FjdGlvbl9jaGFsbGVuZ2VfaWQYByABKAkSHQoVdHJhbnNhY3Rpb25fc2lnbmF0dXJlGAggASgMEg4KBnBsdWdpbhgJIAEoCRouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKRAQoMQ2FsbFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIzCgdoZWFkZXJzGAIgAygLMiIucGx1eC52MS5DYWxsUmVzcG9uc2UuSGVhZGVyc0VudHJ5EgwKBGJvZHkYAyABKAwaLgoMSGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiwQEKIUNyZWF0ZVRyYW5zYWN0aW9uQ2hhbGxlbmdlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSEwoLZGF0YV9zb3VyY2UYAiABKAkSEQoJb3BlcmF0aW9uGAMgASgJEh8KF3RyYW5zYWN0aW9uX3N1bW1hcnlfamNzGAQgASgMEhAKCGZ1bmN0aW9uGAUgASgJEhgKEGZ1bmN0aW9uX3ZlcnNpb24YBiABKA0SFAoMaW5wdXRfc2hhMjU2GAcgASgMIsoBCiJDcmVhdGVUcmFuc2FjdGlvbkNoYWxsZW5nZVJlc3BvbnNlEhQKDGNoYWxsZW5nZV9pZBgBIAEoCRIRCgljaGFsbGVuZ2UYAiABKAwSLgoKZXhwaXJlc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoXdHJhbnNhY3Rpb25fc3VtbWFyeV9qY3MYBCABKAwSKgoJZGlzcGxheWVkGAUgAygLMhcucGx1eC52MS5EaXNwbGF5ZWRWYWx1ZSI+ChVHZXRBcHBBcHByb3ZhbFJlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEhIKCnVzZXJfdG9rZW4YAiABKAkibAoWR2V0QXBwQXBwcm92YWxSZXNwb25zZRINCgVhc2tlZBgBIAEoCBIbChN1c2VyX3Rva2VuX3JlcXVpcmVkGAIgASgIEiYKCGFwcHJvdmFsGAMgASgLMhQucGx1eC52MS5BcHBBcHByb3ZhbCKuAQoLQXBwQXBwcm92YWwSEwoLYXBwcm92YWxfaWQYASABKAkSEwoLZGF0YV9zb3VyY2UYAiABKAkSEQoJb3BlcmF0aW9uGAMgASgJEhEKCWNoYWxsZW5nZRgEIAEoDBIfChd0cmFuc2FjdGlvbl9zdW1tYXJ5X2pjcxgFIAEoDBIuCgpleHBpcmVzX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ6ChhBbnN3ZXJBcHBBcHByb3ZhbFJlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEhIKCnVzZXJfdG9rZW4YAiABKAkSEwoLYXBwcm92YWxfaWQYAyABKAkSDwoHYXBwcm92ZRgEIAEoCBIRCglzaWduYXR1cmUYBSABKAwiGwoZQW5zd2VyQXBwQXBwcm92YWxSZXNwb25zZSIrChZFbmRBcHBBcHByb3ZhbHNSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCSIZChdFbmRBcHBBcHByb3ZhbHNSZXNwb25zZSIuCg5EaXNwbGF5ZWRWYWx1ZRINCgVsYWJlbBgBIAEoCRINCgV2YWx1ZRgCIAEoCTJFCg5HYXRld2F5U2VydmljZRIzCgRDYWxsEhQucGx1eC52MS5DYWxsUmVxdWVzdBoVLnBsdXgudjEuQ2FsbFJlc3BvbnNlMogDCgpTY2FTZXJ2aWNlEnUKGkNyZWF0ZVRyYW5zYWN0aW9uQ2hhbGxlbmdlEioucGx1eC52MS5DcmVhdGVUcmFuc2FjdGlvbkNoYWxsZW5nZVJlcXVlc3QaKy5wbHV4LnYxLkNyZWF0ZVRyYW5zYWN0aW9uQ2hhbGxlbmdlUmVzcG9uc2USUQoOR2V0QXBwQXBwcm92YWwSHi5wbHV4LnYxLkdldEFwcEFwcHJvdmFsUmVxdWVzdBofLnBsdXgudjEuR2V0QXBwQXBwcm92YWxSZXNwb25zZRJaChFBbnN3ZXJBcHBBcHByb3ZhbBIhLnBsdXgudjEuQW5zd2VyQXBwQXBwcm92YWxSZXF1ZXN0GiIucGx1eC52MS5BbnN3ZXJBcHBBcHByb3ZhbFJlc3BvbnNlElQKD0VuZEFwcEFwcHJvdmFscxIfLnBsdXgudjEuRW5kQXBwQXBwcm92YWxzUmVxdWVzdBogLnBsdXgudjEuRW5kQXBwQXBwcm92YWxzUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message plux.v1.CallRequest
@@ -262,6 +262,210 @@ export const CreateTransactionChallengeResponseSchema: GenMessage<CreateTransact
   messageDesc(file_plux_v1_gateway, 3);
 
 /**
+ * @generated from message plux.v1.GetAppApprovalRequest
+ */
+export type GetAppApprovalRequest = Message<"plux.v1.GetAppApprovalRequest"> & {
+  /**
+   * @generated from field: string device_id = 1;
+   */
+  deviceId: string;
+
+  /**
+   * user_token is the Plux user token that TokenService.ExchangeUserToken
+   * returned for the audience `plux:approval`, or empty when the device has none.
+   *
+   * @generated from field: string user_token = 2;
+   */
+  userToken: string;
+};
+
+/**
+ * Describes the message plux.v1.GetAppApprovalRequest.
+ * Use `create(GetAppApprovalRequestSchema)` to create a new message.
+ */
+export const GetAppApprovalRequestSchema: GenMessage<GetAppApprovalRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 4);
+
+/**
+ * @generated from message plux.v1.GetAppApprovalResponse
+ */
+export type GetAppApprovalResponse = Message<"plux.v1.GetAppApprovalResponse"> & {
+  /**
+   * asked says whether the app asks for such approvals at all. When it does not,
+   * the device has nothing more to do.
+   *
+   * @generated from field: bool asked = 1;
+   */
+  asked: boolean;
+
+  /**
+   * user_token_required says that the device has to exchange its user's token for
+   * the audience `plux:approval` and ask again. It is the same whether or not an
+   * action waits.
+   *
+   * @generated from field: bool user_token_required = 2;
+   */
+  userTokenRequired: boolean;
+
+  /**
+   * approval is the action that waits, if there is one.
+   *
+   * @generated from field: plux.v1.AppApproval approval = 3;
+   */
+  approval?: AppApproval | undefined;
+};
+
+/**
+ * Describes the message plux.v1.GetAppApprovalResponse.
+ * Use `create(GetAppApprovalResponseSchema)` to create a new message.
+ */
+export const GetAppApprovalResponseSchema: GenMessage<GetAppApprovalResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 5);
+
+/**
+ * AppApproval is an action that waits for the person in the registered app
+ * (USSD-028).
+ *
+ * @generated from message plux.v1.AppApproval
+ */
+export type AppApproval = Message<"plux.v1.AppApproval"> & {
+  /**
+   * @generated from field: string approval_id = 1;
+   */
+  approvalId: string;
+
+  /**
+   * data_source and operation name the transaction, as for
+   * CreateTransactionChallenge.
+   *
+   * @generated from field: string data_source = 2;
+   */
+  dataSource: string;
+
+  /**
+   * @generated from field: string operation = 3;
+   */
+  operation: string;
+
+  /**
+   * challenge is random and single-use. The SCA key signs it followed by
+   * transaction_summary_jcs, as for a transaction (SEC-027).
+   *
+   * @generated from field: bytes challenge = 4;
+   */
+  challenge: Uint8Array;
+
+  /**
+   * transaction_summary_jcs is the RFC 8785 canonical JSON of what the person
+   * was shown on the text channel, and what the device shows them.
+   *
+   * @generated from field: bytes transaction_summary_jcs = 5;
+   */
+  transactionSummaryJcs: Uint8Array;
+
+  /**
+   * expires_at is when the action stops waiting.
+   *
+   * @generated from field: google.protobuf.Timestamp expires_at = 6;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.AppApproval.
+ * Use `create(AppApprovalSchema)` to create a new message.
+ */
+export const AppApprovalSchema: GenMessage<AppApproval> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 6);
+
+/**
+ * @generated from message plux.v1.AnswerAppApprovalRequest
+ */
+export type AnswerAppApprovalRequest = Message<"plux.v1.AnswerAppApprovalRequest"> & {
+  /**
+   * @generated from field: string device_id = 1;
+   */
+  deviceId: string;
+
+  /**
+   * user_token is the token of GetAppApprovalRequest.
+   *
+   * @generated from field: string user_token = 2;
+   */
+  userToken: string;
+
+  /**
+   * @generated from field: string approval_id = 3;
+   */
+  approvalId: string;
+
+  /**
+   * approve is false to decline.
+   *
+   * @generated from field: bool approve = 4;
+   */
+  approve: boolean;
+
+  /**
+   * signature is the SCA key's ES256 signature, r followed by s, over the
+   * challenge followed by the summary; empty to decline.
+   *
+   * @generated from field: bytes signature = 5;
+   */
+  signature: Uint8Array;
+};
+
+/**
+ * Describes the message plux.v1.AnswerAppApprovalRequest.
+ * Use `create(AnswerAppApprovalRequestSchema)` to create a new message.
+ */
+export const AnswerAppApprovalRequestSchema: GenMessage<AnswerAppApprovalRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 7);
+
+/**
+ * @generated from message plux.v1.AnswerAppApprovalResponse
+ */
+export type AnswerAppApprovalResponse = Message<"plux.v1.AnswerAppApprovalResponse"> & {
+};
+
+/**
+ * Describes the message plux.v1.AnswerAppApprovalResponse.
+ * Use `create(AnswerAppApprovalResponseSchema)` to create a new message.
+ */
+export const AnswerAppApprovalResponseSchema: GenMessage<AnswerAppApprovalResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 8);
+
+/**
+ * @generated from message plux.v1.EndAppApprovalsRequest
+ */
+export type EndAppApprovalsRequest = Message<"plux.v1.EndAppApprovalsRequest"> & {
+  /**
+   * @generated from field: string device_id = 1;
+   */
+  deviceId: string;
+};
+
+/**
+ * Describes the message plux.v1.EndAppApprovalsRequest.
+ * Use `create(EndAppApprovalsRequestSchema)` to create a new message.
+ */
+export const EndAppApprovalsRequestSchema: GenMessage<EndAppApprovalsRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 9);
+
+/**
+ * @generated from message plux.v1.EndAppApprovalsResponse
+ */
+export type EndAppApprovalsResponse = Message<"plux.v1.EndAppApprovalsResponse"> & {
+};
+
+/**
+ * Describes the message plux.v1.EndAppApprovalsResponse.
+ * Use `create(EndAppApprovalsResponseSchema)` to create a new message.
+ */
+export const EndAppApprovalsResponseSchema: GenMessage<EndAppApprovalsResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_gateway, 10);
+
+/**
  * DisplayedValue is a server-held value of a transaction that the user
  * sees before confirming it, such as the payee (DAT-093).
  *
@@ -288,7 +492,7 @@ export type DisplayedValue = Message<"plux.v1.DisplayedValue"> & {
  * Use `create(DisplayedValueSchema)` to create a new message.
  */
 export const DisplayedValueSchema: GenMessage<DisplayedValue> = /*@__PURE__*/
-  messageDesc(file_plux_v1_gateway, 4);
+  messageDesc(file_plux_v1_gateway, 11);
 
 /**
  * GatewayService lets an attested device reach an upstream API through the
@@ -336,6 +540,40 @@ export const ScaService: GenService<{
     methodKind: "unary";
     input: typeof CreateTransactionChallengeRequestSchema;
     output: typeof CreateTransactionChallengeResponseSchema;
+  },
+  /**
+   * GetAppApproval returns the action that the person signed in on this device
+   * started on a text channel, such as USSD, and has to approve here (USSD-028).
+   * The device needs AL2 and an enrolled SCA key.
+   *
+   * @generated from rpc plux.v1.ScaService.GetAppApproval
+   */
+  getAppApproval: {
+    methodKind: "unary";
+    input: typeof GetAppApprovalRequestSchema;
+    output: typeof GetAppApprovalResponseSchema;
+  },
+  /**
+   * AnswerAppApproval approves or declines that action. An action is answered
+   * once; a signature that does not verify ends it as well (USSD-028).
+   *
+   * @generated from rpc plux.v1.ScaService.AnswerAppApproval
+   */
+  answerAppApproval: {
+    methodKind: "unary";
+    input: typeof AnswerAppApprovalRequestSchema;
+    output: typeof AnswerAppApprovalResponseSchema;
+  },
+  /**
+   * EndAppApprovals makes the server forget who is signed in on this device. A
+   * runtime calls it when the person signs out (USSD-028).
+   *
+   * @generated from rpc plux.v1.ScaService.EndAppApprovals
+   */
+  endAppApprovals: {
+    methodKind: "unary";
+    input: typeof EndAppApprovalsRequestSchema;
+    output: typeof EndAppApprovalsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_plux_v1_gateway, 1);

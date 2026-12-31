@@ -26,6 +26,7 @@ import 'package:plux_flutter/src/reconstruction/import.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/replay/replay_outbox.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
+import 'package:plux_flutter/src/security/app_approval.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/sca.dart';
@@ -229,6 +230,13 @@ final class _SendSms extends _AsideCall {
   final Future<void> Function(GatewayAgent) send;
 }
 
+/// A call about what waits for the user in the app (USSD-028); replies its
+/// result or a [DataFailure].
+final class _Approval extends _AsideCall {
+  const _Approval(super.reply, this.send);
+  final Future<Object> Function(GatewayAgent) send;
+}
+
 /// Ends the waits of the sync's downloads; no reply.
 final class _GiveUp extends _Aside {
   const _GiveUp();
@@ -343,6 +351,7 @@ final class SyncWorker
         GatewayTransport,
         ChallengeSource,
         InvocationChallenges,
+        AppApprovals,
         ConfigSource,
         FunctionServer,
         SmsServer,
@@ -620,6 +629,48 @@ final class SyncWorker
       );
 
   @override
+  Future<AppApproval?> waitingApproval(String userToken) async {
+    final reply = await _approval(_waiting(userToken));
+    return (reply as ({AppApproval? waiting})).waiting;
+  }
+
+  @override
+  Future<void> answerApproval(
+    String userToken,
+    String id, {
+    Uint8List? signature,
+  }) => _approval(_answer(userToken, id, signature));
+
+  @override
+  Future<void> endApprovals() => _approval(_endApprovals);
+
+  Future<Object?> _approval(Future<Object> Function(GatewayAgent) send) async {
+    try {
+      return await _ask((p) => _Approval(p, send));
+    } on DataFailure catch (f) {
+      throw PluxException(f.code, f.message);
+    }
+  }
+
+  // Static, as [_smsSend] is, for the same reason.
+  static Future<Object> Function(GatewayAgent) _waiting(String userToken) =>
+      (gateway) async => (waiting: await gateway.waitingApproval(userToken));
+
+  static Future<Object> Function(GatewayAgent) _answer(
+    String userToken,
+    String id,
+    Uint8List? signature,
+  ) => (gateway) async {
+    await gateway.answerApproval(userToken, id, signature);
+    return true;
+  };
+
+  static Future<Object> _endApprovals(GatewayAgent gateway) async {
+    await gateway.endApprovals();
+    return true;
+  }
+
+  @override
   Future<bool> ensureEnrolled() async {
     try {
       return await _ask(_EnrolSca.new) as bool;
@@ -894,6 +945,8 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         );
       case _SendSms(:final reply, :final send):
         track(_serve(reply, () => send(engine.gateway).then((_) => true)));
+      case _Approval(:final reply, :final send):
+        track(_serve(reply, () => send(engine.gateway)));
       case _ReadConfig(:final reply, :final key):
         track(_serve(reply, () => engine.gateway.live.read(key)));
       case _Control(:final reply):

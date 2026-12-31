@@ -31,6 +31,10 @@ const (
 	Messages Purpose = "plux/sms/v1"
 	// Pushes seals the number and the parameters of a waiting push (USSD-029).
 	Pushes Purpose = "plux/ussd-push/v1"
+	// InAppPerson makes the pseudonym of a person who approves actions in the
+	// registered app, and InAppAction the hash of such an action (USSD-028).
+	InAppPerson Purpose = "plux/inapp-person/v1"
+	InAppAction Purpose = "plux/inapp-action/v1"
 )
 
 // Derive returns the key of a text-channel key for a purpose.
