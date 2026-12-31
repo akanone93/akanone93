@@ -35,6 +35,13 @@ type Auth struct {
 	// MTLSSecret names the secret that holds the client certificate chain
 	// and its private key, both PEM.
 	MTLSSecret string
+	// ServerCAs are the authorities, in PEM, that alone may vouch for the
+	// upstream; ServerNames the DNS names or URIs of which its certificate
+	// must carry one; MaxCertificateHours the longest life of either
+	// side's certificate. Any of them requires TLS 1.3 (SEC-035).
+	ServerCAs           string
+	ServerNames         []string
+	MaxCertificateHours int
 	// OAuth client credentials (RFC 6749 section 4.4).
 	TokenURL string
 	ClientID string
@@ -235,6 +242,7 @@ func (a Auth) validate(allowPrivate bool) error {
 		if !secretKey.MatchString(a.MTLSSecret) {
 			return invalid("mutual TLS names the secret that holds the client certificate")
 		}
+		return a.validateStrict()
 	case AuthOAuth:
 		if !secretKey.MatchString(a.ClientSecretRef) || a.ClientID == "" || len(a.ClientID) > 256 {
 			return invalid("OAuth client credentials need a client ID and the secret that holds the client secret")

@@ -12,8 +12,10 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
@@ -192,6 +194,82 @@ func TestMutualTLS(t *testing.T) {
 	f.ups["bank"] = u
 	if _, err := f.call(Request{Upstream: "bank", Method: "GET", Target: "/"}, nil); code(err) != plxerr.GatewayUpstreamFailed {
 		t.Errorf("a secret that is no certificate: %v", err)
+	}
+}
+
+// Verifies: SEC-035.
+// With the strict settings only an upstream of the named authority, with an
+// expected name and a short certificate, gets a call, and only over TLS 1.3.
+func TestStrictMutualTLS(t *testing.T) {
+	t.Parallel()
+	client, clientCA := clientCertificate(t)
+	caKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	caTmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(100 * time.Hour),
+		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
+	}
+	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &caKey.PublicKey, caKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverCA := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}))
+	otherKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	otherDER, _ := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &otherKey.PublicKey, otherKey)
+	otherCA := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: otherDER}))
+	const name = "spiffe://example.test/api"
+
+	for title, tc := range map[string]struct {
+		auth   Auth
+		hours  int
+		newest uint16
+		ok     bool
+	}{
+		"all as expected":      {Auth{ServerCAs: serverCA, ServerNames: []string{"other.test", name}, MaxCertificateHours: 24}, 24, 0, true},
+		"another authority":    {Auth{ServerCAs: otherCA}, 24, 0, false},
+		"another name":         {Auth{ServerCAs: serverCA, ServerNames: []string{"spiffe://example.test/web"}}, 24, 0, false},
+		"a long certificate":   {Auth{ServerCAs: serverCA, MaxCertificateHours: 24}, 25, 0, false},
+		"a long client's":      {Auth{ServerCAs: serverCA, MaxCertificateHours: 1}, 1, 0, false},
+		"only an older TLS":    {Auth{ServerCAs: serverCA}, 24, tls.VersionTLS12, false},
+		"no strict setting at": {Auth{}, 24, 0, false},
+	} {
+		t.Run(title, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+			uri, _ := url.Parse(name)
+			from := time.Now().Add(-time.Minute)
+			leaf, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+				SerialNumber: big.NewInt(2), NotBefore: from, NotAfter: from.Add(time.Duration(tc.hours) * time.Hour),
+				KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+				IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)}, URIs: []*url.URL{uri},
+			}, caTmpl, &key.PublicKey, caKey)
+			if err != nil {
+				t.Fatal(err)
+			}
+			called := false
+			server := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
+			server.TLS = &tls.Config{
+				Certificates: []tls.Certificate{{Certificate: [][]byte{leaf}, PrivateKey: key}},
+				ClientAuth:   tls.RequireAndVerifyClientCert, ClientCAs: clientCA, MinVersion: tls.VersionTLS12, MaxVersion: tc.newest,
+			}
+			server.StartTLS()
+			t.Cleanup(server.Close)
+			f.secrets["bank_cert"] = client
+			u := f.ups["bank"]
+			u.BaseURL, u.Operations, u.Auth = server.URL, nil, tc.auth
+			u.Auth.Kind, u.Auth.MTLSSecret = AuthMTLS, "bank_cert"
+			f.ups["bank"] = u
+			_, err = f.call(Request{Upstream: "bank", Method: "GET", Target: "/"}, nil)
+			if (err == nil) != tc.ok || called != tc.ok {
+				t.Errorf("err %v, called %v, want success %v", err, called, tc.ok)
+			}
+		})
+	}
+	for _, a := range []Auth{{ServerCAs: "no PEM"}, {ServerNames: []string{"*.example.test"}}, {ServerNames: []string{""}}, {MaxCertificateHours: -1}} {
+		a.Kind, a.MTLSSecret = AuthMTLS, "bank_cert"
+		if err := a.validate(false); err == nil {
+			t.Errorf("%+v was accepted", a)
+		}
 	}
 }
 

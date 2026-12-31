@@ -198,6 +198,18 @@ message UpstreamMtls {
   // client_cert_secret_ref names the secret that holds the certificate
   // and key.
   string client_cert_secret_ref = 1;
+  // server_ca_pem are the certificate authorities, in PEM, that alone may
+  // vouch for the upstream; empty means those the server trusts anyway
+  // (SEC-035).
+  string server_ca_pem = 2;
+  // server_names are the DNS names or URIs of which the upstream's
+  // certificate must carry one; empty means the host of base_url only
+  // (SEC-035).
+  repeated string server_names = 3;
+  // max_certificate_hours is the longest life of either side's
+  // certificate; zero sets no limit. With it, or with server_ca_pem or
+  // server_names, the connection uses TLS 1.3 (SEC-035).
+  int32 max_certificate_hours = 4;
 }
 
 // UpstreamOAuthClientCredentials authenticates with the OAuth 2.0 client

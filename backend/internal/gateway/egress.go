@@ -160,6 +160,11 @@ func (e *Egress) build(ctx context.Context, u Upstream) (*connection, error) {
 			opts.TLS = &tls.Config{MinVersion: tls.VersionTLS12}
 		}
 		opts.TLS.Certificates = []tls.Certificate{cert}
+		if u.Auth.strict() {
+			if err := u.Auth.apply(opts.TLS, cert); err != nil {
+				return nil, err
+			}
+		}
 	case AuthAPIKey:
 		key, err := e.secret(ctx, u, u.Auth.KeySecret)
 		if err != nil {

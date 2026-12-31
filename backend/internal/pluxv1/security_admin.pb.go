@@ -954,6 +954,18 @@ type UpstreamMtls struct {
 	// client_cert_secret_ref names the secret that holds the certificate
 	// and key.
 	ClientCertSecretRef string `protobuf:"bytes,1,opt,name=client_cert_secret_ref,json=clientCertSecretRef,proto3" json:"client_cert_secret_ref,omitempty"`
+	// server_ca_pem are the certificate authorities, in PEM, that alone may
+	// vouch for the upstream; empty means those the server trusts anyway
+	// (SEC-035).
+	ServerCaPem string `protobuf:"bytes,2,opt,name=server_ca_pem,json=serverCaPem,proto3" json:"server_ca_pem,omitempty"`
+	// server_names are the DNS names or URIs of which the upstream's
+	// certificate must carry one; empty means the host of base_url only
+	// (SEC-035).
+	ServerNames []string `protobuf:"bytes,3,rep,name=server_names,json=serverNames,proto3" json:"server_names,omitempty"`
+	// max_certificate_hours is the longest life of either side's
+	// certificate; zero sets no limit. With it, or with server_ca_pem or
+	// server_names, the connection uses TLS 1.3 (SEC-035).
+	MaxCertificateHours int32 `protobuf:"varint,4,opt,name=max_certificate_hours,json=maxCertificateHours,proto3" json:"max_certificate_hours,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -993,6 +1005,27 @@ func (x *UpstreamMtls) GetClientCertSecretRef() string {
 		return x.ClientCertSecretRef
 	}
 	return ""
+}
+
+func (x *UpstreamMtls) GetServerCaPem() string {
+	if x != nil {
+		return x.ServerCaPem
+	}
+	return ""
+}
+
+func (x *UpstreamMtls) GetServerNames() []string {
+	if x != nil {
+		return x.ServerNames
+	}
+	return nil
+}
+
+func (x *UpstreamMtls) GetMaxCertificateHours() int32 {
+	if x != nil {
+		return x.MaxCertificateHours
+	}
+	return 0
 }
 
 // UpstreamOAuthClientCredentials authenticates with the OAuth 2.0 client
@@ -2730,9 +2763,12 @@ const file_plux_v1_security_admin_proto_rawDesc = "" +
 	"\x06amount\x18\x01 \x01(\tR\x06amount\x12\x1a\n" +
 	"\bcurrency\x18\x02 \x01(\tR\bcurrency\x12\x14\n" +
 	"\x05payee\x18\x03 \x01(\tR\x05payee\x12\x18\n" +
-	"\asummary\x18\x04 \x01(\tR\asummary\"C\n" +
+	"\asummary\x18\x04 \x01(\tR\asummary\"\xbe\x01\n" +
 	"\fUpstreamMtls\x123\n" +
-	"\x16client_cert_secret_ref\x18\x01 \x01(\tR\x13clientCertSecretRef\"\x9e\x01\n" +
+	"\x16client_cert_secret_ref\x18\x01 \x01(\tR\x13clientCertSecretRef\x12\"\n" +
+	"\rserver_ca_pem\x18\x02 \x01(\tR\vserverCaPem\x12!\n" +
+	"\fserver_names\x18\x03 \x03(\tR\vserverNames\x122\n" +
+	"\x15max_certificate_hours\x18\x04 \x01(\x05R\x13maxCertificateHours\"\x9e\x01\n" +
 	"\x1eUpstreamOAuthClientCredentials\x12\x1b\n" +
 	"\ttoken_url\x18\x01 \x01(\tR\btokenUrl\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12*\n" +

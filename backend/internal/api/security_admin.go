@@ -269,7 +269,10 @@ func upstreamFromProto(m *pluxv1.Upstream) gateway.Upstream {
 	}
 	switch a := m.GetAuth().(type) {
 	case *pluxv1.Upstream_Mtls:
-		u.Auth = gateway.Auth{Kind: gateway.AuthMTLS, MTLSSecret: a.Mtls.GetClientCertSecretRef()}
+		u.Auth = gateway.Auth{
+			Kind: gateway.AuthMTLS, MTLSSecret: a.Mtls.GetClientCertSecretRef(), ServerCAs: a.Mtls.GetServerCaPem(),
+			ServerNames: a.Mtls.GetServerNames(), MaxCertificateHours: int(a.Mtls.GetMaxCertificateHours()),
+		}
 	case *pluxv1.Upstream_OauthClientCredentials:
 		o := a.OauthClientCredentials
 		u.Auth = gateway.Auth{
@@ -303,7 +306,10 @@ func upstreamProto(u gateway.Upstream) *pluxv1.Upstream {
 	}
 	switch u.Auth.Kind {
 	case gateway.AuthMTLS:
-		m.Auth = &pluxv1.Upstream_Mtls{Mtls: &pluxv1.UpstreamMtls{ClientCertSecretRef: u.Auth.MTLSSecret}}
+		m.Auth = &pluxv1.Upstream_Mtls{Mtls: &pluxv1.UpstreamMtls{
+			ClientCertSecretRef: u.Auth.MTLSSecret, ServerCaPem: u.Auth.ServerCAs, ServerNames: u.Auth.ServerNames,
+			MaxCertificateHours: int32(u.Auth.MaxCertificateHours), //nolint:gosec // G115: at most maxCertificateHours
+		}}
 	case gateway.AuthOAuth:
 		m.Auth = &pluxv1.Upstream_OauthClientCredentials{OauthClientCredentials: &pluxv1.UpstreamOAuthClientCredentials{
 			TokenUrl: u.Auth.TokenURL, ClientId: u.Auth.ClientID, ClientSecretRef: u.Auth.ClientSecretRef, Scopes: u.Auth.Scopes,

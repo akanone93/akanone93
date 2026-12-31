@@ -360,6 +360,9 @@ func failure(err error, what string) error {
 // authDoc is the stored form of Auth: references and settings, no secret.
 type authDoc struct {
 	MTLSSecret      string   `json:"mtlsSecret,omitempty"`
+	ServerCAs       string   `json:"serverCas,omitempty"`
+	ServerNames     []string `json:"serverNames,omitempty"`
+	MaxCertHours    int      `json:"maxCertificateHours,omitempty"`
 	TokenURL        string   `json:"tokenUrl,omitempty"`
 	ClientID        string   `json:"clientId,omitempty"`
 	ClientSecretRef string   `json:"clientSecretRef,omitempty"`
@@ -401,7 +404,7 @@ type transactionDoc struct {
 func encode(u Upstream) (authJSON, operationsJSON []byte, err error) {
 	a := u.Auth
 	authJSON, err = json.Marshal(authDoc{
-		MTLSSecret: a.MTLSSecret, TokenURL: a.TokenURL, ClientID: a.ClientID, ClientSecretRef: a.ClientSecretRef,
+		MTLSSecret: a.MTLSSecret, ServerCAs: a.ServerCAs, ServerNames: a.ServerNames, MaxCertHours: a.MaxCertificateHours, TokenURL: a.TokenURL, ClientID: a.ClientID, ClientSecretRef: a.ClientSecretRef,
 		Scopes: a.Scopes, Header: a.Header, KeySecret: a.KeySecret,
 	})
 	if err != nil {
@@ -481,7 +484,7 @@ func upstreamOf(row dbgen.GatewayUpstream) (Upstream, error) {
 		ID: storage.ID(row.ID), OrganizationID: storage.ID(row.OrganizationID), AppID: storage.ID(row.AppID),
 		EnvironmentID: storage.ID(row.EnvironmentID), Name: row.Name, BaseURL: row.BaseUrl,
 		Auth: Auth{
-			Kind: AuthKind(row.AuthKind), MTLSSecret: a.MTLSSecret, TokenURL: a.TokenURL, ClientID: a.ClientID,
+			Kind: AuthKind(row.AuthKind), MTLSSecret: a.MTLSSecret, ServerCAs: a.ServerCAs, ServerNames: a.ServerNames, MaxCertificateHours: a.MaxCertHours, TokenURL: a.TokenURL, ClientID: a.ClientID,
 			ClientSecretRef: a.ClientSecretRef, Scopes: a.Scopes, Header: a.Header, KeySecret: a.KeySecret,
 		},
 		AllowPrivate: row.AllowPrivateAddresses, Timeout: time.Duration(row.TimeoutMs) * time.Millisecond,

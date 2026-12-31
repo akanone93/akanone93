@@ -43133,6 +43133,30 @@ components:
           description: |-
             client_cert_secret_ref names the secret that holds the certificate
              and key.
+        serverCaPem:
+          type: string
+          title: server_ca_pem
+          description: |-
+            server_ca_pem are the certificate authorities, in PEM, that alone may
+             vouch for the upstream; empty means those the server trusts anyway
+             (SEC-035).
+        serverNames:
+          type: array
+          items:
+            type: string
+          title: server_names
+          description: |-
+            server_names are the DNS names or URIs of which the upstream's
+             certificate must carry one; empty means the host of base_url only
+             (SEC-035).
+        maxCertificateHours:
+          type: integer
+          title: max_certificate_hours
+          format: int32
+          description: |-
+            max_certificate_hours is the longest life of either side's
+             certificate; zero sets no limit. With it, or with server_ca_pem or
+             server_names, the connection uses TLS 1.3 (SEC-035).
       title: UpstreamMtls
       additionalProperties: false
       description: UpstreamMtls authenticates with a client certificate.
