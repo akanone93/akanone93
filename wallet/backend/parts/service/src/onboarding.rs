@@ -345,6 +345,8 @@ pub(crate) async fn serve(
     let clock = Arc::new(SystemClock);
     let module = OnboardingModule::new(Arc::new(peers), clock, random.clone(), secrets);
     let module = Arc::new(module);
+    let inbox = crate::news::to_onboarding(module.clone());
+    common.receives(Module::Onboarding, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         sweep => |ctx| done(Box::pin(module.sweep(&mut ctx)).await);
     );

@@ -569,6 +569,8 @@ pub(crate) async fn serve(
         Ok((Arc::new(module), sells))
     })?;
     let module = Arc::new(module);
+    let inbox = crate::news::to_payments(module.clone());
+    common.receives(Module::Payments, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         refresh_catalogue => |ctx| {
             let held = module.now();

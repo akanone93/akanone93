@@ -1,0 +1,288 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The events of other modules at the running program (`ARC-106`): each module takes what its
+//! document names, once, and nothing from anybody else.
+
+#![allow(
+    unreachable_pub,
+    dead_code,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::arithmetic_side_effects,
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    clippy::format_collect,
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::similar_names,
+    clippy::too_many_lines,
+    reason = "a test of a whole program may stop"
+)]
+
+mod harness;
+
+use harness::{CAUSE, CELL, HOUSE, Installation, Running};
+use kit_contract::Module;
+use kit_db::Migration;
+use kit_request::Part;
+use kit_testdb::TestDb;
+use serde_json::{Value, json};
+
+const PERSON: &str = "pty_01jv000000e00800000000000a";
+const RELATION: &str = "rel_01jv000000e00800000000000b";
+const RECORD: &str = "cns_01jv000000e00800000000000c";
+const APPLICATION: &str = "app_01jv000000e00800000000000d";
+
+/// A module with its migrations and schema, and the events that it takes with their senders.
+type Case = (
+    Module,
+    &'static [Migration],
+    &'static str,
+    Vec<(Module, Value)>,
+);
+
+/// One program of a module with its database.
+struct Started {
+    db: TestDb,
+    installation: Installation,
+    schema: &'static str,
+    _child: Running,
+}
+
+async fn start(module: Module, own: &[Migration], schema: &'static str) -> Started {
+    let kit = [
+        kit_request::PASS_MIGRATION,
+        kit_record::RECORD_MIGRATION,
+        kit_request::COPIES_MIGRATION,
+        kit_program::applied::APPLIED_MIGRATION,
+    ];
+    let all: Vec<_> = kit.into_iter().chain(own.iter().copied()).collect();
+    let db = TestDb::new(&all).await;
+    let limit = format!("SELECT kit.set_record_limit('{schema}', 1000, 2000)");
+    db.psql("postgres", &["BEGIN", CAUSE, &limit, "COMMIT"])
+        .unwrap();
+    let binary = env!("CARGO_BIN_EXE_service");
+    let installation = Installation::new(&db, module, binary, HOUSE).await;
+    let child = installation.start();
+    Started {
+        db,
+        installation,
+        schema,
+        _child: child,
+    }
+}
+
+/// An event with a number of its own, as its module sends it.
+fn event(from: Module, number: u8, kind: &str, subject: &str, data: &Value) -> Value {
+    json!({
+        "specversion": "1.0",
+        "id": format!("evt_01m8qedc00e0080000000000{number:02}"),
+        "type": format!("{kind}.v1"),
+        "source": format!("{CELL}/{}", from.name()),
+        "subject": subject,
+        "time": "2026-12-01T10:00:00.000Z",
+        "sequence": number.to_string(),
+        "cause": "cau_01m8qedc00e008000000000003",
+        "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+        "data": data,
+    })
+}
+
+impl Started {
+    /// The status of the answer; nothing without a connection.
+    async fn send(&self, from: Module, event: &Value) -> Option<u16> {
+        let at = ("wallet.v1.EventService", "Deliver");
+        let part = Part::home(from).unwrap();
+        let body = event.to_string().into_bytes();
+        let sent = self.installation.ask_with(part, None, at, &[], &body).await;
+        sent.ok().map(|answer| answer.status)
+    }
+
+    fn noted(&self) -> String {
+        let schema = self.schema;
+        self.db
+            .ask(&format!("SELECT count(*) FROM {schema}.kit_inbox"))
+    }
+}
+
+fn status(number: u8, state: &str) -> Value {
+    let data = json!({"entityId": PERSON, "oldState": "x", "newState": state});
+    event(
+        Module::Parties,
+        number,
+        "party.statusChanged",
+        PERSON,
+        &data,
+    )
+}
+
+fn relation(kind: &str, to: &str) -> Value {
+    let data = json!({"relationId": RELATION, "kind": format!("PARTY_RELATION_KIND_{kind}"),
+        "fromRef": PERSON, "toRef": to});
+    event(Module::Parties, 1, "party.relationEnded", RELATION, &data)
+}
+
+// Verifies: ARC-106, ARC-076, PMT-048.
+#[tokio::test(flavor = "multi_thread")]
+async fn payments_of_a_person_stop_with_the_event_and_only_with_the_true_one() {
+    let own = start(Module::Payments, payments::MIGRATIONS, "payment").await;
+    let stopped = || {
+        own.db
+            .ask("SELECT count(*) FROM payment.stopped_party WHERE stopped")
+    };
+    let restricted = status(1, "restricted");
+    // `agents` is no sender for `payments`, and `consent` does not define this event.
+    assert_eq!(own.send(Module::Agents, &restricted).await, None);
+    let mut forged = restricted.clone();
+    forged["source"] = format!("{CELL}/consent").into();
+    assert_eq!(own.send(Module::Parties, &forged).await, Some(403));
+    // One that does not say the state is not taken over, and comes again.
+    let mut unclear = restricted.clone();
+    unclear["data"].as_object_mut().unwrap().remove("newState");
+    assert_eq!(own.send(Module::Parties, &unclear).await, Some(503));
+    assert_eq!((stopped().as_str(), own.noted().as_str()), ("0", "0"));
+
+    for _ in 0..2 {
+        assert_eq!(own.send(Module::Parties, &restricted).await, Some(200));
+        assert_eq!((stopped().as_str(), own.noted().as_str()), ("1", "1"));
+    }
+    // The state of a relation is no state of a party.
+    let mut other = status(2, "restricted");
+    other["data"]["entityId"] = RELATION.into();
+    assert_eq!(own.send(Module::Parties, &other).await, Some(200));
+    assert_eq!(own.noted(), "1", "one row for each subject");
+    assert_eq!(
+        own.send(Module::Parties, &status(3, "active")).await,
+        Some(200)
+    );
+    assert_eq!(stopped(), "0");
+}
+
+// Verifies: ARC-106, INS-003.
+#[tokio::test(flavor = "multi_thread")]
+async fn insights_hears_the_end_of_its_own_consent_and_of_no_other() {
+    let own = start(Module::Insights, insights::MIGRATIONS, "insight").await;
+    let known = || own.db.ask("SELECT count(*) FROM insight.ended");
+    let withdrawn = |number, purpose: &str| {
+        let data = json!({"recordId": RECORD, "partyId": PERSON,
+            "purpose": format!("CONSENT_PURPOSE_{purpose}"), "reasonCode": "by_person"});
+        event(Module::Consent, number, "consent.withdrawn", RECORD, &data)
+    };
+    let other = withdrawn(1, "MARKETING");
+    assert_eq!(own.send(Module::Consent, &other).await, Some(200));
+    assert_eq!(known(), "0");
+    let of_insights = withdrawn(2, "INSIGHTS");
+    for _ in 0..2 {
+        assert_eq!(own.send(Module::Consent, &of_insights).await, Some(200));
+        assert_eq!(known(), "1");
+    }
+    assert_eq!(
+        own.send(Module::Parties, &status(3, "closed")).await,
+        Some(200)
+    );
+}
+
+// Verifies: ARC-106, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_other_module_takes_what_its_document_names() {
+    let shop = "shp_01jv000000e00800000000000e";
+    let refused = json!({"applicationId": APPLICATION, "reasonCode": "documents"});
+    let refused = event(
+        Module::Onboarding,
+        2,
+        "onboarding.refused",
+        APPLICATION,
+        &refused,
+    );
+    let removed = json!({"deviceId": "dev_01jv000000e00800000000000f", "partyId": PERSON,
+        "reasonCode": "by_person"});
+    let removed = event(
+        Module::Identity,
+        3,
+        "identity.deviceRemoved",
+        "dev_01jv000000e00800000000000f",
+        &removed,
+    );
+    let case = json!({"caseId": "cas_01jv000000e00800000000000g",
+        "queue": "RISK_QUEUE_FRAUD_REPORTS", "kind": "RISK_CASE_KIND_HELD_MOVEMENT",
+        "subjectId": "mov_01jv000000e00800000000000h", "result": "RISK_CASE_RESULT_RELEASE"});
+    let case = event(
+        Module::Risk,
+        1,
+        "risk.caseClosed",
+        "cas_01jv000000e00800000000000g",
+        &case,
+    );
+    let cases: [Case; 6] = [
+        (
+            Module::Accounts,
+            accounts::MIGRATIONS,
+            "accounts",
+            vec![(Module::Parties, relation("OWNER_OF", shop))],
+        ),
+        (
+            Module::Agents,
+            agents::MIGRATIONS,
+            "agents",
+            vec![(Module::Onboarding, refused.clone())],
+        ),
+        (
+            Module::Business,
+            business::MIGRATIONS,
+            "business",
+            vec![(Module::Parties, relation("BUSINESS_USER_OF", PERSON))],
+        ),
+        (
+            Module::Merchants,
+            merchants::MIGRATIONS,
+            "merchants",
+            vec![
+                (Module::Onboarding, refused),
+                (Module::Parties, relation("CASHIER_OF", shop)),
+                (Module::Identity, removed),
+            ],
+        ),
+        (
+            Module::Savings,
+            savings::MIGRATIONS,
+            "savings",
+            vec![(Module::Parties, status(1, "deceased"))],
+        ),
+        (
+            Module::Trust,
+            trust::MIGRATIONS,
+            "trust",
+            vec![(Module::Risk, case)],
+        ),
+    ];
+    for (module, migrations, schema, events) in cases {
+        let own = start(module, migrations, schema).await;
+        for (from, event) in &events {
+            assert_eq!(
+                own.send(*from, event).await,
+                Some(200),
+                "{module:?} {event}"
+            );
+        }
+        assert_eq!(own.noted(), events.len().to_string(), "{module:?}");
+    }
+}
+
+// Verifies: ARC-106, MKT-003, MKT-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_marketplace_takes_no_withdrawal_over_while_consent_does_not_answer() {
+    let own = start(Module::Marketplace, marketplace::MIGRATIONS, "market").await;
+    let data = json!({"recordId": RECORD, "partyId": PERSON,
+        "purpose": "CONSENT_PURPOSE_PARTNER_SHARE",
+        "receiver": "ptn_01jv000000e00800000000000k", "reasonCode": "by_person"});
+    let withdrawn = event(Module::Consent, 1, "consent.withdrawn", RECORD, &data);
+    assert_eq!(own.send(Module::Consent, &withdrawn).await, Some(503));
+    assert_eq!(own.noted(), "0");
+    assert_eq!(
+        own.send(Module::Parties, &status(2, "restricted")).await,
+        Some(200)
+    );
+    assert_eq!(own.noted(), "1");
+}

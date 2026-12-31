@@ -236,6 +236,8 @@ pub(crate) async fn trust(
     })?;
     let alerts = around.alerts;
     common.delivers::<trust::TrustEvent>(&database, &alerts)?;
+    let inbox = crate::news::to_trust(module.clone());
+    common.receives(Module::Trust, &database, inbox);
     let offer = Offer {
         database,
         module: trust::Storage,
@@ -355,6 +357,8 @@ pub(crate) async fn insights(
     })?;
     let alerts = around.alerts;
     common.delivers::<insights::InsightEvent>(&database, &alerts)?;
+    let inbox = crate::news::to_insights(module.clone());
+    common.receives(Module::Insights, &database, inbox);
     let jobs = common.jobs(Module::Insights, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;
         sync_due => |ctx| {

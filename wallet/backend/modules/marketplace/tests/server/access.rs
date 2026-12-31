@@ -225,3 +225,30 @@ async fn a_partner_never_learns_whether_a_customer_exists() {
     assert_eq!(elsewhere, profile(&world, 6, &nobody).await);
     assert_eq!(elsewhere, refused("WLT-0004"));
 }
+
+// Verifies: MKT-036.
+#[tokio::test]
+async fn the_news_of_a_withdrawal_ends_only_what_no_consent_covers_any_more() {
+    let (world, code) = with_code(&[NAME]).await;
+    let number = exchange(&world, 2, &code).await.unwrap()["customerNo"].clone();
+    let number = number.as_str().unwrap();
+    let person = PartyId::parse(PERSON).unwrap();
+    let mut context = world.context();
+    let open = "SELECT count(*) FROM market.access_scope WHERE ended_at IS NULL";
+    // Another record covers everything still.
+    let done = world
+        .module
+        .consent_ended(&mut context, person, partner("0a"));
+    done.await.unwrap();
+    assert_eq!(world.db.ask(open), "1");
+    assert!(profile(&world, 3, number).await.is_ok());
+    world.others.said().withheld.insert(MarketScope::Name);
+    for _ in 0..2 {
+        let done = world
+            .module
+            .consent_ended(&mut context, person, partner("0a"));
+        done.await.unwrap();
+    }
+    assert_eq!(world.db.ask(open), "0");
+    assert_eq!(world.others.said().notices.len(), 1);
+}

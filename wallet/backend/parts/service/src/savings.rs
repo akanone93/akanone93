@@ -338,6 +338,8 @@ pub(crate) async fn serve(
         Ok(module)
     })?;
     let module = Arc::new(module);
+    let inbox = crate::news::to_savings(module.clone());
+    common.receives(Module::Savings, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         run_rules => |ctx| done(module.now().run_rules(&mut ctx).await);
         run_deposits => |ctx| done(module.now().run_deposits(&mut ctx).await);

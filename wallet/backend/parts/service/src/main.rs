@@ -22,6 +22,7 @@ mod marketplace;
 mod merchants;
 mod messaging;
 mod net;
+mod news;
 mod onboarding;
 mod operating;
 mod payments;

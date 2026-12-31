@@ -1,0 +1,334 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The events of other modules on their way to the modules of this program (`ARC-106`). An event
+//! is news and never an order: it ends or stops, or it makes the module ask the owner. What
+//! gives money or a right again is asked of its owner by the module.
+
+use std::pin::Pin;
+use std::sync::Arc;
+
+use kit_contract::EntityRef;
+use kit_db::{Cause, Context, DbError, Owner};
+use kit_events::News;
+use kit_ids::{CaseId, FraudReportId, PartnerId, PartyId, RelationId};
+use kit_program::news::{Inbox, Taking};
+use serde_json::Value;
+use standing::Live;
+
+/// The work on one event; nothing brings it again.
+type Work<'a> = Pin<Box<dyn Future<Output = Option<()>> + Send + 'a>>;
+
+/// What an event says.
+#[derive(Clone, Copy)]
+struct Fact<'a> {
+    /// Its type without the version, which is always the first one.
+    name: &'a str,
+    data: &'a Value,
+}
+
+impl<'a> Fact<'a> {
+    fn of(news: &'a News) -> Self {
+        let (kind, data) = news.content();
+        // Another version is another event, which nobody here knows.
+        let name = kind.strip_suffix(".v1").unwrap_or("");
+        Self { name, data }
+    }
+
+    /// A word of the event; without it the event comes again and staff is alerted.
+    fn word(&self, key: &str) -> Option<&'a str> {
+        self.data.get(key)?.as_str()
+    }
+
+    fn id<T: std::str::FromStr>(&self, key: &str) -> Option<T> {
+        self.word(key)?.parse().ok()
+    }
+
+    /// The party whose state has changed, with the new state. A relation changes its state too,
+    /// and it is no party.
+    fn state(&self) -> Option<(Option<PartyId>, &'a str)> {
+        let state = self.word("newState")?;
+        Some((self.word("entityId")?.parse().ok(), state))
+    }
+}
+
+/// Hands each event to a module and notes it in the inbox of its schema. The work is written so
+/// that a repeat changes nothing; what comes a second time after a crash is harmless.
+struct Taker<S, F> {
+    storage: S,
+    work: F,
+}
+
+/// The event was not noted; it comes again.
+struct NotTaken;
+
+impl From<DbError> for NotTaken {
+    fn from(_: DbError) -> Self {
+        Self
+    }
+}
+
+impl<S, F> Inbox for Taker<S, F>
+where
+    S: Owner + Copy + Send + Sync,
+    F: for<'a> Fn(&'a mut Context, Fact<'a>) -> Work<'a> + Send + Sync,
+{
+    fn take<'a>(&'a self, ctx: &'a mut Context, news: &'a News) -> Taking<'a> {
+        Box::pin(async move {
+            if (self.work)(ctx, Fact::of(news)).await.is_none() {
+                return false;
+            }
+            let cause = Cause::event("service.TakeEvent");
+            let noted = kit_events::receive(ctx, self.storage, news, cause, |_| {
+                Box::pin(async { Ok::<_, NotTaken>(()) })
+            });
+            noted.await.is_ok()
+        })
+    }
+}
+
+fn taker<S, F>(storage: S, work: F) -> Arc<dyn Inbox>
+where
+    S: Owner + Copy + Send + Sync + 'static,
+    F: for<'a> Fn(&'a mut Context, Fact<'a>) -> Work<'a> + Send + Sync + 'static,
+{
+    Arc::new(Taker { storage, work })
+}
+
+/// Links that rest on a relation end with it (`ACC-022`).
+pub(crate) fn to_accounts(module: Arc<Live<accounts::AccountModule>>) -> Arc<dyn Inbox> {
+    taker(accounts::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            if fact.name != "party.relationEnded" {
+                return Some(());
+            }
+            let relation = EntityRef::parse(fact.word("relationId")?).ok()?;
+            let cause = Cause::event("party.relationEnded");
+            let done = ctx.transaction_boxed(cause, |tx| {
+                let (module, relation) = (&module, &relation);
+                Box::pin(async move {
+                    let done = module.relation_ended(tx, relation).await;
+                    done.map_err(|_| NotTaken)
+                })
+            });
+            done.await.ok()
+        })
+    })
+}
+
+/// The end of a registration as an agent (`AGT-001`).
+pub(crate) fn to_agents<O: agents::Outside + 'static>(
+    module: Arc<Live<agents::AgentModule<O>>>,
+) -> Arc<dyn Inbox> {
+    taker(agents::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            let Some(completed) = completed(fact) else {
+                return Some(());
+            };
+            let application = fact.id("applicationId")?;
+            let done = module.onboarding_ended(ctx, application, completed);
+            done.await.ok()
+        })
+    })
+}
+
+/// Whether an application that has ended was completed; nothing for another event. Which module
+/// it is of only that module knows, by the ID.
+fn completed(fact: Fact<'_>) -> Option<bool> {
+    match fact.name {
+        "onboarding.completed" => Some(true),
+        "onboarding.refused" | "onboarding.expired" => Some(false),
+        _ => None,
+    }
+}
+
+/// The access of a user ends with the relation to the company (business.md §3.2).
+pub(crate) fn to_business(module: Arc<Live<business::BusinessModule>>) -> Arc<dyn Inbox> {
+    taker(business::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            if fact.name != "party.relationEnded" {
+                return Some(());
+            }
+            let relation: RelationId = fact.id("relationId")?;
+            module.relation_ended(ctx, relation).await.ok()
+        })
+    })
+}
+
+/// The end of the consent or of the person deletes the results (insights.md §3).
+pub(crate) fn to_insights(module: Arc<Live<insights::InsightModule>>) -> Arc<dyn Inbox> {
+    taker(insights::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            let (party, record) = match fact.name {
+                "consent.withdrawn" | "consent.expired" => {
+                    if fact.word("purpose")? != "CONSENT_PURPOSE_INSIGHTS" {
+                        return Some(());
+                    }
+                    (fact.id("partyId")?, Some(fact.id("recordId")?))
+                }
+                "party.statusChanged" => match fact.state()? {
+                    (Some(party), "closed" | "erased") => (party, None),
+                    _ => return Some(()),
+                },
+                "party.erased" => (fact.id("partyId")?, None),
+                _ => return Some(()),
+            };
+            module.consent_ended(ctx, party, record).await.ok()
+        })
+    })
+}
+
+/// The access of a partner ends with the consent (`MKT-036`), and a partner whose organisation is
+/// restricted or closed is suspended (`MKT-003`).
+pub(crate) fn to_marketplace(module: Arc<Live<marketplace::MarketModule>>) -> Arc<dyn Inbox> {
+    taker(marketplace::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            match fact.name {
+                "consent.withdrawn" => {
+                    if fact.word("purpose")? != "CONSENT_PURPOSE_PARTNER_SHARE" {
+                        return Some(());
+                    }
+                    let partner: PartnerId = fact.id("receiver")?;
+                    let person = fact.id("partyId")?;
+                    module.consent_ended(ctx, person, partner).await.ok()
+                }
+                "party.statusChanged" => {
+                    let standing = match fact.state()? {
+                        (Some(party), "restricted") => (party, marketplace::Standing::Restricted),
+                        (Some(party), "closed" | "erased") => {
+                            (party, marketplace::Standing::Closed)
+                        }
+                        _ => return Some(()),
+                    };
+                    let done = module.organisation_changed(ctx, standing.0, standing.1);
+                    done.await.ok()
+                }
+                _ => Some(()),
+            }
+        })
+    })
+}
+
+/// The end of a registration as a merchant (`MER-003`), and of the work of a person or a device
+/// in a shop (`MER-015`).
+pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
+    module: Arc<Live<merchants::MerchantModule<O>>>,
+) -> Arc<dyn Inbox> {
+    taker(merchants::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            if let Some(completed) = completed(fact) {
+                let application = fact.id("applicationId")?;
+                let done = module.application_ended(ctx, application, completed);
+                return done.await.ok();
+            }
+            match fact.name {
+                "party.relationEnded" => {
+                    if fact.word("kind")? != "PARTY_RELATION_KIND_CASHIER_OF" {
+                        return Some(());
+                    }
+                    let person = fact.id("fromRef")?;
+                    let shop = fact.word("toRef")?;
+                    module.person_ended(ctx, person, Some(shop)).await.ok()
+                }
+                "identity.deviceRemoved" => {
+                    let device = fact.word("deviceId")?;
+                    module.device_removed(ctx, device).await.ok()
+                }
+                _ => Some(()),
+            }
+        })
+    })
+}
+
+/// What a person has done at `identity`, and a new rating (`ONB-077`).
+pub(crate) fn to_onboarding<P: onboarding::Ports + 'static>(
+    module: Arc<onboarding::OnboardingModule<P>>,
+) -> Arc<dyn Inbox> {
+    taker(onboarding::Storage, move |ctx, fact| {
+        let module = module.clone();
+        Box::pin(async move {
+            match fact.name {
+                "identity.pinChanged" => module.pin_changed(ctx, fact.id("partyId")?).await.ok(),
+                "identity.deviceRegistered" => {
+                    let party = fact.id("partyId")?;
+                    module.device_registered(ctx, party).await.ok()
+                }
+                "risk.partyRatingChanged" => {
+                    module.rating_changed(ctx, fact.id("partyId")?).await.ok()
+                }
+                _ => Some(()),
+            }
+        })
+    })
+}
+
+/// Automatic payments and reminders stop with the state of the person (`PMT-048`). Payments
+/// that were paused stay so until the customer or staff resume them.
+pub(crate) fn to_payments<O: payments::Outside + 'static>(
+    module: Arc<Live<(Arc<payments::PaymentModule<O>>, bool)>>,
+) -> Arc<dyn Inbox> {
+    taker(payments::Storage, move |ctx, fact| {
+        let module = module.now().0.clone();
+        Box::pin(async move {
+            if fact.name != "party.statusChanged" {
+                return Some(());
+            }
+            let (Some(party), state) = fact.state()? else {
+                return Some(());
+            };
+            let done = module.party_status_changed(ctx, party, state == "active");
+            done.await.ok()
+        })
+    })
+}
+
+/// The dues of a member who has died end (`SAV-052`).
+pub(crate) fn to_savings<O: savings::Outside + 'static>(
+    module: Arc<Live<savings::SavingsModule<O>>>,
+) -> Arc<dyn Inbox> {
+    taker(savings::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            if fact.name != "party.statusChanged" {
+                return Some(());
+            }
+            match fact.state()? {
+                (Some(party), "deceased") => module.member_deceased(ctx, party).await.ok(),
+                _ => Some(()),
+            }
+        })
+    })
+}
+
+/// The decision about a report of fraud (trust.md §3.3).
+pub(crate) fn to_trust<P: trust::Ports + 'static>(
+    module: Arc<Live<trust::TrustModule<P>>>,
+) -> Arc<dyn Inbox> {
+    taker(trust::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            // A case of a restricted kind does not say its kind.
+            let of_a_report = fact.word("kind") == Some("RISK_CASE_KIND_CUSTOMER_REPORT");
+            if fact.name != "risk.caseClosed" || !of_a_report {
+                return Some(());
+            }
+            let result = match fact.word("result")? {
+                "RISK_CASE_RESULT_CONFIRMED" => trust::TrustReportResult::Confirmed,
+                "RISK_CASE_RESULT_NOT_CONFIRMED" => trust::TrustReportResult::NotConfirmed,
+                "RISK_CASE_RESULT_FALSE_REPORT" => trust::TrustReportResult::FalseReport,
+                // The person has withdrawn it, here.
+                "RISK_CASE_RESULT_WITHDRAWN" => return Some(()),
+                _ => return None,
+            };
+            let (report, case): (FraudReportId, CaseId) =
+                (fact.id("subjectId")?, fact.id("caseId")?);
+            module.case_closed(ctx, report, case, result).await.ok()
+        })
+    })
+}

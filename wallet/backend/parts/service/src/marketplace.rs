@@ -320,6 +320,8 @@ pub(crate) async fn serve(
             .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?;
         Ok(module)
     })?;
+    let inbox = crate::news::to_marketplace(module.clone());
+    common.receives(Module::Marketplace, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         advance_rollouts => |ctx| done(module.now().advance_rollouts(&mut ctx).await);
         deletions_due => |ctx| done(module.now().deletions_due(&mut ctx).await);

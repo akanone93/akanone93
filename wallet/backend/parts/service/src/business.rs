@@ -333,6 +333,8 @@ pub(crate) async fn serve(
                 .with_debits(peers);
         Ok(module)
     })?;
+    let inbox = crate::news::to_business(module.clone());
+    common.receives(Module::Business, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         run_due => |ctx| done(module.now().run_due(&mut ctx).await);
         run_orders => |ctx| done(module.now().run_orders(&mut ctx).await);

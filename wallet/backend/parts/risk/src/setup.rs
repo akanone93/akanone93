@@ -177,6 +177,9 @@ impl Program for RiskProgram {
             .check(risk::Storage, &database, random.as_ref(), risk::QUERIES)
             .await?;
         let told = self.settings(&random).await?;
+        let alerts = self.common.alerts(Module::Risk, &random)?;
+        self.common
+            .delivers::<risk::RiskEvent>(&database, &alerts)?;
         let parties = match self.common.people {
             None => None,
             Some(address) => {

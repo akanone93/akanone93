@@ -201,6 +201,8 @@ pub(crate) async fn serve(
         let module = AccountModule::new(clock, random_of.clone(), peers, keys);
         Ok(module)
     })?;
+    let inbox = crate::news::to_accounts(module.clone());
+    common.receives(Module::Accounts, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         make_papers => |ctx| match module.now().make_papers(&mut ctx).await {
                 Ok(0) => Some(Step::Idle),

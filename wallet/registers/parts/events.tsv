@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# Events that the documents name and that do not arrive yet (ARC-106): the module that tells and
+# the one that should hear it. The test `events` of the crate `standing` compares it with the
+# source. A line may go; a new one is a decision.
+agents	risk
+configuration	messages
+identity	merchants
+identity	onboarding
+identity	risk
+merchants	risk
+movement	risk
+operations	risk
+pricing-limits	risk
+risk	movement
+support	risk

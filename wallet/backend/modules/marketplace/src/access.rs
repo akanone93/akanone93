@@ -260,6 +260,29 @@ impl MarketModule {
         self.page("requests", &rows, PAGE)
     }
 
+    /// `consent` says that a person has withdrawn a consent for this partner. Each scope for
+    /// which no consent holds any more ends; one that another record still covers stays.
+    ///
+    /// # Errors
+    /// No answer of `consent`, or those of the database; the event is then delivered again.
+    pub async fn consent_ended(
+        &self,
+        ctx: &mut Context,
+        person: PartyId,
+        partner: PartnerId,
+    ) -> Result<(), Fault> {
+        let mut gone = Vec::new();
+        for one in MarketScope::ALL {
+            if !self.outside.consented(person, partner, *one).await? {
+                gone.push(*one);
+            }
+        }
+        if gone.is_empty() {
+            return Ok(());
+        }
+        self.consent_withdrawn(ctx, person, partner, &gone).await
+    }
+
     /// Takes `consent.withdrawn` for `partner_share` (`MKT-036`): further use is refused at
     /// once and the partner is told. A repeat changes nothing.
     ///

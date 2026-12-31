@@ -44,7 +44,10 @@ kit_db::module!(
     pub Storage = "consent"
 );
 
-kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage, subscribers = []);
+kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage, subscribers = [
+    "insights" => ["consent.withdrawn.v1", "consent.expired.v1"],
+    "marketplace" => ["consent.withdrawn.v1"],
+]);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[

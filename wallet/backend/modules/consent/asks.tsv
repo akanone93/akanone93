@@ -6,3 +6,4 @@ lending/src/bureau.rs	1	bureau_reporting	keeps the report back; no service is re
 lending/src/submit.rs	3	bureau_request, credit_assessment	without bureau_request refuses (LND-013); without credit_assessment a person of staff decides
 marketplace/src/sweep.rs	1	marketing	sends no marketing; no service is refused
 marketplace/src/data.rs	1	scopes of a partner	gives the partner nothing (MKT-034)
+marketplace/src/access.rs	1	scopes of a partner	ends the access of the partner for this scope; no service is refused (MKT-036)

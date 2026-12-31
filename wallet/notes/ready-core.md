@@ -72,6 +72,24 @@ without a source: `terms` (`staff.moneyStep` is "1 daily product limit" with no 
 document says when a payout at once arrives), `scheduled` and `next_payout` (no document says how a schedule is
 written).
 
+**Events (2026-12-31).** Only `risk` took events. Now nine modules of `service` take those that their documents name
+(`parts/service/src/news.rs`), and `risk` sends its own:
+
+| Receiver | From | What it does |
+|---|---|---|
+| `insights` | `consent`, `parties` | Deletes the results when the consent or the person ends |
+| `marketplace` | `consent`, `parties` | Ends the access of a partner for what no consent covers any more; suspends a restricted partner |
+| `payments`, `savings` | `parties` | Stops automatic payments; ends the dues of a member who has died |
+| `accounts`, `business` | `parties` | Ends links and access with the relation |
+| `agents`, `merchants` | `onboarding`; `merchants` also `parties` | Goes on or ends with the registration; ends the work of a cashier |
+| `onboarding`, `trust` | `risk` | New due date of the review; the decision about a report of fraud |
+| `risk` | `onboarding` | Rates again after a new level |
+
+Each sender names the addresses in `events.receivers`. What the documents name and what does not arrive yet stands in
+`registers/parts/events.tsv`; the test `events` of `standing` compares it with the source, and it may only become shorter.
+Most lines wait for the engine and `identity`, which send nothing. `business` does not hear of a finished registration,
+because nobody answers its question for the owners of an application (`Others::application`).
+
 **Age and guardians (2026-12-31).** `consent` asks `parties` inside the program `people` ([W-0036](../docs/adr/w-0036-calls-inside-a-program.md))
 and takes consents of adults and of active guardians; before, it refused everybody. The file `purposes` of `people`
 needs `party.Get consent <operation> <per minute> partyId,data` and `party.ListRelations consent <operation> <per minute>

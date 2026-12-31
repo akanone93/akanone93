@@ -341,6 +341,19 @@ const NEWS: &[(Module, &[Module])] = &[
     ),
     (Module::Movement, &[Module::Risk]),
     (Module::Messages, &[Module::Configuration]),
+    (Module::Accounts, &[Module::Parties]),
+    (Module::Agents, &[Module::Onboarding]),
+    (Module::Business, &[Module::Parties]),
+    (Module::Insights, &[Module::Consent, Module::Parties]),
+    (Module::Marketplace, &[Module::Consent, Module::Parties]),
+    (
+        Module::Merchants,
+        &[Module::Onboarding, Module::Parties, Module::Identity],
+    ),
+    (Module::Onboarding, &[Module::Identity, Module::Risk]),
+    (Module::Payments, &[Module::Parties]),
+    (Module::Savings, &[Module::Parties]),
+    (Module::Trust, &[Module::Risk]),
 ];
 
 /// The modules whose events this module gets; none for most.

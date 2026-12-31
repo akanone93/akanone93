@@ -311,6 +311,8 @@ pub(crate) async fn serve(
         Ok(module)
     })?;
     let module = Arc::new(module);
+    let inbox = crate::news::to_merchants(module.clone());
+    common.receives(Module::Merchants, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         tend => |ctx| done(module.now().tend(&mut ctx).await);
         watch_sales => |ctx| done(module.now().watch_sales(&mut ctx).await);
