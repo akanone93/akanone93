@@ -584,6 +584,10 @@ enum PluxLimit {
   runtimeSectionCacheEntries('runtime.sectionCacheEntries', PluxLimitUnit.count, 64, 0, 4096),
   /// Milliseconds a strong customer authentication challenge stays valid.
   scaChallengeLifetime('sca.challengeLifetime', PluxLimitUnit.milliseconds, 300000, 0, 900000),
+  /// Size of the content of a general confirmation (ADR-0145).
+  scaContentBytes('sca.contentBytes', PluxLimitUnit.bytes, 8192, 0, 8192),
+  /// Rows of a general confirmation, all of which are shown (ADR-0145).
+  scaContentRows('sca.contentRows', PluxLimitUnit.count, 12, 0, 12),
   /// Results one search page may return.
   searchResultsPerPage('search.resultsPerPage', PluxLimitUnit.count, 50, 0, 200),
   /// Bytes of a security configuration, encoded.

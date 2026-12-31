@@ -13,7 +13,7 @@ Language-neutral contracts shared by the compiler, the runtime and Studio. Every
 | `ai/` | JSON Schema of what a model answers: the items it needs or its edit operations (ADR-0017) | AI service, CLI |
 | `limits.json` | The limits registry: key, unit, default, hard maximum, scopes (§30.4) | Compiler, server, runtime, Studio |
 | `errors.json` | The error catalogue exported from `backend/internal/plxerr` (generated, ADR-0018) | Dart and TypeScript generators |
-| `testdata/` | Cross-language conformance vectors: canonicalisation, PXL (`testdata/pxl/`, format in [pxl.md](../docs/reference/pxl.md#9-conformance-vectors)), bundles written by Go and read by Dart (`testdata/bundles/`), conformance projects (`testdata/documents/`) compiled to golden bundles ([compiler.md](../docs/reference/compiler.md#7-conformance-projects), `QA-003`) | Go, Dart and TypeScript tests |
+| `testdata/` | Cross-language conformance vectors: canonicalisation, PXL (`testdata/pxl/`, format in [pxl.md](../docs/reference/pxl.md#9-conformance-vectors)), what a person confirms (`testdata/confirmation/`, format in [confirmation.md](../docs/reference/confirmation.md)), bundles written by Go and read by Dart (`testdata/bundles/`), conformance projects (`testdata/documents/`) compiled to golden bundles ([compiler.md](../docs/reference/compiler.md#7-conformance-projects), `QA-003`) | Go, Dart and TypeScript tests |
 
 Everything generated from these files is committed and regenerated only with `make gen` (`CI-003`).
 

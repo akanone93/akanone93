@@ -236,6 +236,8 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `runtime.sectionCacheBytes` | bytes | 8388608 | 80% | 268435456 | installation, organization, app | P3 | RT-013 | Memory the runtime's cache of decoded page and component sections may hold. |
 | `runtime.sectionCacheEntries` | count | 64 | 80% | 4096 | installation, organization, app | P3 | RT-013 | Page and component sections the runtime keeps decoded. |
 | `sca.challengeLifetime` | milliseconds | 300000 | 80% | 900000 | installation, organization, app | P6 | SEC-027, LIM-004 | Milliseconds a strong customer authentication challenge stays valid. |
+| `sca.contentBytes` | bytes | 8192 | 80% | 8192 | installation | P17 | SEC-028, LIM-004 | Size of the content of a general confirmation (ADR-0145). |
+| `sca.contentRows` | count | 12 | 80% | 12 | installation | P17 | SEC-028, LIM-004 | Rows of a general confirmation, all of which are shown (ADR-0145). |
 | `search.resultsPerPage` | count | 50 | 80% | 200 | installation, organization, app | P9 | SRV-061 | Results one search page may return. |
 | `securityConfig.bytes` | bytes | 65536 | 80% | 1048576 | installation, organization, app | P6 | SEC-182, LIM-004 | Bytes of a security configuration, encoded. |
 | `securityConfig.patchBytes` | bytes | 16384 | 80% | 262144 | installation, organization, app | P6 | SEC-182, LIM-004 | Bytes of a security configuration patch, encoded. |

@@ -4391,6 +4391,44 @@
       "description": "Milliseconds a strong customer authentication challenge stays valid."
     },
     {
+      "key": "sca.contentBytes",
+      "unit": "bytes",
+      "default": 8192,
+      "max": 8192,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server",
+        "runtime"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "SEC-028",
+        "LIM-004"
+      ],
+      "description": "Size of the content of a general confirmation (ADR-0145)."
+    },
+    {
+      "key": "sca.contentRows",
+      "unit": "count",
+      "default": 12,
+      "max": 12,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server",
+        "runtime"
+      ],
+      "phase": "P17",
+      "requirements": [
+        "SEC-028",
+        "LIM-004"
+      ],
+      "description": "Rows of a general confirmation, all of which are shown (ADR-0145)."
+    },
+    {
       "key": "search.resultsPerPage",
       "unit": "count",
       "default": 50,

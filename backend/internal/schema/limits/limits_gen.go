@@ -697,6 +697,12 @@ const (
 	// ScaChallengeLifetime: Milliseconds a strong customer authentication
 	// challenge stays valid. (SEC-027, LIM-004)
 	ScaChallengeLifetime Key = "sca.challengeLifetime"
+	// ScaContentBytes: Size of the content of a general confirmation (ADR-0145).
+	// (SEC-028, LIM-004)
+	ScaContentBytes Key = "sca.contentBytes"
+	// ScaContentRows: Rows of a general confirmation, all of which are shown
+	// (ADR-0145). (SEC-028, LIM-004)
+	ScaContentRows Key = "sca.contentRows"
 	// SearchResultsPerPage: Results one search page may return. (SRV-061)
 	SearchResultsPerPage Key = "search.resultsPerPage"
 	// SecurityConfigBytes: Bytes of a security configuration, encoded. (SEC-182,
@@ -1139,6 +1145,8 @@ var registry = [...]Definition{
 	{Key: RuntimeSectionCacheBytes, Unit: UnitBytes, Default: 8388608, Warning: 0, Max: 268435456, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P3", Description: "Memory the runtime's cache of decoded page and component sections may hold."},
 	{Key: RuntimeSectionCacheEntries, Unit: UnitCount, Default: 64, Warning: 0, Max: 4096, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerRuntime, Phase: "P3", Description: "Page and component sections the runtime keeps decoded."},
 	{Key: ScaChallengeLifetime, Unit: UnitMilliseconds, Default: 300000, Warning: 0, Max: 900000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Milliseconds a strong customer authentication challenge stays valid."},
+	{Key: ScaContentBytes, Unit: UnitBytes, Default: 8192, Warning: 0, Max: 8192, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer | EnforcerRuntime, Phase: "P17", Description: "Size of the content of a general confirmation (ADR-0145)."},
+	{Key: ScaContentRows, Unit: UnitCount, Default: 12, Warning: 0, Max: 12, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer | EnforcerRuntime, Phase: "P17", Description: "Rows of a general confirmation, all of which are shown (ADR-0145)."},
 	{Key: SearchResultsPerPage, Unit: UnitCount, Default: 50, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Results one search page may return."},
 	{Key: SecurityConfigBytes, Unit: UnitBytes, Default: 65536, Warning: 0, Max: 1048576, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of a security configuration, encoded."},
 	{Key: SecurityConfigPatchBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of a security configuration patch, encoded."},
