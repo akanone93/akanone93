@@ -313,9 +313,20 @@ final class PluxRuntime with WidgetsBindingObserver {
   static Future<bool> _encryptsStores(
     PluxConfig config,
     RuntimeOverrides overrides,
+    SyncWorker worker,
   ) async {
     final forced = overrides.encryptLocalStores;
     if (forced != null) return forced;
+    // The sync isolate has just read and checked the same document.
+    if (overrides.secrets == null && overrides.configSecrets == null) {
+      try {
+        if (worker.startSettings case final settings?) {
+          return settings.flag(SecuritySetting.encryptLocalStores);
+        }
+      } on StateError {
+        // It could not: read here.
+      }
+    }
     final stored = await SecurityConfigStore(
       overrides.secrets?.call() ?? const PlatformSecretStore(),
       config.appId,
@@ -341,9 +352,15 @@ final class PluxRuntime with WidgetsBindingObserver {
     // Started first: an asset load costs a round trip to the platform, which
     // overlaps the awaits below instead of adding its own (QA-007).
     final reconstructing = config.reconstruction != null;
-    final bundledRoot = reconstructing
-        ? Future<Uint8List?>.value()
-        : _bundledRoot(config.baseline);
+    final baseline = reconstructing ? null : config.baseline;
+    final bundledRoot = _bundled(baseline, 'root.json');
+    final bundledIndex = _bundled(
+      overrides.baseline == null ? baseline : null,
+      'baseline.json',
+    );
+    final bundledKeys = config.rootKeys.isNotEmpty || reconstructing
+        ? null
+        : (_bundledKeys(baseline)..ignore());
     try {
       // Refuses an unpinned release build before anything is started
       // (SEC-041); a host's own client is the host's to pin.
@@ -380,9 +397,9 @@ final class PluxRuntime with WidgetsBindingObserver {
       if (pinSet != null) {
         MetadataSync.applyStoredPins(pinSet, MetadataStore(root).read());
       }
-      final keys = config.rootKeys.isNotEmpty || reconstructing
+      final keys = bundledKeys == null
           ? config.rootKeys
-          : await _timed(task, 'keys', () => _bundledKeys(config.baseline));
+          : await _timed(task, 'keys', () => bundledKeys);
       final store = ReleaseStore.open(root);
       final limits = VerifierLimits(
         maxDepth: PluxLimit.bundleVerifierDepth.defaultValue,
@@ -400,7 +417,11 @@ final class PluxRuntime with WidgetsBindingObserver {
             3,
         avif: await _timed(task, 'avif', () => avif),
       );
-      final bundled = await _timed(task, 'root', () => bundledRoot);
+      final (bundled, index) = await _timed(
+        task,
+        'root',
+        () => (bundledRoot, bundledIndex).wait,
+      );
       final worker = await _timed(
         task,
         'syncWorker',
@@ -442,15 +463,15 @@ final class PluxRuntime with WidgetsBindingObserver {
                   .toLanguageTag(),
             ),
           ),
-          baselineAssets: overrides.baseline == null && !reconstructing
-              ? config.baseline
-              : null,
+          launch: !reconstructing,
+          baselineAssets: overrides.baseline == null ? baseline : null,
+          baselineIndex: index,
         ),
       );
       final encrypts = await _timed(
         task,
         'security',
-        () => _encryptsStores(config, overrides),
+        () => _encryptsStores(config, overrides, worker),
       );
       final rt = PluxRuntime._(
         config,
@@ -1874,19 +1895,9 @@ final class PluxRuntime with WidgetsBindingObserver {
   Future<PluxStartup> _startup(developer.TimelineTask task) async {
     final reconstruction = config.reconstruction;
     if (reconstruction != null) return _startReconstruction(reconstruction);
-    var pointer = _store.pointer;
-    if (pointer.active == null || pointer.staged == null) {
-      try {
-        await _timed(task, 'importBaseline', _worker.importBaseline);
-      } on PluxException catch (e) {
-        _report(e);
-      }
-    }
-    // A release staged before the last exit activates now, before any page
-    // shows (nextLaunch, or an app killed before its safe point).
-    if (_reopen().staged != null) {
-      pointer = await _timed(task, 'activate', _worker.activate);
-    }
+    // The sync isolate began the launch as it started.
+    final WorkerLaunch(:before, :pointer, :baselineError) = _worker.launched!;
+    if (baselineError != null) _report(baselineError);
     try {
       settings.value = _worker.startSettings ?? settings.value;
     } on StateError catch (e) {
@@ -1894,8 +1905,6 @@ final class PluxRuntime with WidgetsBindingObserver {
         PluxException(PluxErrorCode.syncFailed, 'settings: ${e.message}'),
       );
     }
-    final before = _reopen().active;
-    pointer = await _timed(task, 'beginLaunch', _worker.beginLaunch);
     if (before != null && pointer.active != before) {
       _emit(SyncRolledBack(before, pointer.active!));
       _report(
@@ -2743,12 +2752,13 @@ final class PluxRuntime with WidgetsBindingObserver {
     }
   }
 
-  /// The root file `plux pull` writes beside `keys.json`, the anchor of the
-  /// update metadata (SEC-051), or null when the app has none.
-  static Future<Uint8List?> _bundledRoot(String? baseline) async {
+  /// The file [name] that `plux pull` writes beside `keys.json`, or null when
+  /// the app has none: `root.json`, the anchor of the update metadata
+  /// (SEC-051), and `baseline.json`, the release's index (SYN-007).
+  static Future<Uint8List?> _bundled(String? baseline, String name) async {
     if (baseline == null) return null;
     try {
-      final data = await rootBundle.load('$baseline/root.json');
+      final data = await rootBundle.load('$baseline/$name');
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
     } on FlutterError {
       return null;

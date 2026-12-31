@@ -189,6 +189,7 @@ and the iOS reference of spec §30.1. The maintainer records them from the same 
 | Samsung Galaxy A34 5G (SM-A346E), mid-tier, Android 16 | 272.7 ms; first in the process 480.2 ms | 66.3 ms; cold 99.0 ms | 48.0 ms; native control 37.6 ms | 31.1 MiB; p50 30.0 MiB | 2026-12-09, `f3d9dfb3` with the frame recorder's fix |
 | The same phone, later that day | 21.7 ms; first in the process 294.9 ms | 48.1 ms; cold 47.2 ms | 35.4 ms; native control 25.2 ms | 45.8 MiB; p50 45.5 MiB | 2026-12-09, with the AVIF probe decoded once and the sync isolate's HTTP client made at its first request |
 | The same phone, runtime 0.7.0 | 19.5 ms; first in the process 209.4 ms (p50 74.5) | 38.2 ms; cold 56.0 ms | 28.8 ms; native control 26.6 ms | 43.9 MiB; p50 17.8 MiB | 2026-12-31, `0825c8e29` |
+| The same phone, the start waits once | 21.0 ms; first in the process 48.7 ms (p50 28) over 40 starts; 104.9 ms (p50 38.5) in the five right after an install | 38.3 ms; cold 50.6 ms | 29.1 ms; native control 23.1 ms | 34.4 MiB; p50 14.7 MiB | 2026-12-31, the commit that adds this row |
 | Low-end Android, iOS | not yet measured | not yet measured | — | not yet measured | — |
 
 Five runs, ten samples each where the metric repeats. The display ran at 60 Hz in the first
@@ -213,6 +214,25 @@ The run of 2026-12-31 (display at 120 Hz) has the probe's kept answer: the first
 fell from 294.9 to 209.4 ms at p95 and to 74.5 ms at the median. It is still above the 50 ms of
 L1-RUN-007. Of the frames, 0.2 % of the list's and 0.4 % of the scrolling page's came late at p95 of the runs.
 The memory overhead stays uneven: 13 to 50 MiB in five runs.
+
+What the first call waited for then was the platform's main thread, up to eight times in a row
+(systrace and the spans above): for the storage directory, the security settings, which the sync
+isolate read there, the baseline's files, and each step of the launch. It now waits once
+(ADR-0029, Revision 2026-12-31). The same phone in the same evening, cold starts of a process:
+
+| | Starts | p50 | p95 | Longest |
+|---|---:|---:|---:|---:|
+| Before | 14 | 59.6 ms | 84.1 ms | 84.1 ms |
+| After, 0.7 s apart | 24 | 26.7 ms | 35.3 ms | 35.3 ms |
+| After, all but the ones after an install | 40 | 28 ms | 48.7 ms | 128.4 ms |
+| After, the first 15 and 16 after two installs | 31 | 104 ms | 182 ms | 184 ms |
+
+The long ones are starts that meet the first layout of the app's window. Android's main thread then
+sleeps some 80 ms until Flutter's raster thread has made the swapchain and compiled its pipelines,
+which it does anew for about ten starts after an install; no answer reaches Dart in that time, and
+`Plux.initialize` ended 10 ms after it. Any wait of the start costs that much, and the start has
+to wait for the security settings (`SEC-182`). A video played on the phone during these runs.
+`NFR-001` stays open for the low-end class and iOS.
 
 Against the mid-tier budgets, as measured first:
 

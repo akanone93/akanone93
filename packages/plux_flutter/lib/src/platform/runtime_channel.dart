@@ -8,7 +8,8 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// The `dev.plux/runtime` channel, implemented by `PluxFlutterPlugin` on
+/// The `dev.plux/runtime` channel, and `dev.plux/secrets` for the secrets
+/// on Android, implemented by `PluxFlutterPlugin` on
 /// Android and iOS only.
 ///
 /// Elsewhere a call fails at once with [MissingPluginException], as it does
@@ -19,6 +20,11 @@ final class RuntimeChannel {
   const RuntimeChannel();
 
   static const _channel = MethodChannel('dev.plux/runtime');
+
+  /// The secrets' own channel on Android, whose plugin serves it beside the
+  /// main thread: the launch reads the security settings while that thread
+  /// lays out the window (NFR-001).
+  static const _secrets = MethodChannel('dev.plux/secrets');
 
   /// Invokes [method] with [arguments], as [MethodChannel.invokeMethod].
   Future<T?> invokeMethod<T>(String method, [Object? arguments]) {
@@ -31,6 +37,11 @@ final class RuntimeChannel {
         ),
       );
     }
-    return _channel.invokeMethod<T>(method, arguments);
+    final channel =
+        defaultTargetPlatform == TargetPlatform.android &&
+            method.startsWith('secret')
+        ? _secrets
+        : _channel;
+    return channel.invokeMethod<T>(method, arguments);
   }
 }

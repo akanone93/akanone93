@@ -11,6 +11,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -27,10 +28,11 @@ import javax.crypto.spec.GCMParameterSpec
  * (SEC-003), the pinned HTTP/2 client of the Plux server in [PluxPinnedHttp]
  * (SEC-041), the opt-in background sync in [PluxBackgroundSync] (SYN-014). The device actions that need the platform, the share
  * sheet, permission prompts, the biometric prompt and the protection of the
- * screen for secure pages, run here too (SEC-080, SEC-091, SEC-094). Bundle data never crosses this channel.
+ * screen for secure pages, run here too (SEC-080, SEC-091, SEC-094). Bundle data never crosses these channels.
  */
 class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
+    private lateinit var secrets: MethodChannel
     private lateinit var context: Context
     private lateinit var device: PluxDevice
     private lateinit var keys: PluxKeys
@@ -68,8 +70,8 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
     }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        loadNative()
         context = binding.applicationContext
+        loadNative()
         device = PluxDevice(context)
         keys = PluxKeys()
         dataKeys = PluxDataKeys()
@@ -79,6 +81,11 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
         background = PluxBackgroundSync(context)
         channel = MethodChannel(binding.binaryMessenger, CHANNEL)
         channel.setMethodCallHandler(this)
+        // Beside the main thread, which lays out the window while an app
+        // starts and reads its security settings (NFR-001).
+        val queue = binding.binaryMessenger.makeBackgroundTaskQueue()
+        secrets = MethodChannel(binding.binaryMessenger, SECRETS_CHANNEL, StandardMethodCodec.INSTANCE, queue)
+        secrets.setMethodCallHandler(::onSecretCall)
         binding.platformViewRegistry.registerViewFactory(
             "dev.plux/secret_input",
             PluxSecretInputFactory(binding.binaryMessenger) { activityBinding?.activity },
@@ -87,6 +94,7 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        secrets.setMethodCallHandler(null)
         releaseSyncLock()
         keys.close()
         dataKeys.close()
@@ -96,18 +104,7 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         try {
             when (call.method) {
-                // Not backed up: releases are re-downloaded, never restored
-                // onto another device.
-                "storageDirectory" -> result.success(File(context.noBackupFilesDir, "plux").absolutePath)
-                "secretRead" -> result.success(readSecret(name(call)))
-                "secretWrite" -> {
-                    writeSecret(name(call), call.argument<String>("value") ?: "")
-                    result.success(null)
-                }
-                "secretDelete" -> {
-                    secretFile(name(call)).delete()
-                    result.success(null)
-                }
+                "storageDirectory" -> result.success(storageDirectory())
                 "keyCreate", "keyPublic", "keySign", "keyAgree", "keyEphemeralAgree", "keyDelete" -> keys.handle(call, result)
                 "dataKeyWrap", "dataKeyUnwrap" -> dataKeys.handle(call, result)
                 "keySignAuth" -> keys.handleAuth(call, result)
@@ -139,6 +136,33 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
         }
     }
 
+    /**
+     * Serves the secrets on their queue. One at a time in the whole process:
+     * another engine, such as the background sync's, has a queue of its own,
+     * and two of them must neither make the key twice nor write one file.
+     */
+    private fun onSecretCall(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            val value = synchronized(SECRETS_LOCK) {
+                when (call.method) {
+                    "secretRead" -> readSecret(name(call))
+                    "secretWrite" -> {
+                        writeSecret(name(call), call.argument<String>("value") ?: "")
+                        null
+                    }
+                    "secretDelete" -> {
+                        secretFile(name(call)).delete()
+                        null
+                    }
+                    else -> return result.notImplemented()
+                }
+            }
+            result.success(value)
+        } catch (e: Exception) {
+            result.error("PLUX_PLATFORM", e.javaClass.simpleName, null)
+        }
+    }
+
     /** Frees the sync lock if this engine took it; a lock another engine holds stays. */
     private fun releaseSyncLock() {
         if (holdsSyncLock) {
@@ -146,6 +170,9 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
             PluxSyncLock.release()
         }
     }
+
+    /** Not backed up: releases are re-downloaded, never restored onto another device. */
+    private fun storageDirectory(): String = File(context.noBackupFilesDir, "plux").absolutePath
 
     private fun name(call: MethodCall): String {
         val n = call.argument<String>("name") ?: throw IllegalArgumentException("name")
@@ -197,18 +224,22 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
      * Loads `plux_native`, whose `JNI_OnLoad` keeps the Java VM so that the
      * library can reach `javax.crypto` for AES-GCM from any isolate thread
      * (SEC-073, ADR-0058). Where the library is absent, the runtime falls
-     * back to its own AES-GCM.
+     * back to its own AES-GCM, and asks the channel for the directory that
+     * the library hands to Dart otherwise.
      */
     private fun loadNative() {
         try {
             System.loadLibrary("plux_native")
+            PluxNative.setStorageDirectory(storageDirectory().toByteArray(Charsets.UTF_8))
         } catch (e: UnsatisfiedLinkError) {
-            // Dart checks the platform AES-GCM before it uses it.
+            // Dart checks what the library offers before it uses it.
         }
     }
 
     private companion object {
         const val CHANNEL = "dev.plux/runtime"
+        const val SECRETS_CHANNEL = "dev.plux/secrets"
+        val SECRETS_LOCK = Any()
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "dev.plux.secrets"
         const val TRANSFORMATION = "AES/GCM/NoPadding"

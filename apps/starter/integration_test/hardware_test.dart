@@ -8,16 +8,19 @@
 ///
 /// `flutter test integration_test/hardware_test.dart -d <phone>`; it prints
 /// one line `PHONE <name> <value>` for each measurement.
-// Verifies: SEC-034, SEC-110, SEC-112, SEC-113, SEC-037, STA-003.
+// Verifies: SEC-034, SEC-110, SEC-112, SEC-113, SEC-037, STA-003, NFR-001.
 library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:plux_flutter/src/native/plux_native.dart';
 import 'package:plux_flutter/src/platform/platform_services.dart';
 import 'package:plux_flutter/src/sealed/hpke.dart';
 import 'package:plux_flutter/src/sealed/phone_hints.dart';
@@ -100,6 +103,47 @@ void main() {
     expect(await store.read('plux.test.secret'), 'kept');
     await store.delete('plux.test.secret');
     expect(await store.read('plux.test.secret'), isNull);
+  });
+
+  // The plugin serves the secrets beside the main thread; another engine or
+  // isolate asks at the same time (NFR-001).
+  testWidgets('the secret store answers two isolates at once', (tester) async {
+    final token = RootIsolateToken.instance!;
+    Future<int> rounds(String own) => Isolate.run(() async {
+      BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+      const store = PlatformSecretStore();
+      var right = 0;
+      for (var i = 0; i < 25; i++) {
+        await store.write('test.shared', 'shared');
+        await store.write(own, '$own $i');
+        if (await store.read(own) == '$own $i' &&
+            await store.read('test.shared') == 'shared') {
+          right++;
+        }
+      }
+      await store.delete(own);
+      return right;
+    });
+    expect(await Future.wait([rounds('test.one'), rounds('test.two')]), [
+      25,
+      25,
+    ]);
+    const store = PlatformSecretStore();
+    await store.delete('test.shared');
+    expect(await store.read('test.one'), isNull);
+  });
+
+  testWidgets('Dart knows the storage directory without asking for it', (
+    tester,
+  ) async {
+    final handed = nativeStorageDirectory();
+    expect(handed, isNotNull);
+    expect(
+      utf8.decode(handed!),
+      await const MethodChannel('dev.plux/runtime')
+          .invokeMethod<String>('storageDirectory'),
+    );
+    expect(await platformStorageDirectory(), utf8.decode(handed));
   });
 
   testWidgets('the keypad seals what was typed and tells Dart only how many '

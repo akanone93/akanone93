@@ -120,10 +120,13 @@ void main() {
       response: 'degrade',
       indicators: ['su_binary', 'test_keys'],
     );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
     final sent = server.events.where((e) => e['name'] == 'rasp_detection');
+    await tester.runAsync(() async {
+      final watch = Stopwatch()..start();
+      while (sent.isEmpty && watch.elapsed < const Duration(seconds: 10)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
     expect(sent, hasLength(1));
     expect(_fieldsOf(sent.single), {
       'indicators': 'su_binary,test_keys',

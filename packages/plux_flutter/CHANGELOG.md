@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 0.7.0
 
+- **The first start waits once (NFR-001, RT-004, ADR-0029):** The first `Plux.initialize` of a process asked the platform's main thread up to eight times, one after the other, while that thread lays out the app's window. The storage directory is now handed over by the Android plugin, the secrets are read beside the main thread, the files of the baseline are read together, and the sync isolate begins the launch (newer baseline, staged release, count of the launch) in the answer it starts with. Nothing a host calls changes.
 - **Mini apps (HST-020, ADR-0157):** `PluxMiniApp.open` runs an app of a partner beside the host, in a runtime of its own with separate releases, state, storage, keys and grants; `PluxMiniAppView` shows it in the host's frame. The host offers functions with `PluxHostFunction`, checked by schema, rate and permission, also with pages of its own above the mini app. A plugin kill switch of its identifier closes it.
 - **A pass can say what the phone knows about itself (SEC-113, ADR-0152):** with `PluxApplicationSecurity.hints` each pass states whether a call runs, the screen is shown elsewhere or a foreign app controls the phone, as `yes`, `no` or `unknown`, without a new permission.
 - **A data source that a function answers (DAT-001, ADR-0156):** a source of kind `function` loads the output of a function the plugin holds a grant for, on the device or on the server, with the cache, selection and mocks of other sources. It answered `PLX-5108` before.

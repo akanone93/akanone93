@@ -11,6 +11,9 @@ import 'package:plux_flutter/src/security/platform_attestation.dart';
 
 const _channel = MethodChannel('dev.plux/runtime');
 
+/// Where the host of these tests, which counts as Android, asks for secrets.
+const _secrets = MethodChannel('dev.plux/secrets');
+
 final _challenge = Uint8List.fromList([for (var i = 0; i < 32; i++) i]);
 const _jkt = '0r62zgBj277RicA3LnaBKQ5_9RCDIomrlbpWjO0QTG0';
 final _chain = [
@@ -48,7 +51,7 @@ void main() {
   void platform(Map<String, Object?> replies) {
     calls = [];
     secrets = {};
-    messenger.setMockMethodCallHandler(_channel, (call) async {
+    Future<Object?> answer(MethodCall call) async {
       calls.add(call);
       final args = call.arguments as Map<Object?, Object?>;
       switch (call.method) {
@@ -61,10 +64,18 @@ void main() {
       final reply = replies[call.method];
       if (reply is PlatformException) throw reply;
       return reply;
-    });
+    }
+
+    messenger
+      ..setMockMethodCallHandler(_channel, answer)
+      ..setMockMethodCallHandler(_secrets, answer);
   }
 
-  tearDown(() => messenger.setMockMethodCallHandler(_channel, null));
+  tearDown(
+    () => messenger
+      ..setMockMethodCallHandler(_channel, null)
+      ..setMockMethodCallHandler(_secrets, null),
+  );
 
   group('Android', () {
     test(

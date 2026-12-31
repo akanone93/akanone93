@@ -3,9 +3,10 @@
 
 /// Bindings to `plux_native`, built by `hook/build.dart` (ADR-0030). Only
 /// `mmap/`, `zstd/`, the release store (`store/directory_sync.dart`,
-/// `store/store_lock.dart`) and the platform AEAD
-/// (`security/platform_aead.dart`) call these; they check every bound before
-/// a call.
+/// `store/store_lock.dart`), the platform AEAD
+/// (`security/platform_aead.dart`) and the platform services
+/// (`platform/platform_services.dart`) call these; they check every bound
+/// before a call.
 ///
 /// The externals are private and called only from the wrappers in this
 /// library: `.address` arguments need a trampoline that the compiler
@@ -85,6 +86,24 @@ external int _storeLockSwap(int expected, int desired);
 /// atomic step; returns what it was before. Zero is the free lock.
 int nativeStoreLockSwap(int expected, int desired) =>
     _storeLockSwap(expected, desired);
+
+@Native<Pointer<Uint8> Function()>(
+  symbol: 'plux_storage_directory',
+  isLeaf: true,
+)
+external Pointer<Uint8> _storageDirectory();
+
+/// The storage directory the Android plugin gave the library, as UTF-8, or
+/// null when none did.
+Uint8List? nativeStorageDirectory() {
+  final path = _storageDirectory();
+  if (path == nullptr) return null;
+  var length = 0;
+  while (path[length] != 0) {
+    length++;
+  }
+  return Uint8List.fromList(path.asTypedList(length));
+}
 
 /// Maps the file whose NUL-terminated UTF-8 name is [path] read-only;
 /// null when out of memory.
