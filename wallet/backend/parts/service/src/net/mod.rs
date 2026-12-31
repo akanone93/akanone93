@@ -8,6 +8,7 @@
 mod connector;
 mod movement;
 mod party;
+mod settlement;
 mod wallet;
 
 use std::collections::BTreeMap;
@@ -27,6 +28,7 @@ use kit_program::run::StartFault;
 pub(crate) use connector::Kind;
 pub(crate) use movement::{End, Look, MandateBody, QuoteBody, Quoted, Standing};
 pub(crate) use party::{Masked, Outside, Text};
+pub(crate) use settlement::Days;
 pub(crate) use wallet::{Held, Line, Opening, Wallet};
 
 /// The longest time of a reading and of a change.
@@ -79,6 +81,9 @@ called! {
     CHECK_CONSENT = "consent.Check", Consent, false;
     OPEN_CASE = "risk.OpenCase", Risk, true;
     RESOLVE_CODE = "merchant.ResolveCode", Merchants, false;
+    LIST_BATCHES = "settlement.ListBatches", Settlement, false;
+    GET_BATCH = "settlement.GetBatch", Settlement, false;
+    END_PAYOUT_ACCOUNT = "settlement.EndPayoutAccount", Settlement, true;
 }
 
 /// The modules that a program can be told to reach, with the name of their service.
@@ -109,6 +114,11 @@ const REACHED: &[(Module, &str, &str)] = &[
         Module::Merchants,
         "merchants.address",
         "wallet.v1.MerchantService",
+    ),
+    (
+        Module::Settlement,
+        "settlement.address",
+        "wallet.v1.SettlementService",
     ),
 ];
 
@@ -295,6 +305,7 @@ mod tests {
             consent::OPERATIONS,
             risk::OPERATIONS,
             merchants::OPERATIONS,
+            ::settlement::OPERATIONS,
         ];
         for called in ALL {
             let mut all = owners.iter().flat_map(|own| own.iter());

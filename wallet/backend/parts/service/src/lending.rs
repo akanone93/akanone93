@@ -29,10 +29,10 @@ use lending::ports::{
 use lending::product::Terms;
 use lending::{CodeKey, LendingModule, Parts};
 
-use crate::absent::absent_boxed;
 use crate::around::Around;
 use crate::net::{Net, step, text};
 use standing::House;
+use standing::absent_boxed;
 
 /// Everything around `lending`.
 struct Peers {

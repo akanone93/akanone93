@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kit_contract::{CALLS, Module};
+use kit_contract::{CALLS, Module, NAMED_PASSES};
 use kit_errors::GeneralError;
 use kit_ids::{CellId, FixedClock, Instant, SeededRandom};
 use kit_request::{Certificate, EdgePart, Home, Part, admit, may_call, permits};
@@ -279,6 +279,25 @@ fn the_register_of_calls_is_sorted_and_names_only_changes_of_other_modules() {
             assert!(changing.contains(name), "{operation} {name}");
             assert_ne!(package(name), package(operation), "{operation} {name}");
         }
+    }
+}
+
+/// The sender hands a pass on exactly where the receiver takes it.
+// Verifies: ARC-087.
+#[test]
+fn a_named_pass_is_handed_on_and_no_other_one() {
+    let end = "settlement.EndPayoutAccount";
+    assert!(kit_request::hands_on("merchant.EndPayoutAccount", end));
+    assert!(kit_request::hands_on("agent.EndPayoutAccount", end));
+    for pass in ["merchant.Close", "agent.Apply", end, ""] {
+        assert!(!kit_request::hands_on(pass, end), "{pass}");
+    }
+    // Every other operation follows the register of calls.
+    assert!(kit_request::hands_on("savings.CreateGoal", "wallet.Open"));
+    assert!(!kit_request::hands_on("savings.CreateGoal", "wallet.Close"));
+    assert!(NAMED_PASSES.is_sorted_by(|(a, _), (b, _)| a < b));
+    for (called, passes) in NAMED_PASSES {
+        assert!(passes.is_sorted_by(|a, b| a < b), "{called}");
     }
 }
 

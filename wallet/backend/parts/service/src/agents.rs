@@ -26,9 +26,9 @@ use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use serde_json::json;
 
-use crate::absent::absent;
 use crate::around::Around;
 use crate::net::{Net, Opening, step};
+use standing::absent;
 use standing::{Chosen, House};
 
 /// Everything around `agents`.
@@ -174,6 +174,17 @@ impl Outside for Peers {
         core::future::ready(Ok(values)).await
     }
 
+    /// The counterparty of an agent is the party itself (settlement.md 15.1).
+    async fn end_payout_account(
+        &self,
+        pass: &Principal,
+        destination: &str,
+    ) -> Answer<Option<Instant>> {
+        let owner = pass.party().ok_or(Unanswered)?.to_string();
+        let ended = self.net.end_payout(&owner, destination).await;
+        Ok(ended.map_err(down)?.then(|| SystemClock.now()))
+    }
+
     absent! { Err(Unanswered) =>
         application(ApplicationId) -> Answer<Option<Application>>;
         serves_elsewhere(PartyId) -> Answer<bool>;
@@ -183,7 +194,6 @@ impl Outside for Peers {
         course(&str) -> Answer<Option<Course>>;
         grade(&str, &[(String, String)]) -> Answer<Option<u32>>;
         verified_account(PartyId, &str) -> Answer<bool>;
-        end_payout_account(&Principal, &str) -> Answer<Option<Instant>>;
         owes(PartyId) -> Answer<bool>;
         notify(PartyId, Notice) -> Answer<()>;
         pay_commission(&str, PartyId, Money) -> Answer<Option<MovementId>>;

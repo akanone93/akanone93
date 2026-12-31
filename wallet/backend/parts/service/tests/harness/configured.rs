@@ -198,6 +198,7 @@ impl Configured {
     }
 
     /// The releases after this one, as a program that follows the server gets them.
+    #[allow(dead_code, reason = "only the tests that follow the server themselves")]
     pub fn after(&self, number: i64) -> WatchSnapshotsResponse {
         let all = self.releases.lock().unwrap();
         let newer = |s: &&ConfigSnapshot| i64::try_from(s.number).unwrap() > number;

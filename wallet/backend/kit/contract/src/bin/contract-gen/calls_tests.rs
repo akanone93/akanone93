@@ -18,7 +18,7 @@ fn known(module: &str, changes: bool, by_person: bool, named_passes: bool) -> Kn
         module: module.to_owned(),
         changes,
         by_person,
-        named_passes,
+        named_passes: Vec::from_iter(named_passes.then(|| "a.Pass".to_owned())),
     }
 }
 

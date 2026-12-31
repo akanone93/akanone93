@@ -57,6 +57,7 @@ connectors = { path = "../../modules/connectors" }
 consent = { path = "../../modules/consent" }
 movement = { path = "../../modules/movement" }
 parties = { path = "../../modules/parties" }
+settlement = { path = "../../modules/settlement" }
 wallets = { path = "../../modules/wallets" }
 risk = { path = "../../modules/risk" }
 proofs = { path = "../../../proofs" }

@@ -31,9 +31,9 @@ use marketplace::{
 };
 use standing::{Chosen, House};
 
-use crate::absent::absent_boxed;
 use crate::around::Around;
 use crate::net::{Net, step};
+use standing::absent_boxed;
 
 /// Everything around `marketplace`.
 struct Peers {

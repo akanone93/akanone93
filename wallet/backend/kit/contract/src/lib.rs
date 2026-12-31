@@ -52,7 +52,7 @@ pub use acts::{ACTS, PAYMENT, PAYMENTS};
 pub use admitted::{Admitted, Declared, Scope};
 pub use call::{Call, Device, Principal};
 pub use caller::{Caller, Channel};
-pub use calls::CALLS;
+pub use calls::{CALLS, NAMED_PASSES};
 #[doc(hidden)]
 pub use door::unknown_operation;
 pub use door::{Body, CompanyError, Door, enter, leave};

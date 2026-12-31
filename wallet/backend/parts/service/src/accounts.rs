@@ -23,9 +23,9 @@ use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 
-use crate::absent::absent_boxed;
 use crate::around::Around;
 use crate::net::{Held, Line, Net};
+use standing::absent_boxed;
 use standing::{Chosen, House};
 
 /// Everything around `accounts`.

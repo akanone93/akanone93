@@ -28,9 +28,9 @@ use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use standing::Chosen;
 
-use crate::absent::absent_boxed;
 use crate::around::Around;
 use crate::net::{Net, Opening, step};
+use standing::absent_boxed;
 
 /// Everything around `business`.
 struct Peers {

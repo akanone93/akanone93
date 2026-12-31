@@ -114,19 +114,36 @@ async fn kept_at_once(
     .await
 }
 
+/// Who sees the batches of a merchant, and who may take its money out.
+pub(crate) const REPORT: &[&str] = &["shop.report", "shop.owner"];
+pub(crate) const OWNER: &[&str] = &["shop.owner"];
+
 impl<O: Outside> SettlementModule<O> {
-    /// A person reaches a counterparty only if it is the own one.
+    /// A person reaches a counterparty only if it is the own one, or with one of these rights of
+    /// its party (merchants.md 10.2). The pass proves the person, also where a module hands it
+    /// on, and the table of this module names the party; no other part is believed (`ARC-087`).
     pub(crate) async fn own<P: Declared>(
         &self,
+        ctx: &mut Context,
         admitted: &Admitted<P>,
         counterparty: &str,
+        rights: &[&str],
     ) -> Result<(), Fault> {
         let principal = admitted.principal();
-        let person = matches!(
-            principal.caller(),
-            Caller::Merchant | Caller::Business | Caller::Agent
-        );
-        if person && !self.outside.acts_for(principal, counterparty).await {
+        let role = principal.person_role().unwrap_or(principal.caller());
+        if !matches!(role, Caller::Merchant | Caller::Business | Caller::Agent) {
+            return Ok(());
+        }
+        let parties = rows!(ctx, PartiesOf, (counterparty,))?;
+        let whom = match principal.acting_for() {
+            None => principal.party().map(|own| own.to_string()),
+            Some(whom) => rights
+                .iter()
+                .any(|right| whom.holds(right))
+                .then(|| whom.whom().to_string()),
+        };
+        let whom = whom.ok_or_else(not_found)?;
+        if parties.is_empty() || parties.iter().any(|(party,)| *party != whom) {
             return Err(not_found());
         }
         Ok(())
@@ -254,7 +271,8 @@ impl<O: Outside> SettlementModule<O> {
         admitted: &Admitted<op::PayOutNow>,
         request: &PayOutNowRequest,
     ) -> Result<PayOutNowResponse, Fault> {
-        self.own(admitted, request.counterparty.as_str()).await?;
+        self.own(ctx, admitted, request.counterparty.as_str(), OWNER)
+            .await?;
         let o = once(admitted, request)?;
         if let Some(answer) = kept_at_once(&self.boundaries, ctx, &o, None).await? {
             return Ok(answer);

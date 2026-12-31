@@ -6,6 +6,7 @@
 //! of them, and none may be added to it without a decision.
 
 /// Functions of a port that nobody serves yet: each refuses with this end.
+#[macro_export]
 macro_rules! absent {
     ($end:expr => $($name:ident($($given:ty),*) -> $answer:ty;)+) => {
         $(
@@ -18,6 +19,7 @@ macro_rules! absent {
 
 /// The same for a port that hands out boxed futures: `$boxed` is their type with the
 /// lifetime `'a` of all that is borrowed.
+#[macro_export]
 macro_rules! absent_boxed {
     ($end:expr => $($name:ident($($given:ty),*) -> $boxed:ty;)+) => {
         $(
@@ -27,5 +29,3 @@ macro_rules! absent_boxed {
         )+
     };
 }
-
-pub(crate) use {absent, absent_boxed};

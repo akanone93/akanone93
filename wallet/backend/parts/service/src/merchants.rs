@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `merchants` and what it asks of `parties`, `wallets` and `risk`. Payouts and
-//! batches wait for the program of `settlement`, the cards for a processor.
+//! The module `merchants` and what it asks of `parties`, `wallets` and `risk`. It asks
+//! `settlement` for batches and the end of a payout account; the cards wait for a processor.
 
 use core::future::Future;
 use std::sync::Arc;
 
-use kit_contract::{FilePart, Module, Token};
+use kit_contract::{FilePart, Module, Token, Value, Wire as _};
 use kit_db::Database;
 use kit_ids::{
     ApplicationId, MerchantId, MovementId, PartyId, QuoteId, Random, StaffId, SystemClock,
@@ -20,13 +20,14 @@ use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use merchants::{
-    Answer, Application, BatchAsk, Batches, CardNews, Charge, Errand, Funds, MerchantModule, Moved,
-    Notice, Outside, RefundOrder, RiskValues, Started, TillSale, Unanswered, Values,
+    Answer, Application, BatchAsk, Batches, CardNews, Charge, Errand, Funds, MerchantBatch,
+    MerchantBatchLine, MerchantModule, Moved, Notice, Outside, RefundOrder, RiskValues, Started,
+    TillSale, Unanswered, Values,
 };
 
-use crate::absent::absent;
 use crate::around::Around;
-use crate::net::{Net, Opening, step};
+use crate::net::{Days, Net, Opening, step};
+use standing::absent;
 use standing::{Chosen, House};
 
 /// Everything around `merchants`.
@@ -92,6 +93,51 @@ fn down(_: NotDone) -> Unanswered {
     Unanswered
 }
 
+/// The fields of this name, as they came; one that is missing is left out and then refused by
+/// the reader where it is needed.
+fn fields(value: &Value, names: &[(&str, &str)]) -> Value {
+    let found = names.iter().filter_map(|(name, of)| {
+        let field = value.get(of).filter(|field| !field.is_null())?;
+        Some(((*name).to_owned(), field.clone()))
+    });
+    Value::Object(found.collect())
+}
+
+/// A batch of `settlement` as the merchant sees it.
+fn batch(value: &Value) -> Option<MerchantBatch> {
+    let state = value.get("state")?.as_str()?;
+    let state = state.strip_prefix("SETTLEMENT_BATCH_STATE_")?;
+    let mut found = fields(
+        value,
+        &[
+            ("batchId", "id"),
+            ("businessDate", "businessDate"),
+            ("gross", "gross"),
+            ("fees", "fees"),
+            ("taxes", "taxes"),
+            ("refunds", "refunds"),
+            ("payout", "payout"),
+        ],
+    );
+    let all = found.as_object_mut()?;
+    all.insert("state".to_owned(), state.to_ascii_lowercase().into());
+    MerchantBatch::accept(found).ok()
+}
+
+/// A line of a batch as the merchant sees it.
+fn line(value: &Value) -> Option<MerchantBatchLine> {
+    let same = [
+        "movementId",
+        "reference",
+        "orderReference",
+        "gross",
+        "fee",
+        "tax",
+        "net",
+    ];
+    MerchantBatchLine::accept(fields(value, &same.map(|name| (name, name)))).ok()
+}
+
 /// What a relation of a cashier gives. The larger rights of a person of the shop are not told
 /// to this port, so that nobody gets them here.
 const CASHIER: &[&str] = &["shop.sell"];
@@ -117,8 +163,6 @@ impl Outside for Peers {
         own_record(StaffId, PartyId) -> Answer<bool>;
         funds(MerchantId, Option<WalletId>) -> Answer<Funds>;
         pay_out(&str, MerchantId) -> Answer<()>;
-        end_payout(&str, PartyId, &str) -> Answer<bool>;
-        batches(PartyId, &BatchAsk) -> Answer<Option<Batches>>;
         moved(MovementId) -> Answer<Option<Moved>>;
         quote_refund(&RefundOrder) -> Answer<Option<QuoteId>>;
         send_refund(&RefundOrder) -> Answer<Option<MovementId>>;
@@ -129,6 +173,41 @@ impl Outside for Peers {
         book_card(&str, &str, i64) -> Answer<MovementId>;
         deliver(&Notice) -> Answer<u16>;
         poster(&str, &str, &str, u32) -> Answer<Option<(FilePart, bool)>>;
+    }
+
+    async fn end_payout(&self, merchant: MerchantId, destination: &str) -> Answer<bool> {
+        let merchant = merchant.to_string();
+        let ended = self.net.end_payout(&merchant, destination).await;
+        ended.map_err(down)
+    }
+
+    async fn batches(
+        &self,
+        merchant: MerchantId,
+        party: PartyId,
+        ask: &BatchAsk,
+    ) -> Answer<Option<Batches>> {
+        let (merchant, party) = (merchant.to_string(), party.to_string());
+        let page = ask.page.as_deref();
+        let found = if let Some(id) = ask.batch {
+            let id = id.to_string();
+            let one = self.net.batch(&merchant, &party, &id, page);
+            one.await.map_err(down)?
+        } else {
+            let (from, to) = (ask.from.as_deref(), ask.to.as_deref());
+            let all = self.net.batches(&merchant, &party, Days { from, to, page });
+            Some(all.await.map_err(down)?)
+        };
+        let Some(found) = found else {
+            return Ok(None);
+        };
+        let batches = found.batches.iter().map(batch);
+        let lines = found.lines.iter().map(line);
+        Ok(Some(Batches {
+            batches: batches.collect::<Option<_>>().ok_or(Unanswered)?,
+            lines: lines.collect::<Option<_>>().ok_or(Unanswered)?,
+            next: found.next,
+        }))
     }
 
     async fn open_wallet(

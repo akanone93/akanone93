@@ -15,7 +15,7 @@ use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Declared, Effect, Module, UuidText, Value, Wire};
 use kit_errors::{Class, Failure, Handed, Received, Unresolved};
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_request::{Home, Outside, OutsideFault, Part, may_call, registered};
+use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call};
 
 use crate::client::{self, CallFault, Request, Target};
 use crate::tls::{CertificateSource, Time};
@@ -277,7 +277,7 @@ impl Asking {
         };
         let passed = question
             .pass
-            .is_none_or(|on| registered(on.operation, called.name));
+            .is_none_or(|on| hands_on(on.operation, called.name));
         if !passed {
             return Err(NoAnswer::NotSent);
         }
@@ -312,7 +312,7 @@ impl Asking {
             pass,
             operation: &work.operation,
         });
-        if pass.is_some() && called.acts && !registered(&work.operation, called.name) {
+        if pass.is_some() && called.acts && !hands_on(&work.operation, called.name) {
             return Err(NotDone::NotSent);
         }
         let question = Question {

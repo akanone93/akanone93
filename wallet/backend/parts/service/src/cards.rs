@@ -25,9 +25,9 @@ use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use serde_json::json;
 
-use crate::absent::absent_boxed;
 use crate::around::Around;
 use crate::net::{APPROVE_ONLINE, Net, step, text};
+use standing::absent_boxed;
 use standing::{Chosen, House};
 
 /// Everything around `cards`.

@@ -93,6 +93,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0452_settlement_contradiction",
         include_str!("../../../migrations/0452_settlement_contradiction.sql"),
     ),
+    Migration::new(
+        500,
+        "0500_settlement_engine",
+        include_str!("../../../migrations/0500_settlement_engine.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

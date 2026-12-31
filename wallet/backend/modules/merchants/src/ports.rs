@@ -319,16 +319,18 @@ pub trait Outside: Send + Sync {
         reference: &str,
         merchant: MerchantId,
     ) -> impl Future<Output = Answer<()>> + Send;
-    /// Ends the payout account at `settlement`. Nothing: it is not one of this party.
+    /// Ends the payout account at `settlement`, which checks the pass of the owner itself; the
+    /// same end again changes nothing. `false`: it is not one of this merchant.
     fn end_payout(
         &self,
-        reference: &str,
-        party: PartyId,
+        merchant: MerchantId,
         destination: &str,
     ) -> impl Future<Output = Answer<bool>> + Send;
-    /// `settlement.ListBatches` and `GetBatch` for this party. Nothing: not a batch of it.
+    /// `settlement.ListBatches` and `GetBatch` for this merchant of this party. Nothing: not a
+    /// batch of it.
     fn batches(
         &self,
+        merchant: MerchantId,
         party: PartyId,
         ask: &BatchAsk,
     ) -> impl Future<Output = Answer<Option<Batches>>> + Send;

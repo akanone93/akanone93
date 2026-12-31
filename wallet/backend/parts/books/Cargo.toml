@@ -23,6 +23,7 @@ kit-request = { path = "../../kit/request" }
 ledger = { path = "../../modules/ledger" }
 pricing-limits = { path = "../../modules/pricing-limits" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+settlement = { path = "../../modules/settlement" }
 standing = { path = "../standing" }
 tokio = { version = "~1.54", default-features = false, features = ["macros"] }
 wallets = { path = "../../modules/wallets" }

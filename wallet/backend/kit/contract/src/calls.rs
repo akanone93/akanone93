@@ -639,3 +639,13 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "ledger.PlaceHold",
     ]),
 ];
+
+/// The operations whose documents name the passes that they take, and those passes,
+/// both sorted.
+#[rustfmt::skip]
+pub const NAMED_PASSES: &[(&str, &[&str])] = &[
+    ("settlement.EndPayoutAccount", &[
+        "agent.EndPayoutAccount",
+        "merchant.EndPayoutAccount",
+    ]),
+];

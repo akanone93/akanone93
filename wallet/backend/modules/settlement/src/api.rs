@@ -10,6 +10,7 @@ use kit_errors::GeneralError;
 use kit_ids::Instant;
 use serde_json::{Value, json};
 
+use crate::change::{OWNER, REPORT};
 use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, code, load, read, rows};
 use crate::ports::Outside;
@@ -184,7 +185,8 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<ListBatchesResponse, Fault> {
         let counterparty = r.counterparty.as_ref().map(kit_contract::Code::as_str);
         // A person lists only the own counterparty, never everything.
-        self.own(admitted, counterparty.unwrap_or_default()).await?;
+        self.own(ctx, admitted, counterparty.unwrap_or_default(), REPORT)
+            .await?;
         let party = r.party_id.map(|p| p.to_string());
         let day = |d: Option<kit_ids::BusinessDate>| d.map(|d| d.to_string());
         let (from, to) = (day(r.from_date), day(r.to_date));
@@ -222,7 +224,8 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<GetBatchResponse, Fault> {
         let id = r.batch_id.to_string();
         let batch = load(ctx, &id).await?.ok_or_else(not_found)?.batch;
-        self.own(admitted, batch.counterparty.as_str()).await?;
+        self.own(ctx, admitted, batch.counterparty.as_str(), REPORT)
+            .await?;
         let size = r.page_size.unwrap_or(1000).clamp(1, 1000);
         let after = r
             .page_token
@@ -285,7 +288,8 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<ExportBatchResponse, Fault> {
         let id = request.batch_id.to_string();
         let batch = load(ctx, &id).await?.ok_or_else(not_found)?.batch;
-        self.own(admitted, batch.counterparty.as_str()).await?;
+        self.own(ctx, admitted, batch.counterparty.as_str(), REPORT)
+            .await?;
         if batch.state == SettlementBatchState::Open {
             return Err(SettlementError::BatchState.into());
         }
@@ -320,7 +324,7 @@ impl<O: Outside> SettlementModule<O> {
         r: PreparePayOutNowRequest,
     ) -> Result<PreparePayOutNowResponse, Fault> {
         let counterparty = r.counterparty.as_str();
-        self.own(admitted, counterparty).await?;
+        self.own(ctx, admitted, counterparty, OWNER).await?;
         let currency = r.currency.code();
         let (party, version, _) = self.gate(ctx, counterparty, currency).await?;
         let to = (r.pay_to, &version);

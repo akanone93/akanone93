@@ -70,7 +70,7 @@ fn known(
             module: holder.to_owned(),
             changes: method.effect != kit_contract::Effect::Reads,
             by_person: access.iter().any(|a| !programs.contains(&a.caller)),
-            named_passes: access.iter().any(|a| !a.passes.is_empty()),
+            named_passes: access.iter().flat_map(|a| a.passes.clone()).collect(),
         };
         operations.insert(format!("{}.{}", document.package, method.name), one);
     }
@@ -95,7 +95,7 @@ fn calls_table(
         let text = output::load(&folder.join(&name))?;
         table.extend(calls::read(module, &text, operations, map)?);
     }
-    let text = calls::render(&table).map_err(|e| e.to_string())?;
+    let text = calls::render(&table, operations).map_err(|e| e.to_string())?;
     files.insert("backend/kit/contract/src/calls.rs".to_owned(), text);
     Ok(())
 }

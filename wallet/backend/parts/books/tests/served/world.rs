@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
-use books::{Books, KEYS, Levels, Made, Prices};
+use books::{Books, Clearing, KEYS, Levels, Made, Prices};
 use configuration::checks::Documents;
 use configuration::pack::Pack;
 use configuration::sign::{Cell, KeyList};
@@ -28,6 +28,7 @@ use kit_request::{Home, Part};
 use kit_testdb::{LIMITS, TestDb};
 use pricing_limits::{Learned, LocalZone, PlaceRules, PricingModule};
 use proofs::Env;
+use settlement::SettlementModule;
 
 use crate::authority::{Authority, NOW};
 use crate::configured::Configured;
@@ -146,8 +147,8 @@ pub struct World {
     _watch: Option<crate::harness::Running>,
     reader: Arc<Reader>,
     settings: Settings,
-    at: [SocketAddr; 3],
-    health: [SocketAddr; 3],
+    at: [SocketAddr; 4],
+    health: [SocketAddr; 4],
 }
 
 pub fn home(part: Part) -> Home {
@@ -196,10 +197,11 @@ impl World {
             pricing_limits::MIGRATIONS,
             wallets::MIGRATIONS,
             movement::MIGRATIONS,
+            settlement::MIGRATIONS,
         ];
         let all: Vec<_> = kit.into_iter().chain(modules.concat()).collect();
         let db = TestDb::new(&all).await;
-        for schema in ["ledger", "wallet", "pricing"] {
+        for schema in ["ledger", "wallet", "pricing", "settlement"] {
             let limit = format!("SELECT kit.set_record_limit('{schema}', 1000, 2000)");
             let cause = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
@@ -226,7 +228,7 @@ impl World {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let trust = Arc::new(trusted());
         let reader = Arc::new(Reader::empty(pack, Arc::new(AnyRules), clock, trust));
-        let (at, health) = ([free(), free(), free()], [free(), free(), free()]);
+        let (at, health) = ([(); 4].map(|()| free()), [(); 4].map(|()| free()));
         let place = folder.to_str().unwrap();
         let mut file = format!(
             "cell.id = {CELL}\ncell.environment = test\nserver.listen = {}\n\
@@ -236,7 +238,10 @@ impl World {
             free(),
             free(),
         );
-        for (of, module) in ["ledger", "wallets", "pricing"].iter().enumerate() {
+        for (of, module) in ["ledger", "wallets", "pricing", "settlement"]
+            .iter()
+            .enumerate()
+        {
             writeln!(file, "{module}.listen = {}", at[of]).unwrap();
             writeln!(file, "{module}.health = {}", health[of]).unwrap();
         }
@@ -312,7 +317,8 @@ impl World {
         let made = Made {
             ledger,
             wallets,
-            pricing: PricingModule::new(clock, Arc::new(self.prices()), outbox),
+            pricing: PricingModule::new(clock.clone(), Arc::new(self.prices()), outbox),
+            settlement: SettlementModule::new(clock, random.clone(), Arc::new(Clearing)),
         };
         let books = Books::read(&self.settings, "engine").unwrap();
         assert_eq!(books.ports().count(), KEYS.len());
@@ -360,6 +366,7 @@ impl World {
         let at = match to {
             Module::Ledger => self.at[0],
             Module::Wallets => self.at[1],
+            Module::Settlement => self.at[3],
             _ => self.at[2],
         };
         let target = Target {

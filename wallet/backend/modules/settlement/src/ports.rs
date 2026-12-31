@@ -6,7 +6,7 @@
 
 use core::future::Future;
 
-use kit_contract::{Confirmation, Principal};
+use kit_contract::Confirmation;
 use kit_db::Tx;
 use kit_ids::Instant;
 use kit_money::Ppm;
@@ -241,12 +241,6 @@ pub trait Outside: crate::sides::Sides {
     ) -> impl Future<Output = Option<String>> + Send;
     /// The state of a counterparty.
     fn standing(&self, counterparty: &str) -> impl Future<Output = Standing> + Send;
-    /// Whether this caller may act for the counterparty.
-    fn acts_for(
-        &self,
-        principal: &Principal,
-        counterparty: &str,
-    ) -> impl Future<Output = bool> + Send;
     /// Checks both signatures, their rights and the second look (`STF-030`, `STF-033`,
     /// `SAF-043`). Anything that cannot be checked is `false`.
     fn may_decide(&self, decision: &Decision<'_>) -> impl Future<Output = bool> + Send;

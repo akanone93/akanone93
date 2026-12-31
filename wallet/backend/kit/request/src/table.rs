@@ -5,7 +5,7 @@
 //! modules, their parts and whom each may call are generated into `kit-contract`; here stand the
 //! rows of the module map that name programs of the edge. A test compares both with the document.
 
-use kit_contract::{CALLS, Caller, Module, Operation};
+use kit_contract::{CALLS, Caller, Module, NAMED_PASSES, Operation};
 
 /// A program of the edge. It holds no module.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -263,14 +263,23 @@ fn reaches(from: Module, to: Module) -> bool {
     false
 }
 
-/// Whether the register of calls names `called` for the operation of a pass
-/// (`registers/calls`, proofs §2.4).
 /// Whether the register of calls has the line that lets `pass` lead to `called`.
 #[must_use]
 pub fn registered(pass: &str, called: &str) -> bool {
     let row = CALLS.binary_search_by(|(operation, _)| (*operation).cmp(pass));
     let found = row.ok().and_then(|place| CALLS.get(place));
     found.is_some_and(|(_, names)| names.binary_search(&called).is_ok())
+}
+
+/// Whether a program may hand the pass of `pass` on to `called`: by the register of calls, or
+/// because the document of `called` names this pass. The receiver checks both again.
+#[must_use]
+pub fn hands_on(pass: &str, called: &str) -> bool {
+    let row = NAMED_PASSES.binary_search_by(|(operation, _)| (*operation).cmp(called));
+    match row.ok().and_then(|place| NAMED_PASSES.get(place)) {
+        Some((_, passes)) => passes.binary_search(&pass).is_ok(),
+        None => registered(pass, called),
+    }
 }
 
 /// Whether carrying out `operation` in this program belongs to the operation that a pass names

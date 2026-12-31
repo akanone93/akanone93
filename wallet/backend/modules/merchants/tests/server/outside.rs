@@ -130,12 +130,12 @@ impl Outside for Fake {
         Ok(())
     }
 
-    async fn end_payout(&self, _: &str, _: PartyId, destination: &str) -> Answer<bool> {
+    async fn end_payout(&self, _: MerchantId, destination: &str) -> Answer<bool> {
         let known = self.ask("end_payout_known", true)?;
         self.act("end_payout", destination, known)
     }
 
-    async fn batches(&self, _: PartyId, ask: &BatchAsk) -> Answer<Option<Batches>> {
+    async fn batches(&self, _: MerchantId, _: PartyId, ask: &BatchAsk) -> Answer<Option<Batches>> {
         let known = self.ask("batches_known", true)?;
         self.say("batches", known.then(|| seed::batches(ask)))
     }

@@ -26,12 +26,12 @@ use transfers::{
     TransferFindable, TransferFrequency, TransferModule, TransferQuote, Wallet, Wallets, Wish, op,
 };
 
-use crate::absent::absent;
 use crate::around::Around;
 use crate::net::{
     self, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, Text, halted, keyed, minted,
     step, text, unsettled,
 };
+use standing::absent;
 use standing::{Chosen, House};
 
 /// Everything around `transfers`.

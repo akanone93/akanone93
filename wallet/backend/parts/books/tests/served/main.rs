@@ -38,6 +38,7 @@ use world::{KEY, OTHER_KEY, RACE_KEY, Running, THIRD_KEY, World, lists};
 
 const LEDGER: (Module, &str) = (Module::Ledger, "wallet.v1.LedgerService");
 const WALLETS: (Module, &str) = (Module::Wallets, "wallet.v1.WalletService");
+const SETTLEMENT: (Module, &str) = (Module::Settlement, "wallet.v1.SettlementService");
 const PRICING: (Module, &str) = (Module::PricingLimits, "wallet.v1.PricingService");
 
 fn account(code: &str) -> Value {
@@ -212,6 +213,25 @@ async fn a_stop_order_holds_every_module(world: &World) {
     assert_eq!(world.db.ask("SELECT count(*) FROM ledger.account"), "2");
 }
 
+// Verifies: ARC-087, ARC-105, STL-035.
+async fn batches_are_told_and_no_account_ends_without_the_owner(world: &World) {
+    let merchant = "mer_01m8qedc00e008000000000001";
+    let list = json!({"counterparty": merchant});
+    let ask = |from, operation, key, body| world.ask(from, SETTLEMENT, operation, key, body);
+    let none = ask(Module::Merchants, "ListBatches", None, &list).await;
+    assert_eq!(none.0, 200, "{none:?}");
+    assert!(none.1["batches"].as_array().is_none_or(Vec::is_empty));
+    let batch = json!({"batchId": "stb_01m8qedc00e008000000000001"});
+    let unknown = ask(Module::Merchants, "GetBatch", None, &batch).await;
+    assert_eq!(world::code(&unknown.1), "WLT-0004", "{unknown:?}");
+    // The word of `merchants` ends no account: the pass of the owner is missing.
+    let end = json!({"counterparty": merchant, "destinationId": "dst-1"});
+    let ended = ask(Module::Merchants, "EndPayoutAccount", Some(KEY), &end).await;
+    assert!([401, 403].contains(&ended.0), "{ended:?}");
+    let stranger = ask(Module::Savings, "ListBatches", None, &list).await;
+    assert!([0, 403].contains(&stranger.0), "{stranger:?}");
+}
+
 // The watch signs in under one name for the whole server, so one test has it.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_modules_of_the_engine_answer_over_the_network() {
@@ -221,5 +241,6 @@ async fn the_modules_of_the_engine_answer_over_the_network() {
     let _running = an_account_is_opened_once_by_many_and_after_a_restart(&world, running).await;
     no_wallet_is_opened_on_the_word_of_a_program(&world).await;
     limits_are_told_to_the_modules_of_the_list(&world).await;
+    batches_are_told_and_no_account_ends_without_the_owner(&world).await;
     a_stop_order_holds_every_module(&world).await;
 }

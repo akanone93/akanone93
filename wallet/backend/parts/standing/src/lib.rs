@@ -8,6 +8,7 @@
 //! of its module anew when a snapshot or a new day changes them. A call keeps what it began
 //! with, because it takes the values once.
 
+mod absent;
 mod chosen;
 mod following;
 mod house;

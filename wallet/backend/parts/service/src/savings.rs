@@ -27,9 +27,9 @@ use savings::{
 };
 use serde_json::json;
 
-use crate::absent::absent;
 use crate::around::Around;
 use crate::net::{Look, Net, Opening, QuoteBody, step};
+use standing::absent;
 use standing::{Chosen, House};
 
 /// Everything around `savings`.

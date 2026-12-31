@@ -15,10 +15,23 @@ frame needs no change; `people` does the same for `consent`.
 | `ledger` | `parts/books` | none | Built and tested over TLS; the engine must start it |
 | `wallets` | `parts/books` | `parts/service` calls it already | The same |
 | `pricing-limits` | `parts/books` | none | The same |
-| `settlement` | — | none | Next: needs the schema for the sign-in `engine` and its real surroundings |
+| `settlement` | `parts/books` | `merchants` (batches, end of a payout account), `agents` (end of a payout account) | Built and tested; reads and ends work, everything that needs money around it still refuses |
 
 What the engine has to do (`W-ENGINE`): read `Books` from its settings, hand over the modules it has composed, and
 serve them beside its own interface. The request is in the letter box.
+
+The ports that nobody answers stand in `registers/parts/ports.tsv`, and a test compares it with the source. It is the
+measure of this task: it may only become shorter.
+
+### Decisions taken on the way
+
+- `settlement` decides itself whose batches a pass opens, from the party of the pass and its own table; the port that
+  asked somebody else is gone (`ARC-087`). A module without a pass keeps the access of the document.
+- A program hands a pass on also to an operation whose document names that pass. The generator writes these names into
+  `kit-contract`, because the caller has no declaration of the other module. The receiver checks the same as before.
+- `0500_settlement_engine.sql` lets the sign-in `engine` write `settlement`: a cut-off books in the ledger in one
+  transaction with the batch.
+- A payment that `settlement` asks for is answered with "unknown", never with "not sent", as long as nobody carries it out.
 
 ### Found while building
 

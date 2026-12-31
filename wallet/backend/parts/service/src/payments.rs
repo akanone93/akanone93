@@ -25,12 +25,12 @@ use payments::{
 };
 use serde_json::json;
 
-use crate::absent::absent;
 use crate::around::Around;
 use crate::net::{
     self, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text, halted, keyed,
     minted, step, text, unsettled,
 };
+use standing::absent;
 use standing::{Chosen, House};
 
 /// Everything around `payments`.

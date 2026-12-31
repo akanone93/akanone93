@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The other side of the calls to `ledger`, `wallets` and `pricing-limits` (`ARC-105`). They run
+//! The other side of the calls to `ledger`, `wallets`, `pricing-limits` and `settlement`
+//! (`ARC-105`). They run
 //! in the program of the engine, whose own interface is that of `movement`. Each of them serves
 //! at an address of its own, checks every call itself and keeps its own records, as the two
 //! modules of `people` do.
 
+mod clearing;
 mod prices;
 
 use std::sync::Arc;
@@ -19,19 +21,23 @@ use kit_program::run::StartFault;
 use kit_request::Part;
 use ledger::Ledger;
 use pricing_limits::PricingModule;
+use settlement::SettlementModule;
 use wallets::{NativeWallets, Wallets};
 
+pub use clearing::Clearing;
 pub use prices::{HomeRules, Levels, Prices};
 
 /// Where each module serves and tells its health. All of them are needed: a module without an
 /// address would be missing without a word.
-pub const KEYS: [&str; 6] = [
+pub const KEYS: [&str; 8] = [
     "ledger.listen",
     "ledger.health",
     "wallets.listen",
     "wallets.health",
     "pricing.listen",
     "pricing.health",
+    "settlement.listen",
+    "settlement.health",
 ];
 
 /// The modules as the program has composed them; the engine works with the same ones.
@@ -42,13 +48,16 @@ pub struct Made {
     pub wallets: Wallets,
     /// Fees, rates and limits.
     pub pricing: PricingModule,
+    /// Batches, positions and payout accounts.
+    pub settlement: SettlementModule<Clearing>,
 }
 
-/// The three servers before they serve.
+/// The four servers before they serve.
 pub struct Books {
     ledger: Common,
     wallets: Common,
     pricing: Common,
+    settlement: Common,
 }
 
 fn common(
@@ -76,17 +85,21 @@ impl Books {
             ledger: of(Module::Ledger, ["ledger.listen", "ledger.health"])?,
             wallets: of(Module::Wallets, ["wallets.listen", "wallets.health"])?,
             pricing: of(Module::PricingLimits, ["pricing.listen", "pricing.health"])?,
+            settlement: of(
+                Module::Settlement,
+                ["settlement.listen", "settlement.health"],
+            )?,
         })
     }
 
     /// The ports on which it listens, for the rules of the program.
     pub fn ports(&self) -> impl Iterator<Item = u16> {
-        let all = [&self.ledger, &self.wallets, &self.pricing];
+        let all = [&self.ledger, &self.wallets, &self.pricing, &self.settlement];
         all.into_iter()
             .flat_map(|common| [common.listen.port(), common.health.port()])
     }
 
-    /// Serves the three modules until the signal to stop. It ends with the first that cannot.
+    /// Serves the four modules until the signal to stop. It ends with the first that cannot.
     ///
     /// # Errors
     /// What keeps a module from serving.
@@ -100,14 +113,21 @@ impl Books {
             ledger,
             wallets,
             pricing,
+            settlement,
         } = made;
-        // All three sign in as the program, so one check holds for all.
-        let queries = [ledger::QUERIES, wallets::QUERIES, pricing_limits::QUERIES].concat();
+        // All four sign in as the program, so one check holds for all.
+        let queries = [
+            ledger::QUERIES,
+            wallets::QUERIES,
+            pricing_limits::QUERIES,
+            settlement::QUERIES,
+        ]
+        .concat();
         self.ledger
             .check(ledger::Storage, &database, random.as_ref(), &queries)
             .await?;
         let (books, pockets) = (Arc::new(ledger), Arc::new(NativeWallets::new(wallets)));
-        let pricing = Arc::new(pricing);
+        let (pricing, batches) = (Arc::new(pricing), Arc::new(settlement));
         let ledger = Offer {
             database: database.clone(),
             module: ledger::Storage,
@@ -123,17 +143,25 @@ impl Books {
             door: move |host| wallets::DbDoor(pockets.clone(), host),
         };
         let prices = Offer {
-            database,
+            database: database.clone(),
             module: pricing_limits::Storage,
             service: "wallet.v1.PricingService",
             operations: pricing_limits::OPERATIONS,
             door: move |host| pricing_limits::DbDoor(pricing.clone(), host),
         };
+        let clearing = Offer {
+            database,
+            module: settlement::Storage,
+            service: "wallet.v1.SettlementService",
+            operations: settlement::OPERATIONS,
+            door: move |host| settlement::DbDoor(batches.clone(), host),
+        };
         let idle = std::future::pending;
         tokio::try_join!(
             Box::pin(self.ledger.serve(ledger, random.clone(), idle())),
             Box::pin(self.wallets.serve(wallets, random.clone(), idle())),
-            Box::pin(self.pricing.serve(prices, random, idle())),
+            Box::pin(self.pricing.serve(prices, random.clone(), idle())),
+            Box::pin(self.settlement.serve(clearing, random, idle())),
         )?;
         Ok(())
     }

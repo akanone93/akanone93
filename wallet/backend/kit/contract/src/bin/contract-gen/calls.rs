@@ -18,8 +18,8 @@ pub(crate) struct Known {
     pub(crate) changes: bool,
     /// Whether a person calls it, so that a pass of it exists.
     pub(crate) by_person: bool,
-    /// Whether its document names the passes that it takes.
-    pub(crate) named_passes: bool,
+    /// The passes that it takes, where its document names them.
+    pub(crate) named_passes: Vec<String>,
 }
 
 /// Every operation by its full name.
@@ -81,7 +81,7 @@ fn line_fault(module: &str, line: &str, operations: &Operations) -> Result<(), &
     if !of.by_person {
         return Err("starts at an operation that no person calls");
     }
-    if to.named_passes {
+    if !to.named_passes.is_empty() {
         return Err("names an operation whose document names its passes");
     }
     Ok(())
@@ -120,8 +120,30 @@ pub(crate) fn read(
     Ok(table)
 }
 
-/// The table as `kit-contract` holds it.
-pub(crate) fn render(table: &Table) -> Result<String, std::fmt::Error> {
+/// The operations whose documents name the passes that they take. The caller has no declaration
+/// of them (`ARC-001`), so the table tells it when a pass may be handed on.
+fn named(operations: &Operations) -> Table {
+    let taking = operations
+        .iter()
+        .filter(|(_, one)| !one.named_passes.is_empty());
+    taking
+        .map(|(name, one)| (name.clone(), one.named_passes.iter().cloned().collect()))
+        .collect()
+}
+
+fn rows(out: &mut String, table: &Table) -> std::fmt::Result {
+    for (name, all) in table {
+        writeln!(out, "    ({name:?}, &[")?;
+        for one in all {
+            writeln!(out, "        {one:?},")?;
+        }
+        writeln!(out, "    ]),")?;
+    }
+    writeln!(out, "];")
+}
+
+/// The tables as `kit-contract` holds them.
+pub(crate) fn render(table: &Table, operations: &Operations) -> Result<String, std::fmt::Error> {
     let mut out = String::from(
         "// SPDX-FileCopyrightText: 2026 Plux contributors\n\
          // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary\n\n\
@@ -135,14 +157,15 @@ pub(crate) fn render(table: &Table) -> Result<String, std::fmt::Error> {
          #[rustfmt::skip]\n\
          pub const CALLS: &[(&str, &[&str])] = &["
     )?;
-    for (operation, called) in table {
-        writeln!(out, "    ({operation:?}, &[")?;
-        for name in called {
-            writeln!(out, "        {name:?},")?;
-        }
-        writeln!(out, "    ]),")?;
-    }
-    writeln!(out, "];")?;
+    rows(&mut out, table)?;
+    writeln!(
+        out,
+        "\n/// The operations whose documents name the passes that they take, and those passes,\n\
+         /// both sorted.\n\
+         #[rustfmt::skip]\n\
+         pub const NAMED_PASSES: &[(&str, &[&str])] = &["
+    )?;
+    rows(&mut out, &named(operations))?;
     Ok(out)
 }
 

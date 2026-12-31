@@ -293,7 +293,11 @@ impl<O: Outside> MerchantModule<O> {
             to: request.to_date.as_ref().map(ToString::to_string),
             page: request.page_token.as_ref().map(|t| t.as_str().to_owned()),
         };
-        let mut found = self.outside.batches(party, &ask).await?.ok_or(NOT_FOUND)?;
+        let mut found = self
+            .outside
+            .batches(request.merchant_id, party, &ask)
+            .await?
+            .ok_or(NOT_FOUND)?;
         let movements: Vec<String> = found
             .lines
             .iter()
@@ -339,12 +343,9 @@ impl<O: Outside> MerchantModule<O> {
         let place = json!({"merchantId": request.merchant_id.to_string()});
         self.read_as(ctx, "get_price_list", (&who.json, &place, &Value::Null))
             .await?;
-        let facts = self.facts(ctx, &request.merchant_id.to_string()).await?;
-        let party = read_id(text(&facts, "partyId")?)?;
         let destination = request.destination_id.as_str();
         self.sending("merchants.EndPayoutAccount");
-        let reference = once.reference();
-        let ended = self.outside.end_payout(&reference, party, destination);
+        let ended = self.outside.end_payout(request.merchant_id, destination);
         if !ended.await? {
             return Err(NOT_FOUND);
         }

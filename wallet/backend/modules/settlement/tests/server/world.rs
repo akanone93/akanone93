@@ -7,7 +7,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use kit_contract::{Admitted, Declared, Principal, UuidText, testing::Ask};
+use kit_contract::{Admitted, Declared, UuidText, testing::Ask};
 use kit_db::{Context, Tx};
 use kit_flow::{Boundaries, StopAt};
 use kit_ids::{Clock, FixedClock, Instant, SeededRandom, SystemClock};
@@ -16,7 +16,7 @@ use kit_testdb::TestDb;
 use settlement::*;
 
 pub(crate) const MERCHANT: &str = "mer_01m8qedc00e008000000000001";
-pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
+pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000j";
 pub(crate) const ACCOUNT: &str = "lac_01m8qedc00e008000000000001";
 
 #[derive(Default)]
@@ -249,9 +249,6 @@ impl Outside for Parts {
         } else {
             Standing::Active
         }
-    }
-    async fn acts_for(&self, _: &Principal, counterparty: &str) -> bool {
-        counterparty == MERCHANT
     }
     async fn may_decide(&self, _: &Decision<'_>) -> bool {
         self.state().may_decide
