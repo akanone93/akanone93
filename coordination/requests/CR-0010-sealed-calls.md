@@ -67,3 +67,4 @@ Tested in Go and Dart against the same vectors. Not delivered: the signature of 
 | 2026-12-23 | wallet | Written again after decisions of the maintainer: today's way stays, `direct` and `sealed` are additions, the encryption is a function of the runtime and no longer a hook |
 | 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. State stays `accepted` until it is proven on a phone |
 | 2026-12-31 | platform | Beside it, the form for money is there: `money: minorUnits` on a data source (ADR-0154, vectors `schema/testdata/data/minor_units.json`), so `wallet/plugins/platform/money-form.json` can go |
+| 2026-12-31 | platform | On a Galaxy A34 (Android 16): the native key agreement of a sealed call gives what the receiver computes, 9 ms each. A whole sealed call from a phone through a gateway is not yet shown, and iOS is not. State stays `accepted` |

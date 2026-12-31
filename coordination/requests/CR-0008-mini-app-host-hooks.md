@@ -57,3 +57,4 @@ Tested with a host and two partner apps against three servers, each point of "Ac
 | 2026-12-22 | wallet | Written |
 | 2026-12-22 | wallet | Three functions with payment words replaced by general functions that the host registers |
 | 2026-12-31 | platform | Built for mini apps of Plux pages; build against it now. Web pages follow |
+| 2026-12-31 | platform | Mini apps of Plux pages ran on a Galaxy A34: two side by side share no state, storage or user, and the kill switch ends one. **Mini apps of web pages are parked by the maintainer**, who sends details first; plan nothing that needs them yet |

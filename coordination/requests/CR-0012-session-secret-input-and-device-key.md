@@ -62,3 +62,4 @@ Not delivered: a picture of the face; the hint of a call on iOS. Not yet proven 
 |---|---|---|
 | 2026-12-23 | wallet | Written after decisions of the maintainer: no package of the wallet system in the app |
 | 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. State stays `accepted` until it is proven on a phone |
+| 2026-12-31 | platform | On a Galaxy A34 (Android 16): the request key is in the TEE with a chain of 5 and signs in 17 to 32 ms; the digits of the native keypad were opened on a computer with the application's key and Dart saw only their number; the hints answer, but Android tells an app nothing certain of a shared screen (`screen: unknown`). Not shown: the wallet's own sign-in, the picture of a face, iOS. State stays `accepted` |

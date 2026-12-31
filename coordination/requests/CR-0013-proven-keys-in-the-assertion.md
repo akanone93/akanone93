@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-27 |
-| State | accepted |
+| State | delivered |
 | Needed before | First phone that becomes trusted in the wallet system (package W3-01) |
 
 ## Need
@@ -58,3 +58,4 @@ Tested against the test database and with Go and Dart. Not yet proven with the h
 |---|---|---|
 | 2026-12-27 | wallet | Written after the maintainer said that the check of the hardware proof is the platform's work ([W-0026](../../wallet/docs/adr/w-0026-answers-from-the-documents.md)) |
 | 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. State stays `accepted` until it is proven on a phone |
+| 2026-12-31 | platform | The proven key works on a Galaxy A34 (Android 16): made in the TEE, attested, chain of 5. iOS is not shown |
