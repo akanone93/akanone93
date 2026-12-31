@@ -288,6 +288,7 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `ussd.delegateResponseBytes` | bytes | 65536 | 80% | 262144 | installation | P17 | USSD-020 | Size of one reply of an institution's auth delegate. |
 | `ussd.exceptionsPerApp` | count | 20 | 80% | 200 | installation, organization, app | P17 | USSD-026 | Open or active USSD exceptions of one app. |
 | `ussd.gatewayRequestBytes` | bytes | 16384 | 80% | 262144 | installation | P17 | USSD-004 | Size of one request from an HTTP gateway. |
+| `ussd.gatewaySessions` | count | 20000 | 80% | 1000000 | installation | P17 | USSD-021 | Sessions that one process of an institution's own USSD gateway keeps at a time (ADR-0146). |
 | `ussd.homeMenuItems` | count | 9 | 80% | 50 | installation, organization, app | P17 | USSD-014 | Entries of an app's USSD home menu or of an organisation's menu for a shared code. |
 | `ussd.inputChars` | codepoints | 64 | 80% | 182 | installation, organization, app | P17 | USSD-017 | Characters of one typed USSD reply that are read; a longer reply is refused. |
 | `ussd.menuItemsPerScreen` | count | 8 | 80% | 9 | installation, organization, app | P17 | USSD-015 | Numbered choices on one USSD screen; the rest follows on the next. |
@@ -306,4 +307,5 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `ussd.stepsPerKeypress` | count | 500 | 80% | 10000 | installation, organization, app | P17 | CHN-011, ACT-005 | Action steps one key press may run on the server. |
 | `ussd.subCodeDepth` | count | 4 | 80% | 8 | installation, organization, app | P17 | USSD-013 | Levels of a sub-code, such as 2*1 in *878*2*1#. |
 | `ussd.testNumbersPerApp` | count | 20 | 80% | 200 | installation, organization, app | P17 | USSD-038 | Phone numbers an app may allowlist for the live session stream. |
+| `ussd.textPackBytes` | bytes | 4194304 | 80% | 67108864 | installation | P17 | USSD-021 | Size of the text pack of a release (ADR-0146). |
 | `webhooks.perOrg` | count | 50 | 80% | 1000 | installation, organization, app | P9 | SRV-062 | Outbound webhook endpoints one organisation may configure. |

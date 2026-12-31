@@ -146,5 +146,6 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0135](0135-ai-output-is-a-reviewed-proposal.md) | AI output is a proposal that a person accepts, change by change | P12 | Accepted |
 | [0136](0136-mcp-server-as-a-local-command.md) | The MCP server is a local command that reads and proposes | – | Proposed, parked |
 | [0145](0145-general-confirmation.md) | A person can confirm any act of an application, and the application can check it itself | P17 | Accepted |
+| [0146](0146-ussd-gateway-of-an-institution.md) | An institution can take a typed secret itself, before the ussd role | P17 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

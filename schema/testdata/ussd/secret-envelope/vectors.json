@@ -1,0 +1,162 @@
+{
+  "comment": "A secret sealed at the USSD gateway and the gateway's statements (docs/reference/ussd-gateway.md). The keys are counting bytes: never use them. Written by backend/internal/ussd/sealed with -update.",
+  "applicationKey": "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+  "applicationKeyId": "app-2026",
+  "envelopes": [
+    {
+      "name": "four digits",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"obhau0zrg39FRo6xmv2bRA4ksnQI8gt_fAcrmEwOiZWTs6sq_Vx7KmFgp7veqzLZ3bJoi9lWn21GJ9YFS855Nr7d4s_PexpDM9FFdMN4K9w\",\"enc\":\"BE5aYTf0bs7vRSM8AkxXyFwJH_CC0xs6SBx-p2afzwBAaRZMnxTFUt-3PG8rgrHJ3Lmy9JS3mZjzO_3Mi1YF5W8\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "secret": "1234",
+      "ok": true
+    },
+    {
+      "name": "the longest secret",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"dtLnpZHjSlBw7UlpBCPnMV2tl0tanrofKSvbkxFrb3AvsxCEligBfZr1Y2cXMqG2_W_XtmchdfwXowToSPMHqvDW4xpoOwRE_VECVQnSsRc\",\"enc\":\"BH_AdPbsN2FZa7F_eOmRGcgVoYXW_A3TNhUeRQRPU_Zfcrn806aUEDrBPWoGiM4Sjdp4m-L2VUvgpFCMgzTJqBw\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "secret": "999999999999999999999999999999999999999999999999999999999999999",
+      "ok": true
+    },
+    {
+      "name": "without an ID",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"aeISlIxobeZMqPGGJsd5NTD8V21IMdM0oxw4OlgHe7gv0XxGG2H1NNgkFxByEU9sz7buZeJuVkK8oIe5ad2OsazweVk5PbIf0Am31NIny40\",\"enc\":\"BKMCC5YKYBHLZVaIvTgMj4JKMCqcpZFUbnWeE9o1T_A5DZtO4nNFyLLz_553NH3uS0RL4bHr9DJsO303lP7yWPs\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "secret": "123456",
+      "ok": true
+    },
+    {
+      "name": "for another content",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "16367aacb67a4a017c8da8ab95682ccb390863780f7114dda0a0e0c55644c7c4",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"NYlEKXlZRvEPyKd2UY_SrosEDBnevbsXg85pICSbEiNiZOdYcSAOpjD0KuUV7ZUtd4r-j-DvHY4W69LFDkcRjBULFPRVtZtquu-thlfukzs\",\"enc\":\"BMcYqKza_XVJAyMbv9f5Py_9Wv1Xrm16wcOp4Xn0bsV_-eNM0b9x2XFhFSfzjBuLwNIforSIC4u2lRzkTQ0WrDs\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "its content exchanged",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "16367aacb67a4a017c8da8ab95682ccb390863780f7114dda0a0e0c55644c7c4",
+      "envelope": "{\"bound\":\"FjZ6rLZ6SgF8jairlWgsyzkIY3gPcRTdoKDgxVZEx8Q\",\"ct\":\"aGsX2re7GkTAjAwQkbE3thnFIm2-9B1PCFB5kRCPZ5XGcXlThSCdd8jK9sLtWK2EQ6JUSM3o9f13HEKK5XtlFc7H5jz-1dROj4bMLexLs-4\",\"enc\":\"BI9Rib_CzvVtB3YC9yMyyxQYlRGVk5epDe7raBP7UdWbnOeD74Ua82oZWVkoAn1n2HTRPWxC5FHaZ410q8vjFhM\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "another application",
+      "application": "com.example.other",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"Fkqlx4JfCprdzzBTbV3uG8VDxeekBayettojTYFbOkX1I3gZNM64RFYUDz9LCXePSnxRKQNuio9wTSsNLC-aM0T5SPGHR7n6fr9TEokwWjg\",\"enc\":\"BJqPwnr4Skw4RSr4dccvTKJxlGUHSZhiRxSbUtk1USKtUDb9EyCdUCrRztkUSCbybQPC-5VOp3yxHJZp9bsi2Do\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "another session",
+      "application": "com.example.bank",
+      "session": "gws_other0123456789abcdef",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"qfTOLCQQSPaP8oGMqKgqua8QkyPoOAtqAZ5XEFgRfdOqv5lWRR11wJXHihQjsupwjtc8k5qGfhCQ-ykxP5TScTjVayeALTjTFcyp1uXOa5I\",\"enc\":\"BJLevCNAcydHHByuYLIhGpNlPb28goKGEXvS0-lWnql_mVAxwRTreHEibRnPc6e6tSJXEEr7_5TGDxOaCNmrP9Q\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "another ID",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_02",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"Y19dT0CHqj1iygScu9osoGoS2MRb0MVS_C_i1hRz3LCWObQndxKgetkA_cUHQ38VEROxk3IGjsJJ4Y_RRGOCnI4y7T1BW2cCYcUdvcyiPb0\",\"enc\":\"BKIfSyAM1m1abojZmnXQvlk69FypJYlnyKRbIrD_2bb24mePO2GWfspfB4A0ysP1AS1aWdHZ6yW1KE1KWcDeFVk\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "another nonce",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_02",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\":\"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"xWo00yISeocKRphSVhZgouHibH5l1IJyoldmacpdp8gw8djAJt0oNagA-JGqi4LxH9k-zfSmvpgZEVQSfqQTv-ZxFj7uLWJuSB9CnriuXIE\",\"enc\":\"BJofIFiEAlP-4NO81vMxCsrb2UZhOJjjzd80Hz5pBku9HflzBLlUnlxwU-2opLpcTS08VbePaEPAvL6doiYCsYw\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a space in the form",
+      "application": "com.example.bank",
+      "session": "gws_0123456789abcdefghijkl",
+      "id": "pty_01",
+      "nonce": "non_01",
+      "bound": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+      "envelope": "{\"bound\": \"p5N7ZLjKpY8Dchu2us9ceMsjX-vg5wsbhM2ZVBRhoI4\",\"ct\":\"er81OplXBITR4HA7EPr6Biw_Arr-gt0buiThMSlSpfhzGCcIfkHK1f_4Z3HrYmdqaiQxGjFbmyeW5BQ8YsCLcpFd6JFWX8x6R4R4kGd9724\",\"enc\":\"BKzC71uqSqfOa7OvgAQJNlDuJR1SUVxpO7XMED0bp3m45DWTIjcODnp2g43Oun2raaIsCIyz3nL6LdJGtK9g0F4\",\"id\":\"pty_01\",\"kid\":\"app-2026\",\"nonce\":\"non_01\",\"session\":\"gws_0123456789abcdefghijkl\",\"v\":\"1\"}",
+      "ok": false
+    }
+  ],
+  "gatewayPoint": "04261efbd3550cf068ef013ed7366ba32f5d6fe557b4b2abce8ade58cba168a55e1788a0b29a56a6abec4084c0c96bd3dcbca6b507f35dbea9e985708479d8bdc9",
+  "gatewayKeyId": "gw-2026",
+  "naming": {
+    "Type": "plux-ussd-input",
+    "Issuer": "gateway-1",
+    "Audience": [
+      "identity",
+      "pin"
+    ],
+    "Members": {
+      "env": "test"
+    }
+  },
+  "now": "2026-12-31T12:00:00.123Z",
+  "statements": [
+    {
+      "name": "somebody dialled +251911223344",
+      "statement": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imd3LTIwMjYiLCJ0eXAiOiJwbHV4LXVzc2QtaW5wdXQifQ.eyJhdWQiOlsiaWRlbnRpdHkiLCJwaW4iXSwiZW52IjoidGVzdCIsImV4cCI6IjIwMjYtMTItMzFUMTI6MDQ6NTkuMTIzWiIsImhhc2giOiJwRVo5Z1pvZEZfallGUGdwdVhDc1NJaFNZdjhJUUVPMTV3aFh3X2VKbzhRIiwiaWF0IjoiMjAyNi0xMi0zMVQxMTo1OTo1OS4xMjNaIiwiaXNzIjoiZ2F0ZXdheS0xIiwianRpIjoianRpLTEiLCJraW5kIjoic3RhcnQiLCJuZXR3b3JrIjoiNjM2MDEiLCJzZXNzaW9uIjoiZ3dzXzAxMjM0NTY3ODlhYmNkZWZnaGlqa2wifQ.BOxYx4o360pLi8SkyGgj2xVBEX1qFW_3yxruT_Xy8hZ24izn9sb9Z-7umOKXM4VIliu3Tw0O0HjHdASEXgJuGA",
+      "kind": "start",
+      "session": "gws_0123456789abcdefghijkl",
+      "hash": "a4467d819a1d17f8d814f829b970ac48885262ff084043b5e70857c3f789a3c4",
+      "ok": true
+    },
+    {
+      "name": "the secret of the first envelope",
+      "statement": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imd3LTIwMjYiLCJ0eXAiOiJwbHV4LXVzc2QtaW5wdXQifQ.eyJhdWQiOlsiaWRlbnRpdHkiLCJwaW4iXSwiZW52IjoidGVzdCIsImV4cCI6IjIwMjYtMTItMzFUMTI6MDU6MDAuMTIzWiIsImhhc2giOiJPNEtjTlpoTGVWRFN2eFhyNEk0eDNraVZPQXdnSjA2eTN6NlIxMDV5UWQ0IiwiaWF0IjoiMjAyNi0xMi0zMVQxMjowMDowMC4xMjNaIiwiaXNzIjoiZ2F0ZXdheS0xIiwianRpIjoianRpLTIiLCJraW5kIjoic2VjcmV0Iiwic2Vzc2lvbiI6Imd3c18wMTIzNDU2Nzg5YWJjZGVmZ2hpamtsIn0.Mhm9fmlqVmEMGDM0rCd3iYzyPiQK073FpUffaX2P2245lprwrFNt5vyCXb-0DTGrU0JmoDedg9N8_cwDf2viEQ",
+      "kind": "secret",
+      "session": "gws_0123456789abcdefghijkl",
+      "hash": "3b829c35984b7950d2bf15ebe08e31de4895380c20274eb2df3e91d74e7241de",
+      "ok": true
+    },
+    {
+      "name": "for somebody else",
+      "statement": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imd3LTIwMjYiLCJ0eXAiOiJwbHV4LXVzc2QtaW5wdXQifQ.eyJhdWQiOlsic29tZWJvZHkiXSwiZW52IjoidGVzdCIsImV4cCI6IjIwMjYtMTItMzFUMTI6MDQ6NTkuMTIzWiIsImhhc2giOiJwRVo5Z1pvZEZfallGUGdwdVhDc1NJaFNZdjhJUUVPMTV3aFh3X2VKbzhRIiwiaWF0IjoiMjAyNi0xMi0zMVQxMTo1OTo1OS4xMjNaIiwiaXNzIjoiZ2F0ZXdheS0xIiwianRpIjoianRpLTEiLCJraW5kIjoic3RhcnQiLCJuZXR3b3JrIjoiNjM2MDEiLCJzZXNzaW9uIjoiZ3dzXzAxMjM0NTY3ODlhYmNkZWZnaGlqa2wifQ.u9eZhYnCec_9ZGuWscW9ZAPOc3EKbCbnWKVtmBfUkWhFcqT1hWdkgKQOSssgIZk7UHHME6jlEtCVPa4Eu_soig",
+      "ok": false
+    },
+    {
+      "name": "too old",
+      "statement": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imd3LTIwMjYiLCJ0eXAiOiJwbHV4LXVzc2QtaW5wdXQifQ.eyJhdWQiOlsiaWRlbnRpdHkiLCJwaW4iXSwiZW52IjoidGVzdCIsImV4cCI6IjIwMjYtMTItMzFUMTI6MDA6MDAuMTIzWiIsImhhc2giOiJwRVo5Z1pvZEZfallGUGdwdVhDc1NJaFNZdjhJUUVPMTV3aFh3X2VKbzhRIiwiaWF0IjoiMjAyNi0xMi0zMVQxMTo1NTowMC4xMjNaIiwiaXNzIjoiZ2F0ZXdheS0xIiwianRpIjoianRpLTEiLCJraW5kIjoic3RhcnQiLCJuZXR3b3JrIjoiNjM2MDEiLCJzZXNzaW9uIjoiZ3dzXzAxMjM0NTY3ODlhYmNkZWZnaGlqa2wifQ.p50HQQXYuJats8jqwwIJSsObRyGWr8c5nRxOBCwh3HcNsVgiiqPQSS0C4mstU54z6kZUB0_yn_WtWgcTDZORAg",
+      "ok": false
+    },
+    {
+      "name": "from the future",
+      "statement": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imd3LTIwMjYiLCJ0eXAiOiJwbHV4LXVzc2QtaW5wdXQifQ.eyJhdWQiOlsiaWRlbnRpdHkiLCJwaW4iXSwiZW52IjoidGVzdCIsImV4cCI6IjIwMjYtMTItMzFUMTI6MDY6MDAuMTIzWiIsImhhc2giOiJwRVo5Z1pvZEZfallGUGdwdVhDc1NJaFNZdjhJUUVPMTV3aFh3X2VKbzhRIiwiaWF0IjoiMjAyNi0xMi0zMVQxMjowMTowMC4xMjNaIiwiaXNzIjoiZ2F0ZXdheS0xIiwianRpIjoianRpLTEiLCJraW5kIjoic3RhcnQiLCJuZXR3b3JrIjoiNjM2MDEiLCJzZXNzaW9uIjoiZ3dzXzAxMjM0NTY3ODlhYmNkZWZnaGlqa2wifQ.nUu8PJMOfdkuq0TKkvNNxNNqdXLpgNJqQTRqzCzl6EVPX_KgrPLXQEDzxBVTSxORX6YX4iD6F3F4qupnUHAghw",
+      "ok": false
+    },
+    {
+      "name": "a changed letter",
+      "statement": "eyJhbGciOiJFUzI1NiIsImtpZCI6Imd3LTIwMjYiLCJ0eXAiOiJwbHV4LXVzc2QtaW5wdXQifQ.eyJhdWQiOlsiaWRlbnRpdHkiLCJwaW4iXSwiZW52IjoidGVzdCIsImV4cCI6IjIwMjYtMTItMzFUMTI6MDQ6NTkuMTIzWiIsImhhc2giOiJwRVo5Z1pvZEZfallGUGdwdVhDc1NJaFNZdjhJUUVPMTV3aFh3X2VKbzhRIiwiaWF0IjoiMjAyNi0xMi0zMVQxMTo1OTo1OS4xMjNaIiwiaXNzIjoiZ2F0ZXdheS0xIiwianRpIjoianRpLTEiLCJraW5kIjoic3RhcnQiLCJuZXR3b3JrIjoiNjM2MDEiLCJzZXNzaW9uIjoiZ3dzXzAxMjM0NTY3ODlhYmNkZWZnaGlqa2wifQ.BtrQtTSAAh0qPmgOxvxqiANsxOvz9HvIAsjnYZkdK9Eeam4XXhpFcNy5naF_rsH8Gqn4xuP_fqr_xlAAAAAAAA",
+      "ok": false
+    }
+  ]
+}

@@ -854,6 +854,9 @@ const (
 	// UssdGatewayRequestBytes: Size of one request from an HTTP gateway.
 	// (USSD-004)
 	UssdGatewayRequestBytes Key = "ussd.gatewayRequestBytes"
+	// UssdGatewaySessions: Sessions that one process of an institution's own
+	// USSD gateway keeps at a time (ADR-0146). (USSD-021)
+	UssdGatewaySessions Key = "ussd.gatewaySessions"
 	// UssdHomeMenuItems: Entries of an app's USSD home menu or of an
 	// organisation's menu for a shared code. (USSD-014)
 	UssdHomeMenuItems Key = "ussd.homeMenuItems"
@@ -908,6 +911,9 @@ const (
 	// UssdTestNumbersPerApp: Phone numbers an app may allowlist for the live
 	// session stream. (USSD-038)
 	UssdTestNumbersPerApp Key = "ussd.testNumbersPerApp"
+	// UssdTextPackBytes: Size of the text pack of a release (ADR-0146).
+	// (USSD-021)
+	UssdTextPackBytes Key = "ussd.textPackBytes"
 	// WebhooksPerOrg: Outbound webhook endpoints one organisation may configure.
 	// (SRV-062)
 	WebhooksPerOrg Key = "webhooks.perOrg"
@@ -1197,6 +1203,7 @@ var registry = [...]Definition{
 	{Key: UssdDelegateResponseBytes, Unit: UnitBytes, Default: 65536, Warning: 0, Max: 262144, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one reply of an institution's auth delegate."},
 	{Key: UssdExceptionsPerApp, Unit: UnitCount, Default: 20, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Open or active USSD exceptions of one app."},
 	{Key: UssdGatewayRequestBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one request from an HTTP gateway."},
+	{Key: UssdGatewaySessions, Unit: UnitCount, Default: 20000, Warning: 0, Max: 1000000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Sessions that one process of an institution's own USSD gateway keeps at a time (ADR-0146)."},
 	{Key: UssdHomeMenuItems, Unit: UnitCount, Default: 9, Warning: 0, Max: 50, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Entries of an app's USSD home menu or of an organisation's menu for a shared code."},
 	{Key: UssdInputChars, Unit: UnitCodepoints, Default: 64, Warning: 0, Max: 182, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Characters of one typed USSD reply that are read; a longer reply is refused."},
 	{Key: UssdMenuItemsPerScreen, Unit: UnitCount, Default: 8, Warning: 0, Max: 9, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Numbered choices on one USSD screen; the rest follows on the next."},
@@ -1215,5 +1222,6 @@ var registry = [...]Definition{
 	{Key: UssdStepsPerKeypress, Unit: UnitCount, Default: 500, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Action steps one key press may run on the server."},
 	{Key: UssdSubCodeDepth, Unit: UnitCount, Default: 4, Warning: 0, Max: 8, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Levels of a sub-code, such as 2*1 in *878*2*1#."},
 	{Key: UssdTestNumbersPerApp, Unit: UnitCount, Default: 20, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Phone numbers an app may allowlist for the live session stream."},
+	{Key: UssdTextPackBytes, Unit: UnitBytes, Default: 4194304, Warning: 0, Max: 67108864, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of the text pack of a release (ADR-0146)."},
 	{Key: WebhooksPerOrg, Unit: UnitCount, Default: 50, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Outbound webhook endpoints one organisation may configure."},
 }

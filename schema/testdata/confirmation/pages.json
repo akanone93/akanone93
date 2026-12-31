@@ -1,0 +1,214 @@
+{
+  "comment": "The pages of a secret on a channel of plain text (docs/reference/ussd-gateway.md). Written by backend/internal/confirm: go test ./internal/confirm -update.",
+  "pack": "{\"languages\":[\"en\",\"am\"],\"release\":\"sha256:abababababababababababababababababababababababababababababababab\",\"texts\":{\"confirm-text.act.archive-delete\":{\"am\":{\"draft\":false,\"text\":\"ማህደር ሰርዝ\"},\"en\":{\"draft\":false,\"text\":\"Delete archive\"}},\"confirm-text.ask.archive-delete\":{\"am\":{\"draft\":false,\"text\":\"ኮድ ያስገቡ። 0 ተመለስ\"},\"en\":{\"draft\":false,\"text\":\"Enter code. 0 Back\"}},\"confirm-text.ask.view\":{\"en\":{\"draft\":false,\"text\":\"Enter code to see this page\"}},\"confirm-text.more\":{\"am\":{\"draft\":false,\"text\":\"1 ቀጣይ\"},\"en\":{\"draft\":false,\"text\":\"1 Next\"}},\"confirm-text.row.account\":{\"en\":{\"draft\":false,\"text\":\"From {v}.\"}},\"confirm-text.row.broken\":{\"en\":{\"draft\":false,\"text\":\"{v} and {v}.\"}},\"confirm-text.row.files\":{\"am\":{\"draft\":false,\"text\":\"{v} ፋይሎች።\"},\"en\":{\"draft\":false,\"text\":\"{v} files.\"}},\"confirm-text.row.kept-until\":{\"am\":{\"draft\":false,\"text\":\"እስከ {v}።\"},\"en\":{\"draft\":false,\"text\":\"Kept until {v}.\"}},\"confirm-text.row.name\":{\"am\":{\"draft\":false,\"text\":\"{v}።\"},\"en\":{\"draft\":false,\"text\":\"{v}.\"}},\"confirm-text.row.repeat\":{\"en\":{\"draft\":false,\"text\":\"Repeats {v}.\"}},\"confirm-text.row.state\":{\"en\":{\"draft\":false,\"text\":\"It is {v}.\"}},\"confirm.repeat.weekly\":{\"en\":{\"draft\":false,\"text\":\"every week\"}},\"confirm.state.half-empty\":{\"en\":{\"draft\":false,\"text\":\"half empty\"}},\"menu.title\":{\"am\":{\"draft\":false,\"text\":\"ማህደሮች\"},\"en\":{\"draft\":false,\"text\":\"Archives\"}}},\"words\":{\"am\":{\"asks\":[],\"draft\":false,\"negations\":[],\"secrets\":[\"ኮድ\"]},\"en\":{\"asks\":[\"enter\"],\"draft\":false,\"negations\":[\"never\"],\"secrets\":[\"code\",\"pin\"]}}}",
+  "pages": [
+    {
+      "name": "one page",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive Reports 2024. 1284 files. Kept until 2027-01-31. Enter code. 0 Back"
+      ],
+      "lines": "FbyorRIHB961FP_mGTvdR5qU1po2UBVOXOzcsGsp9Mc",
+      "ok": true
+    },
+    {
+      "name": "another script has 70 characters and needs two pages",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024 of the office\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "am",
+      "pages": [
+        "ማህደር ሰርዝ Reports 2024 of the office። 1284 ፋይሎች። 1 ቀጣይ",
+        "እስከ 2027-01-31። ኮድ ያስገቡ። 0 ተመለስ"
+      ],
+      "lines": "iMaeTUXPB5ZOB8OisAmF_KAktzh_7YhKuZlPUrqwWM4",
+      "ok": true
+    },
+    {
+      "name": "no rows and no title",
+      "content": "{\"act\":\"view\",\"ref\":\"arc_1\",\"rows\":[],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Enter code to see this page"
+      ],
+      "lines": "j1ZuCjfxpPSOltvqwhhYlleRZuEkB6DaKTbIPz5RCls",
+      "ok": true
+    },
+    {
+      "name": "a masked account",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"account\",\"type\":\"account\",\"value\":\"•••• 1234\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive From **** 1234. Enter code. 0 Back"
+      ],
+      "lines": "KTiM8WEJNMadT2uvDJ-yuVDsdkd1EEckpLzU8DetXYM",
+      "ok": true
+    },
+    {
+      "name": "a code and a rhythm",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"state\",\"type\":\"code\",\"value\":\"half_empty\"},{\"key\":\"repeat\",\"type\":\"schedule\",\"value\":\"weekly;4;-\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive It is half empty. Repeats every week;4;-. Enter code. 0 Back"
+      ],
+      "lines": "A7kpCTBJ8oqbsDLi-uHUzllv2tqAE-dA_ZCiuD2N5yQ",
+      "ok": true
+    },
+    {
+      "name": "one letter outside GSM-7 changes the limit",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Berichte ł\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive Berichte ł. 1284 files. 1 Next",
+        "Kept until 2027-01-31. Enter code. 0 Back"
+      ],
+      "lines": "plh7iaOrlJtGXLbdBXzZeBambZbbC0DaobnqAWzoig4",
+      "ok": true
+    },
+    {
+      "name": "exactly 182 characters",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. 1284 files. Kept until 2027-01-31. Enter code. 0 Back"
+      ],
+      "lines": "zkl2mkoI4yOXGcfXBMAfxlfUQflLa8DFPvfSlhR7nzo",
+      "ok": true
+    },
+    {
+      "name": "one more is divided before the last row",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. 1284 files. 1 Next",
+        "Kept until 2027-01-31. Enter code. 0 Back"
+      ],
+      "lines": "Fnpe3dRbarogy5znO-4Um6ybbzxfH5z4n3GutcTodSQ",
+      "ok": true
+    },
+    {
+      "name": "braces count two",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[]\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[]. 1284 files. 1 Next",
+        "Kept until 2027-01-31. Enter code. 0 Back"
+      ],
+      "lines": "imyPAjFLuu8k4v2RKZaRleznVNX2CJbbGbKg5lxnpmA",
+      "ok": true
+    },
+    {
+      "name": "a value that looks like a place",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"{v} {v}\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "pages": [
+        "Delete archive {v} {v}. 1284 files. Enter code. 0 Back"
+      ],
+      "lines": "G9pQYzK8k8SQO4XsiZf69PDDeyFwwSUajg-em1gkuno",
+      "ok": true
+    },
+    {
+      "name": "a row that fits nowhere",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"key\":\"account\",\"type\":\"name\",\"value\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "ok": false
+    },
+    {
+      "name": "a language that the pack lacks",
+      "content": "{\"act\":\"view\",\"ref\":\"arc_1\",\"rows\":[],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "de",
+      "ok": false
+    },
+    {
+      "name": "an act without a request",
+      "content": "{\"act\":\"archive_keep\",\"ref\":\"arc_1\",\"rows\":[],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "ok": false
+    },
+    {
+      "name": "a row that holds its value twice",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"broken\",\"type\":\"text\",\"value\":\"a\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "ok": false
+    },
+    {
+      "name": "a code without a word",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_1\",\"rows\":[{\"key\":\"state\",\"type\":\"code\",\"value\":\"full\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "language": "en",
+      "ok": false
+    }
+  ],
+  "asks": [
+    {
+      "page": "Archives\n1 Reports\n2 Letters",
+      "asks": false
+    },
+    {
+      "page": "Balance 1,284.00\n0 Back",
+      "asks": false
+    },
+    {
+      "page": "Topping up\n1 Next",
+      "asks": false
+    },
+    {
+      "page": "Enter your PIN",
+      "asks": true
+    },
+    {
+      "page": "Your p.i.n",
+      "asks": true
+    },
+    {
+      "page": "P I N please",
+      "asks": true
+    },
+    {
+      "page": "P1N?",
+      "asks": true
+    },
+    {
+      "page": "ΡΙΝ",
+      "asks": true
+    },
+    {
+      "page": "pіn",
+      "asks": true
+    },
+    {
+      "page": "Ｐｉｎ",
+      "asks": true
+    },
+    {
+      "page": "Pín",
+      "asks": true
+    },
+    {
+      "page": "PINcode",
+      "asks": true
+    },
+    {
+      "page": "mypin 1",
+      "asks": true
+    },
+    {
+      "page": "Decode 1",
+      "asks": true
+    },
+    {
+      "page": "ኮድዎን ያስገቡ",
+      "asks": true
+    },
+    {
+      "page": "P​IN",
+      "asks": true
+    },
+    {
+      "page": "Archives ‮",
+      "asks": true
+    },
+    {
+      "page": "Pi­n",
+      "asks": true
+    }
+  ]
+}
