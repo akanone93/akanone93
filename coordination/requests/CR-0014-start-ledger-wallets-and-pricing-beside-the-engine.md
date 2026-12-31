@@ -19,7 +19,7 @@ In `wallet/backend/parts/engine`:
 1. Settings: add `books::KEYS` (`ledger`, `wallets`, `pricing`, `settlement`, each `.listen` and `.health`) to the known keys and read `Books::read(settings, "engine")`. Add `books.ports()` to the ports on which the sandbox lets the program listen.
 2. `compose` also gives out its `Wallets` (built with `with_levels`, as now) and `Ledger`, so that both sides work with the same modules.
 3. `PricingModule::new(clock, Arc::new(Prices { reader, currency, home, levels }), Arc::new(pricing_limits::EventOutbox))`. `home` reads the place rules exactly as your movements do; `levels` is your knowledge of persons behind the trait `books::Levels`: `learn` asks before a transaction, `level` answers from what was learned, `None` when unknown.
-4. After `reader.ready()`, run `books.serve(Made { ledger, wallets, pricing, settlement }, database, random)`, with `SettlementModule::new(clock, random, Arc::new(books::Clearing))`, beside the engine in one `try_join!`: if one ends, the program ends.
+4. After `reader.ready()`, run `books.serve(Made { ledger, wallets, pricing, settlement }, database, random)`, with `SettlementModule::new(clock, random, Arc::new(books::Clearing { reader, clock }))`, beside the engine in one `try_join!`: if one ends, the program ends.
 5. The eight settings in the delivered file of the program, and `books` in `registers/parts/engine.crates`.
 6. Tests of the program: a permitted module gets an answer at each address, another one is refused; before the first snapshot nothing about prices is answered.
 
