@@ -10,6 +10,27 @@
       "refapi.invalid"
     ]
   },
+  "collections": [
+    {
+      "description": "The calculations of this device, one for each term.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "payment",
+          "type": "string"
+        }
+      ],
+      "id": "01d0c450-6c00-7000-8000-000000000360",
+      "key": "quotes",
+      "primaryKey": [
+        "id"
+      ],
+      "version": 1
+    }
+  ],
   "dataSources": [
     {
       "config": {

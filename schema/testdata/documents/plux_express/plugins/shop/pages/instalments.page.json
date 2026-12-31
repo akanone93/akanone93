@@ -1,4 +1,43 @@
 {
+  "dataSources": [
+    {
+      "config": {
+        "value": "12 %"
+      },
+      "id": "01d0c450-6c00-7000-8000-000000000361",
+      "kind": "static",
+      "mock": "12 %",
+      "name": "rate",
+      "type": "string"
+    },
+    {
+      "config": {
+        "function": "loan.calculateSchedule",
+        "params": {
+          "annualRate": "0.12",
+          "months": 12,
+          "principal": "1000"
+        },
+        "select": "monthlyPayment"
+      },
+      "id": "01d0c450-6c00-7000-8000-000000000362",
+      "kind": "function",
+      "mock": "88.85",
+      "name": "example",
+      "type": "string"
+    },
+    {
+      "config": {
+        "collection": "quotes",
+        "orderBy": "id"
+      },
+      "id": "01d0c450-6c00-7000-8000-000000000363",
+      "kind": "database",
+      "mock": [],
+      "name": "saved",
+      "type": "list<SavedQuote>"
+    }
+  ],
   "id": "01d0c450-6c00-7000-8000-000000000315",
   "key": "instalments",
   "kind": "page",
@@ -31,6 +70,36 @@
         "slots": {
           "child": {
             "children": [
+              {
+                "id": "01d0c450-6c00-7000-8000-000000004012",
+                "props": {
+                  "data": {
+                    "$t": "01d0c450-6c00-7000-8000-00000000920d",
+                    "args": {
+                      "rate": {
+                        "$expr": "data.rate.value ?? \"\""
+                      }
+                    }
+                  }
+                },
+                "testId": "rate",
+                "type": "Text"
+              },
+              {
+                "id": "01d0c450-6c00-7000-8000-000000004013",
+                "props": {
+                  "data": {
+                    "$t": "01d0c450-6c00-7000-8000-00000000920e",
+                    "args": {
+                      "payment": {
+                        "$expr": "data.example.value ?? \"…\""
+                      }
+                    }
+                  }
+                },
+                "testId": "example",
+                "type": "Text"
+              },
               {
                 "events": {
                   "onChanged": {
@@ -209,6 +278,22 @@
                           "path": "page.error",
                           "value": ""
                         },
+                        "next": "save"
+                      },
+                      {
+                        "action": "dbUpsert",
+                        "id": "save",
+                        "input": {
+                          "collection": "quotes",
+                          "key": {
+                            "$expr": "string(page.months)"
+                          },
+                          "record": {
+                            "payment": {
+                              "$expr": "page.payment"
+                            }
+                          }
+                        },
                         "next": "done"
                       },
                       {
@@ -318,6 +403,21 @@
                 "visible": {
                   "$expr": "page.error != \"\""
                 }
+              },
+              {
+                "id": "01d0c450-6c00-7000-8000-000000004014",
+                "props": {
+                  "data": {
+                    "$t": "01d0c450-6c00-7000-8000-00000000920f",
+                    "args": {
+                      "count": {
+                        "$expr": "string(size(data.saved.value ?? []))"
+                      }
+                    }
+                  }
+                },
+                "testId": "saved",
+                "type": "Text"
               }
             ],
             "id": "01d0c450-6c00-7000-8000-000000004011",

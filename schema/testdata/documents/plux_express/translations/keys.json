@@ -365,6 +365,39 @@
       "description": "Job {id}: {status}",
       "id": "01d0c450-6c00-7000-8000-00000000920c",
       "key": "shop.job-row.job"
+    },
+    {
+      "args": [
+        {
+          "name": "rate",
+          "type": "string"
+        }
+      ],
+      "description": "The yearly interest rate of the calculation.",
+      "id": "01d0c450-6c00-7000-8000-00000000920d",
+      "key": "shop.instalments.rate"
+    },
+    {
+      "args": [
+        {
+          "name": "payment",
+          "type": "string"
+        }
+      ],
+      "description": "An example the page shows before anything is calculated.",
+      "id": "01d0c450-6c00-7000-8000-00000000920e",
+      "key": "shop.instalments.example"
+    },
+    {
+      "args": [
+        {
+          "name": "count",
+          "type": "string"
+        }
+      ],
+      "description": "How many calculations this device keeps.",
+      "id": "01d0c450-6c00-7000-8000-00000000920f",
+      "key": "shop.instalments.saved"
     }
   ],
   "kind": "translationKeys",

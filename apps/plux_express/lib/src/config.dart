@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:plux_components/plux_components.dart';
+import 'package:plux_db_drift/plux_db_drift.dart';
 import 'package:plux_express/src/host.dart';
 import 'package:plux_express/src/reference_ca.dart';
 import 'package:plux_flutter/plux_flutter.dart';
@@ -136,6 +137,7 @@ final class ExpressConfig {
     String? storageDirectory,
     PluxErrorHandler? onError,
     String? baseline = 'assets/plux',
+    PluxDatabaseAdapter? database,
   }) => PluxConfig(
     appId: appId,
     endpoint: endpoint,
@@ -147,6 +149,9 @@ final class ExpressConfig {
     baseline: baseline,
     // The instalment calculation runs on the device (FN-050, FN-055).
     functionEngine: PluxFunctions(),
+    // The calculations the instalment page keeps rest in a local collection
+    // (DB-002); tests on the host bring a store with their own key.
+    databaseAdapter: database ?? PluxDriftAdapter(),
     // The order tracker map (OrderTrackerMap) comes from plux_maps, the
     // product and cart components from plux_components.
     widgetPackages: [PluxMaps(), PluxComponents()],

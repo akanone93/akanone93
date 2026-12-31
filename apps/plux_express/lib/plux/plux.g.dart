@@ -215,6 +215,24 @@ final class Product {
   Map<String, Object?> toJson() => {'category': category, 'id': id, 'name': name, 'priceCents': priceCents};
 }
 
+/// The type `SavedQuote`.
+final class SavedQuote {
+  /// Creates a value.
+  const SavedQuote({required this.id, required this.payment});
+
+  /// The value of JSON form [json].
+  factory SavedQuote.fromJson(Map<String, Object?> json) => SavedQuote(id: json['id'] as String, payment: json['payment'] as String);
+
+  /// The field `id`.
+  final String id;
+
+  /// The field `payment`.
+  final String payment;
+
+  /// The JSON form.
+  Map<String, Object?> toJson() => {'id': id, 'payment': payment};
+}
+
 /// The type `Tracking`.
 final class Tracking {
   /// Creates a value.

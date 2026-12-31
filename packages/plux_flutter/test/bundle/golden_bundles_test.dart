@@ -121,7 +121,7 @@ void main() {
             : path.startsWith('plux_bank/')
             ? '0.5.0'
             : path.startsWith('plux_express/')
-            ? '0.6.0'
+            ? '0.7.0'
             : '0.3.0',
         reason: path,
       );

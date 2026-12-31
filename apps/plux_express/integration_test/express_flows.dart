@@ -104,6 +104,7 @@ void expressFlows({
   required ExpressConfig? Function() config,
   Future<String?> Function()? storage,
   Future<PluxStartup> Function(PluxConfig) initialize = Plux.initialize,
+  PluxDatabaseAdapter Function(String directory)? database,
 }) {
   final problems = <PluxException>[];
 
@@ -125,6 +126,7 @@ void expressFlows({
           storageDirectory: dir,
           onError: (e, _) => problems.add(e),
           baseline: null,
+          database: dir == null ? null : database?.call(dir),
         ),
       ),
     );
@@ -268,7 +270,9 @@ void expressFlows({
   testWidgets(
     'the instalments are calculated by the device function while the host '
     'reports the network gone, and a business error of the function reaches '
-    'the page [DX-004] [FN-050] [FN-051] [FN-022]',
+    'the page; a static value, the function as a data source and the kept '
+    'calculations of a local collection stand beside them [DX-004] [DAT-001] '
+    '[DB-006] [FN-050] [FN-051] [FN-022]',
     (tester) async {
       problems.clear();
       // The flows test the app, not the platform keyboard, which on a device
@@ -286,9 +290,16 @@ void expressFlows({
       host.setOnline(online: false);
       await tapSettled(tester, find.text('Instalments'));
       await waitFor(tester, find.text('Calculate on this device'));
+      expect(find.text('Yearly interest rate: 12 %'), findsOneWidget);
+      await waitFor(
+        tester,
+        find.text('Example: 1000 EUR over 12 months costs 88.85 EUR a month'),
+      );
+      expect(find.text('Saved calculations: 0'), findsOneWidget);
       await tapSettled(tester, find.text('Calculate on this device'));
       await waitFor(tester, find.text('Monthly payment: 340.02 EUR'));
       expect(find.text('Instalments: 3'), findsOneWidget);
+      await waitFor(tester, find.text('Saved calculations: 1'));
       expect(
         find.text('Interest in the first month: 10.00 EUR'),
         findsOneWidget,
@@ -297,6 +308,7 @@ void expressFlows({
       await tapSettled(tester, find.text('6 months'));
       await tapSettled(tester, find.text('Calculate on this device'));
       await waitFor(tester, find.text('Instalments: 6'));
+      await waitFor(tester, find.text('Saved calculations: 2'));
 
       // Below the function's minimum it returns a business error, whose
       // code the page shows; the earlier result is cleared.

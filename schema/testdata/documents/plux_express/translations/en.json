@@ -59,7 +59,10 @@
     "01d0c450-6c00-7000-8000-000000009209": "Position: {lat}, {lng}",
     "01d0c450-6c00-7000-8000-00000000920a": "Order {id}",
     "01d0c450-6c00-7000-8000-00000000920b": "In cart: {count}",
-    "01d0c450-6c00-7000-8000-00000000920c": "Job {id}: {status}"
+    "01d0c450-6c00-7000-8000-00000000920c": "Job {id}: {status}",
+    "01d0c450-6c00-7000-8000-00000000920d": "Yearly interest rate: {rate}",
+    "01d0c450-6c00-7000-8000-00000000920e": "Example: 1000 EUR over 12 months costs {payment} EUR a month",
+    "01d0c450-6c00-7000-8000-00000000920f": "Saved calculations: {count}"
   },
   "schemaVersion": "1.0.0"
 }

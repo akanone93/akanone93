@@ -15,6 +15,7 @@ one plugin, `shop`, with no sign-in:
 | `product` | one product and its "Add to cart" button |
 | `cart` | the persisted cart (it survives a restart); placing the order |
 | `order` | live tracking over a WebSocket: `placed`, `picked_up`, `on_the_way`, `delivered` |
+| `instalments` | a payment plan calculated on the device; the rate is static data, the example loads from the function as a data source, and what was calculated is kept in a local collection |
 | `courier` | the courier's jobs; a delivery confirmed while the host reports the network gone is queued in the outbox and replayed once when it is back |
 
 | Path | Contents |

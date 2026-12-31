@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plux_db_drift/plux_db_drift.dart';
 import 'package:plux_express/express.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 // The host run needs the runtime's test hook for the device credential
@@ -53,6 +54,8 @@ void main() {
       dirs.add(d);
       return d.path;
     },
+    database: (dir) =>
+        PluxDriftAdapter(path: '$dir/quotes.sqlite', secrets: _MemorySecrets()),
     initialize: (c) => Plux.initializeWith(
       c,
       RuntimeOverrides(

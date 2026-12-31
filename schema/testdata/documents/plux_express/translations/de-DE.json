@@ -59,7 +59,10 @@
     "01d0c450-6c00-7000-8000-000000009209": "Position: {lat}, {lng}",
     "01d0c450-6c00-7000-8000-00000000920a": "Bestellung {id}",
     "01d0c450-6c00-7000-8000-00000000920b": "Im Warenkorb: {count}",
-    "01d0c450-6c00-7000-8000-00000000920c": "Auftrag {id}: {status}"
+    "01d0c450-6c00-7000-8000-00000000920c": "Auftrag {id}: {status}",
+    "01d0c450-6c00-7000-8000-00000000920d": "Jahreszins: {rate}",
+    "01d0c450-6c00-7000-8000-00000000920e": "Beispiel: 1000 EUR über 12 Monate kosten {payment} EUR im Monat",
+    "01d0c450-6c00-7000-8000-00000000920f": "Gespeicherte Berechnungen: {count}"
   },
   "schemaVersion": "1.0.0",
   "states": {
@@ -119,6 +122,9 @@
     "01d0c450-6c00-7000-8000-000000009209": "translated",
     "01d0c450-6c00-7000-8000-00000000920a": "translated",
     "01d0c450-6c00-7000-8000-00000000920b": "translated",
-    "01d0c450-6c00-7000-8000-00000000920c": "translated"
+    "01d0c450-6c00-7000-8000-00000000920c": "translated",
+    "01d0c450-6c00-7000-8000-00000000920d": "translated",
+    "01d0c450-6c00-7000-8000-00000000920e": "translated",
+    "01d0c450-6c00-7000-8000-00000000920f": "translated"
   }
 }
