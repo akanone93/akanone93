@@ -29,10 +29,11 @@ without it no payment in the wallet app works. The blocks run side by side.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 FPL-02 | L | doing | — |
+| FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 | L | done | — |
 | FPL-22 | Studio's part of USSD (rest of U14) | P-USSD | BAS-02 | XL | done | CHN-029 STU-135–150 USSD-039 |
-| FPL-23 | Evidence for every row whose code is merged | P-USSD | BAS-02 D-24 D-25 | L | done | CHN-002–028 CHN-030–033 CLI-009–013 USSD-001–006 USSD-008 USSD-010–036 USSD-038 |
-| FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | doing | DEP-061 DEP-063 DEP-064 NFR-054 USSD-037 USSD-040 |
+| FPL-23 | Evidence for every row whose code is merged | P-USSD | BAS-02 D-24 D-25 | L | done | CHN-002–028 CHN-030–033 CLI-009–011 CLI-013 USSD-001–006 USSD-008 USSD-010–036 USSD-038 |
+| FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | done | DEP-061 DEP-063 DEP-064 NFR-054 USSD-037 USSD-040 |
+| FPL-25 | Server runtimes from the command line | P-USSD | FPL-24 D-34 | S | open | CLI-012 |
 
 ## AI generation (P12), by the AI session
 
@@ -138,6 +139,8 @@ two hostile organisations. P15 stays parked. **Done when:** the authorisation ma
 
 ### FPL-21 — Small gateway for a PIN over USSD
 
+It needed only the form of the content from FPL-02 (ADR-0145), which is delivered; FPL-02 itself waits for a real phone.
+
 **What:** a program of the platform that takes a typed PIN from the operator, seals it for the application and
 forgets it. **Now:** nothing of it is built. **Do:** CR-0007 with D-06, contract first; the content that is confirmed has the form of FPL-02. **Done when:** the wallet runs it as the part `ussd` of its own
 cell (FWA-25), and no log or trace of any other program holds a digit.
@@ -157,9 +160,13 @@ migration 0090; the text of ADR-0128; private addresses per connection; the comm
 ### FPL-24 — Close the phase
 
 **Do:** plan §8 to §10: deployment, benchmarks, chaos test, the operator document, runbooks, threat model,
-the transfer flow of Plux Bank on USSD, the full gate. Left on 2026-12-31: the cluster test installs the chart without the role
-`ussd`. `NFR-050` to `NFR-053` are measured on the reference machine in PRE-05 and do not hold this task. The check against a
+the transfer flow of Plux Bank on USSD, the full gate. `NFR-050` to `NFR-053` are measured on the reference machine in PRE-05 and do not hold this task. The check against a
 real operator is PRE-11. **Done when:** the exit criteria X1 to X8 of the plan hold.
+
+### FPL-25 — Server runtimes from the command line
+
+**Do:** the server refuses every token on `ServerRuntimeService`, so `plux ussd runtimes` never works against it; its test used a
+stand-in. Carry out D-34. **Done when:** a test runs `plux ussd runtimes enrol` against a real server. Until then Studio enrols.
 
 ### FPL-31 — App skeleton and pictures
 

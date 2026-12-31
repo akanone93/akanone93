@@ -23,23 +23,23 @@ helm-lint: ## Lint the Helm chart, render it for every ci/*-values.yaml and vali
 # Verifies: DEP-003, DEP-004.
 e2e-kind: ## Install the chart on a kind cluster with CloudNativePG, run helm test, enrol the ussd role, a rolling upgrade and two failovers (needs Docker and kubectl)
 	docker build -f backend/Dockerfile --target server -t $(E2E_IMAGE) .
-	GO="$(GO)" HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/e2e-kind.sh
+	HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/e2e-kind.sh
 
 # Verifies: DEP-010.
 restore-drill: ## Restore the installation into a new namespace on kind from its backups at a random point in the last hour, verify releases, bundles and the audit chain, and measure RPO and RTO (needs Docker and kubectl)
 	docker build -f backend/Dockerfile --target server -t $(E2E_IMAGE) .
-	GO="$(GO)" HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/restore-drill.sh
+	HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/restore-drill.sh
 
 # Verifies: DEP-040.
 airgap-kind: ## Build and verify an air-gapped bundle, then install it on kind with outbound networking denied, images from a local registry, and run helm test (needs Docker, kubectl, skopeo and the enterprise module)
 	docker build -f backend/Dockerfile --target server -t $(E2E_IMAGE) .
-	GO="$(GO)" HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/airgap-kind.sh
+	HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" $(HELM_DIR)/airgap-kind.sh
 
 # Verifies: DEP-004, GOV-006, GOV-007, GOV-020, GOV-021, GOV-022, GOV-024, GOV-025, GOV-026, REL-053, REL-060, SEC-142, SEC-143, SEC-162, NFR-024.
 walkthrough-kind: ## Run the scripted regulated-industry audit walkthrough (SSO and SCIM, approvals, staged rollout and health gate, kill switch through break-glass, mandatory update, audit export, reconstruction, rolling upgrade, data-subject request) against the HA chart on kind with the synthetic fleet, and verify the signed evidence bundle (needs Docker, kubectl, the enterprise image and the two browser hooks of test/walkthrough/walkthrough-kind.sh)
 	docker build -f backend/Dockerfile --target server-ee -t $(E2E_IMAGE) .
 	docker build -f backend/Dockerfile --target builder -t $(E2E_BUILDER_IMAGE) .
-	GO="$(GO)" HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" E2E_BUILDER_IMAGE="$(E2E_BUILDER_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" test/walkthrough/walkthrough-kind.sh
+	HELM="$(HELM)" KIND="$(KIND)" E2E_IMAGE="$(E2E_IMAGE)" E2E_BUILDER_IMAGE="$(E2E_BUILDER_IMAGE)" CNPG_VERSION="$(CNPG_VERSION)" CNPG_SHA256="$(CNPG_SHA256)" test/walkthrough/walkthrough-kind.sh
 
 walkthrough-plan: ## Print the plan of the audit walkthrough: every step, the requirements it exercises and what it does; starts nothing
 	cd tools && $(GO) run ./cmd/walkthrough run -dry-run

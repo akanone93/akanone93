@@ -789,7 +789,7 @@ the render splitter; ASVS checks for the new endpoints recorded in `docs/securit
 
 ## 14. Exit report
 
-State of the branch on 2026-12-30. "Open" says what a criterion still lacks.
+State of the branch on 2026-12-31. "Open" says what a criterion still lacks.
 
 | # | Proven by | Open |
 |---|---|---|
@@ -800,13 +800,13 @@ State of the branch on 2026-12-30. "Open" says what a criterion still lacks.
 | X5 | One contract suite for the HTTP profiles, SMPP, Africa's Talking and the profiles of Ethio Telecom and Safaricom Ethiopia; the [operator guide](../guides/ussd-operators.md); a nightly job for the Africa's Talking sandbox | The profiles of the two operators are proven only against the simulator and the SMPP test server, because no operator has given access yet. The nightly job runs nothing until its secret exists |
 | X6 | `make bench-ussd`; [ussd.md](../benchmarks/ussd.md) | The reference run on the reference node; `NFR-050` to `NFR-053` stay `WIP` until then. In the development container, with nothing else running, `NFR-050`, `NFR-052` and `NFR-053` are met |
 | X7 | Studio's unit tests and the browser tests of the USSD pages, with the accessibility sweep and the design gate | — |
-| X8 | Helm chart and Compose stack with the `ussd` role (`make helm-lint`), eight runbooks, the guides | The kind test installs the chart without the role |
+| X8 | Helm chart and Compose stack with the `ussd` role (`make helm-lint`), eight runbooks, the guides | The kind test now enrols the role and runs it with two pods through `helm test`, a rolling upgrade and a cache failover. It ran on 2026-12-31 with an ordinary PostgreSQL and a locally assembled image, because the container could not download the images of CloudNativePG; the run with CloudNativePG and its failover comes with GitHub's CI (`make e2e-kind`). No session is dialled in the cluster; the integration tests do that |
 
-Two requirements are not finished:
+Every other requirement of the phase is `DONE`. After the first report came, by the maintainer's answers of 2026-12-31
+(D-06, D-24, D-25):
 
-- `USSD-028` (**SHOULD**): the approval of a transaction in the registered app is built on a branch and not merged. It
-  needs a new audience of the token exchange, which is a security control (AGENTS §7). Until then a transaction that needs
-  such an approval is refused.
-- `CHN-027`: `sendSms` works on text channels. From a phone it is refused, for the same reason.
+- `USSD-028` and `CHN-027`: the approval in the registered app and `sendSms` from a phone.
+- The general confirmation (`FPL-02`, ADR-0145) and with it the institution's own gateway (`FPL-21`, ADR-0146): where it
+  runs, no program of the platform holds a digit of the PIN.
 
 The Amharic texts need the review of a native speaker.
