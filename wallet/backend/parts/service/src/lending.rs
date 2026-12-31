@@ -30,7 +30,7 @@ use lending::product::Terms;
 use lending::{CodeKey, LendingModule, Parts};
 
 use crate::around::Around;
-use crate::net::{Net, step};
+use crate::net::{Filled, Net, step};
 use standing::House;
 use standing::absent_boxed;
 
@@ -124,13 +124,43 @@ impl History for Peers {
 }
 
 impl Notices for Peers {
-    absent_boxed! { false =>
-        documents_missing(ApplicationId, PartyId, i32, &'a [String]) -> Later<'a, bool>;
+    fn documents_missing<'a>(
+        &'a self,
+        application: ApplicationId,
+        borrower: PartyId,
+        number: i32,
+        documents: &'a [String],
+    ) -> Later<'a, bool> {
+        Box::pin(async move {
+            let (application, number) = (application.to_string(), number.to_string());
+            let Ok(key) = step(&["documents_missing", &application, &number]) else {
+                return false;
+            };
+            let values = Filled::default().text("documents", &documents.join(", "));
+            let told = self
+                .net
+                .tell("loan_documents_missing", borrower, &key, values);
+            told.await.is_ok()
+        })
     }
 }
 
 impl Reminders for Peers {
-    absent_boxed! { false => remind(&'a str, PartyId, &'static str) -> Later<'a, bool>; }
+    fn remind<'a>(
+        &'a self,
+        key: &'a str,
+        borrower: PartyId,
+        template: &'static str,
+    ) -> Later<'a, bool> {
+        Box::pin(async move {
+            let Ok(key) = step(&["remind", template, key]) else {
+                return false;
+            };
+            let template = format!("loan_{template}");
+            let told = self.net.tell(&template, borrower, &key, Filled::default());
+            told.await.is_ok()
+        })
+    }
 }
 
 impl Assess for Peers {

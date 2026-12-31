@@ -46,7 +46,6 @@ service/src/agents.rs	course
 service/src/agents.rs	credit_commission
 service/src/agents.rs	grade
 service/src/agents.rs	keep_payer
-service/src/agents.rs	notify
 service/src/agents.rs	owes
 service/src/agents.rs	own_record
 service/src/agents.rs	pay_commission
@@ -67,7 +66,6 @@ service/src/business.rs	deliver
 service/src/business.rs	end_sessions
 service/src/business.rs	facts
 service/src/business.rs	hand_out
-service/src/business.rs	notify
 service/src/business.rs	obligations
 service/src/business.rs	payment
 service/src/business.rs	pdf
@@ -119,7 +117,6 @@ service/src/lending.rs	copy
 service/src/lending.rs	create
 service/src/lending.rs	decide
 service/src/lending.rs	deliver
-service/src/lending.rs	documents_missing
 service/src/lending.rs	enquire
 service/src/lending.rs	facts
 service/src/lending.rs	guarantee
@@ -132,7 +129,6 @@ service/src/lending.rs	provision
 service/src/lending.rs	put_mandate
 service/src/lending.rs	read
 service/src/lending.rs	related
-service/src/lending.rs	remind
 service/src/lending.rs	remove_record
 service/src/lending.rs	repaid
 service/src/lending.rs	repay
@@ -183,7 +179,6 @@ service/src/merchants.rs	quote_refund
 service/src/merchants.rs	send_refund
 service/src/merchants.rs	start_card
 service/src/merchants.rs	wants_review
-service/src/payments.rs	debit_news
 service/src/payments.rs	execute_debit
 service/src/payments.rs	get_bill
 service/src/payments.rs	get_payment
@@ -195,11 +190,9 @@ service/src/payments.rs	mandate_active
 service/src/payments.rs	operator_of
 service/src/payments.rs	own_billers
 service/src/payments.rs	own_debit_max
-service/src/payments.rs	payment_result
 service/src/payments.rs	phones
 service/src/payments.rs	refuse_at_network
 service/src/payments.rs	send_token
-service/src/payments.rs	token_late
 service/src/payments.rs	validate_reference
 service/src/savings.rs	certificate
 service/src/savings.rs	holding_transactions

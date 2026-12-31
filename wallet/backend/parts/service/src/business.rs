@@ -29,7 +29,7 @@ use kit_program::run::StartFault;
 use standing::Chosen;
 
 use crate::around::Around;
-use crate::net::{Net, Opening, step};
+use crate::net::{Filled, Net, Opening, step};
 use standing::absent_boxed;
 
 /// Everything around `business`.
@@ -223,13 +223,35 @@ impl Billing for Peers {
         tax_rule(PartyId, &'static str) -> Work<'a, TaxRule, Unavailable>;
         register(PartyId, &'a str, &'a str) -> Work<'a, Authority, Unavailable>;
         hand_out(PartyId, &'a str, bool) -> Work<'a, (), Unavailable>;
-        notify(&'a Notice) -> Work<'a, (), Unavailable>;
         statement(WalletId, CalendarDate, CalendarDate) -> Work<'a, Statement, Unavailable>;
         pdf(&'a str) -> Work<'a, Vec<u8>, Unavailable>;
         planned(WalletId) -> Work<'a, Vec<(u16, i64)>, Unavailable>;
         target_allowed(PartyId, &'static str, &'a str) -> Work<'a, bool, Unavailable>;
         deliver(&'a Parcel<'a>) -> Work<'a, (), Unavailable>;
         tell_administrators(PartyId, &'a str) -> Work<'a, (), Unavailable>;
+    }
+
+    fn notify<'a>(&'a self, notice: &'a Notice) -> Work<'a, (), Unavailable> {
+        Box::pin(async move {
+            // A payer that is no party here is reached by no message.
+            let payer = PartyId::parse(&notice.payer).map_err(|_| Unavailable)?;
+            let template = match &*notice.kind {
+                "reminder" => "invoice_reminder",
+                "changed" => "invoice_changed",
+                _ => return Err(Unavailable),
+            };
+            let company = self.net.masked(&notice.organisation).await.map_err(down)?;
+            let company = company
+                .and_then(|company| company.name)
+                .ok_or(Unavailable)?;
+            let values = Filled::default()
+                .text("company", &company)
+                .text("reference", &notice.reference)
+                .money("money", notice.open);
+            let key = step(&["notice", template, &notice.id]).map_err(down)?;
+            let told = self.net.tell(template, payer, &key, values);
+            told.await.map_err(down)
+        })
     }
 
     fn owns<'a>(

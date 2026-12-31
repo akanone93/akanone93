@@ -6,6 +6,7 @@
 //! field; a field that is missing or unknown makes no answer.
 
 mod connector;
+mod message;
 mod movement;
 mod party;
 mod settlement;
@@ -26,6 +27,7 @@ use kit_program::part::{Common, hex};
 use kit_program::run::StartFault;
 
 pub(crate) use connector::{Class, Kind, Outward, Said};
+pub(crate) use message::Filled;
 pub(crate) use movement::{End, Look, MandateBody, QuoteBody, Quoted, Standing};
 pub(crate) use party::{Masked, Outside, Text};
 pub(crate) use settlement::Days;
@@ -84,6 +86,7 @@ called! {
     LIST_BATCHES = "settlement.ListBatches", Settlement, false;
     GET_BATCH = "settlement.GetBatch", Settlement, false;
     END_PAYOUT_ACCOUNT = "settlement.EndPayoutAccount", Settlement, true;
+    SEND = "message.Send", Messages, true;
 }
 
 /// The modules that a program can be told to reach, with the name of their service.
@@ -108,6 +111,11 @@ const REACHED: &[(Module, &str, &str)] = &[
         Module::Consent,
         "consent.address",
         "wallet.v1.ConsentService",
+    ),
+    (
+        Module::Messages,
+        "messages.address",
+        "wallet.v1.MessageService",
     ),
     (Module::Risk, "risk.address", "wallet.v1.RiskService"),
     (
@@ -305,6 +313,7 @@ mod tests {
             consent::OPERATIONS,
             risk::OPERATIONS,
             merchants::OPERATIONS,
+            ::messages::OPERATIONS,
             ::settlement::OPERATIONS,
         ];
         for called in ALL {

@@ -7,6 +7,7 @@
 //! refuses.
 
 mod accounts;
+mod agent_notices;
 mod agents;
 mod around;
 mod asked;

@@ -16,7 +16,7 @@ frame needs no change; `people` does the same for `consent`.
 | `wallets` | `parts/books` | `parts/service` calls it already | The same |
 | `pricing-limits` | `parts/books` | none | The same |
 | `settlement` | `parts/books` | `merchants` (batches, end of a payout account), `agents` (end of a payout account) | Built and tested; reads and ends work, everything that needs money around it still refuses |
-| `messages` | `parts/service` | the modules of `message.Send`, from outside | Runs with rules, signed texts, people, gateways and its job `deliver`; tested over TLS from the call to the gateway |
+| `messages` | `parts/service` | `agents`, `lending`, `payments`, `business` (payers) | Runs with rules, signed texts, people, gateways and its job `deliver`; tested over TLS from the call to the gateway |
 
 `messages` needs in its file `texts.folder`, `connector.sms` (`_second`, `connector.push`, `connector.email`), and in its
 folder of keys `text-packs` (one public key on each line). The purposes of `parties` and `consent` need its lines for
@@ -50,3 +50,6 @@ measure of this task: it may only become shorter.
 - 21 of the 31 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
   module never gets its rules. `message_rules` and `releases` are added; the others follow with their modules.
 - The program of `configuration` attaches no owner of prices: the check of `PRL-050` is not asked. It belongs to FWA-13.
+- `payments` sends a token also to a number that is not the customer's own. `message.Send` takes a number only for a
+  code, so `send_token` stays refused; the token stays visible in the app.
+- `identity` lets no module end or list sessions yet (`BUS-008`): the request is in the letter box for `W-ENGINE`.

@@ -26,6 +26,7 @@ use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use serde_json::json;
 
+use crate::agent_notices;
 use crate::around::Around;
 use crate::net::{Net, Opening, step};
 use standing::absent;
@@ -195,7 +196,6 @@ impl Outside for Peers {
         grade(&str, &[(String, String)]) -> Answer<Option<u32>>;
         verified_account(PartyId, &str) -> Answer<bool>;
         owes(PartyId) -> Answer<bool>;
-        notify(PartyId, Notice) -> Answer<()>;
         pay_commission(&str, PartyId, Money) -> Answer<Option<MovementId>>;
         statement(PartyId, &str) -> Answer<String>;
         review(&str) -> Answer<()>;
@@ -284,6 +284,14 @@ impl Outside for Peers {
 
     async fn report_self_dealing(&self, actor: PartyId, customer: PartyId) -> Answer<()> {
         self.fraud("self_dealing", actor, &[customer]).await
+    }
+
+    async fn notify(&self, party: PartyId, notice: Notice) -> Answer<()> {
+        let found = agent_notices::message(&self.house, &notice);
+        let (template, once, values) = found.ok_or(Unanswered)?;
+        let key = step(&["notice", template, &party.to_string(), &once]).map_err(down)?;
+        let told = self.net.tell(template, party, &key, values);
+        told.await.map_err(down)
     }
 
     async fn open_case(&self, reference: &str, agent: PartyId) -> Answer<()> {

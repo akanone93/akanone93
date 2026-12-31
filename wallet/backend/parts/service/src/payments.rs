@@ -9,7 +9,7 @@ use std::sync::Arc;
 use kit_contract::{Admitted, Declared, Halted, Module, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
-use kit_ids::{CalendarDate, Clock as _, Random, SystemClock};
+use kit_ids::{CalendarDate, Clock as _, PartyId, Random, SystemClock};
 use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::ask::{NotDone, confirmation};
@@ -27,8 +27,8 @@ use serde_json::json;
 
 use crate::around::Around;
 use crate::net::{
-    self, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text, halted, keyed,
-    minted, step, text, unsettled,
+    self, Filled, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text, halted,
+    keyed, minted, step, text, unsettled,
 };
 use standing::absent;
 use standing::{Chosen, House};
@@ -403,12 +403,68 @@ impl Parties for Peers {
 }
 
 impl Messages for Peers {
-    // These reach the person through the events of the module (messages §15).
-    absent! { Err(Down) =>
-        send_token(&str, &str, &str, &str, [u8; 16]) -> Answered<()>;
-        debit_news(&str, DebitNews, &str, Money, &str, [u8; 16]) -> Answered<()>;
-        payment_result(&str, &str, bool, [u8; 16]) -> Answered<()>;
-        token_late(&str, &str, [u8; 16]) -> Answered<()>;
+    // `message.Send` takes a number only for a code: a token to another number has no way yet.
+    absent! { Err(Down) => send_token(&str, &str, &str, &str, [u8; 16]) -> Answered<()>; }
+
+    async fn debit_news(
+        &self,
+        party: &str,
+        news: DebitNews,
+        payee_name_ref: &str,
+        amount: Money,
+        day: &str,
+        key: [u8; 16],
+    ) -> Answered<()> {
+        let payee = self.net.note(payee_name_ref).await.map_err(down)?;
+        let (_, payee) = payee.ok_or(Down)?;
+        let template = match news {
+            DebitNews::Confirm => "debit_confirm",
+            DebitNews::Coming => "debit_coming",
+            DebitNews::Missing => "debit_missing",
+            DebitNews::Executed => "debit_executed",
+            DebitNews::Refused => "debit_refused",
+        };
+        let values = Filled::default()
+            .text("payee", &payee)
+            .money("money", amount)
+            .date("date", CalendarDate::parse(day).map_err(|_| Down)?);
+        self.told(template, party, key, values).await
+    }
+
+    async fn payment_result(
+        &self,
+        party: &str,
+        purchase_id: &str,
+        paid: bool,
+        key: [u8; 16],
+    ) -> Answered<()> {
+        let template = if paid {
+            "payment_done"
+        } else {
+            "payment_failed"
+        };
+        let values = Filled::default().text("reference", purchase_id);
+        self.told(template, party, key, values).await
+    }
+
+    async fn token_late(&self, party: &str, purchase_id: &str, key: [u8; 16]) -> Answered<()> {
+        let values = Filled::default().text("reference", purchase_id);
+        self.told("token_late", party, key, values).await
+    }
+}
+
+impl Peers {
+    async fn told(
+        &self,
+        template: &str,
+        party: &str,
+        key: [u8; 16],
+        values: Filled,
+    ) -> Answered<()> {
+        let party = PartyId::parse(party).map_err(|_| Down)?;
+        let key = keyed(key).map_err(down)?;
+        let told = self.net.tell(template, party, &key, values);
+        told.await.map_err(down)
     }
 }
 

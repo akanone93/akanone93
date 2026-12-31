@@ -495,6 +495,11 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `payment.tokenMissing` | `token_missing` | money | P+S | one | money, reference, next date |
 | `payment.autoPayUpcoming` | `autopay_upcoming` | service | P→S | one | biller, money, date |
 | `payment.autoPayFailed` | `autopay_failed` | money | P→S | one | biller, reason |
+| `message.Send` by `payments` | `payment_done`, `payment_failed` | money | P→S | one | reference |
+| `message.Send` by `payments` | `token_late` | money | P→S | one | reference |
+| `message.Send` by `payments` | `debit_confirm`, `debit_coming`, `debit_missing` | money | P→S | No | payee, money, date |
+| `message.Send` by `payments` | `debit_executed`, `debit_refused` | money | P→S | one | payee, money, date |
+| `message.Send` by `business`, to the payer | `invoice_reminder`, `invoice_changed` | service | P→S | Yes | company, reference, money |
 | **Cards** | | | | | |
 | `card.issued`, `card.activated` | `card_issued` | security | P→S | No | masked card, state |
 | `card.deliveryChanged` | `card_delivery` | service | P | Yes | state, date |
@@ -520,6 +525,8 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `lending.hardshipRequested`, `lending.hardshipDecided` | `hardship_update` | service | P→S, E | No | state, next step, date |
 | `lending.restructured` | `loan_changed` | money | P→S, E | No | money, first date |
 | `lending.guarantorNotice`, to the guarantor | `guarantor_notice` | money | P+S, E | No | party name, money, date |
+| `message.Send` by `lending` | `loan_documents_missing` | service | P→S | Yes | documents |
+| `message.Send` by `lending` | `loan_` and the word of the reminder, for example `loan_instalment_due`, `loan_arrears`, `loan_cancellation_return` | money | P→S | No | — |
 | **Savings and insurance** | | | | | |
 | `savings.goalReached` | `goal_reached` | service | P | Yes | money |
 | `savings.ruleSkipped`, `savings.rulePaused` | `saving_skipped` | service | P | Yes | money, reason |
@@ -543,6 +550,13 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `agent.commissionPaid` | `commission_paid` | money | P | Yes | money, period |
 | `agent.cashHandoverQuestioned`, to customer and outlet | `cash_question` | security | P+S | No | money, outlet, how to answer |
 | `agent.cardHandedOut` | `card_handed_out` | security | P→S | No | masked card, outlet |
+| `message.Send` by `agents` | `cash_in_done`, `cash_out_done` | money | P→S | one | reference, outlet, outlet name, money; fee for cash in |
+| `message.Send` by `agents` | `cash_out_paid` | money | P | Yes | reference, money |
+| `message.Send` by `agents` | `handover_question`, `handover_disputed`, `handover_decided` | security | P+S | No | reference |
+| `message.Send` by `agents` | `agent_service_done`, `agent_service_failed`, `agent_card_done` | money | P→S | one | reference, outlet |
+| `message.Send` by `agents` | `rebalance_question`, `rebalance_ended` | service | P→S | Yes | — |
+| `message.Send` by `agents` | `shift_difference`, `shift_not_counted` | service | P→S | Yes | — |
+| `message.Send` by `agents` | `training_due`, `class_narrows` | service | P→S | No | date |
 | **Merchants and companies** | | | | | |
 | `merchant.registered`, `merchant.statusChanged` | `shop_state` | security | P+S, E | No | state, next step |
 | `merchant.paymentReceived` | `shop_payment` | money | P→S | Yes | money, reference |
