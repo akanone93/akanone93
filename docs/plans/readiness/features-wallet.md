@@ -13,8 +13,8 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FWA-01 | Sheet of open questions, and the rows for four approved products | W-CORE | — | M | open | — |
-| FWA-02 | Build the four products | W-CORE | FWA-01 D-11 FWA-10 | XL | open | — |
+| FWA-01 | Sheet of open questions, and the rows for four approved products | W-CORE | — | M | done | — |
+| FWA-02 | Build the four products | W-CORE | FWA-01 D-11 FWA-10 | XL | open | CRD-080–086 PMT-090–096 PMT-100–106 PTY-120–127 |
 | FWA-03 | Registration of the phone, sign-in and PIN through the real programs | W-ENGINE | FPL-01 FPL-02 FPL-03 FPL-04 | XL | open | IDN-001 IDN-011 IDN-024 PLT-010 PLT-073 PLT-076–078 TRF-033 |
 | FWA-04 | PIN service: enrolment bound to the phone's key | W-GUARD | BAS-03 D-11 | M | open | PRF-021 |
 | FWA-05 | Approvals over the network, rights that end at once, sign-in to the business portal | W-ENGINE | FWA-03 FWA-04 | XL | open | ACC-011 BUS-110 PRT-520–526 SCR-090 SCR-094 SCR-173 STF-062 |
@@ -27,7 +27,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FWA-10 | Give every call between programs its other side | W-CORE | BAS-03 | XL | open | ARC-102 ARC-105 |
+| FWA-10 | Give every call between programs its other side | W-CORE | BAS-03 | XL | doing | ARC-102 ARC-105 |
 | FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 D-11 | L | open | ARC-061 ARC-106–108 MOV-031 MOV-091 |
 | FWA-12 | The missing programs at the edge | W-CORE | FWA-10 D-11 | XL | open | ARC-062 ARC-073 ARC-075 ARC-080 MKT-125 SCR-004 SCR-061 SCR-070 SCR-071 |
 | FWA-13 | Every setting has an effect | W-CORE | FWA-10 D-11 | L | open | BUS-016 CFG-113–115 QLT-053 |
@@ -64,6 +64,8 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 ## Details
 
 ### FWA-01 — Sheet of open questions, and the rows for four approved products
+
+The sheet: [questions-1.md](../../../wallet/notes/questions-1.md).
 
 **Now:** four products are approved but have no requirement yet
 ([W-0028](../../../wallet/docs/adr/w-0028-one-running-system.md)): cash from a machine without a card, one payment

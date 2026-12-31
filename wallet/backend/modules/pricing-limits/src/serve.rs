@@ -165,6 +165,12 @@ impl PricingModule {
             None => asked.ok_or(Fault::invalid("partyId"))?,
         };
         let rules = self.limit_rules()?;
+        self.boundaries.step_boundary(Boundary::new(
+            "pricing.GetRemainingLimits",
+            "learn",
+            Moment::BeforeSending,
+        ));
+        self.cell.learn(party, "pricing.GetRemainingLimits").await;
         let Customer { facts, places, .. } = known(self.cell.customer(party))?;
         let currency = rules.set().own_currency;
         let one = Money::new(currency, 1)

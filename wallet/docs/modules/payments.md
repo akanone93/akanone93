@@ -348,6 +348,35 @@ A payee charges the account of a customer through a network. The function exists
 | `PMT-084` | `payment.ReclaimDebit` **MUST** give back an executed debit completely and without a question within `debits.refundDays`, and an unauthorised one within `debits.unauthorisedMonths`; later it **MUST** be refused with `WLT-1872` and a dispute offered. The payee gets nothing twice: a debit that was given back by the network **MUST NOT** be given back again. | P, F, E | High | WIP |
 | `PMT-085` | If the money is missing on the day, then the debit **MUST** be refused at the network with its code, and the customer **MUST** be told before the time of the network, `payment.debitNotice` earlier, when the announced sum is above the balance. | F, E | Medium | WIP |
 
+### 5.10 One payment for several sellers
+
+A shop system that sells for several sellers asks for one payment. The function is off by default ([W-0035](../adr/w-0035-answers-and-four-products.md)).
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-090` | A customer **MUST** be able to pay all sellers of one basket with one confirmation, which **MUST** show each seller by its registered name, the amount of each, the charges and the total. | E, S | High | SPEC |
+| `PMT-091` | The parts **MUST** add up to the total in whole minor units. A part, seller or amount that changes after the quote **MUST** need a new confirmation. | P, S | High | SPEC |
+| `PMT-092` | The total **MUST** be reserved first; then each part **MUST** be a movement of its own to its seller, with its own receipt, paid at most once, also after a crash. | P, F | High | SPEC |
+| `PMT-093` | If a part is refused, then its money **MUST** be freed exactly once, the other parts **MUST** stay, and the customer **MUST** be told which seller was not paid. | F, E | High | SPEC |
+| `PMT-094` | A refund **MUST** be started only by the seller of the part and **MUST NOT** exceed what this part has paid. | P, S | High | SPEC |
+| `PMT-095` | A seller **MUST** see its own part only, and neither the total nor the other sellers. | S | High | SPEC |
+| `PMT-096` | The module **MUST** take a basket only from a shop system that has an agreement for it, and only with sellers that are active and that this agreement names. | S | High | SPEC |
+
+### 5.11 A program that pays for a person
+
+A customer allows a program, for example an assistant, to pay within bounds. The function is off by default ([W-0035](../adr/w-0035-answers-and-four-products.md)).
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-100` | A customer **MUST** be able to allow a program to pay by a mandate with the largest amount of one payment, the largest sum of a period, an end and a list of shops. The mandate **MUST** need `approve+` and **MUST** show all of these. | E, S | High | SPEC |
+| `PMT-101` | The program **MUST** have a key of its own that the mandate names and **MUST** sign every payment with it. It **MUST NOT** receive or use a PIN, a session or an approval of the person. | S | High | SPEC |
+| `PMT-102` | A payment outside amount, sum, shop or end of the mandate **MUST** be refused before money moves, also when several arrive at the same moment. | P, S | High | SPEC |
+| `PMT-103` | Each payment **MUST** name its mandate and **MUST** be decided by `risk` as started by a program; limits of the person **MUST** count it. | I, S | High | SPEC |
+| `PMT-104` | The person **MUST** be told of each payment, **MUST** see all of them with the program that made them, and **MUST** be able to end the mandate at once with a session only. | E | High | SPEC |
+| `PMT-105` | Above an amount that the person chooses, a payment **MUST** wait for the approval of the person; without an answer in time it **MUST** be refused. | E, F | High | SPEC |
+| `PMT-106` | A mandate of a program **MUST NOT** allow a transfer to a person, cash, an exchange, a change of data or a further mandate. | S | High | SPEC |
+
+
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |

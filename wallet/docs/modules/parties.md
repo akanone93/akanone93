@@ -454,6 +454,22 @@ stateDiagram-v2
 | `PTY-109` | A person **MUST** be able to state, and staff with the consent of the person to enter, that more care is needed: a code from the list of the institution, the wished way of contact and an end. The system **MUST NOT** ask for a diagnosis or a cause. The person **MUST** see and be able to remove the mark at any time. | E, S | High | WIP |
 | `PTY-110` | The mark **MUST** be readable only for `support` and `trust` with a purpose of their own, and **MUST NOT** reach prices, loans, insurance, advertising or a report about single persons. It **MUST** lead to clearer warnings, the offer of a longer waiting time and a human contact, and **MUST NOT** lead to a refusal or a worse condition. | S, U | High | SPEC |
 
+### 5.12 An adult who acts for another adult
+
+For example a daughter who pays the bills of her father. The function is off by default ([W-0035](../adr/w-0035-answers-and-four-products.md)).
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-120` | An adult **MUST** be able to let another adult see the own wallets, or see them and act, until a chosen end. The relation **MUST** become `active` only after `approve+` of the owner and the acceptance of the other; both **MUST** be identified persons. | E, S | High | SPEC |
+| `PTY-121` | The rights **MUST** be chosen one by one from a closed list: see, pay named payees, pay up to an amount. Rights to change PIN, phones, contacts, limits or relations **MUST NOT** be on it. | S | High | SPEC |
+| `PTY-122` | Where a court or a signed document gives the right to act, staff **MUST** enter it with the document by two persons, and the rights and the end **MUST** be those of the document. | S, I | High | SPEC |
+| `PTY-123` | The acting person **MUST** use the own sign-in and the own approval for every action. Record, receipt and message **MUST** name both persons. | S, E | High | SPEC |
+| `PTY-124` | The owner **MUST** be told of every payment made for them, **MUST** see everything the other has done, and **MUST** be able to end the relation at once with a session only. | E | High | SPEC |
+| `PTY-125` | The acting person **MUST NOT** be able to pay themself or a party they hold a role in, unless the owner has named exactly this payee. | S | High | SPEC |
+| `PTY-126` | When the relation ends, one of both dies or is restricted, or the document expires, every right **MUST** end at once and every open approval of the acting person **MUST** become void. | I, F | High | SPEC |
+| `PTY-127` | Payments of the acting person **MUST** count in the limits of the owner and in the amount of the relation, also when several arrive at the same moment. | P | High | SPEC |
+
+
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |

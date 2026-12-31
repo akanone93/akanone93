@@ -366,6 +366,21 @@ sequenceDiagram
 | `CRD-076` | If the name of the outside card does not match the customer, the card is refused, or `card.topupDayMax`, `card.topupCardMax` or the waiting amount `card.newCardMax` during `card.newCardWaiting` would be exceeded, then the module **MUST** refuse with `WLT-1917` or `WLT-1918` before money moves. | S, I | High | WIP |
 | `CRD-077` | As `ClosureParticipant`, the module **MUST** list as obligations: cards not in a final state, holds not cleared, open debts, open disputes and a used credit amount above zero. At closing it **MUST** cancel every card and remove every token. | I, E | High | WIP |
 
+### 5.8 Cash without a card
+
+The customer orders cash in the app and gets it from a cash machine with a code. The function is off by default ([W-0035](../adr/w-0035-answers-and-four-products.md)).
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `CRD-080` | When a customer orders cash, the module **MUST** ask for an approval of amount, charges, total and end, and **MUST** have the total reserved before it shows the code. | E, F | High | SPEC |
+| `CRD-081` | The code **MUST** hold for one withdrawal of exactly the ordered amount until the end of the order. It **MUST** be shown once, be stored as a keyed hash only, and **MUST NOT** appear in an event, log, message or receipt. | S | High | SPEC |
+| `CRD-082` | Wrong codes **MUST** be counted for the customer and for the machine. When the number set by the institution is reached, the order **MUST** end and the customer **MUST** be told; the answer to the machine **MUST** be the same for an unknown customer, a wrong code and an ended order. | S | High | SPEC |
+| `CRD-083` | When the processor asks whether cash may be given, the module **MUST** say yes at most once for each order, only while it is open and only for its amount and currency. The answer **MUST** be stored before it is sent, and a repeat **MUST** get the same answer. | P, F, S | High | SPEC |
+| `CRD-084` | The money **MUST** be booked only when the processor has reported that the cash was given. If the report is missing or unclear, then the module **MUST** enquire, and the reservation **MUST** stay until the outcome is known. | F, C | High | SPEC |
+| `CRD-085` | The customer **MUST** be able to cancel an order until the machine has asked for it. A cancelled or ended order **MUST** free its reservation exactly once. | F, E | High | SPEC |
+| `CRD-086` | An order **MUST** count in the limits for cash of the customer and **MUST** be decided by `risk` like a withdrawal with a card. | I | High | SPEC |
+
+
 ## 6. Operations
 
 Staff operations carry the permission of §10.

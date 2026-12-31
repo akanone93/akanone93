@@ -1,0 +1,52 @@
+<!--
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+-->
+
+# Sheet of questions 1 (FWA-01, decision D-11 of the readiness plan)
+
+Only what the documents leave open. "As recommended" is a full answer, for all or for single numbers. Until
+an answer stands here the operation concerned stays refused. What the documents did answer stands in
+[W-0035](../docs/adr/w-0035-answers-and-four-products.md).
+
+## Who may do something
+
+| No. | Question | Recommendation | Read | Task |
+|---|---|---|---|---|
+| Q-01 | How is a change between own and connected wallets started (`MIG-080`)? Today the function believes the two staff IDs it is told | A new operation `migration.ChangeMode` for staff with `four-eyes+reason` and a right of its own. The two signatures are checked by the module | migration §6, §14; wallets §9 | FWA-21 |
+| Q-02 | How often may a program read under one purpose (`ARC-088`)? No document names a number, so nothing is limited | One setting for each cell, 600 calls a minute for each module and purpose, 60 for purposes that return personal data. Above it: refusal and alarm. Raising it needs two persons | architecture §10, types §purpose, parties §15 | FWA-10 |
+| Q-03 | Who may call `consent.SubmitPart`? | The modules that the register of consent names as holders of personal data, each for its own part of an open request only. The call gives nothing back | consent §6, §14; module map §1 | FWA-10 |
+| Q-04 | A network says that received money comes from fraud (`TRF-083`). Who decides, and who may hold the money? | Two of the staff with a reason, by a new operation of `transfers`; never the software alone. `transfers` may ask `risk.KeepAmount` for this one case; the hold ends by itself after `recalls.holdDays` | transfers §5.7, risk §6, wallets §15.2 | FWA-15 |
+| Q-05 | Which linked bank accounts may a customer debit (`TRF-028`)? The core names no kind of holding | Only an account for which the core says that this customer may debit alone. No statement counts as no | accounts §2, connector types §2 | FWA-17 |
+
+## PIN, stop, keys
+
+| No. | Question | Recommendation | Read | Task |
+|---|---|---|---|---|
+| Q-06 | A person lifts the own stop. Only guard and watch hold keys of persons, so the other programs cannot check it (W-0026, code point 3). Who checks? | Guard and watch each check the person's signature; the order goes out only with both signatures, and every program checks these two | trust §4.3, proofs §10 | FWA-08 |
+| Q-07 | The page that stops an account asks for the stop code (BP-94, trust §4.2), and `PRT-561` forbids every code | The stop code becomes the one exception: it can only stop (`TRS-016`) | biz-public BP-94, business-portal §5 | FWA-05 FWA-24 |
+| Q-08 | `portal` and `business` own "a key for browser sessions", but the list of keys has no number for it | Two keys in the key service, one for each part, exchanged every 90 days. They seal the session cookie; the browser's own key (K-42) still signs each request | architecture §4, security §4 | FWA-12 |
+| Q-09 | `api` and the PIN service calculate steps of the sealing (HPKE) themselves, because `rustls` has none; W-0013 names that of `rustls` | Accept both, held by the test vectors of the RFC, with an independent review before release | W-0013, platform-integration §14 | FWA-04 HRD-07 |
+
+## Money and data
+
+| No. | Question | Recommendation | Read | Task |
+|---|---|---|---|---|
+| Q-10 | An heir wants the money on an account at another bank (`WAL-072`). How is the account checked? | The bank's own answer to the name check must match the verified heir exactly; "similar", "unknown" and no answer are a no. Then two of the staff, as for every estate | wallets §15.3, connector types, W-0027 | FWA-16 |
+| Q-11 | A reversal finds the money gone. Who keeps the claim (`MOV-043`)? | `support`, as a case without a booking. Nothing is taken from the receiver later without approval or an order from outside | movement §14, support, settlement §5 | FWA-14 |
+| Q-12 | May names of suppliers stand in a report (`CNX-115`, `RPT-061`)? Read models hold no texts today | Yes, names of companies only, taken from the signed document of the connector. Never of a person | reporting §2, connectors §15 | FWA-15 |
+| Q-13 | In which form is the pack for a failed institution encrypted (`WAL-094`)? It must be readable without our system | The standard form CMS, sealed to the certificates of the named persons and readable with OpenSSL. No new library | wallets §4.3, security §3 | FWA-18 |
+| Q-14 | Are ledger entries removed after the legal time (10 years)? | Not in this release. Nothing can be older than 10 years before 2036; a removal gets its own decision then | ledger §14, `LED-090`, `SCR-172` | parked |
+| Q-15 | The guard has reached its limit of 8,000 lines (`GRD-044`), and company rules are still missing | 10,000 lines, with a decision record of `W-GUARD` | guard §5, open findings | FWA-07 |
+| Q-16 | Paid places in the list of mini apps: W-0024 no. 9 says none by default, marketplace §9 says one | None. The institution switches them on | W-0024, marketplace §9 | FWA-13 |
+| Q-17 | 29 rows for the four approved products are written as `SPEC` (`CRD-080…086`, `PMT-090…096`, `PMT-100…106`, `PTY-120…127`). Do they say what you want? | Yes. Above all: a program that pays has its own key and never your PIN, and a helper signs in as himself | W-0028, W-0035 | FWA-02 |
+
+Asked already in the plan and not repeated here: D-10 (agents and the float, `AGT-081`).
+
+## Access rights met while joining the programs (FWA-10)
+
+Added here while the calls are built. Each stays refused until it is answered.
+
+| No. | Question | Recommendation | Read | Task |
+|---|---|---|---|---|
+| A-01 | A program opens a wallet for a customer (goal, group, float, merchant). `wallet.Open` takes only a person's approval as evidence; for a goal, wallets §15.1 asks for "Pass of the owner" only. What must the program bring? | For a goal: the owner's own pass, handed on by `savings` and checked again by `wallets`, only for a wallet of that same person. For every other kind: the approval of §15.1, handed on. A program's word alone stays a no | wallets §15.1, `WAL-003`, `ARC-087` | FWA-10 |

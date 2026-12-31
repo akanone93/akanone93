@@ -63,7 +63,8 @@ fn span(text: &str) -> Option<Duration> {
     if (count, unit) == (0, "") {
         return Some(Duration::ZERO);
     }
-    let unit = unit.split_whitespace().next()?;
+    // What a register says after a semicolon explains the value.
+    let unit = unit.split_whitespace().next()?.trim_end_matches(';');
     let count = u64::from(count);
     let seconds = match unit {
         "ms" => return Some(Duration::from_millis(count)),
@@ -418,6 +419,7 @@ mod tests {
             {"keys": ["a.times"], "default": "06:00, 18:30"},
             {"keys": ["a.plan"], "default": "5 s, 2 min, then every 30 min"},
             {"keys": ["a.size"], "default": "10 MB"},
+            {"keys": ["a.wait"], "default": "4 h; a country pack may ask for more"},
             {"keys": ["a.none"], "default": "none"},
             {"keys": ["a.days"], "default": "3, 10 and 20 days after due date"}]}"#;
         let chosen = Chosen::delivered(register).unwrap();
@@ -427,6 +429,7 @@ mod tests {
         assert_eq!(chosen.seconds("a.second").unwrap(), 86_400);
         assert_eq!(chosen.count("a.too").unwrap(), 0);
         assert_eq!(chosen.span("a.too").unwrap(), Duration::ZERO);
+        assert_eq!(chosen.seconds("a.wait").unwrap(), 14_400);
         assert!(chosen.span("a.first").is_err());
         assert_eq!(chosen.word("a.word").unwrap(), "stop");
         assert_eq!(chosen.minutes("a.times").unwrap(), [360, 1110]);
