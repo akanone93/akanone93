@@ -15,6 +15,7 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/vm.dart' show PxlLimits;
 import 'package:plux_flutter/src/render/sections.dart';
 import 'package:plux_flutter/src/render/values.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/security/assurance.dart';
 
 /// Evaluates a configured value against PXL roots.
@@ -262,7 +263,15 @@ final class OperationSpec {
     this.select,
     this.offlineCapable,
     this.transfer,
+    this.transport,
+    this.call = '',
   });
+
+  /// The way of its calls (SEC-033), or null for the source's.
+  final PluxTransport? transport;
+
+  /// Its name in the application, for a direct or sealed call.
+  final String call;
 
   /// Its name in its source.
   final String name;
@@ -335,6 +344,8 @@ final class DataSourceSpec {
     this.route = DataRoute.plux,
     this.transaction,
     this.staticValue,
+    this.transport = PluxTransport.mapped,
+    this.call = '',
   });
 
   /// Decodes a source of a bundle; [strings] is the table of the section
@@ -425,6 +436,8 @@ final class DataSourceSpec {
         route: literal['route'] == 'direct' ? DataRoute.direct : DataRoute.plux,
         transaction: _transaction(literal['transaction']),
         staticValue: kind == DataKind.staticValue ? literal['value'] : null,
+        transport: _transport(literal['transport'])!,
+        call: literal['call'] as String? ?? '',
       );
     } on TypeError catch (e) {
       throw PluxException(
@@ -458,6 +471,12 @@ final class DataSourceSpec {
   /// customer authentication (SEC-028), or null: then no operation asks the
   /// user to confirm a transaction.
   final TransactionMapping? transaction;
+
+  /// The way of its calls (SEC-033).
+  final PluxTransport transport;
+
+  /// The name of its load in the application, for a direct or sealed call.
+  final String call;
 
   /// The base URL per environment key (DAT-003).
   final Map<String, String> baseUrls;
@@ -527,6 +546,11 @@ final class DataSourceSpec {
   /// The watched query of a database source (DB-006), else null.
   final DatabaseQuerySpec? database;
 }
+
+/// The transport named [v]. An unknown name counts as the strongest, so that
+/// a call is never sent more readable than its document says.
+PluxTransport? _transport(Object? v) =>
+    PluxTransport.named(v) ?? PluxTransport.sealed;
 
 TransactionMapping? _transaction(Object? v) {
   if (v is! Map<String, Object?>) return null;
@@ -606,6 +630,8 @@ OperationSpec _operation(String name, Map<String, Object?> m, bool auth) =>
       select: m['select'] as String?,
       offlineCapable: m['offlineCapable'] as bool?,
       transfer: _transfer(m['transfer']),
+      transport: m['transport'] == null ? null : _transport(m['transport']),
+      call: m['call'] as String? ?? '',
     );
 
 TransferSpec? _transfer(Object? v) {

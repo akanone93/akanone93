@@ -40,6 +40,7 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/types.dart' show toJson;
 import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 
 /// The data limits in force (LIM-001): the app bundle's, else the
@@ -182,7 +183,17 @@ final class DataCaller {
     required this.pluginKey,
     required this.domains,
     this.route = '',
+    this.digest = '',
+    this.language = _noLanguage,
   });
+
+  static String _noLanguage() => '';
+
+  /// The digest of the plugin's bundle, in hex.
+  final String digest;
+
+  /// The language of the page, a BCP 47 tag.
+  final String Function() language;
 
   /// The plugin.
   final String pluginKey;
@@ -209,11 +220,13 @@ final class DataClient {
     this.gateway,
     this.authoriser,
     this.allowDirect = _always,
+    this.minimumTransport = _mapped,
     this.disabled = _never,
     this.devTap,
   });
 
   static bool _always() => true;
+  static PluxTransport _mapped() => PluxTransport.mapped;
   static bool _never(String sourceId) => false;
 
   /// Receives one [DevNetworkCall] per request while a dev session listens
@@ -263,10 +276,38 @@ final class DataClient {
   /// (`allowDirectDataSources`, SEC-030), read for every request.
   final bool Function() allowDirect;
 
+  /// The weakest way of a call that the host and the app allow (SEC-033).
+  final PluxTransport Function() minimumTransport;
+
+  /// Refuses a [way] weaker than [minimumTransport].
+  void _checkWay(DataSourceSpec s, DataCaller caller, PluxTransport way) {
+    final least = minimumTransport();
+    if (way.index >= least.index) return;
+    final f = DataFailure(
+      ActionErrorKind.permission,
+      PluxErrorCode.transportTooWeak,
+      'the calls of ${s.name} are ${way.name}, and at least ${least.name} '
+      'is allowed',
+    );
+    report(
+      f.toException({
+        'plugin': caller.pluginKey,
+        'source': s.name,
+        if (caller.route.isNotEmpty) 'route': caller.route,
+      }),
+    );
+    throw f;
+  }
+
   /// Whether the requests of [s] go through the gateway (SEC-030); false for
   /// a `direct` source. A `direct` source is refused with `PLX-6063` when
   /// the security profile forbids direct calls, and reported.
-  bool viaGateway(DataSourceSpec s, DataCaller caller) {
+  bool viaGateway(
+    DataSourceSpec s,
+    DataCaller caller, {
+    PluxTransport way = PluxTransport.mapped,
+  }) {
+    _checkWay(s, caller, way);
     if (s.route == DataRoute.plux) return true;
     if (allowDirect()) return false;
     final f = DataFailure(
@@ -330,6 +371,9 @@ final class DataClient {
     Map<String, Object?> page = const {},
   }) {
     final all = {...params, ...page};
+    if (s.transport != PluxTransport.mapped) {
+      return _application(s, caller, null, s.transport, s.call, all, s.auth);
+    }
     return switch (s.kind) {
       DataKind.graphql => _exchange(
         s,
@@ -361,6 +405,19 @@ final class DataClient {
     Map<String, String> headers = const {},
     void Function(int status)? onStatus,
   }) {
+    final way = op.transport ?? s.transport;
+    if (way != PluxTransport.mapped) {
+      return _application(
+        s,
+        caller,
+        op.name,
+        way,
+        op.call,
+        input,
+        op.auth,
+        onStatus: onStatus,
+      );
+    }
     final mapping = op.mutates(s.kind) ? s.transaction : null;
     return switch (s.kind) {
       DataKind.graphql => _exchange(
@@ -391,6 +448,37 @@ final class DataClient {
       ),
     };
   }
+
+  /// A direct or sealed call (SEC-033): all [values] are its content.
+  Future<Object?> _application(
+    DataSourceSpec s,
+    DataCaller caller,
+    String? operation,
+    PluxTransport way,
+    String name,
+    Map<String, Object?> values,
+    bool withAuth, {
+    void Function(int status)? onStatus,
+  }) => _exchange(
+    s,
+    caller,
+    operation,
+    'POST',
+    '/',
+    const {},
+    _json(values),
+    const {},
+    withAuth,
+    onStatus: onStatus,
+    way: way,
+    application: ApplicationCall(
+      name: name,
+      sealed: way == PluxTransport.sealed,
+      language: caller.language(),
+      plugin: caller.pluginKey,
+      digest: caller.digest,
+    ),
+  );
 
   /// A REST request: placeholders of [path] from [values], the rest in
   /// the query for GET and DELETE, else in a JSON body.
@@ -526,7 +614,11 @@ final class DataClient {
     DataCaller caller,
     Map<String, Object?> params, {
     String? lastEventId,
+    bool afresh = false,
   }) async {
+    if (s.transport != PluxTransport.mapped) {
+      return _applicationStream(s, caller, params, afresh: afresh);
+    }
     final gateway = viaGateway(s, caller);
     final limits = this.limits();
     final graphql = s.kind == DataKind.graphql;
@@ -585,6 +677,58 @@ final class DataClient {
 
   /// [url] with the WebSocket scheme of its own: `wss` for `https`, `ws`
   /// where cleartext is allowed.
+  /// The request of a direct or sealed stream (SEC-033). It carries no last
+  /// event ID, which would stand beside the body: the application continues
+  /// from the parameters.
+  Future<StreamRequest> _applicationStream(
+    DataSourceSpec s,
+    DataCaller caller,
+    Map<String, Object?> params, {
+    required bool afresh,
+  }) async {
+    viaGateway(s, caller, way: s.transport);
+    if (s.kind != DataKind.sse) {
+      throw DataFailure.unavailable(
+        'only an sse stream can be ${s.transport.name}, and ${s.name} is '
+        '${s.kind.name}',
+      );
+    }
+    if (s.auth) throw unauthorised(s, 'no session with the application');
+    final transport = gateway;
+    if (transport == null) {
+      throw DataFailure.unavailable(
+        'source ${s.name} is routed through the gateway, which this runtime '
+        'does not run',
+      );
+    }
+    final limits = this.limits();
+    final route = await transport.route(
+      GatewayRouteRequest(
+        upstream: s.name,
+        method: 'POST',
+        path: '/',
+        application: ApplicationCall(
+          name: s.call,
+          sealed: s.transport == PluxTransport.sealed,
+          language: caller.language(),
+          plugin: caller.pluginKey,
+          digest: caller.digest,
+        ),
+        content: utf8.encode(jsonEncode(_json(params))),
+        afresh: afresh,
+      ),
+    );
+    return StreamRequest(
+      kind: StreamKind.sse,
+      url: route.url,
+      headers: route.headers,
+      body: route.body,
+      opener: route.opener,
+      maxMessageBytes: limits.streamMessageSize,
+      connectTimeout: limits.requestTimeout,
+    );
+  }
+
   static Uri _asSocketUrl(Uri url) =>
       url.replace(scheme: url.scheme == 'https' ? 'wss' : 'ws');
 
@@ -606,6 +750,8 @@ final class DataClient {
     void Function(int status)? onStatus,
     TransactionMapping? transaction,
     String? pathTemplate,
+    PluxTransport way = PluxTransport.mapped,
+    ApplicationCall? application,
   }) async {
     final limits = this.limits();
     final watch = Stopwatch()..start();
@@ -626,7 +772,7 @@ final class DataClient {
           'the data source ${s.name} is switched off',
         );
       }
-      final gateway = viaGateway(s, caller);
+      final gateway = viaGateway(s, caller, way: way);
       viaPlux = gateway;
       if (transaction != null && !gateway) {
         throw DataFailure(
@@ -686,6 +832,7 @@ final class DataClient {
             token,
             confirmation,
             limits,
+            application,
           );
         }
         try {
@@ -716,6 +863,11 @@ final class DataClient {
       }
 
       String? token;
+      if (withAuth && application != null) {
+        // The user of such a call is known to the application by the session
+        // in its pass, never by a token that the gateway could read.
+        throw unauthorised(s, 'no session with the application');
+      }
       if (withAuth) {
         token = await auth.token();
         if (token == null) throw unauthorised(s, 'no signed-in user');
@@ -825,6 +977,7 @@ final class DataClient {
     String? userToken,
     Confirmation? confirmation,
     DataLimits limits,
+    ApplicationCall? application,
   ) {
     final transport = gateway;
     if (transport == null) {
@@ -851,6 +1004,7 @@ final class DataClient {
         plugin: caller.pluginKey,
         userToken: userToken,
         confirmation: confirmation,
+        application: application,
       ),
     );
   }

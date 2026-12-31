@@ -205,6 +205,11 @@ final class ActiveRelease {
     );
   }
 
+  /// The digest of the bundle of plugin [key], in hex; empty when the
+  /// release has none.
+  String digestOf(String key) =>
+      record.bundles.where((b) => b.key == key).firstOrNull?.hash ?? '';
+
   /// The bundle of plugin [key] (empty for the app bundle), mapped and its
   /// header checked on first use; throws [PluxException].
   MappedBundle bundle(String key) {

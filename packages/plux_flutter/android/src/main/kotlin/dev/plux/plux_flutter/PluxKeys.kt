@@ -59,6 +59,7 @@ class PluxKeys {
                 "keyPublic" -> publicTask(call)
                 "keySign" -> signTask(call)
                 "keyAgree" -> agreeTask(call)
+                "keyEphemeralAgree" -> ephemeralTask(call)
                 "keyDelete" -> deleteTask(call)
                 else -> throw IllegalArgumentException("method")
             }
@@ -209,6 +210,12 @@ class PluxKeys {
         val y = call.argument<ByteArray>("y") ?: throw IllegalArgumentException("y")
         require(x.size == 32 && y.size == 32) { "peer" }
         return { agree(alias, x, y) }
+    }
+
+    private fun ephemeralTask(call: MethodCall): () -> Any? {
+        val peer = call.argument<ByteArray>("peer") ?: throw IllegalArgumentException("peer")
+        require(peer.size == 65 && peer[0] == 4.toByte()) { "peer" }
+        return { ephemeralAgree(peer) }
     }
 
     private fun deleteTask(call: MethodCall): () -> Any? {
@@ -393,6 +400,27 @@ class PluxKeys {
             keyStore.deleteEntry(alias)
             throw KeyFailure(MISSING, "invalidated")
         }
+    }
+
+    /**
+     * Agrees with [peer] using a fresh software key that is used once and never stored
+     * (SEC-033): its public point and the ECDH secret, which seals one call.
+     */
+    private fun ephemeralAgree(peer: ByteArray): Map<String, ByteArray> {
+        val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec(CURVE)) }.generateKeyPair()
+        val own = pair.public as ECPublicKey
+        val point = ECPoint(BigInteger(1, peer.copyOfRange(1, 33)), BigInteger(1, peer.copyOfRange(33, 65)))
+        val agreement = KeyAgreement.getInstance("ECDH")
+        agreement.init(pair.private)
+        agreement.doPhase(KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(point, own.params)), true)
+        val enc = byteArrayOf(4) + fixed(own.w.affineX) + fixed(own.w.affineY)
+        return mapOf("enc" to enc, "dh" to agreement.generateSecret())
+    }
+
+    /** [v] as 32 bytes, big-endian. */
+    private fun fixed(v: BigInteger): ByteArray {
+        val b = v.toByteArray()
+        return if (b.size > 32) b.copyOfRange(b.size - 32, b.size) else ByteArray(32 - b.size) + b
     }
 
     /** A failure the channel reports under a specific code. */

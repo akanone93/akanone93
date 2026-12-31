@@ -253,6 +253,8 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       domains:
           release.meta(plugin).capabilities?.networkDomains ?? const <String>[],
       route: route,
+      digest: release.digestOf(plugin),
+      language: () => localeContext?.locale.id ?? '',
     );
     List<DataSourceSpec> decode(
       List<fbs.DataSource> list,

@@ -18,6 +18,8 @@ import 'package:plux_flutter/src/data/stream_session.dart';
 import 'package:plux_flutter/src/data/stream_transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/types.dart' show toJson;
+import 'package:plux_flutter/src/sealed/application_calls.dart'
+    show keyUnknownStatus;
 
 /// Opens and counts streams.
 final class DataStreams {
@@ -86,10 +88,20 @@ final class DataStreams {
               ? null
               : toJson(spec.subscribeMessage));
     late final StreamSession session;
+    var keyUnknown = false;
     session = StreamSession(
-      transport: transport,
-      open: (lastEventId) =>
-          client.streamRequest(spec, caller, params, lastEventId: lastEventId),
+      transport: _KeyWatch(transport, () => keyUnknown = true),
+      open: (lastEventId) {
+        final afresh = keyUnknown;
+        keyUnknown = false;
+        return client.streamRequest(
+          spec,
+          caller,
+          params,
+          lastEventId: lastEventId,
+          afresh: afresh,
+        );
+      },
       wire: graphql ? StreamWire.graphql : StreamWire.plain,
       subscribe: subscribe,
       minBackoff: l.streamBackoffMin,
@@ -130,5 +142,24 @@ final class DataStreams {
     final all = [..._open];
     _open.clear();
     await Future.wait([for (final s in all) s.stop()]);
+  }
+}
+
+/// Notices that the application did not know the key to which a stream was
+/// sealed (SEC-034), so that the next attempt fetches its key document.
+final class _KeyWatch implements StreamTransport {
+  const _KeyWatch(this._inner, this._unknown);
+
+  final StreamTransport _inner;
+  final void Function() _unknown;
+
+  @override
+  Future<StreamConnection> open(StreamRequest request) async {
+    try {
+      return await _inner.open(request);
+    } on DataFailure catch (f) {
+      if (request.opener != null && f.status == keyUnknownStatus) _unknown();
+      rethrow;
+    }
   }
 }

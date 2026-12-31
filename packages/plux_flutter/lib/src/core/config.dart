@@ -20,6 +20,7 @@ import 'package:plux_flutter/src/native_catalogue/registration.dart';
 import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/render/widget_package.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/security/rasp.dart';
 import 'package:plux_flutter/src/sync/background_sync_config.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -258,6 +259,7 @@ final class PluxConfig {
     this.databaseAdapter,
     this.securityModules = const [],
     this.strongCustomerAuthentication = false,
+    this.application,
     this.reconstruction,
     this.backgroundSync = const BackgroundSyncConfig(),
   }) : assert(downloadParallelism > 0, 'at least one download at a time'),
@@ -486,6 +488,11 @@ final class PluxConfig {
   /// needs `NSFaceIDUsageDescription`. A device registered before the flag
   /// was set registers again with the key the first time it signs.
   final bool strongCustomerAuthentication;
+
+  /// The application behind the gateway that direct and sealed calls reach
+  /// (SEC-033, SEC-034, ADR-0150): its name, its two root keys and the
+  /// weakest way of a call. Without it such a call fails with `PLX-6078`.
+  final PluxApplicationSecurity? application;
 
   /// A reconstruction release to show instead of the app's own content
   /// (SEC-142, ADR-0082): the runtime runs in reconstruction mode, as the

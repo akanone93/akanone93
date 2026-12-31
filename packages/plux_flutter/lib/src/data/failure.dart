@@ -12,7 +12,15 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 /// A failed data request or load.
 final class DataFailure implements Exception {
   /// Creates the failure.
-  const DataFailure(this.kind, this.code, this.message, {this.status = 0});
+  const DataFailure(
+    this.kind,
+    this.code,
+    this.message, {
+    this.status = 0,
+    this.errorCode,
+    this.messageKey,
+    this.params,
+  });
 
   /// The source names no environment's base URL, or a kind this runtime
   /// does not load (PLX-5108).
@@ -52,10 +60,27 @@ final class DataFailure implements Exception {
   /// The HTTP status, or 0.
   final int status;
 
+  /// The application's own code when it refused a direct or sealed call
+  /// (SEC-033).
+  final String? errorCode;
+
+  /// The translation key of that refusal.
+  final String? messageKey;
+
+  /// The parameters of that refusal's text.
+  final Map<String, Object?>? params;
+
   /// The failure as a step's error: an `http` failure keeps the status the
   /// server answered with, which pages read as `steps.<id>.error.status`.
-  ActionError toActionError() =>
-      ActionError(kind, code, message, status: status == 0 ? null : status);
+  ActionError toActionError() => ActionError(
+    kind,
+    code,
+    message,
+    status: status == 0 ? null : status,
+    errorCode: errorCode,
+    messageKey: messageKey,
+    params: params,
+  );
 
   /// The failure as the runtime reports it.
   PluxException toException(Map<String, String> details) =>

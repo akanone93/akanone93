@@ -19,6 +19,8 @@ import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/stream_transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/application_calls.dart'
+    show keyUnknownStatus;
 
 /// The sub-protocol of GraphQL subscriptions over a WebSocket.
 const String graphqlWsProtocol = 'graphql-transport-ws';
@@ -60,7 +62,10 @@ bool streamRetryable(DataFailure f) =>
     f.code == PluxErrorCode.dataNetworkFailed ||
     f.code == PluxErrorCode.dataRequestTimeout ||
     (f.code == PluxErrorCode.dataHttpError &&
-        (f.status >= 500 || f.status == 408 || f.status == 429));
+        (f.status >= 500 ||
+            f.status == 408 ||
+            f.status == keyUnknownStatus ||
+            f.status == 429));
 
 /// The wait before reconnecting after [attempt] consecutive failures
 /// (from 0): [base] doubling up to [max], then jittered into its upper

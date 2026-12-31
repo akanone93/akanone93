@@ -117,6 +117,7 @@ type DataSource = {
   mock: Value
   config?: { [name: string]: Json } // Kind-specific configuration, validated from P5
   route?: DataSourceRoute
+  transport?: DataSourceTransport
   transaction?: {
     amount: string // Pointer to the amount
     currency: string // Pointer to the currency
@@ -212,6 +213,7 @@ type StateMigration = {
 } // How a persisted state entry whose type changed since the previous release takes its stored value: with `from`, the entry's type in the previous release, and `value`, an expression over `previous` (the stored value, of type `from`) giving the new value; or with `reset`, the declared default
 type DataSourceKind = "rest" | "graphql" | "websocket" | "sse" | "function" | "database" | "static"
 type DataSourceRoute = "plux" | "direct" // Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it
+type DataSourceTransport = "mapped" | "direct" | "sealed" // Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it. Both need route `plux`
 type Concurrency = string // Concurrency policy of a trigger: parallel, drop, restart, queue, debounce:<ms> or throttle:<ms>
 type TimerTrigger = {
   name: Name

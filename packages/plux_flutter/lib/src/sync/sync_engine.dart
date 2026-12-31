@@ -22,6 +22,8 @@ import 'package:plux_flutter/src/delta/delta.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/mmap/mapped_file.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
+import 'package:plux_flutter/src/sealed/application_calls.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/confidential.dart';
@@ -108,6 +110,7 @@ final class SyncConfig {
     this.rootDocument,
     this.pins,
     this.enrolSca = false,
+    this.application,
   });
 
   /// The app.
@@ -166,6 +169,9 @@ final class SyncConfig {
   /// Whether registration creates the SCA key and registers it with the
   /// server (SEC-027): `PluxConfig.strongCustomerAuthentication`.
   final bool enrolSca;
+
+  /// The application behind the gateway (SEC-033): `PluxConfig.application`.
+  final PluxApplicationSecurity? application;
 }
 
 /// Runs syncs against one store.
@@ -203,7 +209,21 @@ final class SyncEngine {
       onAttestation: onAttestation,
       clock: _clock,
     );
-    gateway = GatewayAgent(api: api, auth: _auth, clock: _clock);
+    gateway = GatewayAgent(
+      api: api,
+      auth: _auth,
+      applications: switch (config.application) {
+        final application? => ApplicationCalls(
+          security: application,
+          appVersion: config.device.hostBuild,
+          secrets: configSecrets,
+          aead: aead,
+          clock: _clock,
+        ),
+        null => null,
+      },
+      clock: _clock,
+    );
     objects = DeviceObjectAccess(api: api, auth: _auth);
     _metadata = MetadataSync(
       api: api,

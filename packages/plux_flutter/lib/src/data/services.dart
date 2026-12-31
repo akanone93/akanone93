@@ -31,6 +31,7 @@ import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/db/service.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show PluxKeyValueStore;
 
@@ -63,8 +64,10 @@ final class DataServices implements DataContext {
     this.gateway,
     this.authoriser,
     bool Function()? allowDirect,
+    PluxTransport Function()? minimumTransport,
     bool Function(String sourceId)? disabled,
   }) : _allowDirect = allowDirect ?? (() => true),
+       _minimumTransport = minimumTransport ?? (() => PluxTransport.mapped),
        _disabled = disabled ?? ((_) => false),
        _report = report, // ignore: prefer_initializing_formals
        _assurance = assurance ?? (() => 0),
@@ -73,6 +76,7 @@ final class DataServices implements DataContext {
 
   final int Function() _assurance;
   final bool Function() _allowDirect;
+  final PluxTransport Function() _minimumTransport;
   final bool Function(String sourceId) _disabled;
 
   @override
@@ -165,6 +169,7 @@ final class DataServices implements DataContext {
     gateway: gateway,
     authoriser: authoriser,
     allowDirect: _allowDirect,
+    minimumTransport: _minimumTransport,
     disabled: _disabled,
   );
 

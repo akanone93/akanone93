@@ -98,6 +98,7 @@ import 'package:plux_flutter/src/replay/replay_recorder.dart';
 import 'package:plux_flutter/src/runtime_info.dart';
 import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/secure/secure_ui.dart';
 import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
@@ -423,6 +424,7 @@ final class PluxRuntime with WidgetsBindingObserver {
                 hostBuild: config.hostBuild,
               ),
               enrolSca: config.strongCustomerAuthentication,
+              application: config.application,
               supportsFeature: features.supports,
               verifierLimits: limits,
               diskQuota: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
@@ -855,9 +857,23 @@ final class PluxRuntime with WidgetsBindingObserver {
     authoriser: _sca,
     allowDirect: () =>
         settings.value.flag(SecuritySetting.allowDirectDataSources),
+    minimumTransport: _minimumTransport,
     disabled: (id) =>
         control.value.isOff(SwitchKind.dataSource, id, _targetingFacts),
   );
+
+  /// The weakest way of a data source's calls (SEC-033): the stricter of the
+  /// host's and of the app's security settings. An unknown name counts as
+  /// the strongest.
+  PluxTransport _minimumTransport() {
+    final own = config.application?.minimumTransport ?? PluxTransport.mapped;
+    final set =
+        PluxTransport.named(
+          settings.value.choice(SecuritySetting.minimumTransport),
+        ) ??
+        PluxTransport.sealed;
+    return set.index > own.index ? set : own;
+  }
 
   /// Strong customer authentication (SEC-027, ADR-0056): challenge,
   /// confirmation sheet, the system prompt and the SCA key's signature. The

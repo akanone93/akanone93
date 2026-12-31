@@ -228,3 +228,26 @@ final class DevelopmentAttestation implements Attestation {
   @override
   Future<String?> integrityToken(String requestHash) async => null;
 }
+
+/// Agrees with [receiver], an uncompressed point of P-256, with a fresh key
+/// that is forgotten at once: the public point of that key and the shared x
+/// coordinate. For hosts without a platform side; [scalar] fixes the key in
+/// a test.
+({Uint8List enc, Uint8List dh}) softwareEphemeral(
+  Uint8List receiver, {
+  @visibleForTesting BigInt? scalar,
+}) {
+  if (!isP256PublicKey(receiver)) {
+    throw ArgumentError('the receiver is no point of P-256');
+  }
+  final d = scalar ?? SoftwareDeviceKeys()._randomScalar();
+  final own = p256Multiply(d, p256Base)!;
+  final shared = p256Multiply(
+    d,
+    P256Point(p256Int(receiver.sublist(1, 33)), p256Int(receiver.sublist(33))),
+  )!;
+  return (
+    enc: Uint8List.fromList([4, ...p256Bytes32(own.x), ...p256Bytes32(own.y)]),
+    dh: p256Bytes32(shared.x),
+  );
+}

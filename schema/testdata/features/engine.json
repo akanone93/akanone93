@@ -57,6 +57,10 @@
       "runtime": "0.3.0"
     },
     {
+      "name": "data.transport.v1",
+      "runtime": "0.7.0"
+    },
+    {
       "name": "data.v1",
       "runtime": "0.3.0"
     },

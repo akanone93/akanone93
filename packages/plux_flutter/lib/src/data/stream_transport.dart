@@ -14,6 +14,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/failure.dart';
@@ -22,6 +24,10 @@ import 'package:plux_flutter/src/data/transport.dart'
     show describeUrl, handshakeFailure;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/platform/pinned_http.dart';
+import 'package:plux_flutter/src/sealed/application_calls.dart'
+    show keyUnknownStatus;
+import 'package:plux_flutter/src/sealed/sealed_call.dart';
+import 'package:plux_flutter/src/security/aead.dart';
 
 /// The kinds of stream connection.
 enum StreamKind {
@@ -44,7 +50,17 @@ final class StreamRequest {
     required this.maxMessageBytes,
     required this.connectTimeout,
     this.pingInterval,
+    this.body,
+    this.opener,
   });
+
+  /// The body of a direct or sealed stream, which is opened with POST
+  /// (SEC-033).
+  final Uint8List? body;
+
+  /// Opens the messages of a sealed stream, each the base64 text of an
+  /// event.
+  final AnswerOpener? opener;
 
   /// The kind.
   final StreamKind kind;
@@ -233,13 +249,15 @@ final class SocketStreamTransport implements StreamTransport {
   }
 
   Future<StreamConnection> _openSse(StreamRequest r) async {
-    final req = http.Request('GET', r.url)
-      ..headers.addAll({
-        'accept': 'text/event-stream',
-        'cache-control': 'no-cache',
-        if (r.lastEventId != null) 'last-event-id': r.lastEventId!,
-        ...r.headers,
-      });
+    final body = r.body;
+    final req = http.Request(body == null ? 'GET' : 'POST', r.url);
+    if (body != null) req.bodyBytes = body;
+    req.headers.addAll({
+      'accept': 'text/event-stream',
+      'cache-control': 'no-cache',
+      if (r.lastEventId != null) 'last-event-id': r.lastEventId!,
+      ...r.headers,
+    });
     final http.StreamedResponse res;
     try {
       res = await client.send(req).timeout(r.connectTimeout);
@@ -267,7 +285,13 @@ final class SocketStreamTransport implements StreamTransport {
         status: status,
       );
     }
-    return _SseConnection(res, r.maxMessageBytes, r.lastEventId, r.url);
+    return _SseConnection(
+      res,
+      r.maxMessageBytes,
+      r.lastEventId,
+      r.url,
+      r.opener,
+    );
   }
 }
 
@@ -280,7 +304,11 @@ DataFailure _network(Uri url, String why) => DataFailure(
 /// A refusal: a client error ends the stream for good, a server error,
 /// a timeout or throttling is retried (DAT-012).
 DataFailure _refused(Uri url, int status) {
-  final retry = status >= 500 || status == 408 || status == 429;
+  final retry =
+      status >= 500 ||
+      status == 408 ||
+      status == keyUnknownStatus ||
+      status == 429;
   return DataFailure(
     ActionErrorKind.http,
     retry ? PluxErrorCode.dataHttpError : PluxErrorCode.dataStreamFailed,
@@ -352,13 +380,51 @@ final class _WebSocketConnection implements StreamConnection {
   }
 }
 
+/// The base64 length of a sealed message of [max] bytes.
+int _sealedLength(int max) => (paddedLength(max + 5) + 17 + 2) ~/ 3 * 4;
+
+/// The text of message [number] of a sealed stream.
+String _opened(AnswerOpener opener, int number, String data, Uri url, int max) {
+  ApplicationAnswer? m;
+  try {
+    m = opener.openMessage(
+      const DartAead(),
+      number,
+      base64.decode(data.trim()),
+    );
+  } on FormatException {
+    m = null;
+  }
+  if (m == null) {
+    throw DataFailure(
+      ActionErrorKind.permission,
+      PluxErrorCode.applicationAnswerRefused,
+      'message $number of the stream at ${describeUrl(url)} is not the '
+      "application's",
+    );
+  }
+  if (m.refused) {
+    throw DataFailure(
+      ActionErrorKind.http,
+      PluxErrorCode.dataStreamFailed,
+      'the application ended the stream at ${describeUrl(url)}',
+    );
+  }
+  if (m.content.length > max) throw _tooLarge(url, max);
+  return utf8.decode(m.content, allowMalformed: true);
+}
+
 final class _SseConnection implements StreamConnection {
   _SseConnection(
     http.StreamedResponse res,
     int max,
     String? lastEventId,
     Uri url,
-  ) : _parser = SseParser(maxDataBytes: max)..lastEventId = lastEventId {
+    AnswerOpener? opener,
+  ) : _parser = SseParser(
+        maxDataBytes: opener == null ? max : _sealedLength(max),
+      )..lastEventId = lastEventId {
+    var number = 0;
     var retry = _parser.retryMs;
     _sub = utf8.decoder
         .bind(res.stream)
@@ -368,7 +434,11 @@ final class _SseConnection implements StreamConnection {
               for (final e in _parser.add(text)) {
                 _controller.add(
                   StreamFrame.message(
-                    _decode(e.data),
+                    _decode(
+                      opener == null
+                          ? e.data
+                          : _opened(opener, ++number, e.data, url, max),
+                    ),
                     event: e.event,
                     id: e.id,
                   ),
@@ -376,6 +446,11 @@ final class _SseConnection implements StreamConnection {
               }
             } on SseTooLarge {
               _controller.addError(_tooLarge(url, max));
+              unawaited(close());
+              return;
+            } on DataFailure catch (f) {
+              // Nothing after a message that does not open is believed.
+              _controller.addError(f);
               unawaited(close());
               return;
             }

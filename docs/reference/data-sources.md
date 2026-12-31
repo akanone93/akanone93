@@ -129,7 +129,7 @@ key. A `direct` source connects to the origin.
 passes the runtime's call on unchanged; with `sealed` the runtime also encrypts it, so that only the application can
 read it. Such a source has a `call`, the name of the load in the application, in place of `path` and `method`, and each
 of its operations has a `call` of its own. All parameters travel in the content as one JSON object. `transaction`,
-`headers`, `transfer` and `route: direct` are refused with them (`PLX-1170`), and `minimumTransport` of the app's
+`headers`, `transfer`, `offlineCapable` and `route: direct` are refused with them (`PLX-1170`), and `minimumTransport` of the app's
 security settings refuses a weaker way (`PLX-6077`). A sealed source needs `PluxConfig.application` in the host.
 
 **User identity** (`SEC-026`). For a source or operation with `auth`, the gateway route does not

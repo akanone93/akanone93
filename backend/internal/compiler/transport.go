@@ -128,6 +128,9 @@ func (*unit) checkPassedOnSource(s *schema.DataSource, c *dataConfig, cptr strin
 	if s.Transaction != nil {
 		bad(cptr, "the gateway checks a transaction by reading it, which a direct or sealed call excludes")
 	}
+	if c.OfflineCapable {
+		bad(cptr+"/offlineCapable", "a direct or sealed call is not kept in the offline outbox: its pass would be too old when it is sent")
+	}
 	if len(c.Headers) > 0 {
 		bad(cptr+"/headers", "a direct or sealed call has no headers: the gateway would show them")
 	}
@@ -147,6 +150,7 @@ func checkOperationPassedOn(op *operationConfig, optr string, bad func(at, forma
 		{op.Query != "", "query"},
 		{len(op.Headers) > 0, "headers"},
 		{op.Transfer != nil, "transfer"},
+		{op.OfflineCapable != nil && *op.OfflineCapable, "offlineCapable"},
 	} {
 		if p.set {
 			bad(optr+"/"+p.name, "a direct or sealed operation has no %s", p.name)

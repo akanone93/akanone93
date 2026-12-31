@@ -29,6 +29,8 @@ import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/data/live_config.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/application_calls.dart';
+import 'package:plux_flutter/src/sealed/key_document.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/sync/api_client.dart';
 import 'package:plux_flutter/src/sync/device_auth.dart';
@@ -50,6 +52,7 @@ final class GatewayAgent {
   GatewayAgent({
     required this.api,
     required this.auth,
+    this.applications,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     live = LiveConfig(_fetchLive);
@@ -60,6 +63,9 @@ final class GatewayAgent {
 
   /// The device's standing with the server.
   final DeviceAuth auth;
+
+  /// Direct and sealed calls; null when the host names no application.
+  final ApplicationCalls? applications;
 
   /// The `live` configuration values, in memory only (DAT-094).
   late final LiveConfig live;
@@ -92,6 +98,7 @@ final class GatewayAgent {
   /// the connection is refused with a 401, and the next route is made with
   /// a replaced token.
   Future<GatewayRoute> route(GatewayRouteRequest r) async {
+    if (r.application case final call?) return _applicationRoute(r, call);
     final token = await _token();
     final user = r.userToken;
     final userToken = user == null
@@ -112,7 +119,58 @@ final class GatewayAgent {
     return GatewayRoute(url, headers);
   }
 
+  /// The route of a direct or sealed stream (SEC-033): a POST whose body is
+  /// the call, with nothing of it beside the body.
+  Future<GatewayRoute> _applicationRoute(
+    GatewayRouteRequest r,
+    ApplicationCall call,
+  ) async {
+    final (:body, :opener) = await _applications(r.upstream).stream(
+      GatewayRequest(
+        upstream: r.upstream,
+        operation: '',
+        method: 'GET',
+        path: '/',
+        headers: const {},
+        body: null,
+        maxRequestBytes: KeyDocument.maxLength,
+        maxResponseBytes: KeyDocument.maxLength,
+        timeout: const Duration(seconds: 10),
+      ),
+      call,
+      r.content ?? Uint8List(0),
+      _send,
+      afresh: r.afresh,
+    );
+    final (:url, :headers) = await api.gatewayRoute(
+      token: await _token(),
+      upstream: r.upstream,
+      method: 'POST',
+      pathAndQuery: '/',
+    );
+    return GatewayRoute(
+      url,
+      {...headers, 'content-type': callContentType},
+      body: body,
+      opener: opener,
+    );
+  }
+
   Future<DataResponse> _call(GatewayRequest r) async {
+    if (r.application == null) return _decode(r, await _send(r));
+    return _applications(r.upstream).call(r, _send);
+  }
+
+  ApplicationCalls _applications(String upstream) =>
+      applications ??
+      (throw DataFailure(
+        ActionErrorKind.custom,
+        PluxErrorCode.applicationSecurityMissing,
+        '$upstream is called directly or sealed, and the host sets no '
+        'PluxConfig.application',
+      ));
+
+  Future<GatewayReply> _send(GatewayRequest r) async {
     var reauthenticated = false;
     var refreshed = false;
     while (true) {
@@ -153,7 +211,7 @@ final class GatewayAgent {
         }
         throw _refused(e, 'the call of ${r.upstream}');
       }
-      return _decode(r, reply);
+      return reply;
     }
   }
 

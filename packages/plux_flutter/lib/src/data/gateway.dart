@@ -14,6 +14,7 @@ import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/sealed_call.dart' show AnswerOpener;
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
 
@@ -33,6 +34,7 @@ final class GatewayRequest {
     this.plugin = '',
     this.userToken,
     this.confirmation,
+    this.application,
   });
 
   /// The upstream: the data source's name, which the server maps to the
@@ -74,8 +76,71 @@ final class GatewayRequest {
   /// The confirmation of a transaction operation (SEC-032), or null.
   final Confirmation? confirmation;
 
+  /// Set for a direct or sealed call (SEC-033): [body] is then its content,
+  /// and nothing else of the call stands beside the body.
+  final ApplicationCall? application;
+
+  /// The request as the gateway gets it, with the [bytes] of a direct or
+  /// sealed call.
+  GatewayRequest passedOn(Uint8List bytes) => _plain('POST', '/', const {
+    'accept': 'application/vnd.plux.call',
+    'content-type': 'application/vnd.plux.call',
+  }, bytes);
+
+  /// The request for the application's key document at [path].
+  GatewayRequest keys(String path) =>
+      _plain('GET', path, const {'accept': 'application/jose'}, null);
+
+  GatewayRequest _plain(
+    String method,
+    String path,
+    Map<String, String> headers,
+    Uint8List? body,
+  ) => GatewayRequest(
+    upstream: upstream,
+    operation: '',
+    method: method,
+    path: path,
+    headers: headers,
+    body: body,
+    maxRequestBytes: maxRequestBytes,
+    maxResponseBytes: maxResponseBytes,
+    timeout: timeout,
+  );
+
   @override
   String toString() => 'GatewayRequest($method $upstream)';
+}
+
+/// What a direct or sealed call tells the application beside its content
+/// (SEC-033).
+final class ApplicationCall {
+  /// Creates the call.
+  const ApplicationCall({
+    required this.name,
+    required this.sealed,
+    required this.language,
+    required this.plugin,
+    required this.digest,
+  });
+
+  /// The operation's name in the application.
+  final String name;
+
+  /// Whether the call is sealed.
+  final bool sealed;
+
+  /// The language of the page, a BCP 47 tag.
+  final String language;
+
+  /// The key of the page's plugin.
+  final String plugin;
+
+  /// The digest of the plugin's bundle, in hex.
+  final String digest;
+
+  @override
+  String toString() => 'ApplicationCall([redacted])';
 }
 
 /// One request to the gateway's HTTP route, `/gateway/v1/{upstream}/{path}`
@@ -91,6 +156,9 @@ final class GatewayRouteRequest {
     this.plugin = '',
     this.userToken,
     this.confirmation,
+    this.application,
+    this.content,
+    this.afresh = false,
   });
 
   /// The upstream: the data source's name.
@@ -118,6 +186,17 @@ final class GatewayRouteRequest {
   /// The confirmation of a transaction (SEC-032), or null.
   final Confirmation? confirmation;
 
+  /// Set for a direct or sealed stream (SEC-033), whose [content] is the JSON
+  /// of its parameters.
+  final ApplicationCall? application;
+
+  /// The content of [application].
+  final Uint8List? content;
+
+  /// Whether the application did not know the key of the last attempt, so
+  /// that its key document is fetched anew.
+  final bool afresh;
+
   @override
   String toString() => 'GatewayRouteRequest($method ${Uri.parse(path).path})';
 }
@@ -130,13 +209,19 @@ final class GatewayRouteRequest {
 /// for its own.
 final class GatewayRoute {
   /// Creates the route.
-  const GatewayRoute(this.url, this.headers);
+  const GatewayRoute(this.url, this.headers, {this.body, this.opener});
 
   /// The URL of the route for the request.
   final Uri url;
 
   /// The headers to send with it. They hold credentials: never logged.
   final Map<String, String> headers;
+
+  /// The body of a direct or sealed stream's request.
+  final Uint8List? body;
+
+  /// Opens the messages of a sealed stream.
+  final AnswerOpener? opener;
 
   @override
   String toString() => 'GatewayRoute([redacted])';

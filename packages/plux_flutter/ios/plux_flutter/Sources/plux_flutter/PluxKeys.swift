@@ -23,6 +23,12 @@ final class PluxKeys {
   /// Secure Enclave work runs on a serial queue; `result` is called on the
   /// main queue.
   func handle(_ method: String, _ args: [String: Any], result: @escaping FlutterResult) {
+    if method == "keyEphemeralAgree" {
+      guard let peer = (args["peer"] as? FlutterStandardTypedData)?.data else {
+        return result(Self.fail("PLUX_PLATFORM", "peer"))
+      }
+      return Self.run(result) { try Self.ephemeralAgree(peer) }
+    }
     guard let alias = Self.alias(args) else { return result(Self.fail("PLUX_PLATFORM", "alias")) }
     switch method {
     case "keyCreate":
@@ -267,6 +273,18 @@ final class PluxKeys {
       found.key, .ecdhKeyExchangeStandard, peer, [:] as CFDictionary, &agreeError) as Data?
     else { throw platform("agree", cfError: agreeError) }
     return FlutterStandardTypedData(bytes: secret)
+  }
+
+  /// Agrees with `peer`, an uncompressed point, using a fresh key that is used once and never
+  /// stored (SEC-033): its public point and the ECDH secret, which seals one call.
+  private static func ephemeralAgree(_ peer: Data) throws -> [String: FlutterStandardTypedData] {
+    let key = P256.KeyAgreement.PrivateKey()
+    let shared = try key.sharedSecretFromKeyAgreement(
+      with: P256.KeyAgreement.PublicKey(x963Representation: peer))
+    return [
+      "enc": FlutterStandardTypedData(bytes: key.publicKey.x963Representation),
+      "dh": FlutterStandardTypedData(bytes: shared.withUnsafeBytes { Data($0) }),
+    ]
   }
 
   /// Converts an ASN.1 DER ECDSA signature (SEQUENCE of two INTEGERs r, s)

@@ -53,10 +53,20 @@ aad(d) = field(application) field(d) 01
 - Zeros fill the plaintext to 256 B, 1, 4, 16, 64 KiB, then multiples of 64 KiB.
 - A message `n` (from 1) of a stream has its own key and nonce: the export with the context
   `field(application) field("message") 01 ‖ n (8 bytes)`. A missing, repeated or swapped message does not open and
-  ends the stream.
+  ends the stream. A stream is a server-sent-events answer to the call, and each event's data is the base64 text of a
+  message. The runtime sends no last event ID; the application continues from the parameters. A WebSocket stream is
+  refused.
 - `content` is the JSON of the parameters or of the operation's input. `pass` is the canonical JSON object with `op`,
   `bh`, `iat`, `nonce`, and with the session and the request key of ADR-0152 also `token`, `sig` and `key`. `op` is the
   `call` that the source or operation names in its configuration.
+
+**Statuses.** A sealed answer and a sealed refusal come with 200; a direct refusal with 422. The content of a refusal is
+an object with `code` and optionally `messageKey` and `params`, which the page reads from its error. An application that
+does not have the key of a call answers 421 and does nothing; the runtime then fetches the key document and seals the
+call once more, with a new pass.
+
+**User.** `auth` of such a source or operation means that the pass needs a session with the application (ADR-0152). The
+host's user token is never sent with it, and without a session nothing is sent.
 
 **Keys.** The host's configuration (`PluxApplicationSecurity`) names the application, its label, its environment and
 two root keys. The application signs a **key document** with one of them: a compact JWS, ES256, header exactly `alg`,
@@ -68,11 +78,12 @@ The document travels through the gateway from the path the host names; being sig
 **Lowest way.** `minimumTransport` of the security settings and of the host's configuration refuse a weaker way; the
 stricter one wins. The host's cannot be changed by the server.
 
-**Second address.** If the host sets one and the gateway gives no answer in time, or refuses for a reason of its own,
-the runtime sends the same bytes there, only for `sealed`. The bytes are the same, so an application that remembers
+**Second address.** If the host sets one and the gateway gives no answer in half the time of the call, the runtime sends
+the same bytes there, only for `sealed`. A decision of the gateway, such as a revoked device, is an answer and is not
+evaded. The bytes are the same, so an application that remembers
 the nonce of a pass serves the call once, whichever way arrives first.
 
-**What cannot be combined.** The compiler refuses `transaction`, GraphQL, file transfers, headers and a `direct` route
+**What cannot be combined.** The compiler refuses `transaction`, GraphQL, file transfers, headers, the offline outbox and a `direct` route
 together with `direct` or `sealed`, because each of them needs the gateway to read the content or shows it outside.
 
 ## Consequences

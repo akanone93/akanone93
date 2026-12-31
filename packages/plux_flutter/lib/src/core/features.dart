@@ -92,6 +92,7 @@ final class RuntimeFeatures {
     'data.streams.v1',
     'data.outbox.v1',
     'data.transfers.v1',
+    'data.transport.v1',
   };
 
   /// The state engine's features (STA-*): writes, computed entries and

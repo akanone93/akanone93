@@ -49,6 +49,7 @@ func TestTransportRules(t *testing.T) {
 		"a path":               {"", func(_, c, _ map[string]any) { c["path"] = "/items" }, plxerr.DataSourceConfigInvalid, source + "/config/path"},
 		"a method":             {"", func(_, c, _ map[string]any) { c["method"] = "POST" }, plxerr.DataSourceConfigInvalid, source + "/config/method"},
 		"headers":              {"", func(_, c, _ map[string]any) { c["headers"] = map[string]any{"x-a": "b"} }, plxerr.DataSourceConfigInvalid, source + "/config/headers"},
+		"an outbox operation":  {"", func(_, _, op map[string]any) { op["offlineCapable"] = true }, plxerr.DataSourceConfigInvalid, operation + "/offlineCapable"},
 		"a direct route":       {"", func(s, _, _ map[string]any) { s["route"] = "direct" }, plxerr.DataSourceConfigInvalid, source + "/config"},
 		"a wrong call name":    {"", func(_, c, _ map[string]any) { c["call"] = "a b" }, plxerr.DataSourceConfigInvalid, source + "/config/call"},
 		"no call name":         {"", func(_, c, _ map[string]any) { delete(c, "call"); delete(c, "operations") }, plxerr.DataSourceConfigInvalid, source + "/config/call"},
