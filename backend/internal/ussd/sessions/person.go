@@ -31,6 +31,10 @@ type Step struct {
 	Adapter, Network string
 	// Region is the country of the short code, or empty.
 	Region string
+	// Own is what the connection says of the institution's own gateway.
+	Own OwnGateway
+	// Start is that gateway's word that the number has dialled.
+	Start string
 	// User is the institution's identifier of the person, for the user-data
 	// store; empty when it does not know them.
 	User string
@@ -117,7 +121,7 @@ func (v *visit) person(ctx context.Context, known *entry) (context.Context, *cal
 	step := Step{
 		Scope:  textchan.Scope{Organization: app.Organization, App: app.App, Environment: app.Environment},
 		Number: v.event.MSISDN, Adapter: v.event.Adapter, Network: v.event.Network, Region: v.connection.Region,
-		Limits: v.limits,
+		Limits: v.limits, Own: v.connection.Own, Start: known.Start,
 	}
 	if step.Number == "" {
 		step.Number = known.Number

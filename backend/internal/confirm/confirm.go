@@ -195,15 +195,16 @@ func (c Content) Words() []string {
 	out := []string{TitleKey(c.Act)}
 	for _, r := range c.Rows {
 		out = append(out, LabelKey(r.Key))
-		if w := r.word(); w != "" {
+		if w := r.Code(); w != "" {
 			out = append(out, WordKey(r.Key, w))
 		}
 	}
 	return out
 }
 
-// word is the code in a row's value that a translation says in words.
-func (r Row) word() string {
+// Code is the code in a row's value that a translation says in words, or
+// nothing.
+func (r Row) Code() string {
 	switch r.Type {
 	case TypeCode:
 		return r.Value

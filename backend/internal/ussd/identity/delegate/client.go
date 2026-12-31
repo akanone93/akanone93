@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/confirm"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/pinenv"
 )
@@ -91,6 +92,9 @@ type Caller struct {
 	// Locale is the session's language and Network the operator's code; either
 	// may be empty.
 	Locale, Network string
+	// Start is the statement of the institution's own gateway that the number
+	// has dialled, or empty. Only identify sends it.
+	Start string
 }
 
 func (c Caller) request(op string) WireRequest {
@@ -112,6 +116,24 @@ type Verification struct {
 	ProofKey string
 	// Transaction is set when the PIN confirms one (USSD-027).
 	Transaction *Transaction
+	// Sealed stands in the place of PIN and Transaction for a session that came
+	// through the institution's own gateway.
+	Sealed *Sealed
+}
+
+// Sealed is a secret that the institution's own gateway has sealed, with the page
+// it was typed on.
+type Sealed struct {
+	private
+
+	Envelope, Statement string
+	// Content and Shown are canonical, and Challenge the challenge of the page.
+	Content, Shown string
+	Challenge      [confirm.ChallengeSize]byte
+	// ChallengeID names the challenge at the secure gateway, or is empty.
+	ChallengeID string
+	// Approve asks for the institution's signature over the content.
+	Approve bool
 }
 
 // Transaction is what the person was shown and is about to confirm.
@@ -142,6 +164,8 @@ type Identified struct {
 	Consent Consent
 	// Locale is the language the customer prefers, or empty.
 	Locale string
+	// Sealing are the values for the first secret, or nil.
+	Sealing *Sealing
 }
 
 // Verified is the institution's answer to a PIN.
@@ -161,6 +185,8 @@ type Verified struct {
 	// Approval is set when Outcome is OK and a transaction was confirmed. It is
 	// not verified yet, see VerifyApproval.
 	Approval *WireApproval
+	// Sealing are the values for the next secret, or nil.
+	Sealing *Sealing
 }
 
 // Token is an end-user token. It is kept behind a pointer because fmt does not call
@@ -186,7 +212,9 @@ func (t Token) Reveal() string {
 // Identify asks who a number belongs to. It carries no secret, so that a menu can
 // open before anybody types a PIN.
 func (c *Client) Identify(ctx context.Context, from Caller) (Identified, error) {
-	reply, err := c.call(ctx, from.request(OpIdentify))
+	request := from.request(OpIdentify)
+	request.Start = from.Start
+	reply, err := c.call(ctx, request)
 	if err != nil {
 		return Identified{}, err
 	}
@@ -197,7 +225,14 @@ func (c *Client) Identify(ctx context.Context, from Caller) (Identified, error) 
 // decides what the person reads.
 func (c *Client) Verify(ctx context.Context, from Caller, v Verification) (Verified, error) {
 	request := from.request(OpVerify)
-	request.PIN = &v.PIN
+	approve := v.Transaction != nil
+	if s := v.Sealed; s != nil {
+		request.Secret = &WireSecret{Envelope: s.Envelope, Statement: s.Statement}
+		request.Content, request.Shown, request.Challenge, request.ChallengeID = s.Content, s.Shown, confirm.Hash(s.Challenge), s.ChallengeID
+		approve = s.Approve
+	} else {
+		request.PIN = &v.PIN
+	}
 	if v.ProofKey != "" {
 		request.CNF = &WireCNF{JKT: v.ProofKey}
 	}
@@ -213,7 +248,7 @@ func (c *Client) Verify(ctx context.Context, from Caller, v Verification) (Verif
 	if err != nil {
 		return Verified{}, err
 	}
-	return decodeVerify(reply, v.Transaction != nil, c.maxLifetime)
+	return decodeVerify(reply, approve, c.maxLifetime)
 }
 
 // SetConsent tells the institution what the person answered.

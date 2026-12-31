@@ -46,6 +46,7 @@ type Calls interface {
 	Call(ctx context.Context, c textrt.Call) (textrt.Response, error)
 	Invoke(ctx context.Context, i textrt.Invocation) (json.RawMessage, error)
 	session.Challenges
+	ContentChallenge(ctx context.Context, t textrt.Transaction) (id string, challenge []byte, err error)
 }
 
 // Messages sends SMS (CHN-027).
@@ -119,6 +120,7 @@ type host struct {
 var (
 	_ textrt.Host        = (*host)(nil)
 	_ textrt.ProfileHost = (*host)(nil)
+	_ textrt.SealingHost = (*host)(nil)
 	_ textrun.Traced     = (*host)(nil)
 )
 

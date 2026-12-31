@@ -186,6 +186,7 @@ func requestOf(m *runtimepb.CallRequest) gateway.Request {
 	if a := m.GetApproval(); a != nil {
 		r.ChallengeID = a.GetChallengeId()
 		r.Approval = &delegate.WireApproval{Signature: a.GetSignature(), KeyID: a.GetKeyId(), SignedAt: a.GetSignedAt()}
+		r.Shown = a.GetShown()
 	}
 	return r
 }
@@ -204,7 +205,7 @@ func (h *Handler) CreateChallenge(ctx context.Context, req *connect.Request[runt
 		return nil, err //nolint:wrapcheck // a domain error
 	}
 	return connect.NewResponse(&runtimepb.CreateChallengeResponse{
-		ChallengeId: out.ID, ExpiresAt: timestamppb.New(out.ExpiresAt), Summary: out.Summary,
+		ChallengeId: out.ID, ExpiresAt: timestamppb.New(out.ExpiresAt), Summary: out.Summary, Challenge: out.Bytes,
 	}), nil
 }
 

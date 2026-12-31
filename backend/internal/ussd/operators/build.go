@@ -25,8 +25,10 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/africastalking"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/httpgw"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/securelink"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/sim"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/smpp"
+	"github.com/nightCode42/plux3/backend/internal/ussd/sessions"
 )
 
 // The kinds of adapters, as a profile names them.
@@ -35,6 +37,7 @@ const (
 	kindAfricasTalking = "africastalking"
 	kindSMPP           = "smpp"
 	kindSimulator      = "simulator"
+	kindSecureLink     = "securelink"
 )
 
 var (
@@ -48,31 +51,34 @@ var (
 )
 
 // build makes the adapter of a row. No error of it holds a secret.
-func (s *Set) build(ctx context.Context, id string, row dbgen.ListEnabledUssdAdaptersRow) (a adapter.Adapter, country string, err error) {
+func (s *Set) build(ctx context.Context, id string, row dbgen.ListEnabledUssdAdaptersRow) (a adapter.Adapter, country string, own sessions.OwnGateway, err error) {
 	if row.Kind == kindSimulator && !s.o.AllowSimulator {
-		return nil, "", errSimulator
+		return nil, "", own, errSimulator
 	}
 	p, err := profile.Lookup(row.Profile)
 	if err != nil {
-		return nil, "", fmt.Errorf("operators: %w", err)
+		return nil, "", own, fmt.Errorf("operators: %w", err)
 	}
 	cfg := adapter.Config{ID: id, Networks: row.AllowedNetworks, Logger: s.o.Log, Now: s.o.Now}
 	if err := json.Unmarshal(row.Values, &cfg.Values); err != nil {
-		return nil, "", errors.New("operators: the settings of the connection are not readable")
+		return nil, "", own, errors.New("operators: the settings of the connection are not readable")
 	}
 	country = p.CountryOf(cfg.Values)
+	if row.Kind == kindSecureLink {
+		own = sessions.OwnGateway{Secrets: true, Purpose: cfg.Values[securelink.PurposeValue], Application: cfg.Values[securelink.ApplicationValue]}
+	}
 	if row.Kind == kindSimulator {
-		return sim.New(cfg), country, nil
+		return sim.New(cfg), country, own, nil
 	}
 	var version int64
 	if cfg.Secrets, version, err = s.o.Secrets.ConnectionSecrets(ctx, runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER, id); err != nil {
-		return nil, "", fmt.Errorf("%w: %w", errUndelivered, err)
+		return nil, "", own, fmt.Errorf("%w: %w", errUndelivered, err)
 	}
 	if version != row.Version {
-		return nil, "", errSince
+		return nil, "", own, errSince
 	}
 	switch row.Kind {
-	case kindHTTP, kindAfricasTalking:
+	case kindHTTP, kindAfricasTalking, kindSecureLink:
 		a, err = s.called(row, cfg, p)
 	case kindSMPP:
 		a, err = s.bound(cfg, p)
@@ -80,9 +86,9 @@ func (s *Set) build(ctx context.Context, id string, row dbgen.ListEnabledUssdAda
 		err = plxerr.New(plxerr.InvalidFormat, "this server has no adapter of the kind of the connection")
 	}
 	if err != nil {
-		return nil, "", fmt.Errorf("operators: %w", err)
+		return nil, "", own, fmt.Errorf("operators: %w", err)
 	}
-	return a, country, nil
+	return a, country, own, nil
 }
 
 // called builds a connection that the operator calls over HTTP (USSD-004,
@@ -93,7 +99,10 @@ func (s *Set) called(row dbgen.ListEnabledUssdAdaptersRow, cfg adapter.Config, p
 	}
 	var inner adapter.Served
 	var err error
-	if row.Kind == kindAfricasTalking {
+	switch row.Kind {
+	case kindSecureLink:
+		inner, err = securelink.New(cfg)
+	case kindAfricasTalking:
 		cfg.Client, err = httpx.NewClient(httpx.Options{
 			Destination: httpx.KindUSSDProvider, Policy: s.policy(cfg.Networks),
 			Timeout: time.Duration(s.o.Limits.Get(limits.UssdAPIBudget)) * time.Millisecond,
@@ -102,7 +111,7 @@ func (s *Set) called(row dbgen.ListEnabledUssdAdaptersRow, cfg adapter.Config, p
 			return nil, err //nolint:wrapcheck // wrapped by build
 		}
 		inner, err = africastalking.New(cfg, africastalking.Options{Limits: s.o.Limits})
-	} else {
+	default:
 		inner, err = httpgw.New(cfg, httpgw.Options{Profile: p, Limits: s.o.Limits})
 	}
 	if err != nil {

@@ -59,6 +59,9 @@ type entry struct {
 	// report the end of a session, and the person is then to be told what was
 	// left unfinished (USSD-019). It is why an entry is sealed.
 	Number string `json:"number,omitempty"`
+	// Start is the word of the institution's own gateway that the number has
+	// dialled.
+	Start string `json:"start,omitempty"`
 	// Person is what was found out about the caller, sealed with a key of the
 	// app by their identity.
 	Person []byte `json:"person,omitempty"`

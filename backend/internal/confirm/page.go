@@ -81,7 +81,7 @@ func Pages(c Content, w PageWords) ([]string, error) {
 
 func pageRow(r Row, w PageWords) (string, error) {
 	text, value := w.Rows[r.Key], strings.ReplaceAll(r.Value, "•", "*")
-	if code := r.word(); code != "" {
+	if code := r.Code(); code != "" {
 		word := w.Codes[WordKey(r.Key, code)]
 		if !IsWord(word) {
 			return "", refuse("the word of a code is missing")

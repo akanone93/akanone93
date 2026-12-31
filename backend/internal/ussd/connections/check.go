@@ -21,6 +21,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/httpgw"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/securelink"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/smpp"
 )
 
@@ -30,6 +31,7 @@ const (
 	kindAfricasTalking = "africastalking"
 	kindSMPP           = "smpp"
 	kindSimulator      = "simulator"
+	kindSecureLink     = "securelink"
 )
 
 // The fields this package knows by name.
@@ -62,7 +64,9 @@ var (
 
 // called reports whether the operator calls a connection of the kind over
 // HTTP. Such a connection has an address with a secret part, and networks.
-func called(kind string) bool { return kind == kindHTTP || kind == kindAfricasTalking }
+func called(kind string) bool {
+	return kind == kindHTTP || kind == kindAfricasTalking || kind == kindSecureLink
+}
 
 // profileOf finds a profile by its ID.
 func (s *Service) profileOf(id string) (profile.Profile, error) {
@@ -155,6 +159,12 @@ func check(p profile.Profile, values, secrets map[string]string, networks []neti
 		}
 		// The adapter itself knows whether its callers would be authenticated.
 		_, err := httpgw.New(cfg, httpgw.Options{Profile: p, Limits: limits.Defaults(), PathSecret: secrets[fieldPathSecret]})
+		return err //nolint:wrapcheck // a domain error
+	case kindSecureLink:
+		if (values[securelink.PurposeValue] == "") != (values[securelink.ApplicationValue] == "") {
+			return plxerr.New(plxerr.InvalidFormat, "the purpose and the application of a confirmation are given together")
+		}
+		_, err := securelink.New(cfg)
 		return err //nolint:wrapcheck // a domain error
 	case kindSMPP:
 		if err := checkHost(p.Value(values, fieldHost)); err != nil {

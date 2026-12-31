@@ -30245,6 +30245,12 @@ components:
             - $ref: '#/components/schemas/plux.v1.ReportFormat'
           title: format
           description: format defaults to JSON.
+        environmentId:
+          type: string
+          title: environment_id
+          description: |-
+            environment_id names the environment whose key signed a text pack;
+             unused for the other kinds.
       title: GetReportRequest
       additionalProperties: false
     plux.v1.GetReportResponse:
@@ -30259,6 +30265,13 @@ components:
           type: string
           title: content_type
           description: content_type is "application/json" or "text/html; charset=utf-8".
+        signature:
+          type: string
+          title: signature
+          format: byte
+          description: |-
+            signature is the JSON file that belongs beside a text pack; empty for the
+             other kinds.
       title: GetReportResponse
       additionalProperties: false
     plux.v1.GetRequestRequest:
@@ -37913,6 +37926,7 @@ components:
         - REPORT_KIND_UNSPECIFIED
         - REPORT_KIND_ACCESSIBILITY
         - REPORT_KIND_LOCALISATION
+        - REPORT_KIND_TEXT_PACK
       description: ReportKind says which report of a release to return.
     plux.v1.ReportRunRequest:
       type: object

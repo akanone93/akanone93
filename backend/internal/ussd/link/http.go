@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/nightCode42/plux3/backend/internal/httpx"
 )
 
 // ContentType is that of both messages.
@@ -36,13 +38,15 @@ func NewClient(address string, conf *tls.Config, timeout time.Duration) (*Client
 	}
 	conf = conf.Clone()
 	conf.MinVersion = tls.VersionTLS13
-	return &Client{address: address, http: &http.Client{
-		Timeout: timeout,
-		Transport: &http.Transport{
-			TLSClientConfig: conf, ForceAttemptHTTP2: true, MaxIdleConnsPerHost: 64, IdleConnTimeout: 90 * time.Second,
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}, nil
+	// The role stands in the same network or on the same machine as often as not.
+	client, err := httpx.NewClient(httpx.Options{
+		Destination: httpx.KindUSSDRole, Policy: httpx.Policy{AllowPrivate: true, AllowLoopback: true}, Timeout: timeout, TLS: conf,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("link: %w", err)
+	}
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &Client{address: address, http: client}, nil
 }
 
 // Ask sends an event and returns the reply. The role tells a repeated event by

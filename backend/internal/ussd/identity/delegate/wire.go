@@ -77,6 +77,30 @@ type WireRequest struct {
 	Transaction *WireTransaction `json:"transaction,omitempty"`
 	CNF         *WireCNF         `json:"cnf,omitempty"`
 	Granted     *bool            `json:"granted,omitempty"`
+
+	// The members of a session that came through the institution's own gateway
+	// (docs/reference/ussd-gateway.md). Secret stands in the place of PIN.
+	Start       string      `json:"start,omitempty"`
+	Secret      *WireSecret `json:"secret,omitempty"`
+	Content     string      `json:"content,omitempty"`
+	Shown       string      `json:"shown,omitempty"`
+	Challenge   string      `json:"challenge,omitempty"`
+	ChallengeID string      `json:"challengeId,omitempty"`
+}
+
+// WireSecret is a secret as the institution's own gateway sealed it, and the
+// gateway's statement that it was typed.
+type WireSecret struct {
+	Unprintable
+
+	Envelope  string `json:"envelope"`
+	Statement string `json:"statement"`
+}
+
+// Sealing are the one-time values the application wants in the next envelope.
+type Sealing struct {
+	Nonce string `json:"nonce"`
+	ID    string `json:"id,omitempty"`
 }
 
 // WireTransaction is what a person was shown and confirms with the PIN.
@@ -106,6 +130,7 @@ type WireIdentifyReply struct {
 	User    map[string]any `json:"user,omitempty"`
 	Consent Consent        `json:"consent,omitempty"`
 	Locale  string         `json:"locale,omitempty"`
+	Sealing *Sealing       `json:"sealing,omitempty"`
 }
 
 // WireVerifyReply answers verify.
@@ -121,6 +146,7 @@ type WireVerifyReply struct {
 	AttemptsLeft *int           `json:"attemptsLeft,omitempty"`
 	UnlockAt     string         `json:"unlockAt,omitempty"`
 	Approval     *WireApproval  `json:"approval,omitempty"`
+	Sealing      *Sealing       `json:"sealing,omitempty"`
 }
 
 // WireConsentReply answers consent.

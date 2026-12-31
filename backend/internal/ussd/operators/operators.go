@@ -105,6 +105,7 @@ type connection struct {
 	problem string
 	// country is where the connection's callers are.
 	country string
+	own     sessions.OwnGateway
 	// next is the version that could not take the place of this one, and
 	// tried when it was tried.
 	next  int64
@@ -180,10 +181,10 @@ func (s *Set) connect(ctx context.Context, id string, row dbgen.ListEnabledUssdA
 			return before
 		}
 	}
-	built, country, err := s.build(ctx, id, row)
+	built, country, own, err := s.build(ctx, id, row)
 	if err == nil {
 		s.o.Log.InfoContext(ctx, "an operator's connection was set up", "adapter", id, "version", row.Version)
-		return &connection{id: row.ID, version: row.Version, kind: row.Kind, adapter: built, country: country}
+		return &connection{id: row.ID, version: row.Version, kind: row.Kind, adapter: built, country: country, own: own}
 	}
 	code, _ := plxerr.CodeOf(err)
 	if code == plxerr.ServerRuntimeRefused && before == nil {
@@ -289,7 +290,7 @@ func (s *Set) Connection(id string) sessions.Connection {
 	if !ok {
 		return sessions.Connection{}
 	}
-	return sessions.Connection{Limits: c.adapter.Limits(), Region: c.country}
+	return sessions.Connection{Limits: c.adapter.Limits(), Region: c.country, Own: c.own}
 }
 
 // SendSMS sends through a connection (messaging.Adapters).

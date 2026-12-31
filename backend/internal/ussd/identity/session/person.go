@@ -51,6 +51,7 @@ func (i *Identity) Identify(ctx context.Context) Person {
 	}
 	i.mu.Lock()
 	defer i.mu.Unlock()
+	i.state.Sealing = found.Sealing
 	i.state.Known, i.state.UserID, i.state.Consent = found.Known, found.UserID, found.Consent
 	i.user.values = found.User
 	return Person{Known: found.Known, UserID: found.UserID, Consent: found.Consent, Locale: found.Locale}

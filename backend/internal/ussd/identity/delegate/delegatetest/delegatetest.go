@@ -26,9 +26,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/confirm"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/pinenv"
+	"github.com/nightCode42/plux3/backend/internal/ussd/sealed"
 )
 
 // The names of the institution's keys.
@@ -65,6 +67,9 @@ type Options struct {
 	TokenLifetime time.Duration
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Application is the name of the application at the institution's own
+	// gateway. The server takes a sealed secret only when it is set.
+	Application string
 }
 
 // person is an account with what happened to it.
@@ -88,6 +93,9 @@ type Server struct {
 	people  map[string]*person
 	consent map[string]delegate.Consent
 	nonces  map[[pinenv.NonceSize]byte]bool
+	// given are the nonces of sealed secrets that are still open, by number,
+	// and starts the statements that a number has dialled.
+	given, starts map[string]string
 }
 
 // New starts a server. The caller closes it.
@@ -107,7 +115,7 @@ func New(o Options) (*Server, error) {
 	s := &Server{
 		options: o,
 		people:  map[string]*person{}, consent: map[string]delegate.Consent{},
-		nonces: map[[pinenv.NonceSize]byte]bool{},
+		nonces: map[[pinenv.NonceSize]byte]bool{}, given: map[string]string{}, starts: map[string]string{},
 	}
 	var err error
 	if s.pin, err = ecdh.P256().GenerateKey(rand.Reader); err != nil {
@@ -189,6 +197,9 @@ func (s *Server) identify(r delegate.WireRequest) delegate.WireIdentifyReply {
 	if p, ok := s.people[r.MSISDN]; ok {
 		reply.Known, reply.UserID, reply.User, reply.Locale = true, p.UserID, p.User, p.Locale
 	}
+	if r.Start != "" {
+		s.starts[r.MSISDN], reply.Sealing = r.Start, s.sealing(r.MSISDN)
+	}
 	return reply
 }
 
@@ -204,26 +215,20 @@ func (s *Server) setConsent(r delegate.WireRequest) delegate.WireConsentReply {
 
 // verify answers a PIN. An envelope that does not open, or whose nonce was seen, is
 // refused without counting an attempt: it says nothing about what the person typed.
-func (s *Server) verify(r delegate.WireRequest) (delegate.WireVerifyReply, error) {
-	reply := delegate.WireVerifyReply{V: delegate.Version, Outcome: delegate.Refused}
-	hash, ok := summaryHash(r.Transaction)
-	if !ok || r.PIN == nil || r.PIN.KeyID != PINKeyID {
-		return reply, nil
-	}
-	pin, err := pinenv.Open(*r.PIN, s.pin, pinenv.Binding{
-		App: r.App, Environment: r.Environment, Session: r.Session, Nonce: r.PIN.Nonce, SummaryHash: hash,
-	})
-	if err != nil {
-		return reply, nil //nolint:nilerr // an envelope that does not open is an outcome
-	}
-	defer clear(pin)
-
+func (s *Server) verify(r delegate.WireRequest) (reply delegate.WireVerifyReply, err error) {
+	reply = delegate.WireVerifyReply{V: delegate.Version, Outcome: delegate.Refused}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.nonces[r.PIN.Nonce] {
+	open := s.openPIN
+	if r.Secret != nil {
+		open = s.openSealed
+		defer func() { reply.Sealing = s.sealing(r.MSISDN) }()
+	}
+	pin, challenge, hash, ok := open(r)
+	if !ok {
 		return reply, nil
 	}
-	s.nonces[r.PIN.Nonce] = true
+	defer clear(pin)
 	p, ok := s.people[r.MSISDN]
 	if !ok {
 		reply.Outcome = delegate.Unregistered
@@ -245,14 +250,57 @@ func (s *Server) verify(r delegate.WireRequest) (delegate.WireVerifyReply, error
 	if reply.Token, err = s.issue(p.UserID, r, now); err != nil {
 		return reply, err
 	}
-	if r.Transaction != nil {
-		approval, err := s.Approve(r.Transaction.ChallengeID, hash, now)
+	if r.Transaction != nil || r.ChallengeID != "" {
+		approval, err := s.Approve(challenge, hash, now)
 		if err != nil {
 			return reply, err
 		}
 		reply.Approval = &approval
 	}
 	return reply, nil
+}
+
+// openPIN opens an envelope of the ussd role, once.
+func (s *Server) openPIN(r delegate.WireRequest) (pin []byte, challenge string, hash []byte, ok bool) {
+	if hash, ok = summaryHash(r.Transaction); !ok || r.PIN == nil || r.PIN.KeyID != PINKeyID {
+		return nil, "", nil, false
+	}
+	pin, err := pinenv.Open(*r.PIN, s.pin, pinenv.Binding{
+		App: r.App, Environment: r.Environment, Session: r.Session, Nonce: r.PIN.Nonce, SummaryHash: hash,
+	})
+	if err != nil || s.nonces[r.PIN.Nonce] {
+		return nil, "", nil, false
+	}
+	s.nonces[r.PIN.Nonce] = true
+	if r.Transaction != nil {
+		challenge = r.Transaction.ChallengeID
+	}
+	return pin, challenge, hash, true
+}
+
+// openSealed opens an envelope of the institution's own gateway, once. What it is
+// bound to is computed from the page, never taken from the envelope.
+func (s *Server) openSealed(r delegate.WireRequest) (pin []byte, challenge string, hash []byte, ok bool) {
+	nonce := s.given[r.MSISDN]
+	delete(s.given, r.MSISDN)
+	raw, err := base64.RawURLEncoding.DecodeString(r.Challenge)
+	if err != nil || len(raw) != confirm.ChallengeSize || s.options.Application == "" || nonce == "" || r.Secret.Statement == "" || s.starts[r.MSISDN] == "" {
+		return nil, "", nil, false
+	}
+	envelope, err := sealed.Parse([]byte(r.Secret.Envelope))
+	if err != nil || envelope.KeyID() != PINKeyID {
+		return nil, "", nil, false
+	}
+	message := confirm.Signed([confirm.ChallengeSize]byte(raw), []byte(r.Content), []byte(r.Shown))
+	bound := sha256.Sum256(message[:])
+	pin, err = sealed.Open(envelope, s.pin, sealed.Binding{Application: s.options.Application, Session: envelope.Session(), ID: r.MSISDN[1:], Nonce: nonce, Bound: bound})
+	return pin, r.ChallengeID, bound[:], err == nil
+}
+
+// sealing gives the one-time values for the next sealed secret of a number.
+func (s *Server) sealing(msisdn string) *delegate.Sealing {
+	s.given[msisdn] = rand.Text()
+	return &delegate.Sealing{Nonce: s.given[msisdn], ID: msisdn[1:]}
 }
 
 // check compares the PIN and counts. A lock ends by itself.

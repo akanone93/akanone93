@@ -56,6 +56,9 @@ var ErrOpen = errors.New("sealed: the envelope does not open")
 
 var nameForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$`)
 
+// Name says whether a text can stand as a nonce or an ID in a binding.
+func Name(s string) bool { return nameForm.MatchString(s) }
+
 // Binding is what an envelope is valid for. The application builds it from what
 // it knows itself.
 type Binding struct {

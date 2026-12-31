@@ -161,7 +161,28 @@ func (u *unit) confirmationWord(s *schema.DataSource, file, ptr, key string) {
 
 // confirmationText returns the text of a key as it stands on a confirmation in
 // a language, or says why it cannot stand there.
-func (u *unit) confirmationText(app *schema.AppDocument, tag, id string) (shown, problem string) {
+func (u *unit) confirmationText(_ *schema.AppDocument, tag, id string) (shown, problem string) {
+	text, problem := u.approvedText(tag, id)
+	if problem != "" {
+		return "", problem
+	}
+	m, err := mf.Parse(text)
+	if err != nil {
+		return "", "is no valid message"
+	}
+	loc, err := l10n.Load(tag)
+	if err != nil {
+		loc = nil
+	}
+	if shown, err = m.Format(loc, nil); err != nil || !confirm.IsWord(shown) {
+		return "", "is not one plain line of at most 140 characters"
+	}
+	return shown, ""
+}
+
+// approvedText is a translation as it is written, if the release will hold it.
+func (u *unit) approvedText(tag, id string) (text, problem string) {
+	app := u.project.App.Doc
 	i := slices.IndexFunc(u.project.Translations, func(t schema.Loaded[schema.TranslationsDocument]) bool {
 		return t.Doc != nil && t.Doc.Locale == tag
 	})
@@ -176,18 +197,7 @@ func (u *unit) confirmationText(app *schema.AppDocument, tag, id string) (shown,
 	if requireApproved(app) && tag != app.DefaultLocale && doc.States[id] != schema.TranslationStateApproved {
 		return "", "is not approved and so left out of the release"
 	}
-	m, err := mf.Parse(text)
-	if err != nil {
-		return "", "is no valid message"
-	}
-	loc, err := l10n.Load(tag)
-	if err != nil {
-		loc = nil
-	}
-	if shown, err = m.Format(loc, nil); err != nil || !confirm.IsWord(shown) {
-		return "", "is not one plain line of at most 140 characters"
-	}
-	return shown, ""
+	return text, ""
 }
 
 // translationKeyID finds a translation key by its name; "" without one.

@@ -5137,6 +5137,7 @@ class ChannelSettings {
   Value? get backLabel => Value.reader.vTableGetNullable(_bc, _bcOffset, 32);
   Value? get homeLabel => Value.reader.vTableGetNullable(_bc, _bcOffset, 34);
   List<ChannelRiskLimit>? get riskLimits => const fb.ListReader<ChannelRiskLimit>(ChannelRiskLimit.reader).vTableGetNullable(_bc, _bcOffset, 36);
+  List<TextKey>? get textKeys => const fb.ListReader<TextKey>(TextKey.reader).vTableGetNullable(_bc, _bcOffset, 38);
 
 }
 
@@ -5154,7 +5155,7 @@ class ChannelSettingsBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(17);
+    fbBuilder.startTable(18);
   }
 
   int addChannel(TextChannel? channel) {
@@ -5225,6 +5226,10 @@ class ChannelSettingsBuilder {
     fbBuilder.addOffset(16, offset);
     return fbBuilder.offset;
   }
+  int addTextKeysOffset(int? offset) {
+    fbBuilder.addOffset(17, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -5249,6 +5254,7 @@ class ChannelSettingsObjectBuilder extends fb.ObjectBuilder {
   final ValueObjectBuilder? _backLabel;
   final ValueObjectBuilder? _homeLabel;
   final List<ChannelRiskLimitObjectBuilder>? _riskLimits;
+  final List<TextKeyObjectBuilder>? _textKeys;
 
   ChannelSettingsObjectBuilder({
     TextChannel? channel,
@@ -5268,6 +5274,7 @@ class ChannelSettingsObjectBuilder extends fb.ObjectBuilder {
     ValueObjectBuilder? backLabel,
     ValueObjectBuilder? homeLabel,
     List<ChannelRiskLimitObjectBuilder>? riskLimits,
+    List<TextKeyObjectBuilder>? textKeys,
   })
       : _channel = channel,
         _features = features,
@@ -5285,7 +5292,8 @@ class ChannelSettingsObjectBuilder extends fb.ObjectBuilder {
         _moreLabel = moreLabel,
         _backLabel = backLabel,
         _homeLabel = homeLabel,
-        _riskLimits = riskLimits;
+        _riskLimits = riskLimits,
+        _textKeys = textKeys;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -5305,7 +5313,9 @@ class ChannelSettingsObjectBuilder extends fb.ObjectBuilder {
     final int? homeLabelOffset = _homeLabel?.getOrCreateOffset(fbBuilder);
     final int? riskLimitsOffset = _riskLimits == null ? null
         : fbBuilder.writeList(_riskLimits!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
-    fbBuilder.startTable(17);
+    final int? textKeysOffset = _textKeys == null ? null
+        : fbBuilder.writeList(_textKeys!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(18);
     fbBuilder.addUint8(0, _channel?.value);
     fbBuilder.addOffset(1, featuresOffset);
     fbBuilder.addOffset(2, labelOffset);
@@ -5325,6 +5335,87 @@ class ChannelSettingsObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addOffset(14, backLabelOffset);
     fbBuilder.addOffset(15, homeLabelOffset);
     fbBuilder.addOffset(16, riskLimitsOffset);
+    fbBuilder.addOffset(17, textKeysOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class TextKey {
+  TextKey._(this._bc, this._bcOffset);
+  factory TextKey(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<TextKey> reader = _TextKeyReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  String? get name => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 4);
+  Uuid? get key => Uuid.reader.vTableGetNullable(_bc, _bcOffset, 6);
+
+}
+
+class _TextKeyReader extends fb.TableReader<TextKey> {
+  const _TextKeyReader();
+
+  @override
+  TextKey createObject(fb.BufferContext bc, int offset) => 
+    TextKey._(bc, offset);
+}
+
+class TextKeyBuilder {
+  TextKeyBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(2);
+  }
+
+  int addNameOffset(int? offset) {
+    fbBuilder.addOffset(0, offset);
+    return fbBuilder.offset;
+  }
+  int addKey(int offset) {
+    fbBuilder.addStruct(1, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class TextKeyObjectBuilder extends fb.ObjectBuilder {
+  final String? _name;
+  final UuidObjectBuilder? _key;
+
+  TextKeyObjectBuilder({
+    String? name,
+    UuidObjectBuilder? key,
+  })
+      : _name = name,
+        _key = key;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? nameOffset = _name == null ? null
+        : fbBuilder.writeString(_name!);
+    fbBuilder.startTable(2);
+    fbBuilder.addOffset(0, nameOffset);
+    if (_key != null) {
+      fbBuilder.addStruct(1, _key!.finish(fbBuilder));
+    }
     return fbBuilder.endTable();
   }
 

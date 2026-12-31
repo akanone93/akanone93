@@ -11,6 +11,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/jcs"
+	"github.com/nightCode42/plux3/backend/internal/ussd/sealed"
 )
 
 const (
@@ -139,6 +140,7 @@ func decodeIdentify(reply []byte) (Identified, error) {
 			r.Fail("member consent of the auth delegate's reply is not a known state")
 		}
 	}
+	out.Sealing = sealing(r)
 	if out.Known {
 		out.UserID = r.Text("userId")
 		out.User, _ = Optional[map[string]json.RawMessage](r, "user")
@@ -177,6 +179,7 @@ func decodeVerify(reply []byte, transaction bool, maxLifetime time.Duration) (Ve
 			r.Fail("member unlockAt of the auth delegate's reply is not an RFC 3339 time")
 		}
 	}
+	out.Sealing = sealing(r)
 	if out.Outcome == OK {
 		out.UserID = r.Text("userId")
 		out.User, _ = Optional[map[string]json.RawMessage](r, "user")
@@ -216,6 +219,22 @@ func lifetime(r *Reply, longest time.Duration) time.Duration {
 		return longest
 	}
 	return time.Duration(seconds) * time.Second
+}
+
+// sealing reads the values for the next secret. They go into names that the
+// gateway bounds the same way.
+func sealing(r *Reply) *Sealing {
+	members, ok := Optional[map[string]json.RawMessage](r, "sealing")
+	if !ok {
+		return nil
+	}
+	nested := r.Within(members)
+	out := &Sealing{Nonce: Required[string](nested, "nonce")}
+	out.ID, _ = Optional[string](nested, "id")
+	if !sealed.Name(out.Nonce) || out.ID != "" && !sealed.Name(out.ID) {
+		r.Fail("member sealing of the auth delegate's reply holds no usable name")
+	}
+	return out
 }
 
 func approval(r *Reply) *WireApproval {

@@ -257,22 +257,72 @@ func TestContentEndsItsChallenge(t *testing.T) {
 }
 
 // Verifies: SEC-028, USSD-027.
-// A session of a text channel has neither the sheet nor the key.
-func TestTextSessionConfirmsNoContent(t *testing.T) {
+// A session of a text channel confirms a content with the approval of its
+// institution, which covers what a phone would have signed: the challenge, the
+// content and the pages that were shown.
+func TestTextSessionConfirmsAContent_USSD_027(t *testing.T) {
 	t.Parallel()
-	f := newTextFixture(t)
-	up := f.ups["bank"]
-	up.Assurance = ""
-	up.Operations = append(up.Operations, Operation{Name: "delete", Methods: []string{"POST"}, Confirmation: &Confirmation{Content: "/order/content"}})
-	f.ups["bank"] = up
-	c := f.session(nil)
-	content := f.archive(time.Hour)
-	if _, err := f.gw.CreateChallengeFor(t.Context(), c, "bank", "delete", content); code(err) != plxerr.USSDApprovalInvalid {
-		t.Errorf("a challenge: %v", err)
+	bound := func(c Challenge, content, shown []byte) []byte {
+		m := confirm.Signed([confirm.ChallengeSize]byte(c.Bytes), content, shown)
+		return m[:]
 	}
-	d := deletion{content: content, shown: f.shown("en"), signature: make([]byte, SignatureSize), challenge: Challenge{ID: "x"}}
-	if err := f.callAs(c, d.request(), orderOf(content)); code(err) != plxerr.USSDApprovalInvalid {
-		t.Errorf("a call: %v", err)
+	for _, tt := range []struct {
+		name string
+		// change alters the call that would be accepted.
+		change func(f *textFixture, c Challenge, r *Request, body *[]byte)
+		want   plxerr.Code
+	}{
+		{name: "what was approved", change: func(*textFixture, Challenge, *Request, *[]byte) {}},
+		{"another content in the body", func(f *textFixture, _ Challenge, _ *Request, body *[]byte) {
+			*body = orderOf(f.archive(30 * time.Minute))
+		}, plxerr.SCADynamicLinkingMismatch},
+		{"other pages than the approved ones", func(f *textFixture, _ Challenge, r *Request, _ *[]byte) {
+			r.Shown = f.shown("am")
+		}, plxerr.USSDApprovalInvalid},
+		{"nothing about the pages", func(_ *textFixture, _ Challenge, r *Request, _ *[]byte) { r.Shown = nil }, plxerr.SCASignatureInvalid},
+		{"no approval", func(_ *textFixture, _ Challenge, r *Request, _ *[]byte) { r.Approval = nil }, plxerr.USSDApprovalInvalid},
+		{"a signature beside the approval", func(_ *textFixture, _ Challenge, r *Request, _ *[]byte) {
+			r.Signature = make([]byte, SignatureSize)
+		}, plxerr.USSDApprovalInvalid},
+		{"an approval of the content alone", func(f *textFixture, c Challenge, r *Request, _ *[]byte) {
+			r.Approval = f.approve(f.approver, "bank-1", c.ID, c.Summary, f.clock.Now())
+		}, plxerr.USSDApprovalInvalid},
+		{"an approval of another challenge", func(f *textFixture, c Challenge, r *Request, _ *[]byte) {
+			other := c
+			other.Bytes = make([]byte, confirm.ChallengeSize)
+			r.Approval = f.approve(f.approver, "bank-1", c.ID, bound(other, c.Summary, r.Shown), f.clock.Now())
+		}, plxerr.USSDApprovalInvalid},
+		{"an old approval", func(f *textFixture, c Challenge, r *Request, _ *[]byte) {
+			r.Approval = f.approve(f.approver, "bank-1", c.ID, bound(c, c.Summary, r.Shown), f.clock.Now().Add(-time.Hour))
+		}, plxerr.USSDApprovalInvalid},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			f := newTextFixture(t)
+			up := f.ups["bank"]
+			up.Assurance = ""
+			up.Operations = append(up.Operations, Operation{Name: "delete", Methods: []string{"POST"}, Confirmation: &Confirmation{Content: "/order/content"}})
+			f.ups["bank"] = up
+			who := f.session(nil)
+			content, shown := f.archive(time.Hour), f.shown("en")
+			c, err := f.gw.CreateChallengeFor(t.Context(), who, "bank", "delete", content)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := deletion{content: content, shown: shown, challenge: c}
+			r, body := d.request(), orderOf(content)
+			r.Signature, r.Approval = nil, f.approve(f.approver, "bank-1", c.ID, bound(c, content, shown), f.clock.Now())
+			tt.change(f, c, &r, &body)
+			if err := f.callAs(who, r, body); code(err) != tt.want {
+				t.Fatalf("error = %v (code %d), want %d", err, code(err), tt.want)
+			}
+			if tt.want != 0 {
+				f.none()
+				return
+			}
+			if err := f.callAs(who, r, body); code(err) != plxerr.SCAChallengeInvalid {
+				t.Errorf("the same approval again: %v", err)
+			}
+		})
 	}
-	f.none()
 }

@@ -640,6 +640,9 @@ func runAPICall(ctx context.Context, c *actionCall) (actionResult, error) {
 	if err != nil {
 		return actionResult{}, err
 	}
+	if op.confirmation() != nil {
+		return op.askContent(ctx)
+	}
 	if op.mapping() != nil {
 		return op.confirmed(ctx)
 	}

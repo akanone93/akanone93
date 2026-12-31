@@ -294,7 +294,7 @@ func (b *Brief) appLine() string {
 var featureWords = map[string]string{
 	"actions.concurrency": "a concurrency policy", "actions.retry": "retry of a step", "actions.triggers": "triggers",
 	"anim": "animations", "anim.timelines": "timelines", "anim.transitions": "page transitions",
-	"data": "data sources", "data.outbox": "an offline outbox", "data.streams": "streamed data", "data.transfers": "file transfers",
+	"data": "data sources", "data.confirmation": "confirmation of what is done, with the key of the phone", "data.outbox": "an offline outbox", "data.streams": "streamed data", "data.transfers": "file transfers",
 	"db": "local collections", "experiments.variant": "experiment variants",
 	"forms": "forms", "forms.sensitive": "sensitive form fields", "navigation.guards": "guards",
 	"pxl.calendar": "calendar functions in expressions", "pxl.format": "format functions in expressions",

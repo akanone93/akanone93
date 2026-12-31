@@ -612,6 +612,16 @@ table ChannelSettings {
   back_label: Value;
   home_label: Value;
   risk_limits: [ChannelRiskLimit];
+  // App bundles: the translation keys by name, sorted. Present only when the
+  // app has the words for the page of a secret (ADR-0146), because nothing
+  // else looks a message up by its name.
+  text_keys: [TextKey];
+}
+
+// A translation key and its name.
+table TextKey {
+  name: string;
+  key: Uuid;
 }
 
 // An SMS the plugin can send (CHN-027).

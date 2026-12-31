@@ -46,15 +46,19 @@ func (s *Session) askAgain(q question, err error) (actionResult, error) {
 // pinRefused tells the person that a PIN was not accepted and, when the
 // institution refused it, how many attempts are left.
 func (s *Session) pinRefused(err error) string {
-	text := s.text(textPINRefused)
+	return s.text(textPINRefused) + s.attemptsLeft(err)
+}
+
+// attemptsLeft says how many attempts are left, or nothing.
+func (s *Session) attemptsLeft(err error) string {
 	var e *plxerr.Error
 	if errors.As(err, &e) && e.Code == plxerr.PINRejected {
 		// Only a number is taken from what the host said.
 		if n, err := strconv.ParseUint(e.Details[detailAttempts], 10, 16); err == nil {
-			text += " " + s.say(textAttempts()) + " " + strconv.FormatUint(n, 10)
+			return " " + s.say(textAttempts()) + " " + strconv.FormatUint(n, 10)
 		}
 	}
-	return text
+	return ""
 }
 
 func cancelledByPerson(what string) error {
@@ -63,13 +67,20 @@ func cancelledByPerson(what string) error {
 
 // runBiometricAuth asks for the PIN in the place of the fingerprint
 // (USSD-020).
-func runBiometricAuth(_ context.Context, c *actionCall) (actionResult, error) {
+func runBiometricAuth(ctx context.Context, c *actionCall) (actionResult, error) {
 	reason, err := c.text("reason")
 	if err != nil {
 		return actionResult{}, err
 	}
 	if c.anySensitive() {
 		return actionResult{}, invalidInput("biometricAuth: the reason shows a sensitive value")
+	}
+	if h := c.session.sealing(); h != nil {
+		p, err := c.session.openView(ctx, h)
+		if err != nil {
+			return actionResult{}, err
+		}
+		return actionResult{ask: &question{Kind: questionPIN, Secret: p}}, nil
 	}
 	return c.session.pinQuestion(questionPIN, []string{reason}, nil)
 }
@@ -84,8 +95,11 @@ func answerBiometricAuth(ctx context.Context, c *actionCall, q question, a answe
 		}
 		return actionResult{}, cancelledByPerson("biometricAuth")
 	}
-	id, err := c.session.host.VerifyPIN(ctx, a.secret)
+	id, err := c.session.verify(ctx, q, a)
 	switch {
+	case q.Secret != nil && (hasCode(err, plxerr.PINRejected) || err == nil && !id.Authenticated):
+		q.Secret = c.session.refused(q.Secret, err)
+		return actionResult{ask: &q}, nil
 	case hasCode(err, plxerr.PINRejected), err == nil && !id.Authenticated:
 		return c.session.askAgain(q, err)
 	case err != nil:
@@ -93,6 +107,22 @@ func answerBiometricAuth(ctx context.Context, c *actionCall, q question, a answe
 	}
 	c.session.setIdentity(id)
 	return actionResult{output: true, branch: "success"}, nil
+}
+
+// verify has the institution check the secret of a question, sealed or not.
+func (s *Session) verify(ctx context.Context, q question, a answer) (Identity, error) {
+	if q.Secret == nil {
+		return s.host.VerifyPIN(ctx, a.secret) //nolint:wrapcheck // named by the caller
+	}
+	h := s.sealing()
+	if h == nil || a.sealed == nil {
+		return Identity{}, onlyInApp("the session did not come through one")
+	}
+	sealed, err := q.Secret.sealed(*a.sealed)
+	if err != nil {
+		return Identity{}, err
+	}
+	return h.VerifySealed(ctx, sealed) //nolint:wrapcheck // named by the caller
 }
 
 func (c *actionCall) wired(branch string) bool {
@@ -139,6 +169,9 @@ func (t transactionSummary) canonical() ([]byte, error) {
 // (USSD-027).
 func (o *operationCall) askApproval(t transactionSummary) (actionResult, error) {
 	s := o.c.session
+	if s.sealing() != nil {
+		return actionResult{}, onlyInApp("the operation declares a transaction; a gateway confirms the general form only")
+	}
 	summary, err := t.canonical()
 	if err != nil {
 		return actionResult{}, err
@@ -278,6 +311,9 @@ func answerAPICall(ctx context.Context, c *actionCall, q question, a answer) (ac
 	o, err := operationOf(c)
 	if err != nil {
 		return actionResult{}, err
+	}
+	if o.confirmation() != nil {
+		return o.answerContent(ctx, q, a)
 	}
 	if o.mapping() == nil {
 		return actionResult{}, stepError(kindPermission, plxerr.USSDApprovalInvalid, "apiCall: the operation needs no confirmation")

@@ -69,7 +69,8 @@ documents.
 {"languages":["en"],"release":"sha256:…","texts":{"confirm-text.ask.view":{"en":{"draft":false,"text":"Enter PIN to see this page"}}},"words":{"en":{"asks":[],"draft":false,"negations":[],"secrets":["pin"]}}}
 ```
 
-`release` is the digest of the plugin's bundle, the same as in `shown`. A text is in ICU
+`release` is the digest of the bundle of the app, which holds its translations, the same as in
+`shown` on this channel. A text is in ICU
 MessageFormat. A published release has no drafts. The bytes are canonical. Beside `<name>.json`
 stands `<name>.json.sig`:
 
@@ -78,7 +79,10 @@ stands `<name>.json.sig`:
 ```
 
 `sig` is standard base64 of an Ed25519 signature over the text `plux/text-pack/v1`, one zero byte
-and the bytes of the pack, made with the key that signs the release metadata of the environment.
+and the bytes of the pack, made with the key that signs the releases of the environment (the role
+`targets` of its metadata). The server makes the pack with the release and signs it when it signs
+the release for a channel of the environment. `plux release report <release> --kind text-pack
+--env production --out bank.json` writes both files.
 
 A pack in the gateway's folder is an approved release. The gateway reads the folder again every
 30 seconds, and changes nothing while one file in it is faulty.

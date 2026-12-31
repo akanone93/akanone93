@@ -27,14 +27,14 @@ RELEASE_PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/a
 DIST_DIR          := dist
 
 # Verifies: CLI-001, CI-006.
-release-binaries: ## Build reproducible release archives of plux, plux-ussd and plux-server for every platform into dist/
+release-binaries: ## Build reproducible release archives of plux, plux-ussd, plux-ussd-gateway and plux-server for every platform into dist/
 	@rm -rf $(DIST_DIR) && mkdir -p $(DIST_DIR)
 	@set -e; for p in $(RELEASE_PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; ext=; [ "$$os" = windows ] && ext=.exe; \
 		dir=$(DIST_DIR)/plux_$(BACKEND_VERSION)_$${os}_$${arch}; mkdir -p $$dir; \
-		(cd backend && CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO) build $(GO_BUILD_FLAGS) -o ../$$dir/ ./cmd/plux ./cmd/plux-ussd ./cmd/plux-server); \
+		(cd backend && CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO) build $(GO_BUILD_FLAGS) -o ../$$dir/ ./cmd/plux ./cmd/plux-ussd ./cmd/plux-ussd-gateway ./cmd/plux-server); \
 		cp -r LICENSES $$dir/; \
-		GO="$(GO)" CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch sh scripts/release/go-notices.sh $$dir/NOTICES ./cmd/plux ./cmd/plux-ussd ./cmd/plux-server; \
+		GO="$(GO)" CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch sh scripts/release/go-notices.sh $$dir/NOTICES ./cmd/plux ./cmd/plux-ussd ./cmd/plux-ussd-gateway ./cmd/plux-server; \
 		find $$dir -exec touch -h -d @0 {} +; \
 		if [ "$$os" = windows ]; then (cd $(DIST_DIR) && zip -qrX $${dir#$(DIST_DIR)/}.zip $${dir#$(DIST_DIR)/}); \
 		else tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C $(DIST_DIR) -cf - $${dir#$(DIST_DIR)/} | gzip -n > $$dir.tar.gz; fi; \

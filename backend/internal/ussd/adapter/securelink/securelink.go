@@ -30,6 +30,13 @@ import (
 // client certificate in hexadecimal digits.
 const CertificateValue = "clientCertSHA256"
 
+// The settings that tie a challenge to one use and one application, where the
+// application computes it again.
+const (
+	PurposeValue     = "confirmationPurpose"
+	ApplicationValue = "confirmationApplication"
+)
+
 // Link is a connection to one gateway.
 type Link struct {
 	adapter.Unsupported

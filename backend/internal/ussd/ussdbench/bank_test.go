@@ -170,6 +170,10 @@ func (calls) Invoke(context.Context, textrt.Invocation) (json.RawMessage, error)
 	return nil, errors.New("nothing is invoked")
 }
 
+func (calls) ContentChallenge(context.Context, textrt.Transaction) (string, []byte, error) {
+	return "", nil, errors.New("no content")
+}
+
 func (calls) Challenge(context.Context, textrt.Transaction) (string, error) {
 	return "", errors.New("nothing is approved")
 }

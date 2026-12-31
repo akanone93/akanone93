@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -55,7 +56,29 @@ func (i *Identity) Approve(ctx context.Context, t textrt.Transaction, secret str
 		Subject:     Subject{DataSource: t.DataSource, Operation: t.Operation},
 		SummaryHash: delegate.SummaryHash(t.Summary), Summary: t.Summary, asked: &inAppAnswer{},
 	}
-	out, err := i.approve(ctx, a, t, secret)
+	var shown money
+	if json.Unmarshal(t.Summary, &shown) != nil {
+		shown = money{unreadable: true}
+	}
+	return i.audited(ctx, a, []money{shown}, func(ctx context.Context, used []Exception) (textrt.Approval, error) {
+		return i.confirm(ctx, a, t, secret, used)
+	})
+}
+
+// money is an amount as text and its currency.
+type money struct {
+	Amount   string `json:"amount"`
+	Currency string `json:"currency"`
+	// unreadable says that what the person was shown names no amount.
+	unreadable bool
+}
+
+// confirming has the secret checked once nothing else refuses the action.
+type confirming func(ctx context.Context, used []Exception) (textrt.Approval, error)
+
+// audited approves an action and records one that is refused.
+func (i *Identity) audited(ctx context.Context, a Action, amounts []money, how confirming) (textrt.Approval, error) {
+	out, err := i.approve(ctx, a, amounts, how)
 	if err != nil {
 		if e := i.record(ctx, EventActionRefused, a.name()+": "+codeOf(err)); e != nil {
 			return textrt.Approval{}, e
@@ -65,12 +88,12 @@ func (i *Identity) Approve(ctx context.Context, t textrt.Transaction, secret str
 	return out, nil
 }
 
-func (i *Identity) approve(ctx context.Context, a Action, t textrt.Transaction, secret string) (textrt.Approval, error) {
+func (i *Identity) approve(ctx context.Context, a Action, amounts []money, how confirming) (textrt.Approval, error) {
 	reduced, used, err := i.gate(ctx, a)
 	if err != nil {
 		return textrt.Approval{}, err
 	}
-	perDay, err := i.withinLimits(ctx, a, t.Summary, reduced)
+	perDay, err := i.withinLimits(ctx, a, amounts, reduced)
 	if err != nil {
 		return textrt.Approval{}, err
 	}
@@ -78,14 +101,16 @@ func (i *Identity) approve(ctx context.Context, a Action, t textrt.Transaction, 
 	if err != nil {
 		return textrt.Approval{}, err
 	}
-	out, err := i.confirm(ctx, a, t, secret, used)
+	out, err := how(ctx, used)
 	if err != nil {
 		i.giveBackQuietly(ctx, r)
 		return textrt.Approval{}, err
 	}
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	i.reserved[out.ChallengeID] = r
+	if out.ChallengeID != "" {
+		i.reserved[out.ChallengeID] = r
+	}
 	return out, nil
 }
 
@@ -118,9 +143,9 @@ func (i *Identity) gate(ctx context.Context, a Action) (reduced bool, used []Exc
 	return !sim.Known && i.rules.unknown == unknownLimits, used, nil
 }
 
-// withinLimits compares the amount with the app's limits and returns how often the
+// withinLimits compares the amounts with the app's limits and returns how often the
 // operation may run in a day.
-func (i *Identity) withinLimits(ctx context.Context, a Action, summary []byte, reduced bool) (int64, error) {
+func (i *Identity) withinLimits(ctx context.Context, a Action, amounts []money, reduced bool) (int64, error) {
 	all, err := i.deps.Registry.RiskLimits(ctx, i.scope.app())
 	if err != nil {
 		return 0, fmt.Errorf("session: read the risk limits: %w", err)
@@ -131,31 +156,21 @@ func (i *Identity) withinLimits(ctx context.Context, a Action, summary []byte, r
 	if len(all) == 0 {
 		return 0, overLimit("operation", "the app does not let this operation run on the channel")
 	}
-	var shown struct {
-		Amount   string `json:"amount"`
-		Currency string `json:"currency"`
-	}
-	if json.Unmarshal(summary, &shown) != nil {
-		return 0, overLimit("amount", "the transaction does not say its amount")
-	}
-	at := slices.IndexFunc(all, func(l RiskLimit) bool { return l.Currency == shown.Currency })
-	if at < 0 {
-		return 0, overLimit("currency", "the operation has no limit in the currency of the transaction")
-	}
-	limit := all[at]
-	most, perDay := limit.MaxAmount, limit.PerDay
-	if reduced {
-		if most = limit.MaxAmountUnverifiedSIM; most == "" {
-			return 0, simUnknown()
-		}
-		if limit.PerDayUnverifiedSIM > 0 {
-			perDay = min(perDay, limit.PerDayUnverifiedSIM)
+	if len(amounts) == 0 {
+		// A content without an amount: every limit of the operation counts.
+		for _, l := range all {
+			amounts = append(amounts, money{Amount: "0", Currency: l.Currency})
 		}
 	}
-	if err := compare(shown.Amount, most); err != nil {
-		return 0, err
+	perDay, inApp := int64(math.MaxInt64), i.rules.inApp
+	for _, m := range amounts {
+		limit, times, err := limitOf(all, m, reduced)
+		if err != nil {
+			return 0, err
+		}
+		perDay, inApp = min(perDay, times), inApp || limit.InAppApproval
 	}
-	if !limit.InAppApproval && !i.rules.inApp {
+	if !inApp {
 		return perDay, nil
 	}
 	ok, err := i.approvedInApp(ctx, a)
@@ -163,6 +178,29 @@ func (i *Identity) withinLimits(ctx context.Context, a Action, summary []byte, r
 		err = factorsMissing(a.Subject, FactorInApp)
 	}
 	return perDay, err
+}
+
+// limitOf returns the limit an amount is within and how often it allows the
+// operation in a day; reduced takes the figures of an unverified SIM.
+func limitOf(all []RiskLimit, m money, reduced bool) (RiskLimit, int64, error) {
+	if m.unreadable {
+		return RiskLimit{}, 0, overLimit("amount", "the transaction does not say its amount")
+	}
+	at := slices.IndexFunc(all, func(l RiskLimit) bool { return l.Currency == m.Currency })
+	if at < 0 {
+		return RiskLimit{}, 0, overLimit("currency", "the operation has no limit in the currency of the transaction")
+	}
+	limit := all[at]
+	most, times := limit.MaxAmount, limit.PerDay
+	if reduced {
+		if most = limit.MaxAmountUnverifiedSIM; most == "" {
+			return RiskLimit{}, 0, simUnknown()
+		}
+		if limit.PerDayUnverifiedSIM > 0 {
+			times = min(times, limit.PerDayUnverifiedSIM)
+		}
+	}
+	return limit, times, compare(m.Amount, most)
 }
 
 // compare refuses an amount over most. It is exact: money is never a binary
@@ -192,26 +230,12 @@ func (i *Identity) confirm(ctx context.Context, a Action, t textrt.Transaction, 
 	if challenge == "" {
 		return textrt.Approval{}, plxerr.New(plxerr.USSDApprovalInvalid, "the gateway opened no challenge")
 	}
-	v, err := i.verify(ctx, secret, a.name(), &delegate.Transaction{ChallengeID: challenge, Summary: t.Summary})
+	transaction := &delegate.Transaction{ChallengeID: challenge, Summary: t.Summary}
+	how, err := i.pin(ctx, secret, transaction)
 	if err != nil {
 		return textrt.Approval{}, err
 	}
-	if v.Approval == nil {
-		return textrt.Approval{}, plxerr.New(plxerr.USSDApprovalInvalid, "the institution accepted the PIN and approved nothing")
-	}
-	signature, err := json.Marshal(v.Approval)
-	if err != nil {
-		return textrt.Approval{}, errors.New("session: the approval has no JSON form")
-	}
-	for _, e := range used {
-		if err := i.use(ctx, e, a.Subject); err != nil {
-			return textrt.Approval{}, err
-		}
-	}
-	if err := i.record(ctx, EventActionApproved, a.name()+": challenge "+challenge); err != nil {
-		return textrt.Approval{}, err
-	}
-	return textrt.Approval{ChallengeID: challenge, Signature: signature}, nil
+	return i.confirmed(ctx, a, challenge, how, used)
 }
 
 // reservation is the day's counter an action was counted in. It keeps the day, so

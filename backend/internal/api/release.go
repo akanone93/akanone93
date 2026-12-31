@@ -352,6 +352,13 @@ func (s Release) GetReport(ctx context.Context, req *connect.Request[pluxv1.GetR
 			return nil, err
 		}
 		m := req.Msg
+		if m.GetKind() == pluxv1.ReportKind_REPORT_KIND_TEXT_PACK {
+			pack, signature, err := s.h.Releases.TextPack(ctx, p, m.GetAppId(), m.GetSequence(), m.GetEnvironmentId())
+			if err != nil {
+				return nil, err //nolint:wrapcheck // a domain error
+			}
+			return &pluxv1.GetReportResponse{Content: pack, ContentType: "application/json", Signature: signature}, nil
+		}
 		kind, ok := reportKind(m.GetKind())
 		if !ok {
 			return nil, plxerr.New(plxerr.InvalidFormat, "the report kind is required")
@@ -375,7 +382,7 @@ func reportKind(k pluxv1.ReportKind) (release.ReportKind, bool) {
 		return release.ReportAccessibility, true
 	case pluxv1.ReportKind_REPORT_KIND_LOCALISATION:
 		return release.ReportLocalisation, true
-	case pluxv1.ReportKind_REPORT_KIND_UNSPECIFIED:
+	case pluxv1.ReportKind_REPORT_KIND_TEXT_PACK, pluxv1.ReportKind_REPORT_KIND_UNSPECIFIED:
 		return "", false
 	}
 	return "", false

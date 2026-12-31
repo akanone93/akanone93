@@ -145,7 +145,7 @@ func (p *People) Open(ctx context.Context, s sessions.Step, c session.Challenges
 	}
 	out, err := session.New(d, session.Scope{
 		Organization: s.Organization, App: s.App, Environment: s.Environment, EnvironmentKey: s.Serving.Environment, Session: s.Session,
-		MSISDN: s.Number, NumberHash: s.Person, Channel: channels.ChannelUSSD, Network: s.Network,
+		MSISDN: s.Number, NumberHash: s.Person, Channel: channels.ChannelUSSD, Network: s.Network, Start: s.Start,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("people: %w", err)

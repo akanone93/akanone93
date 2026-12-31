@@ -175,7 +175,7 @@ func TestPagesNeverLoseAFact_USSD_021(t *testing.T) {
 		}
 		all := strings.Join(v.Pages, "\n")
 		for _, r := range c.Rows {
-			if r.word() == "" && !strings.Contains(all, strings.ReplaceAll(r.Value, "•", "*")) {
+			if r.Code() == "" && !strings.Contains(all, strings.ReplaceAll(r.Value, "•", "*")) {
 				t.Errorf("%s: the value of %s is missing or divided", v.Name, r.Key)
 			}
 		}

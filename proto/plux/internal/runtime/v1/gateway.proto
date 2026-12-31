@@ -100,6 +100,9 @@ message Approval {
   string key_id = 3;
   // signed_at is an RFC 3339 time; the signature covers its text.
   string signed_at = 4;
+  // shown describes the page of a content that was confirmed; empty for a
+  // transaction.
+  bytes shown = 5;
 }
 
 message CallResponse {
@@ -122,6 +125,8 @@ message CreateChallengeResponse {
   // summary is what the institution approves: the request's summary with the
   // values the server holds for the transaction.
   bytes summary = 3;
+  // challenge is what a page of a secret is bound to (USSD-021).
+  bytes challenge = 4;
 }
 
 message InvokeRequest {

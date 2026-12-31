@@ -81,7 +81,7 @@ func approvalOf(a textrt.Approval) (*runtimepb.Approval, error) {
 	if err := json.Unmarshal(a.Signature, &w); err != nil || a.ChallengeID == "" {
 		return nil, plxerr.New(plxerr.USSDApprovalInvalid, "the approval of the transaction is not one of the institution")
 	}
-	return &runtimepb.Approval{ChallengeId: a.ChallengeID, Signature: w.Signature, KeyId: w.KeyID, SignedAt: w.SignedAt}, nil
+	return &runtimepb.Approval{ChallengeId: a.ChallengeID, Signature: w.Signature, KeyId: w.KeyID, SignedAt: w.SignedAt, Shown: a.Shown}, nil
 }
 
 // Challenge opens the challenge of a transaction, which the institution
@@ -91,19 +91,26 @@ func approvalOf(a textrt.Approval) (*runtimepb.Approval, error) {
 // that is not what the person was shown, because the server holds a value of the
 // transaction that a text channel cannot show, nothing can be approved.
 func (h *Host) Challenge(ctx context.Context, t textrt.Transaction) (string, error) {
+	id, _, err := h.ContentChallenge(ctx, t)
+	return id, err
+}
+
+// ContentChallenge is Challenge with the challenge itself, which the page of a
+// content is bound to (USSD-021).
+func (h *Host) ContentChallenge(ctx context.Context, t textrt.Transaction) (string, []byte, error) {
 	s, err := h.session(ctx)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	res, err := h.c.gateway.CreateChallenge(h.proving(ctx, runtimepbconnect.RuntimeGatewayServiceCreateChallengeProcedure),
 		connect.NewRequest(&runtimepb.CreateChallengeRequest{Session: s, Upstream: t.DataSource, Operation: t.Operation, Summary: t.Summary}))
 	if err != nil {
-		return "", failure(ctx, err)
+		return "", nil, failure(ctx, err)
 	}
 	if !bytes.Equal(res.Msg.GetSummary(), t.Summary) {
-		return "", plxerr.New(plxerr.USSDApprovalInvalid, "the server holds values of the transaction that the person was not shown")
+		return "", nil, plxerr.New(plxerr.USSDApprovalInvalid, "the server holds values of the transaction that the person was not shown")
 	}
-	return res.Msg.GetChallengeId(), nil
+	return res.Msg.GetChallengeId(), res.Msg.GetChallenge(), nil
 }
 
 // Approved asks the api role whether the person has approved the transaction in

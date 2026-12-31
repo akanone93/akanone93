@@ -32,6 +32,9 @@ const (
 	ReportKind_REPORT_KIND_UNSPECIFIED   ReportKind = 0
 	ReportKind_REPORT_KIND_ACCESSIBILITY ReportKind = 1
 	ReportKind_REPORT_KIND_LOCALISATION  ReportKind = 2
+	// The text pack for the institution's own USSD gateway, with the signature
+	// of an environment (USSD-021). Only as JSON.
+	ReportKind_REPORT_KIND_TEXT_PACK ReportKind = 3
 )
 
 // Enum value maps for ReportKind.
@@ -40,11 +43,13 @@ var (
 		0: "REPORT_KIND_UNSPECIFIED",
 		1: "REPORT_KIND_ACCESSIBILITY",
 		2: "REPORT_KIND_LOCALISATION",
+		3: "REPORT_KIND_TEXT_PACK",
 	}
 	ReportKind_value = map[string]int32{
 		"REPORT_KIND_UNSPECIFIED":   0,
 		"REPORT_KIND_ACCESSIBILITY": 1,
 		"REPORT_KIND_LOCALISATION":  2,
+		"REPORT_KIND_TEXT_PACK":     3,
 	}
 )
 
@@ -1770,7 +1775,10 @@ type GetReportRequest struct {
 	Sequence int64                  `protobuf:"varint,2,opt,name=sequence,proto3" json:"sequence,omitempty"`
 	Kind     ReportKind             `protobuf:"varint,3,opt,name=kind,proto3,enum=plux.v1.ReportKind" json:"kind,omitempty"`
 	// format defaults to JSON.
-	Format        ReportFormat `protobuf:"varint,4,opt,name=format,proto3,enum=plux.v1.ReportFormat" json:"format,omitempty"`
+	Format ReportFormat `protobuf:"varint,4,opt,name=format,proto3,enum=plux.v1.ReportFormat" json:"format,omitempty"`
+	// environment_id names the environment whose key signed a text pack;
+	// unused for the other kinds.
+	EnvironmentId string `protobuf:"bytes,5,opt,name=environment_id,json=environmentId,proto3" json:"environment_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1833,12 +1841,22 @@ func (x *GetReportRequest) GetFormat() ReportFormat {
 	return ReportFormat_REPORT_FORMAT_UNSPECIFIED
 }
 
+func (x *GetReportRequest) GetEnvironmentId() string {
+	if x != nil {
+		return x.EnvironmentId
+	}
+	return ""
+}
+
 type GetReportResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// content is the report: canonical JSON, or a standalone HTML page.
 	Content []byte `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
 	// content_type is "application/json" or "text/html; charset=utf-8".
-	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// signature is the JSON file that belongs beside a text pack; empty for the
+	// other kinds.
+	Signature     []byte `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1885,6 +1903,13 @@ func (x *GetReportResponse) GetContentType() string {
 		return x.ContentType
 	}
 	return ""
+}
+
+func (x *GetReportResponse) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
 }
 
 var File_plux_v1_release_proto protoreflect.FileDescriptor
@@ -2025,20 +2050,23 @@ const file_plux_v1_release_proto_rawDesc = "" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1a\n" +
 	"\bsequence\x18\x02 \x01(\x03R\bsequence\"X\n" +
 	"\x18GetCompatibilityResponse\x12<\n" +
-	"\rcompatibility\x18\x01 \x01(\v2\x16.plux.v1.CompatibilityR\rcompatibility\"\x9d\x01\n" +
+	"\rcompatibility\x18\x01 \x01(\v2\x16.plux.v1.CompatibilityR\rcompatibility\"\xc4\x01\n" +
 	"\x10GetReportRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x1a\n" +
 	"\bsequence\x18\x02 \x01(\x03R\bsequence\x12'\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x13.plux.v1.ReportKindR\x04kind\x12-\n" +
-	"\x06format\x18\x04 \x01(\x0e2\x15.plux.v1.ReportFormatR\x06format\"P\n" +
+	"\x06format\x18\x04 \x01(\x0e2\x15.plux.v1.ReportFormatR\x06format\x12%\n" +
+	"\x0eenvironment_id\x18\x05 \x01(\tR\renvironmentId\"n\n" +
 	"\x11GetReportResponse\x12\x18\n" +
 	"\acontent\x18\x01 \x01(\fR\acontent\x12!\n" +
-	"\fcontent_type\x18\x02 \x01(\tR\vcontentType*f\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x1c\n" +
+	"\tsignature\x18\x03 \x01(\fR\tsignature*\x81\x01\n" +
 	"\n" +
 	"ReportKind\x12\x1b\n" +
 	"\x17REPORT_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19REPORT_KIND_ACCESSIBILITY\x10\x01\x12\x1c\n" +
-	"\x18REPORT_KIND_LOCALISATION\x10\x02*]\n" +
+	"\x18REPORT_KIND_LOCALISATION\x10\x02\x12\x19\n" +
+	"\x15REPORT_KIND_TEXT_PACK\x10\x03*]\n" +
 	"\fReportFormat\x12\x1d\n" +
 	"\x19REPORT_FORMAT_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12REPORT_FORMAT_JSON\x10\x01\x12\x16\n" +

@@ -370,8 +370,6 @@ func checkHeaders(h http.Header) error {
 func checkTransactionShape(c Caller, op Operation, r Request) error {
 	text := c.text != nil
 	switch {
-	case op.Confirmation != nil && text:
-		return contentOnText()
 	case (op.Confirmation == nil) != (len(r.Shown) == 0):
 		return plxerr.New(plxerr.SCASignatureInvalid, "what was shown is described for an operation that a content confirms, and only for one")
 	case op.signed() && r.ChallengeID == "":

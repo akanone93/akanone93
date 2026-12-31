@@ -43,6 +43,17 @@ func PageMoreKey() string { return moreKey }
 // name a secret, those that ask, and those that say no. Commas divide a list.
 func WordListKeys() (secrets, asks, negations string) { return secretsKey, asksKey, negationsKey }
 
+// WordList reads a list of words.
+func WordList(s string) []string {
+	out := []string{}
+	for w := range strings.SplitSeq(s, ",") {
+		if w = strings.TrimSpace(w); w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
 // PackText is a text in one language.
 type PackText struct {
 	// Text is in ICU MessageFormat.
@@ -169,7 +180,7 @@ func (p Pack) Page(c Content, language string) (PageWords, error) {
 		if out.Rows[r.Key], err = need(PageRowKey(r.Key)); err != nil {
 			return PageWords{}, err
 		}
-		w := r.word()
+		w := r.Code()
 		if w == "" {
 			continue
 		}

@@ -27,6 +27,8 @@ type state struct {
 	TokenUntil time.Time
 	// SIM is the operator's answer, nil when it gave none yet.
 	SIM *simAnswer
+	// Sealing are the application's one-time values for the next secret.
+	Sealing *delegate.Sealing
 	// Used are the exceptions whose first use was audited.
 	Used []string
 }
@@ -54,6 +56,8 @@ type stored struct {
 	TokenUntil time.Time        `json:"tokenUntil,omitzero"`
 	SIM        *simAnswer       `json:"sim,omitempty"`
 	Used       []string         `json:"used,omitempty"`
+
+	Sealing *delegate.Sealing `json:"sealing,omitempty"`
 }
 
 // State returns the state sealed, for the caller to keep with the session's own
@@ -64,7 +68,7 @@ func (i *Identity) State() ([]byte, error) {
 	plain, err := json.Marshal(stored{
 		V: stateVersion, Session: i.scope.Session, Person: i.scope.NumberHash,
 		Known: s.Known, UserID: s.UserID, Consent: s.Consent, Token: s.Token, TokenUntil: s.TokenUntil,
-		SIM: s.SIM, Used: s.Used,
+		SIM: s.SIM, Used: s.Used, Sealing: s.Sealing,
 	})
 	i.mu.Unlock()
 	if err != nil {
@@ -103,7 +107,7 @@ func (i *Identity) Restore(sealed []byte) error {
 	defer i.mu.Unlock()
 	i.state = &state{
 		Known: s.Known, UserID: s.UserID, Consent: s.Consent, Token: s.Token, TokenUntil: s.TokenUntil,
-		SIM: s.SIM, Used: slices.Clone(s.Used),
+		SIM: s.SIM, Used: slices.Clone(s.Used), Sealing: s.Sealing,
 	}
 	return nil
 }

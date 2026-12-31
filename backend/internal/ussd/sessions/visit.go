@@ -10,6 +10,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
+	"github.com/nightCode42/plux3/backend/internal/textrt/screen"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
@@ -104,7 +105,7 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	}
 	shown, target := v.entered(target)
 	if known == nil {
-		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Began: h.o.Now(), Seed: h.o.Parts.NewID()})
+		known, err = v.enter(ctx, &entry{App: target.App, Menu: shown, Code: e.ShortCode, Dial: dial, Number: e.MSISDN, Start: e.Start, Began: h.o.Now(), Seed: h.o.Parts.NewID()})
 		if err != nil {
 			return v.fail(ctx, "", err)
 		}
@@ -266,6 +267,9 @@ func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, w
 		Kind: kind, Session: v.session(known),
 		Organization: known.App.Organization, App: known.App.App, Environment: known.App.Environment,
 		Person: who.at().Person, Sequence: v.event.Sequence, Budget: v.budget, Limits: v.limits,
+	}
+	if s := v.event.Sealed; s != nil {
+		c.Sealed = &screen.Sealed{Envelope: s.Envelope, Statement: s.Statement}
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		c.Deadline = deadline

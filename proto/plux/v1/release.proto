@@ -243,6 +243,9 @@ enum ReportKind {
   REPORT_KIND_UNSPECIFIED = 0;
   REPORT_KIND_ACCESSIBILITY = 1;
   REPORT_KIND_LOCALISATION = 2;
+  // The text pack for the institution's own USSD gateway, with the signature
+  // of an environment (USSD-021). Only as JSON.
+  REPORT_KIND_TEXT_PACK = 3;
 }
 
 // ReportFormat says how a report is rendered.
@@ -258,10 +261,16 @@ message GetReportRequest {
   ReportKind kind = 3;
   // format defaults to JSON.
   ReportFormat format = 4;
+  // environment_id names the environment whose key signed a text pack;
+  // unused for the other kinds.
+  string environment_id = 5;
 }
 message GetReportResponse {
   // content is the report: canonical JSON, or a standalone HTML page.
   bytes content = 1;
   // content_type is "application/json" or "text/html; charset=utf-8".
   string content_type = 2;
+  // signature is the JSON file that belongs beside a text pack; empty for the
+  // other kinds.
+  bytes signature = 3;
 }

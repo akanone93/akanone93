@@ -1,0 +1,38 @@
+{
+  "id": "plux-ussd-gateway",
+  "title": "The institution's own gateway",
+  "description": "The small gateway plux-ussd-gateway in the institution's network, which takes PINs itself and passes them on sealed.",
+  "kind": "securelink",
+  "capabilities": [
+    "ucs2",
+    "secrets"
+  ],
+  "limits": {},
+  "fields": [
+    {
+      "name": "country",
+      "label": "Country",
+      "description": "ISO 3166-1 code of the operator's country, such as ET.",
+      "type": "string"
+    },
+    {
+      "name": "clientCertSHA256",
+      "label": "Certificate of the gateway",
+      "description": "SHA-256 of the client certificate the gateway calls with, as 64 hexadecimal digits.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "confirmationPurpose",
+      "label": "Purpose of a confirmation",
+      "description": "The purpose in the challenge of a confirmation that the application checks itself, the same as in the app's configuration.",
+      "type": "string"
+    },
+    {
+      "name": "confirmationApplication",
+      "label": "Application of a confirmation",
+      "description": "The application in that challenge, the same as in the app's configuration.",
+      "type": "string"
+    }
+  ]
+}

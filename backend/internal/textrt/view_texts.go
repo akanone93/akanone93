@@ -24,6 +24,8 @@ const (
 	textOptional
 	textFailed
 	textPINRefused
+	textNotAccepted
+	textAgain
 	textPINVisible
 	textPIN
 	textValue
@@ -67,6 +69,8 @@ var viewTexts = [...]struct{ en, am string }{
 	textNo:            {"No", "አይ"},
 	textOptional:      {"optional", "አማራጭ"},
 	textFailed:        {"That did not work. Try again.", "አልተሳካም። እንደገና ይሞክሩ።"},
+	textNotAccepted:   {"That was not accepted.", "ተቀባይነት አላገኘም።"},
+	textAgain:         {"Try again", "እንደገና ሞክር"},
 	textPINRefused:    {"The PIN was not accepted.", "የሚስጥር ቁጥሩ ተቀባይነት አላገኘም።"},
 	textPINVisible:    {"What you type can be seen on the screen.", "የሚጽፉት በስክሪኑ ላይ ይታያል።"},
 	textPIN:           {"PIN", "የሚስጥር ቁጥር"},

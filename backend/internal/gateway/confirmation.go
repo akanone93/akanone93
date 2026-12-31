@@ -48,9 +48,6 @@ func contentLimits(lim limits.Set) confirm.Limits {
 // contentChallenge issues the challenge of a content: it must be in the one
 // canonical form and still open, and the challenge does not outlive it.
 func (s *SCA) contentChallenge(ctx context.Context, c Caller, u Upstream, op Operation, content []byte, most confirm.Limits, lifetime time.Duration) (Challenge, error) {
-	if c.text != nil {
-		return Challenge{}, contentOnText()
-	}
 	if err := s.canConfirm(ctx, c); err != nil {
 		return Challenge{}, err
 	}
@@ -75,21 +72,12 @@ func (s *SCA) left(content confirm.Content) (time.Duration, bool) {
 	return d, d > 0
 }
 
-// contentOnText refuses a content to a text session, which has no key of a
-// phone and no sheet of the runtime.
-func contentOnText() error {
-	return plxerr.New(plxerr.USSDApprovalInvalid, "a text session cannot confirm a content; this operation is for the app")
-}
-
 // verifyContent accepts the call of an operation with a Confirmation: the
 // challenge is one this server issued to this device for this operation and
 // this content, unused; the body still carries exactly the content; and the
 // device's key signed the challenge, the content and what was shown. Like
 // verify, it spends the challenge before it looks at anything else.
 func (s *SCA) verifyContent(ctx context.Context, c Caller, u Upstream, op Operation, a answer, body []byte, most confirm.Limits, lifetime time.Duration) (SCAProof, error) {
-	if c.text != nil {
-		return SCAProof{}, contentOnText()
-	}
 	rec, err := s.spend(ctx, c, a.challengeID, u.Name, op.Name, nil, lifetime)
 	if err != nil {
 		return SCAProof{}, err
@@ -105,19 +93,31 @@ func (s *SCA) verifyContent(ctx context.Context, c Caller, u Upstream, op Operat
 	if err != nil {
 		return SCAProof{}, plxerr.New(plxerr.SCASignatureInvalid, "what was shown is not described in its canonical form")
 	}
-	key, err := s.Keys.SCAKey(ctx, c.id)
-	if err != nil {
-		return SCAProof{}, plxerr.New(plxerr.SCASignatureInvalid, "the device has no SCA key")
-	}
 	if len(rec.Challenge) != confirm.ChallengeSize {
 		return SCAProof{}, plxerr.New(plxerr.SCAChallengeInvalid, "the challenge has another form")
 	}
 	message := confirm.Signed([confirm.ChallengeSize]byte(rec.Challenge), rec.Summary, a.shown)
-	if !verifyES256(key.Public, message[:], a.signature) {
-		return SCAProof{}, plxerr.New(plxerr.SCASignatureInvalid, "the signature does not verify with the device's SCA key")
+	method := ""
+	if c.text != nil {
+		// Nobody but the institution can open the secret, so its approval
+		// covers what the phone would have signed (USSD-027).
+		bound := sha256.Sum256(message[:])
+		if err := s.checkApproval(ctx, c, a, bound[:]); err != nil {
+			return SCAProof{}, err
+		}
+		method = c.text.Channel + "-pin"
+	} else {
+		key, err := s.Keys.SCAKey(ctx, c.id)
+		if err != nil {
+			return SCAProof{}, plxerr.New(plxerr.SCASignatureInvalid, "the device has no SCA key")
+		}
+		if !verifyES256(key.Public, message[:], a.signature) {
+			return SCAProof{}, plxerr.New(plxerr.SCASignatureInvalid, "the signature does not verify with the device's SCA key")
+		}
 	}
 	sum := sha256.Sum256(rec.Summary)
 	return SCAProof{
+		Method:      method,
 		ChallengeID: a.challengeID, SummaryHash: base64.RawURLEncoding.EncodeToString(sum[:]),
 		Shown: &ShownProof{Release: shown.Release, Language: shown.Language, Lines: shown.Lines},
 	}, nil

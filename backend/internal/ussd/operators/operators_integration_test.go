@@ -35,6 +35,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/operators"
 	"github.com/nightCode42/plux3/backend/internal/ussd/push"
+	"github.com/nightCode42/plux3/backend/internal/ussd/sessions"
 )
 
 const (
@@ -402,5 +403,29 @@ func TestAPushGoesThroughItsConnection_USSD_029(t *testing.T) {
 	session, err := w.set.Push(t.Context(), id, p)
 	if err != nil || session == "" {
 		t.Errorf("the push came to the session %q, %v", session, err)
+	}
+}
+
+// Verifies: USSD-021.
+//
+// The connection of the institution's own gateway says that secrets come sealed,
+// and for whom; no other connection does.
+func TestTheOwnGatewaySealsSecrets_USSD_021(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	other := w.gateway().Adapter.ID
+	own := w.create("plux-ussd-gateway", connections.Settings{
+		Name: "Our gateway", Networks: []string{"192.0.2.0/24"},
+		Values: map[string]string{"clientCertSHA256": strings.Repeat("ab", 32), "country": "ET", "confirmationPurpose": "bank.pay", "confirmationApplication": "ledger"},
+	}).Adapter.ID
+	if running := w.adapters(); running[own] == nil || running[other] == nil {
+		t.Fatalf("the role runs %d connections, want both", len(running))
+	}
+	w.says(own, "")
+	if got, want := w.set.Connection(own).Own, (sessions.OwnGateway{Secrets: true, Purpose: "bank.pay", Application: "ledger"}); got != want {
+		t.Errorf("the own gateway is %+v, want %+v", got, want)
+	}
+	if got := w.set.Connection(other).Own; got != (sessions.OwnGateway{}) {
+		t.Errorf("another connection is %+v", got)
 	}
 }

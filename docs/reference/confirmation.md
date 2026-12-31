@@ -125,8 +125,10 @@ answer, the screen counts as watched. The system prompt that follows shows only 
 Android, the certificates of its Key Attestation. The application registers it with its own proof of who the person is, and
 compares the thumbprint in each evidence with the key it has registered.
 
-An operation with a confirmation is never queued in the outbox, and a file upload has none. An upstream that is called over
-USSD cannot be confirmed in this form yet.
+An operation with a confirmation is never queued in the outbox, and a file upload has none. Over USSD
+it is confirmed with a secret that the institution's own gateway takes ([USSD gateway](ussd-gateway.md)): the page is
+written from the same content and words, and the institution's approval takes the place of the key's signature. Over a
+connection that does not seal the secret itself, the operation is refused.
 
 ## 6. How an application checks
 

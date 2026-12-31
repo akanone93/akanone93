@@ -42,6 +42,17 @@ type Connection struct {
 	Limits adapter.Limits
 	// Region is the country the connection is for, or empty.
 	Region string
+	// Own is set for the institution's own gateway.
+	Own OwnGateway
+}
+
+// OwnGateway says that a connection leads to a gateway of the institution that
+// takes secrets itself (ADR-0146).
+type OwnGateway struct {
+	Secrets bool
+	// Purpose and Application tie a challenge to one use and one application,
+	// where the application computes it again (docs/reference/confirmation.md).
+	Purpose, Application string
 }
 
 // Reports takes the operators' word on sent messages; messaging.Sender
@@ -177,6 +188,9 @@ func (h *Handler) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Repl
 	reply := adapter.Reply{Text: text.Body, End: text.End}
 	if text.Encoding == encodingUCS2 {
 		reply.Encoding = adapter.EncodingUCS2
+	}
+	if s := text.Secret; s != nil {
+		reply.Secret = &adapter.SecretPage{Content: s.Content, Language: s.Language, Release: s.Release, Challenge: s.Challenge, Nonce: s.Nonce, ID: s.ID}
 	}
 	return reply, nil
 }
