@@ -1,16 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! What the institution decides in documents for `agents` and `merchants`: the classes of
-//! agents and the categories of trade. One fault refuses the whole document, and the release
-//! before it stays in force; without a document nobody is taken on.
+//! What the institution decides in documents for `agents`, `merchants`, `savings` and `cards`:
+//! the classes of agents, the categories of trade and the products. One fault refuses the whole document, and the release
+//! before it stays in force; without a document nobody is taken on
+//! and nothing is offered.
 
 use std::collections::BTreeSet;
 
-use agents::{AgentPayoutRhythm, Class, Kind, Narrowing, Supervision};
+use ::agents::{AgentPayoutRhythm, Class, Kind, Narrowing, Supervision};
+use ::cards::ports::Product;
+use ::merchants::{Category, RiskValues};
+use ::savings::{DayCount, ProductTerms, Protection, Tier};
+use jiff::civil::Date;
 use kit_ids::Instant;
+use kit_money::{Currency, Money};
 use kit_program::run::StartFault;
-use merchants::{Category, RiskValues};
 use serde_json::Value;
 use standing::Release;
 
@@ -210,6 +215,160 @@ pub(crate) fn trade(release: &Release) -> Result<Trade, StartFault> {
     )
 }
 
+/// Every document of a kind, its name being the code of the product.
+fn products<T>(
+    release: &Release,
+    kind: &'static str,
+    read: impl Fn(&str, &Value) -> Option<T>,
+) -> Result<Vec<T>, StartFault> {
+    let all = release
+        .documents(kind)
+        .map(|(name, value)| read(name, value));
+    all.collect::<Option<_>>().ok_or(StartFault::Serve(kind))
+}
+
+fn flag(value: &Value, name: &str) -> Option<bool> {
+    value.get(name)?.as_bool()
+}
+
+fn ppm(value: &Value, name: &str) -> Option<i32> {
+    let part = value.get(name)?.as_i64()?;
+    let part = i32::try_from(part).ok()?;
+    (0..=1_000_000).contains(&part).then_some(part)
+}
+
+fn amount(value: &Value, name: &str) -> Option<i64> {
+    value.get(name)?.as_i64().filter(|amount| *amount >= 0)
+}
+
+/// A member that may be missing; nothing if it is there and wrong.
+#[allow(
+    clippy::option_option,
+    reason = "the outer one is the fault, the inner one the member"
+)]
+fn maybe<T>(
+    value: &Value,
+    name: &str,
+    read: impl Fn(&Value, &str) -> Option<T>,
+) -> Option<Option<T>> {
+    match value.get(name) {
+        None => Some(None),
+        Some(_) => read(value, name).map(Some),
+    }
+}
+
+fn day(value: &Value, name: &str) -> Option<Date> {
+    value.get(name)?.as_str()?.parse().ok()
+}
+
+fn tier(value: &Value) -> Option<Tier> {
+    Some(Tier {
+        code: word(value, "code")?,
+        from: amount(value, "fromMinor")?,
+        to: maybe(value, "toMinor", amount)?,
+        rate_ppm: ppm(value, "ratePpm")?,
+    })
+}
+
+fn terms_of(product: &str, value: &Value) -> Option<ProductTerms> {
+    let currency = Currency::parse(&word(value, "currencyCode")?).ok()?;
+    let term = |days: &Value| u32::try_from(days.as_u64()?).ok().filter(|days| *days > 0);
+    let found = ProductTerms {
+        product: product.to_owned(),
+        version: count(value, "version").filter(|version| *version > 0)?,
+        from: day(value, "from")?,
+        until: maybe(value, "until", day)?,
+        currency,
+        day_count: match value.get("dayCount")?.as_str()? {
+            "actual_365" => DayCount::Actual365,
+            "actual_360" => DayCount::Actual360,
+            "actual_actual" => DayCount::ActualActual,
+            _ => return None,
+        },
+        tiers: each(value, "tiers", tier)?,
+        tax_ppm: ppm(value, "taxPpm")?,
+        islamic: flag(value, "islamic")?,
+        minimum: amount(value, "minimumMinor")?,
+        maximum: amount(value, "maximumMinor")?,
+        term_days: each(value, "termDays", term)?,
+        early_rate_ppm: ppm(value, "earlyRatePpm")?,
+        partial_allowed: flag(value, "partialAllowed")?,
+        protection: match value.get("protection") {
+            None => None,
+            Some(value) => Some(Protection {
+                text_code: word(value, "textCode")?,
+                limit: maybe(value, "limitMinor", amount)?.map(|limit| Money::new(currency, limit)),
+            }),
+        },
+    };
+    let lasts = found.until.is_none_or(|until| until > found.from);
+    (lasts && found.is_valid()).then_some(found)
+}
+
+/// The versions of one product of `savings`, their numbers and first days rising.
+fn versions(product: &str, document: &Value) -> Option<Vec<ProductTerms>> {
+    let all = each(document, "versions", |value| terms_of(product, value))?;
+    let rising = all.is_sorted_by(|one, next| one.version < next.version && one.from <= next.from);
+    (rising && !all.is_empty()).then_some(all)
+}
+
+/// The documents `savings_products`.
+pub(crate) fn savings_terms(release: &Release) -> Result<Vec<ProductTerms>, StartFault> {
+    products(release, "savings_products", versions).map(|all| all.concat())
+}
+
+fn card_of(code: &str, value: &Value) -> Option<Product> {
+    let known = |all: &[&str], word: &str| all.contains(&word);
+    let form = |form: &Value| {
+        let form = form.as_str()?;
+        known(&["physical", "virtual", "single_use"], form).then(|| form.to_owned())
+    };
+    let four = |code: &Value| {
+        let code = code.as_str()?;
+        let four = code.len() == 4 && code.bytes().all(|digit| digit.is_ascii_digit());
+        four.then(|| code.to_owned())
+    };
+    let on = value.get("switches")?;
+    let most = value.get("maximum")?;
+    let fee = match value.get("fee") {
+        None => None,
+        Some(fee) => {
+            let currency = Currency::parse(&word(fee, "currencyCode")?).ok()?;
+            Some(Money::new(currency, amount(fee, "minor")?))
+        }
+    };
+    let found = Product {
+        code: code.to_owned(),
+        kind: word(value, "kind").filter(|kind| known(&["debit", "wallet", "credit"], kind))?,
+        forms: each(value, "forms", form)?,
+        min_level: count(value, "minLevel")?
+            .try_into()
+            .ok()
+            .filter(|l| *l <= 3)?,
+        fee,
+        maximum: [
+            maybe(most, "paymentMinor", amount)?,
+            maybe(most, "dayMinor", amount)?,
+            maybe(most, "monthMinor", amount)?,
+        ],
+        switches: [
+            flag(on, "online")?,
+            flag(on, "abroad")?,
+            flag(on, "contactless")?,
+            flag(on, "cashMachine")?,
+            flag(on, "magneticStripe")?,
+        ],
+        blocked_categories: each(value, "blockedCategories", four)?,
+        renews: flag(value, "renews")?,
+    };
+    (!found.forms.is_empty()).then_some(found)
+}
+
+/// The documents `card_products`.
+pub(crate) fn cards(release: &Release) -> Result<Vec<Product>, StartFault> {
+    products(release, "card_products", card_of)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
@@ -290,6 +449,74 @@ mod tests {
             let mut document = categories();
             *document.pointer_mut(place).unwrap() = wrong;
             assert!(trade_of(&document).is_none(), "{place}");
+        }
+    }
+
+    // Verifies: SAV-020, CFG-001.
+    #[test]
+    fn terms_with_a_gap_a_wrong_rate_or_a_falling_version_are_refused() {
+        let version = |number: u32, from: &str| {
+            json!({"version": number, "from": from, "currencyCode": "ETB",
+                "dayCount": "actual_365", "taxPpm": 50_000, "islamic": false,
+                "minimumMinor": 100, "maximumMinor": 1_000_000, "termDays": [90, 180],
+                "earlyRatePpm": 0, "partialAllowed": false,
+                "protection": {"textCode": "deposit_fund", "limitMinor": 10_000_000},
+                "tiers": [{"code": "a", "fromMinor": 0, "toMinor": 1000, "ratePpm": 10_000},
+                    {"code": "b", "fromMinor": 1000, "ratePpm": 20_000}]})
+        };
+        let document = || json!({"versions": [version(1, "2027-01-01"), version(2, "2027-07-01")]});
+        let read = versions("term", &document()).unwrap();
+        assert_eq!((read.len(), &*read[1].product), (2, "term"));
+        assert_eq!(read[0].tiers[1].to, None);
+        let faults = [
+            ("/versions/0/tiers/1/fromMinor", json!(1001)),
+            ("/versions/0/tiers/0/ratePpm", json!(1_000_001)),
+            ("/versions/0/taxPpm", json!(-1)),
+            ("/versions/0/termDays", json!([0])),
+            ("/versions/0/minimumMinor", json!(0)),
+            ("/versions/0/currencyCode", json!("birr")),
+            ("/versions/0/from", json!("2027-13-01")),
+            ("/versions/1/version", json!(1)),
+            ("/versions/1/from", json!("2026-01-01")),
+            ("/versions/0/protection/limitMinor", json!("much")),
+            ("/versions", json!([])),
+        ];
+        for (place, wrong) in faults {
+            let mut document = document();
+            *document.pointer_mut(place).unwrap() = wrong;
+            assert!(versions("term", &document).is_none(), "{place}");
+        }
+    }
+
+    // Verifies: CRD-001, CFG-001.
+    #[test]
+    fn a_card_with_a_wrong_maximum_or_without_a_switch_is_no_product() {
+        let card = || {
+            json!({"kind": "wallet", "forms": ["virtual"], "minLevel": 2, "renews": true,
+                "fee": {"currencyCode": "ETB", "minor": 5000},
+                "maximum": {"paymentMinor": 100_000, "dayMinor": 300_000},
+                "switches": {"online": true, "abroad": false, "contactless": true,
+                    "cashMachine": true, "magneticStripe": false},
+                "blockedCategories": ["7995"]})
+        };
+        let read = card_of("basic", &card()).unwrap();
+        assert_eq!(read.maximum, [Some(100_000), Some(300_000), None]);
+        assert_eq!(read.switches, [true, false, true, true, false]);
+        let faults = [
+            ("/kind", json!("gift")),
+            ("/forms", json!([])),
+            ("/forms/0", json!("paper")),
+            ("/minLevel", json!(4)),
+            ("/maximum/dayMinor", json!(null)),
+            ("/maximum/paymentMinor", json!(-1)),
+            ("/switches/abroad", json!("no")),
+            ("/blockedCategories/0", json!("casino")),
+            ("/fee/minor", json!(-1)),
+        ];
+        for (place, wrong) in faults {
+            let mut document = card();
+            *document.pointer_mut(place).unwrap() = wrong;
+            assert!(card_of("basic", &document).is_none(), "{place}");
         }
     }
 }

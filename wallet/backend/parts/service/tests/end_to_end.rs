@@ -470,6 +470,7 @@ fn the_program_holds_only_the_crates_of_its_list() {
 // Verifies: CFG-001, CFG-113, AGT-003, MER-004.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start() {
+    // Each faulty one satisfies its schema: what breaks the schema is refused before.
     let check = |checks: &str| {
         format!(
             r#"{{"contractVersion":"1","classes":[{{"code":"shop","services":["cash_in"],
@@ -482,7 +483,34 @@ async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start
             "papers":{papers}}}]}}"#
         )
     };
+    let terms = |first: u8| {
+        format!(
+            r#"{{"versions":[{{"version":1,"from":"2026-01-01","currencyCode":"ETB",
+            "dayCount":"actual_365","taxPpm":0,"islamic":false,"minimumMinor":1,"maximumMinor":9,
+            "termDays":[30],"earlyRatePpm":0,"partialAllowed":false,
+            "tiers":[{{"code":"a","fromMinor":{first},"ratePpm":10}}]}}]}}"#
+        )
+    };
+    let card = |forms: &str| {
+        format!(
+            r#"{{"kind":"wallet","forms":{forms},"minLevel":1,"maximum":{{}},"renews":false,
+            "switches":{{"online":true,"abroad":false,"contactless":true,"cashMachine":true,
+            "magneticStripe":false}}}}"#
+        )
+    };
     let cases = [
+        (
+            Module::Savings,
+            "savings",
+            "savings_products",
+            [terms(0), terms(1)],
+        ),
+        (
+            Module::Cards,
+            "cards",
+            "card_products",
+            [card(r#"["virtual"]"#), card("[]")],
+        ),
         (
             Module::Agents,
             "agents",

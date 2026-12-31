@@ -27,6 +27,7 @@ use serde_json::json;
 
 use crate::around::Around;
 use crate::net::{APPROVE_ONLINE, Net, step, text};
+use crate::rulings;
 use standing::absent_boxed;
 use standing::{Chosen, House};
 
@@ -35,6 +36,8 @@ struct Peers {
     net: Arc<Net>,
     alerts: StaffAlerts,
     settings: Settings,
+    /// Without a document there is no card.
+    products: Vec<Product>,
 }
 
 fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
@@ -122,8 +125,7 @@ impl Parties for Peers {
 
 impl Products for Peers {
     fn all(&self) -> Vec<Product> {
-        // The products are documents of `configuration`; without one there is no card.
-        Vec::new()
+        self.products.clone()
     }
 
     fn funding<'a>(&'a self, reference: &'a str) -> Later<'a, Option<Funding>> {
@@ -204,9 +206,11 @@ pub(crate) async fn serve(
         .await?;
     let register = include_str!("../../../../registers/settings/cards.json");
     let random_of = random.clone();
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
         let peers = Arc::new(Peers {
             settings: settings(chosen, &house)?,
+            products: rulings::cards(release)?,
             net: around.net.clone(),
             alerts: around.alerts.clone(),
         });
@@ -222,6 +226,7 @@ pub(crate) async fn serve(
         });
         Ok(module)
     })?;
+    let module = Arc::new(module);
     let work = kit_program::jobs!(jobs, module;
         run_due => |ctx| done(module.now().run_due(&mut ctx).await);
     );

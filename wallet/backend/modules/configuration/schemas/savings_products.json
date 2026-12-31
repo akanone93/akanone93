@@ -1,0 +1,150 @@
+{
+  "type": "object",
+  "properties": {
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "from": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "until": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "currencyCode": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "dayCount": {
+            "type": "string",
+            "enum": [
+              "actual_365",
+              "actual_360",
+              "actual_actual"
+            ]
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 35
+                },
+                "fromMinor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "toMinor": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "ratePpm": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              },
+              "required": [
+                "code",
+                "fromMinor",
+                "ratePpm"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "taxPpm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "islamic": {
+            "type": "boolean"
+          },
+          "minimumMinor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "maximumMinor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "termDays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 36500
+            },
+            "maxItems": 50
+          },
+          "earlyRatePpm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "partialAllowed": {
+            "type": "boolean"
+          },
+          "protection": {
+            "type": "object",
+            "properties": {
+              "textCode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "limitMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "textCode"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "from",
+          "currencyCode",
+          "dayCount",
+          "tiers",
+          "taxPpm",
+          "islamic",
+          "minimumMinor",
+          "maximumMinor",
+          "termDays",
+          "earlyRatePpm",
+          "partialAllowed"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "versions"
+  ],
+  "additionalProperties": false
+}

@@ -22,13 +22,14 @@ use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use savings::{
     Answer, Cancellation, ClaimFacts, ClaimSent, Cover, GroupSettings, Holding, HoldingTransaction,
-    InsuranceProduct, Mandate, MoveKind, Moved, Offer as Insured, Outside, ProviderState,
-    SavingsModule, Settings, Transfer, Unanswered, WalletFacts, WalletRole,
+    InsuranceProduct, Mandate, MoveKind, Moved, Offer as Insured, Outside, ProductTerms,
+    ProviderState, SavingsModule, Settings, Transfer, Unanswered, WalletFacts, WalletRole,
 };
 use serde_json::json;
 
 use crate::around::Around;
 use crate::net::{Look, Net, Opening, QuoteBody, step};
+use crate::rulings;
 use standing::absent;
 use standing::{Chosen, House};
 
@@ -43,7 +44,7 @@ struct Peers {
 const HOUR: u64 = 3_600;
 const DAY: u64 = 86_400;
 
-fn settings(chosen: &Chosen) -> Result<Settings, StartFault> {
+fn settings(chosen: &Chosen, terms: Vec<ProductTerms>) -> Result<Settings, StartFault> {
     let whole = |key, unit: u64| {
         let span = chosen.span(key)?.as_secs().div_euclid(unit);
         Ok::<_, StartFault>(u32::try_from(span).unwrap_or(u32::MAX))
@@ -70,7 +71,7 @@ fn settings(chosen: &Chosen) -> Result<Settings, StartFault> {
             officer_waiting_days: whole("savings.newOfficerWaiting", DAY)?,
             balance_max: 0,
         },
-        terms: Vec::new(),
+        terms,
     })
 }
 
@@ -326,9 +327,10 @@ pub(crate) async fn serve(
         .await?;
     let register = include_str!("../../../../registers/settings/savings.json");
     let random_of = random.clone();
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
         let peers = Peers {
-            settings: settings(chosen)?,
+            settings: settings(chosen, rulings::savings_terms(release)?)?,
             net: around.net.clone(),
             house,
             alerts: around.alerts.clone(),
@@ -336,6 +338,7 @@ pub(crate) async fn serve(
         let module = SavingsModule::new(peers, Arc::new(SystemClock), random_of.clone());
         Ok(module)
     })?;
+    let module = Arc::new(module);
     let work = kit_program::jobs!(jobs, module;
         run_rules => |ctx| done(module.now().run_rules(&mut ctx).await);
         run_deposits => |ctx| done(module.now().run_deposits(&mut ctx).await);
