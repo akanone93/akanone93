@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-27 |
-| State | open |
+| State | accepted |
 | Needed before | First phone that becomes trusted in the wallet system (package W3-01) |
 
 ## Need
@@ -40,15 +40,21 @@ Written by the receiver. One line for each point that the maintainer has to deci
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
-| D1 | Does the assertion get the optional member with the proven keys? | Yes, additive | | |
-| D2 | Does the request key become part of the binding value? This changes the value for devices that have such a key | Yes, together with CR-0012, before the first release | | |
+| D1 | Does the assertion get the optional member with the proven keys? | Yes, additive | As recommended | 2026-12-31 |
+| D2 | Does the request key become part of the binding value? This changes the value for devices that have such a key | Yes, together with CR-0012, before the first release | As recommended | 2026-12-31 |
 
 ## Delivered
 
-—
+On `plux3_cld` since `f3a3ca2ed`, runtime 0.7.0, [ADR-0153](../../docs/adr/0153-proven-keys-in-the-assertion.md):
+
+- `assertKeys` puts the proven keys into the assertion; the server checks the evidence of the request key at the registration, or later on a registered device.
+- The request key is part of the binding value.
+
+Tested against the test database and with Go and Dart. Not yet proven with the hardware of a phone.
 
 ## History
 
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-27 | wallet | Written after the maintainer said that the check of the hardware proof is the platform's work ([W-0026](../../wallet/docs/adr/w-0026-answers-from-the-documents.md)) |
+| 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. State stays `accepted` until it is proven on a phone |

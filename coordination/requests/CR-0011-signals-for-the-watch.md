@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-22 |
-| State | open |
+| State | accepted |
 | Needed before | Watch of the wallet system in `live` (package W1-10) |
 
 ## Need
@@ -35,13 +35,21 @@ A release signed with a valid key but missing in the owner's list is reported in
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
+| D1 | Is it built as proposed? | Yes | Yes | 2026-12-31 |
 
 ## Delivered
 
-—
+On `plux3_cld` since `f3a3ca2ed`, [ADR-0155](../../docs/adr/0155-signals-for-a-watch.md), guide `docs/guides/watch.md`:
+
+- `WatchService` lists what was signed for an environment and how often each key signed; `ListAuditCheckpoints` gives the signed checkpoints, one each minute.
+- The owner's stop key: an order in the form `plux.stop.v1`, signed with a key that you register, stops the application.
+- The use of the signing keys is in the audit log as `audit.keyUse`. The permission is `watch.read`.
+
+Tested against the test database, with the rights matrix. Mini apps come with CR-0008.
 
 ## History
 
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. The stop of a single mini app follows with CR-0008 |

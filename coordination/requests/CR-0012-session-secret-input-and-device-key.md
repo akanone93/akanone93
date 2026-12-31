@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-23 |
-| State | open |
+| State | accepted |
 | Needed before | Sign-in in the wallet system (package W3-01) |
 
 **Additional, optional functions.** Everything that exists today stays and remains the default. Each function is switched on and set by the configuration of the application. The platform does not know what it is used for. The whole picture is in [ADR W-0019](../../wallet/docs/adr/w-0019-functions-of-the-platform.md) of the wallet system.
@@ -41,16 +41,24 @@ Points that need the maintainer. The receiver asks in its own conversation and m
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
-| D1 | Does the runtime get these functions, switched off by default? | Yes | | |
-| D2 | Does the request key stand beside DPoP, instead of using the DPoP key? | Yes: one key, one purpose; the platform checks DPoP, the application checks the pass | | |
-| D3 | In which phase is it built? | Together with CR-0010: sign-in in the app waits for both | | |
+| D1 | Does the runtime get these functions, switched off by default? | Yes | As recommended | 2026-12-31 |
+| D2 | Does the request key stand beside DPoP, instead of using the DPoP key? | Yes: one key, one purpose; the platform checks DPoP, the application checks the pass | As recommended | 2026-12-31 |
+| D3 | In which phase is it built? | Together with CR-0010: sign-in in the app waits for both | As recommended | 2026-12-31 |
 
 ## Delivered
 
-—
+On `plux3_cld` since `f3a3ca2ed`, runtime 0.7.0, [ADR-0152](../../docs/adr/0152-application-session-and-secret-input.md):
+
+- `PluxConfig.application` names the operations that start, renew and end the session; the runtime keeps it, and signs each call with the request key (the pass).
+- `SecretInput`: a native keypad whose digits never reach Dart, sealed to the application's key.
+- `PluxApplicationSecurity.hints`: whether a call runs, the screen is recorded or shared, or the phone is controlled from afar.
+- Test vectors: `schema/testdata/sealed/session.json`.
+
+Not delivered: a picture of the face; the hint of a call on iOS. Not yet proven on a phone; iOS is unproven.
 
 ## History
 
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-23 | wallet | Written after decisions of the maintainer: no package of the wallet system in the app |
+| 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. State stays `accepted` until it is proven on a phone |

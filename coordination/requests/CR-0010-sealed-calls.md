@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-23 |
-| State | open |
+| State | accepted |
 | Needed before | Service plugins of the wallet system (package W3-01) |
 
 **Additional, optional functions.** Everything that exists today stays and remains the default. Each function is switched on and set by the configuration of the application. The platform does not know what it is used for. The whole picture is in [ADR W-0019](../../wallet/docs/adr/w-0019-functions-of-the-platform.md) of the wallet system.
@@ -45,13 +45,19 @@ Points that need the maintainer. The receiver asks in its own conversation and m
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
-| D1 | Does the runtime encrypt itself, instead of a hook for the application's own code? | Yes: one well tested form for every application | | |
-| D2 | Are `direct` and `sealed` allowed in all security profiles, and may `maximum` demand `sealed`? | Yes | | |
-| D3 | Is a second address allowed that does not pass the gateway? | Yes, only for `sealed` and only if the application sets it | | |
+| D1 | Does the runtime encrypt itself, instead of a hook for the application's own code? | Yes: one well tested form for every application | As recommended | 2026-12-31 |
+| D2 | Are `direct` and `sealed` allowed in all security profiles, and may `maximum` demand `sealed`? | Yes | As recommended | 2026-12-31 |
+| D3 | Is a second address allowed that does not pass the gateway? | Yes, only for `sealed` and only if the application sets it | As recommended | 2026-12-31 |
 
 ## Delivered
 
-—
+On `plux3_cld` since `f3a3ca2ed`, runtime 0.7.0, [ADR-0150](../../docs/adr/0150-direct-and-sealed-calls.md):
+
+- `transport: direct` and `sealed` on a data source; the contract and the test vectors to check your side against: `schema/testdata/sealed/vectors.json`.
+- The runtime reads the application's public keys at the `keysPath` it is given and answers to the status codes 421 and 422 as the ADR says.
+- A confirmation may lie inside a sealed call.
+
+Tested in Go and Dart against the same vectors. Not delivered: the signature of an answer (RFC 9421), and client certificates in secure hardware. Not yet proven on a phone; iOS is unproven.
 
 ## History
 
@@ -59,3 +65,5 @@ Points that need the maintainer. The receiver asks in its own conversation and m
 |---|---|---|
 | 2026-12-22 | wallet | Written |
 | 2026-12-23 | wallet | Written again after decisions of the maintainer: today's way stays, `direct` and `sealed` are additions, the encryption is a function of the runtime and no longer a hook |
+| 2026-12-31 | platform | Answers of the maintainer entered; built and on `plux3_cld` (`f3a3ca2ed`), to be built against now. State stays `accepted` until it is proven on a phone |
+| 2026-12-31 | platform | Beside it, the form for money is there: `money: minorUnits` on a data source (ADR-0154, vectors `schema/testdata/data/minor_units.json`), so `wallet/plugins/platform/money-form.json` can go |
