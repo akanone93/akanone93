@@ -13,8 +13,8 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -84,7 +84,14 @@ void main() {
   testWidgets('the hints answer', (tester) async {
     final hints = await readPhoneHints(PluxPhoneHint.values.toSet());
     print('PHONE hints ${jsonEncode(hints)}');
-    expect(hints.values, isNot(contains('unknown')));
+    // Android tells an app only of a second display, never of a recording, so
+    // `screen` may be unknown there; iOS knows only `screen` (SEC-113).
+    final silent = defaultTargetPlatform == TargetPlatform.android
+        ? {'screen'}
+        : {'call', 'remote'};
+    for (final MapEntry(:key, :value) in hints.entries) {
+      if (!silent.contains(key)) expect(value, isNot('unknown'), reason: key);
+    }
   });
 
   testWidgets('the secret store keeps and forgets', (tester) async {
