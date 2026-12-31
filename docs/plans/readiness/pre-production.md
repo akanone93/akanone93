@@ -11,7 +11,7 @@ count happen on the final release. This stage ends with gate **G5**.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| PRE-01 | Choose the place: provider, two sites, separate accounts, key hardware | MAINTAINER | early D-15 D-16 | M | open | — |
+| PRE-01 | Choose the place: provider, two sites, separate accounts, key hardware | MAINTAINER | early D-13 D-15 D-16 | M | open | — |
 | PRE-02 | Images and machines that run one program and nothing else | P-OPS | early G1 | XL | open | ARC-082 ARC-083 ARC-085 SCR-043 SCR-044 SCR-046 SCR-092 |
 | PRE-03 | The installation of the wallet as code | P-OPS | early PRE-01 PRE-02 | XL | open | ARC-010 ARC-014–017 ARC-086 ARC-094 GRD-041 SAF-060 SCR-047 SCR-048 |
 | PRE-04 | The platform on more than one machine, with backups | P-OPS | early G1 PRE-01 | L | open | DEP-001 DEP-004 DEP-010 NFR-040 |
@@ -25,9 +25,12 @@ count happen on the final release. This stage ends with gate **G5**.
 | PRE-12 | Law: licences, contributors, privacy, terms | MAINTAINER | early D-20 | L | open | GOV-034 |
 | PRE-13 | The app in the stores, for testers | W-APP | early D-14 G1 | M | open | — |
 | PRE-14 | The first release: version, notes, signatures, packages | P-OPS | G4 PRE-12 | M | open | CI-008 RT-001 WGT-005 |
-| PRE-15 | Rehearsal of the start, with every measurement again | P-OPS | PRE-05 PRE-06 PRE-07 PRE-08 PRE-09 PRE-10 PRE-11 PRE-13 PRE-14 | L | open | BRC-009 VER-152 VER-160–162 |
+| PRE-15 | Rehearsal of the start, with every measurement again | P-OPS | PRE-05 PRE-06 PRE-07 PRE-08 PRE-09 PRE-10 PRE-11 PRE-13 PRE-14 PRE-18 PRE-19 PRE-20 | L | open | BRC-009 VER-152 VER-160–162 |
 | PRE-16 | People: help line, training, contact list | MAINTAINER | G4 | M | open | — |
 | PRE-17 | Decision | MAINTAINER | PRE-12 PRE-15 PRE-16 | S | open | — |
+| PRE-20 | Penetration test by an outside firm, and correction of what it finds | MAINTAINER | G4 D-17 HRD-16 HRD-20 HRD-21 | L | open | SCR-150 SEC-191 |
+| PRE-18 | Native speakers read the texts on the screens and in the manuals | MAINTAINER | G4 D-22 | M | open | — |
+| PRE-19 | All other phones and browsers: iPhone, without Google Play, small and old | TESTER | early G2 D-14 | M | open | DEV-001 QA-006 QLT-060–062 RT-002 VER-103 |
 
 ## Details
 
@@ -112,3 +115,18 @@ Help line trained with the manual and tested; branch, agents and duty rota; cont
 ### PRE-17 — Decision
 
 The lead puts four pages on the table: the acceptance, the security, the rehearsal, the open points with their risk. The maintainer decides: start with a small group, wait, or change.
+
+### PRE-20 — Penetration test by an outside firm
+
+Moved here from stage 2 by the maintainer on 2026-12-31. **Scope:** public interfaces, both portals, Studio, the app, USSD, recovery by staff, and from inside each zone with the
+source code; plus an audit of the code of guard, gates, PIN service, engine, sign-in and watch ([security.md §9](../../../wallet/docs/security.md)). What it finds is corrected here, and
+manuals and tests that change with it are repeated. **Done when:** the second report says that every critical and high finding is closed.
+
+### PRE-18 — Native speakers
+
+German, Arabic and Amharic: every text about money, security and law, in the app, the portals, Studio and the manuals. Until then those texts count as drafts. **Done when:** each language has the name of its reader and no open remark.
+
+### PRE-19 — Phones, systems, browsers
+
+The list of `testing.md` §11.3 for the wallet; Android 7 and iOS 15 upwards for the runtime; the two latest versions of four browsers for portals and Studio; the
+security checks of HRD-20 and HRD-21 that need another phone. A device farm is a decision of cost. **Done when:** each line of the list has a result.
