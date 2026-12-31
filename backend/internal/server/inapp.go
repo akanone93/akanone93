@@ -10,10 +10,18 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/nightCode42/plux3/backend/internal/device"
+	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/jobs"
+	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/push"
+	"github.com/nightCode42/plux3/backend/internal/security/settings"
 )
+
+// approvalOff is the value of ussdInAppApproval that asks for no approval in the
+// app, the default of the standard profile.
+const approvalOff = "off"
 
 // buildInApp builds what keeps the actions that wait for a person in the
 // registered app (USSD-028), and has the token exchange tell it who is signed in
@@ -31,6 +39,16 @@ func buildInApp(k *serviceKit, svc *Services) (*inapp.Service, error) {
 		return nil, fmt.Errorf("server: %w", err)
 	}
 	exchange.SignedIn = out.SignedIn
+	exchange.Use(gateway.ApprovalAudience, func(ctx context.Context, d device.Identity) error {
+		v, _, err := svc.SecurityConfig.Effective(ctx, d.AppID, d.EnvironmentID)
+		if err != nil {
+			return fmt.Errorf("server: the security configuration: %w", err)
+		}
+		if v.Get(settings.UssdInAppApproval).Text() == approvalOff {
+			return plxerr.New(plxerr.PreconditionFailed, "the security setting %s of the environment is off", settings.UssdInAppApproval) //nolint:wrapcheck // a new Plux error
+		}
+		return nil
+	})
 	return out, nil
 }
 

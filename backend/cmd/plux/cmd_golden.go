@@ -18,7 +18,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -101,7 +103,7 @@ func (e env) goldenRun(args []string) int {
 	if err != nil {
 		return e.fail("golden run", err)
 	}
-	res, err := compileProject(t.c.dir, false, nil)
+	res, err := localproject.Compile(t.c.dir, false, nil)
 	if err != nil {
 		return e.fail("golden run", err)
 	}
@@ -297,8 +299,8 @@ func writeDifferences(dir string, vs []plxgolden.Verdict) (int, error) {
 		if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 			return 0, fmt.Errorf("write %s: %w", file, err)
 		}
-		if err := writeFile(file, v.PNG); err != nil {
-			return 0, err
+		if err := cliio.WriteFile(file, v.PNG); err != nil {
+			return 0, err //nolint:wrapcheck // the shared helper names the file or the input
 		}
 	}
 	return n, nil
@@ -386,7 +388,7 @@ func (e env) goldenStatus(args []string) int {
 	if err != nil {
 		return e.fail("golden status", err)
 	}
-	res, err := compileProject(t.c.dir, false, nil)
+	res, err := localproject.Compile(t.c.dir, false, nil)
 	if err != nil {
 		return e.fail("golden status", err)
 	}

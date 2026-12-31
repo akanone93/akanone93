@@ -66,5 +66,9 @@ else actual=$(shasum -a 256 "$tmp/$archive" | cut -d' ' -f1); fi
 tar -xzf "$tmp/$archive" -C "$tmp"
 mkdir -p "$dir"
 install -m 0755 "$tmp/plux_${version}_${os}_${arch}/plux" "$dir/plux"
+# The program behind plux ussd simulate; releases before it have none.
+if [ -f "$tmp/plux_${version}_${os}_${arch}/plux-ussd" ]; then
+  install -m 0755 "$tmp/plux_${version}_${os}_${arch}/plux-ussd" "$dir/plux-ussd"
+fi
 echo "Installed plux $version to $dir/plux"
 case ":$PATH:" in *":$dir:"*) ;; *) echo "Add $dir to your PATH." ;; esac

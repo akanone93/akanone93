@@ -76,6 +76,9 @@ message UssdDelegate {
   int64 version = 15;
   google.protobuf.Timestamp created_at = 16;
   google.protobuf.Timestamp updated_at = 17;
+  // allow_private_addresses lets the endpoint stand at a private or loopback
+  // address; link-local, metadata and reserved ones stay refused (SEC-163).
+  bool allow_private_addresses = 18;
 }
 
 // InstitutionKey is a public key of the institution.
@@ -120,6 +123,9 @@ message PutUssdDelegateRequest {
   bool enabled = 11;
   // expected_version is the version the call replaces, zero for the first.
   int64 expected_version = 12;
+  // allow_private_addresses lets the endpoint stand at a private or loopback
+  // address; link-local, metadata and reserved ones stay refused (SEC-163).
+  bool allow_private_addresses = 13;
 }
 message PutUssdDelegateResponse {
   UssdDelegate delegate = 1;

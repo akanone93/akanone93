@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/importer"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 )
@@ -73,7 +74,7 @@ func (e env) importSource(kind string, args []string) int {
 		}
 		return exitOK
 	}
-	if err := writeFile(*out, data); err != nil {
+	if err := cliio.WriteFile(*out, data); err != nil {
 		return e.fail("import "+kind, err)
 	}
 	_, _ = fmt.Fprintf(e.stdout, "Wrote %s\n", shownPath(*out))

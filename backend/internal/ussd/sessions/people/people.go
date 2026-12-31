@@ -260,7 +260,7 @@ func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runt
 	if kind == runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE {
 		dial = registry.DialStorage
 	}
-	transport, err := dial(d.Endpoint, d.ServerRoots, d.ClientCertificate, clientKey, p.o.Policy, set)
+	transport, err := dial(d.Endpoint, d.ServerRoots, d.ClientCertificate, clientKey, registry.PolicyFor(p.o.Policy, d.AllowPrivate), set)
 	if err != nil {
 		return nil, fmt.Errorf("people: %w", err)
 	}

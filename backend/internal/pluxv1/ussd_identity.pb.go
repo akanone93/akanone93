@@ -53,12 +53,15 @@ type UssdDelegate struct {
 	OutsideResidencyRegion bool   `protobuf:"varint,12,opt,name=outside_residency_region,json=outsideResidencyRegion,proto3" json:"outside_residency_region,omitempty"`
 	Enabled                bool   `protobuf:"varint,13,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// keys are the institution's public keys, the newest of each use first.
-	Keys          []*InstitutionKey      `protobuf:"bytes,14,rep,name=keys,proto3" json:"keys,omitempty"`
-	Version       int64                  `protobuf:"varint,15,opt,name=version,proto3" json:"version,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Keys      []*InstitutionKey      `protobuf:"bytes,14,rep,name=keys,proto3" json:"keys,omitempty"`
+	Version   int64                  `protobuf:"varint,15,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// allow_private_addresses lets the endpoint stand at a private or loopback
+	// address; link-local, metadata and reserved ones stay refused (SEC-163).
+	AllowPrivateAddresses bool `protobuf:"varint,18,opt,name=allow_private_addresses,json=allowPrivateAddresses,proto3" json:"allow_private_addresses,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *UssdDelegate) Reset() {
@@ -208,6 +211,13 @@ func (x *UssdDelegate) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *UssdDelegate) GetAllowPrivateAddresses() bool {
+	if x != nil {
+		return x.AllowPrivateAddresses
+	}
+	return false
 }
 
 // InstitutionKey is a public key of the institution.
@@ -430,8 +440,11 @@ type PutUssdDelegateRequest struct {
 	Enabled   bool   `protobuf:"varint,11,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// expected_version is the version the call replaces, zero for the first.
 	ExpectedVersion int64 `protobuf:"varint,12,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// allow_private_addresses lets the endpoint stand at a private or loopback
+	// address; link-local, metadata and reserved ones stay refused (SEC-163).
+	AllowPrivateAddresses bool `protobuf:"varint,13,opt,name=allow_private_addresses,json=allowPrivateAddresses,proto3" json:"allow_private_addresses,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *PutUssdDelegateRequest) Reset() {
@@ -546,6 +559,13 @@ func (x *PutUssdDelegateRequest) GetExpectedVersion() int64 {
 		return x.ExpectedVersion
 	}
 	return 0
+}
+
+func (x *PutUssdDelegateRequest) GetAllowPrivateAddresses() bool {
+	if x != nil {
+		return x.AllowPrivateAddresses
+	}
+	return false
 }
 
 type PutUssdDelegateResponse struct {
@@ -1693,7 +1713,7 @@ var File_plux_v1_ussd_identity_proto protoreflect.FileDescriptor
 
 const file_plux_v1_ussd_identity_proto_rawDesc = "" +
 	"\n" +
-	"\x1bplux/v1/ussd_identity.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"\xe8\x04\n" +
+	"\x1bplux/v1/ussd_identity.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"\xa0\x05\n" +
 	"\fUssdDelegate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12 \n" +
@@ -1714,7 +1734,8 @@ const file_plux_v1_ussd_identity_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x99\x02\n" +
+	"updated_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x126\n" +
+	"\x17allow_private_addresses\x18\x12 \x01(\bR\x15allowPrivateAddresses\"\x99\x02\n" +
 	"\x0eInstitutionKey\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03use\x18\x02 \x01(\tR\x03use\x12\x15\n" +
@@ -1732,7 +1753,7 @@ const file_plux_v1_ussd_identity_proto_rawDesc = "" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x18\n" +
 	"\apurpose\x18\x03 \x01(\tR\apurpose\"L\n" +
 	"\x17GetUssdDelegateResponse\x121\n" +
-	"\bdelegate\x18\x01 \x01(\v2\x15.plux.v1.UssdDelegateR\bdelegate\"\x8f\x03\n" +
+	"\bdelegate\x18\x01 \x01(\v2\x15.plux.v1.UssdDelegateR\bdelegate\"\xc7\x03\n" +
 	"\x16PutUssdDelegateRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x18\n" +
@@ -1747,7 +1768,8 @@ const file_plux_v1_ussd_identity_proto_rawDesc = "" +
 	"\x06region\x18\n" +
 	" \x01(\tR\x06region\x12\x18\n" +
 	"\aenabled\x18\v \x01(\bR\aenabled\x12)\n" +
-	"\x10expected_version\x18\f \x01(\x03R\x0fexpectedVersion\"L\n" +
+	"\x10expected_version\x18\f \x01(\x03R\x0fexpectedVersion\x126\n" +
+	"\x17allow_private_addresses\x18\r \x01(\bR\x15allowPrivateAddresses\"L\n" +
 	"\x17PutUssdDelegateResponse\x121\n" +
 	"\bdelegate\x18\x01 \x01(\v2\x15.plux.v1.UssdDelegateR\bdelegate\"\x99\x01\n" +
 	"\x19DeleteUssdDelegateRequest\x12\x15\n" +

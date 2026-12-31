@@ -54,7 +54,8 @@ profile. Another person approves it; **Revoke** ends it, with a reason.
 
 Set up the **Auth delegate** and **Storage delegate** of an app (`ussd.manage`): an HTTPS endpoint or
 a Plux Function, server roots, client certificate and region. A private key is written only and never
-shown; leave it empty to keep it. An endpoint outside the data-residency region carries a warning.
+shown; leave it empty to keep it. **Allow private and loopback addresses** is off by default; turn it
+on only when the institution is reached over a private network, such as a VPN. An endpoint outside the data-residency region carries a warning.
 For the auth delegate, add and retire the institution's PIN and approval keys, and **Run test**. The
 test carries no real PIN; never type one.
 

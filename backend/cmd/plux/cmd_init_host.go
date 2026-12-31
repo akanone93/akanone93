@@ -16,8 +16,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/codegen"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 )
@@ -150,9 +152,9 @@ func hostPackages(list, projectDir string) ([]string, error) {
 		if err != nil || !st.IsDir() {
 			return nil, usageError(projectDir + " is not a directory")
 		}
-		res, err := compileProject(projectDir, false, nil)
+		res, err := localproject.Compile(projectDir, false, nil)
 		if err != nil {
-			return nil, err
+			return nil, err //nolint:wrapcheck // the shared helper names the file or the input
 		}
 		if i := slices.IndexFunc(res.Diagnostics, func(d plxerr.Diagnostic) bool { return d.Severity == plxerr.SeverityError }); i >= 0 {
 			return nil, fmt.Errorf("the project in %s has errors, the first %s: run plux validate %s", projectDir, res.Diagnostics[i], projectDir)
@@ -205,8 +207,8 @@ func addDependencies(dir string, pkgs []string) (hostStep, error) {
 	}
 	slices.Sort(add)
 	lines = slices.Insert(lines, at+1, add...)
-	if err := writeFile(path, []byte(strings.Join(lines, "\n"))); err != nil {
-		return hostStep{}, err
+	if err := cliio.WriteFile(path, []byte(strings.Join(lines, "\n"))); err != nil {
+		return hostStep{}, err //nolint:wrapcheck // the shared helper names the file
 	}
 	var names []string
 	for _, a := range add {
@@ -235,8 +237,8 @@ func writeHostConfig(dir string) (hostStep, error) {
 		}
 	}
 	b.WriteString("# The widget classes plugins may place as native slots, one per line:\n#   - MapCard\nslots:\n")
-	if err := writeFile(path, []byte(b.String())); err != nil {
-		return hostStep{}, err
+	if err := cliio.WriteFile(path, []byte(b.String())); err != nil {
+		return hostStep{}, err //nolint:wrapcheck // the shared helper names the file
 	}
 	return hostStep{hostConfigFile, "written"}, nil
 }
@@ -256,8 +258,8 @@ func writeOptions(dir, key, appID, server, envKey string, keys []*pluxv1.PublicK
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return hostStep{}, fmt.Errorf("create %s: %w", filepath.Dir(optionsFile), err)
 	}
-	if err := writeFile(path, content); err != nil {
-		return hostStep{}, err
+	if err := cliio.WriteFile(path, content); err != nil {
+		return hostStep{}, err //nolint:wrapcheck // the shared helper names the file
 	}
 	return hostStep{optionsFile, fmt.Sprintf("written (%d root keys)", len(keys))}, nil
 }
@@ -381,8 +383,8 @@ func wireMain(dir string) (hostStep, error) {
 	} else {
 		src = strings.Join(imports, "\n") + "\n\n" + src
 	}
-	if err := writeFile(path, []byte(src)); err != nil {
-		return hostStep{}, err
+	if err := cliio.WriteFile(path, []byte(src)); err != nil {
+		return hostStep{}, err //nolint:wrapcheck // the shared helper names the file
 	}
 	return hostStep{file, "starts Plux before runApp"}, nil
 }

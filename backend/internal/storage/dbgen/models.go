@@ -2160,6 +2160,7 @@ type SmsSetting struct {
 	Version           int64
 	UpdatedAt         pgtype.Timestamptz
 	UpdatedBy         string
+	FromDevices       bool
 }
 
 type Snapshot struct {
@@ -2433,23 +2434,24 @@ type UssdDebugEvent struct {
 }
 
 type UssdDelegate struct {
-	ID                pgtype.UUID
-	OrganizationID    pgtype.UUID
-	AppID             pgtype.UUID
-	EnvironmentID     pgtype.UUID
-	Purpose           string
-	Transport         string
-	Endpoint          string
-	FunctionName      string
-	ServerRoots       string
-	ClientCertificate string
-	Region            string
-	Enabled           bool
-	Version           int64
-	CreatedAt         pgtype.Timestamptz
-	UpdatedAt         pgtype.Timestamptz
-	CreatedBy         string
-	UpdatedBy         string
+	ID                    pgtype.UUID
+	OrganizationID        pgtype.UUID
+	AppID                 pgtype.UUID
+	EnvironmentID         pgtype.UUID
+	Purpose               string
+	Transport             string
+	Endpoint              string
+	FunctionName          string
+	ServerRoots           string
+	ClientCertificate     string
+	Region                string
+	Enabled               bool
+	Version               int64
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	CreatedBy             string
+	UpdatedBy             string
+	AllowPrivateAddresses bool
 }
 
 type UssdDelegateSecret struct {

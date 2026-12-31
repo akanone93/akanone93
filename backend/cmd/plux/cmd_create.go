@@ -19,6 +19,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/codegen"
 	"github.com/nightCode42/plux3/backend/internal/generator"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
@@ -303,7 +304,7 @@ func deliver(ctx context.Context, files []generator.File, pkg, out, zipFile, rem
 		if err != nil {
 			return "", err //nolint:wrapcheck // its errors say what failed
 		}
-		return zipFile, writeFile(zipFile, data)
+		return zipFile, cliio.WriteFile(zipFile, data) //nolint:wrapcheck // the shared helper names the file or the input
 	}
 	// Checked again here, where git runs: a remote or branch git would
 	// read as an option never reaches it (GEN-003).

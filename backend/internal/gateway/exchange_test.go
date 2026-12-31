@@ -454,6 +454,10 @@ func TestExchangeForApprovals_USSD_028(t *testing.T) {
 	if _, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience); code(err) != plxerr.PreconditionFailed {
 		t.Errorf("a server that keeps no approvals: %v", err)
 	}
+	x.Use(ApprovalAudience, func(context.Context, device.Identity) error { return nil })
+	if _, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience); code(err) != plxerr.PreconditionFailed {
+		t.Errorf("a server that allows approvals and keeps none: %v", err)
+	}
 	var person string
 	var until time.Time
 	x.SignedIn = func(_ context.Context, d device.Identity, sub string, at time.Time) error {
@@ -482,5 +486,56 @@ func TestExchangeForApprovals_USSD_028(t *testing.T) {
 	}
 	if res, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience); code(err) != plxerr.AssuranceInsufficient || res.Token != "" {
 		t.Errorf("a device that may approve nothing was given a token: %v", err)
+	}
+}
+
+// Verifies: CHN-027, USSD-028, SEC-026.
+// The two audiences of Plux itself are refused until the environment has
+// switched the use on, and an SMS signs nobody in for approvals.
+func TestExchangeForPlux_CHN_027(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	p := newIdP(t)
+	x := f.exchanger(p)
+	token := p.token("ec1", jose.ES256, f.clock.Now(), nil)
+	x.SignedIn = func(context.Context, device.Identity, string, time.Time) error {
+		t.Error("somebody was signed in for approvals")
+		return nil
+	}
+	off := func(context.Context, device.Identity) error { return plxerr.New(plxerr.PreconditionFailed, "off") }
+	for name, uses := range map[string]map[string]func(context.Context, device.Identity) error{
+		"nothing decides": nil, "switched off": {MessagingAudience: off, ApprovalAudience: off},
+	} {
+		x.Uses = uses
+		for _, audience := range []string{MessagingAudience, ApprovalAudience} {
+			if res, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, audience); code(err) != plxerr.PreconditionFailed || res.Token != "" {
+				t.Errorf("%s, %s: %v", name, audience, err)
+			}
+		}
+	}
+	x.Uses = nil
+	x.Use(MessagingAudience, func(_ context.Context, d device.Identity) error {
+		if d != f.dev {
+			t.Errorf("asked for %+v", d)
+		}
+		return nil
+	})
+	if _, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, ApprovalAudience); code(err) != plxerr.PreconditionFailed {
+		t.Errorf("SMS were switched on, and approvals with them: %v", err)
+	}
+	res, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, MessagingAudience)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to := BoundTo{DeviceID: f.dev.DeviceID, AppID: f.dev.AppID, EnvironmentID: f.dev.EnvironmentID, Upstream: MessagingAudience}
+	if u, err := f.users.Verify(t.Context(), res.Token, to); err != nil || u.Subject != "user-7" {
+		t.Errorf("the token does not name the person: %v", err)
+	}
+	to.Upstream = ApprovalAudience
+	if _, err := f.users.Verify(t.Context(), res.Token, to); err == nil {
+		t.Error("the token for SMS approves transactions")
+	}
+	if _, err := x.Exchange(t.Context(), f.dev, token, TokenTypeJWT, "plux:other"); err == nil {
+		t.Error("an unknown use of Plux got a token")
 	}
 }

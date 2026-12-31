@@ -24,6 +24,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/config"
+	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
@@ -108,11 +109,6 @@ func buildIdentities(k *serviceKit, svc *Services) (*registry.Service, error) {
 	return s, nil
 }
 
-// messagingAudience is the audience of the user token a device sends an SMS
-// with (CHN-027). An upstream's name never holds a colon and a function's
-// audience starts with function:, so no token for one of them is accepted.
-const messagingAudience = "plux:messaging"
-
 // buildMessaging builds the service that decides on SMS and queues them
 // (CHN-027, USSD-030). The ussd role sends them. Devices are answered where
 // the process runs the gateway, which knows their users.
@@ -147,12 +143,17 @@ func buildMessaging(k *serviceKit, svc *Services) (*messaging.Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("server: %w", err)
 	}
+	if g := svc.Gateway; g != nil && g.Exchange != nil {
+		g.Exchange.Use(gateway.MessagingAudience, func(ctx context.Context, d device.Identity) error {
+			return s.FromDevices(ctx, messaging.Scope{Organization: d.OrganizationID, App: d.AppID, Environment: d.EnvironmentID}) //nolint:wrapcheck // a domain error
+		})
+	}
 	return s, nil
 }
 
 // messagingUsers verifies the user token a device sends an SMS with. The
 // token is bound to the device, the app, the environment and
-// messagingAudience (SEC-026).
+// gateway.MessagingAudience (SEC-026).
 type messagingUsers struct {
 	tokens     *gateway.UserTokens
 	production func(ctx context.Context, environmentID string) (bool, error)
@@ -164,7 +165,7 @@ func (u messagingUsers) claims(ctx context.Context, d messaging.Device, token st
 		return nil, err //nolint:wrapcheck // a domain error
 	}
 	user, err := u.tokens.Verify(ctx, token, gateway.BoundTo{
-		DeviceID: d.ID, AppID: d.App, EnvironmentID: d.Environment, Upstream: messagingAudience, Production: production,
+		DeviceID: d.ID, AppID: d.App, EnvironmentID: d.Environment, Upstream: gateway.MessagingAudience, Production: production,
 	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a domain error

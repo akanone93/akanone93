@@ -18,6 +18,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -80,7 +82,7 @@ func (e env) testCmd(args []string) int {
 		return exitFailed
 	}
 	opts := plxtest.Options{
-		Project: fsys, Compiler: options(false), Tests: cfg.Tests, Entropy: rand.Reader,
+		Project: fsys, Compiler: localproject.Options(false), Tests: cfg.Tests, Entropy: rand.Reader,
 		Runtime: plxtest.Dependency{Version: runtimeConstraint, FunctionsVersion: optionalConstraint, Path: *runtime},
 	}
 	plan, err := plxtest.Prepare(opts)
@@ -290,5 +292,5 @@ func writeJUnit(path string, data []byte) error {
 	if err := dir.Close(); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
-	return writeFile(path, data)
+	return cliio.WriteFile(path, data) //nolint:wrapcheck // the shared helper names the file
 }

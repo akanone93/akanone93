@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 package main
 
@@ -7,31 +7,29 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 )
 
 // fakeSimulator is the server's side of a small app: a menu, a PIN and an end.
 type fakeSimulator struct {
-	pluxv1connect.UnimplementedAppServiceHandler
 	pluxv1connect.UnimplementedUssdSimulatorServiceHandler
 
-	start *pluxv1.SimulateStartRequest
-	typed []string
-	ended int
-}
-
-func (*fakeSimulator) ListEnvironments(context.Context, *connect.Request[pluxv1.ListEnvironmentsRequest]) (*connect.Response[pluxv1.ListEnvironmentsResponse], error) {
-	return connect.NewResponse(&pluxv1.ListEnvironmentsResponse{Environments: []*pluxv1.Environment{{Id: "env-dev", Key: "development"}, {Id: "env-prod", Key: "production"}}}), nil
+	start      *pluxv1.SimulateStartRequest
+	token, org string
+	typed      []string
+	ended      int
 }
 
 func (f *fakeSimulator) SimulateStart(_ context.Context, r *connect.Request[pluxv1.SimulateStartRequest]) (*connect.Response[pluxv1.SimulateStartResponse], error) {
-	f.start = r.Msg
+	f.start, f.token, f.org = r.Msg, r.Header().Get("Authorization"), r.Header().Get("X-Plux-Organization")
 	if r.Msg.GetReleaseSequence() == 0 {
 		return connect.NewResponse(&pluxv1.SimulateStartResponse{Diagnostics: []*pluxv1.Diagnostic{{Code: "PLX-2400", Message: "a map has no text form"}}}), nil
 	}
@@ -59,35 +57,36 @@ func (f *fakeSimulator) SimulateEnd(context.Context, *connect.Request[pluxv1.Sim
 func TestUssdSimulatePlaysAReleasedApp_CLI_009(t *testing.T) { //nolint:paralleltest // the environment is process-wide
 	fake := &fakeSimulator{}
 	mux := http.NewServeMux()
-	mux.Handle(pluxv1connect.NewAppServiceHandler(fake))
 	mux.Handle(pluxv1connect.NewUssdSimulatorServiceHandler(fake))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	t.Setenv(tokenEnv, "plux_pat_ussd")
-	t.Setenv(serverEnv, srv.URL)
-	t.Setenv(orgEnv, "org-1")
+	app := []string{"--server", srv.URL, "--org", "org-1", "--app", "app-1", "--environment-id", "env-prod"}
+	play := func(args ...string) (int, string, string) {
+		return simulate(nil, "", append(slices.Clone(app), args...)...)
+	}
 
 	script := writeTemp(t, "s.json", `{"dial":"*847*2#","expect":"1 Balance","steps":[{"reply":"1","expect":"Enter PIN"},{"reply":"4321","expect":"10 ETB"}]}`)
-	code, out, errOut := simulate(nil, "", "--app", "app-1", "--environment", "production", "--release", "12", "--locale", "am", "--script", script)
-	if code != exitOK || !strings.Contains(out, "> ****\n10 ETB\n(the session ended)") || !strings.Contains(errOut, "PLX-4504") || strings.Contains(out+errOut, "4321") {
+	code, out, errOut := play("--release", "12", "--locale", "am", "--script", script)
+	if code != cliio.ExitOK || !strings.Contains(out, "> ****\n10 ETB\n(the session ended)") || !strings.Contains(errOut, "PLX-4504") || strings.Contains(out+errOut, "4321") {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}
 	if s := fake.start; s.GetAppId() != "app-1" || s.GetEnvironmentId() != "env-prod" || s.GetReleaseSequence() != 12 || s.GetLocale() != "am" || s.GetProfile() != "simulator" || s.GetDial() != "*847*2#" {
 		t.Errorf("start: %v", s)
 	}
+	if fake.token != "Bearer plux_pat_ussd" || fake.org != "org-1" {
+		t.Error("the call carries another token or organisation")
+	}
 	if got := strings.Join(fake.typed, " "); got != "s-1:1 s-1:4321" || fake.ended != 0 {
 		t.Errorf("steps: %q, %d ended", got, fake.ended)
 	}
-	if code, _, _ := simulate(nil, "", "--app", "app-1", "--release", "12", "--dial", "*847#"); code != exitOK || fake.ended != 1 || fake.start.GetEnvironmentId() != "env-dev" {
+	if code, _, _ := play("--release", "12", "--dial", "*847#"); code != cliio.ExitOK || fake.ended != 1 {
 		t.Errorf("hang up: %d, %d ended, %v", code, fake.ended, fake.start)
 	}
-	if code, _, errOut := simulate(nil, "", "--app", "app-1", "--dial", "*847#"); code == exitOK || !strings.Contains(errOut, "PLX-2400") {
+	if code, _, errOut := play("--dial", "*847#"); code == cliio.ExitOK || !strings.Contains(errOut, "PLX-2400") {
 		t.Errorf("draft: %d %q", code, errOut)
 	}
-	if code, _, errOut := simulate(nil, "", "--app", "app-1", "--environment", "staging", "--dial", "*847#"); code != exitUsage || !strings.Contains(errOut, "staging") {
-		t.Errorf("environment: %d %q", code, errOut)
-	}
-	if code, _, errOut := simulate(nil, "", "--release", "3", "--dial", "*847#"); code != exitUsage || !strings.Contains(errOut, "--app") {
-		t.Errorf("no app: %d %q", code, errOut)
+	if code, _, errOut := simulate(nil, "", "--app", "app-1", "--dial", "*847#"); code != cliio.ExitUsage || !strings.Contains(errOut, "--server") {
+		t.Errorf("no server: %d %q", code, errOut)
 	}
 }

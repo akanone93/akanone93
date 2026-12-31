@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0128. The user-data store of text channels: hosted by Plux or by the institution
 
-- **Status:** Accepted (maintainer, 2026-12-22, with the P17 plan; decision record D-9, D-21, D-28.7; plan L-18)
+- **Status:** Accepted (maintainer, 2026-12-22, with the P17 plan; decision record D-9, D-21, D-28.7; plan L-18; operations and data-subject requests amended 2026-12-31, D-24)
 - **Date:** 2026-12-22
 - **Requirements:** `CHN-015`–`CHN-018`, `CHN-031`
 
@@ -35,9 +35,16 @@ Chosen option: **1**, with a written exception to the non-goal for the hosted mo
   AES-256-GCM under a data key of the app that is itself wrapped (`SEC-106`). The user is stored as a
   keyed hash. Limits, retention, and export and erasure for one person (`SEC-162`) apply.
 - **Hosted by the institution.** A storage delegate (endpoint with mutual TLS through `egress`, or
-  a Plux Function) implements `get`, `put`, `delete` and `query` per user and collection. Erasure and
-  export for one person are the institution's own duty in this mode, since Plux keeps nothing. The
-  contract is versioned, grows only by optional members, and has a conformance suite.
+  a Plux Function) implements `get`, `list`, `put` and `delete` per user and collection, and `erase`
+  and `export` per user. The contract is versioned, grows only by optional members, and has a
+  conformance suite.
+- **Data-subject requests in that mode.** Plux keeps nothing, so it hands the request over
+  (`SEC-162`): an export asks every storage delegate of the app for the person's records and adds
+  them to the document; an erasure asks them first, and stops with nothing erased when one does not
+  answer. Data the institution keeps outside the delegate stays its own duty.
+- **Place.** A delegate stands at a public address. An administrator can allow private and loopback
+  addresses for one delegate (`allow_private_addresses`, off by default); link-local addresses and the
+  metadata services of clouds stay refused (`SEC-163`).
 - **Versions.** Each record has a version. A write names the version it read; a mismatch is
   `PLX-5601`, and the action's retry policy decides.
 - **User.** The key is the end-user identity of the auth delegate, so the data follows the person.

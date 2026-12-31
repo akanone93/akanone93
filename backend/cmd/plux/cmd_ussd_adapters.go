@@ -4,47 +4,19 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
-	"os"
 	"strings"
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 )
 
 const ussdAdaptersUsage = "Usage: plux ussd adapters profiles|list|create|update|delete|switch|test [flags]\n"
-
-// connectionFile is what an administrator fills in for a connection.
-type connectionFile struct {
-	Values   map[string]string `json:"values"`
-	Secrets  map[string]string `json:"secrets"`
-	Networks []string          `json:"networks"`
-}
-
-// readConnection reads a connection's file; an unknown key is refused, so
-// that a misspelt one cannot silently do nothing. No error holds a value.
-func readConnection(path string) (connectionFile, error) {
-	var f connectionFile
-	if path == "" {
-		return f, nil
-	}
-	data, err := os.ReadFile(path) //nolint:gosec // G304: the file the caller names.
-	if err != nil {
-		return f, usageError(err.Error())
-	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if dec.Decode(&f) != nil {
-		return f, usageError(path + " is not a JSON object with values, secrets and networks")
-	}
-	return f, nil
-}
 
 // adapterInput gathers the flags of the adapter subcommands.
 type adapterInput struct {
@@ -174,28 +146,8 @@ func listAdapters(ctx context.Context, svc pluxv1connect.UssdAdapterServiceClien
 	return all, err
 }
 
-// connectionOf reads the connection's file and the separate secrets, which
-// win over the file's.
-func (e env) connectionOf(in adapterInput) (connectionFile, error) {
-	f, err := readConnection(in.file)
-	if err != nil {
-		return f, err
-	}
-	secrets, err := e.readSecrets(in.secretsFile)
-	if err != nil {
-		return f, err
-	}
-	for k, v := range secrets {
-		if f.Secrets == nil {
-			f.Secrets = map[string]string{}
-		}
-		f.Secrets[k] = v
-	}
-	return f, nil
-}
-
 func (e env) ussdAdapterCreate(ctx context.Context, svc pluxv1connect.UssdAdapterServiceClient, c common, in adapterInput) int {
-	f, err := e.connectionOf(in)
+	f, err := cliio.ReadConnection(e.stdin, in.file, in.secretsFile)
 	if err != nil {
 		return e.fail("ussd adapters create", err)
 	}
@@ -216,7 +168,7 @@ func (e env) ussdAdapterCreate(ctx context.Context, svc pluxv1connect.UssdAdapte
 // stays and the update names the version it replaces.
 func (e env) ussdAdapterUpdate(ctx context.Context, svc pluxv1connect.UssdAdapterServiceClient, c common, id string, in adapterInput) int {
 	const cmd = "ussd adapters update"
-	f, err := e.connectionOf(in)
+	f, err := cliio.ReadConnection(e.stdin, in.file, in.secretsFile)
 	if err != nil {
 		return e.fail(cmd, err)
 	}

@@ -70,7 +70,7 @@ func (e env) licenseInspect(args []string) int {
 		}
 		public = append(public, p)
 	}
-	raw, err := os.ReadFile(rest[0])
+	raw, err := os.ReadFile(rest[0]) //nolint:gosec // G703: the file the caller names
 	if err != nil {
 		return e.fail("license inspect", fmt.Errorf("read the licence: %w", err))
 	}

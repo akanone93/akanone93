@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: Apache-2.0
 
 // Package netsim puts a simulated network path between a device and the
 // server, for the sync benchmark (QA-007, NFR-006, NFR-007): an HTTP

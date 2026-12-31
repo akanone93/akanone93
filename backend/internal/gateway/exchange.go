@@ -39,6 +39,10 @@ const FunctionAudiencePrefix = "function:"
 // so it is no upstream's either.
 const ApprovalAudience = "plux:approval"
 
+// MessagingAudience is the audience of the user token a device sends an SMS
+// with (CHN-027).
+const MessagingAudience = "plux:messaging"
+
 // FunctionAudience is the audience of the user token a server function
 // verifies.
 func FunctionAudience(name string) string { return FunctionAudiencePrefix + name }
@@ -79,6 +83,9 @@ type Exchanger struct {
 	// device's environment, for an audience of the form function:<name>;
 	// nil refuses such an audience.
 	Functions func(ctx context.Context, d device.Identity, name string) error
+	// Uses says for ApprovalAudience and MessagingAudience whether an
+	// environment has switched the use on; an audience without one is refused.
+	Uses map[string]func(ctx context.Context, d device.Identity) error
 	// SignedIn keeps who is signed in on a device, for an exchange whose audience
 	// is ApprovalAudience, and refuses a device that may approve nothing; nil
 	// refuses the audience (USSD-028).
@@ -176,14 +183,24 @@ func (x *Exchanger) userOf(claims map[string]any, idp IdentityProvider) User {
 	return User{Subject: sub, Issuer: idp.Issuer, Claims: forwarded(claims, idp.ForwardClaims, orDefault(x.MaxForwarded, limits.GatewayForwardedClaimBytes))}
 }
 
+// Use says how an environment allows one of the two audiences of Plux itself.
+// It is called while the server is built, before any exchange.
+func (x *Exchanger) Use(audience string, allowed func(ctx context.Context, d device.Identity) error) {
+	if x.Uses == nil {
+		x.Uses = map[string]func(context.Context, device.Identity) error{}
+	}
+	x.Uses[audience] = allowed
+}
+
 // checkAudience checks that the audience names something the device may
 // present a user token to.
 func (x *Exchanger) checkAudience(ctx context.Context, d device.Identity, audience string) error {
-	if audience == ApprovalAudience {
-		if x.SignedIn == nil {
-			return plxerr.New(plxerr.PreconditionFailed, "this server keeps no approvals")
+	if audience == ApprovalAudience || audience == MessagingAudience {
+		allowed := x.Uses[audience]
+		if allowed == nil || (audience == ApprovalAudience && x.SignedIn == nil) {
+			return plxerr.New(plxerr.PreconditionFailed, "this server issues no tokens for %q", audience)
 		}
-		return nil
+		return allowed(ctx, d)
 	}
 	name, isFunction := strings.CutPrefix(audience, FunctionAudiencePrefix)
 	if !isFunction {

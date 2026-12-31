@@ -1705,6 +1705,25 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 			return err //nolint:wrapcheck // a domain error
 		}
 	}
+	if err := w.sweepText(ctx, org); err != nil {
+		return err
+	}
+	if _, err := w.svc.Documents.RequeueSVGs(ctx, org); err != nil {
+		return err //nolint:wrapcheck // a domain error
+	}
+	if w.svc.AI != nil {
+		if _, err := w.svc.AI.Proposals.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // names its own failures
+		}
+	}
+	n, err := w.svc.Documents.PurgeSnapshots(ctx, org)
+	t.snapshots += n
+	return err //nolint:wrapcheck // a domain error
+}
+
+// sweepText ends the waiting messages, pushes and approvals of the text channel
+// that nobody can use any more.
+func (w *maintenanceWorker) sweepText(ctx context.Context, org string) error {
 	if w.svc.Messaging != nil {
 		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
 			return err //nolint:wrapcheck // a domain error
@@ -1720,17 +1739,7 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 			return err //nolint:wrapcheck // a domain error
 		}
 	}
-	if _, err := w.svc.Documents.RequeueSVGs(ctx, org); err != nil {
-		return err //nolint:wrapcheck // a domain error
-	}
-	if w.svc.AI != nil {
-		if _, err := w.svc.AI.Proposals.Sweep(ctx, org); err != nil {
-			return err //nolint:wrapcheck // names its own failures
-		}
-	}
-	n, err := w.svc.Documents.PurgeSnapshots(ctx, org)
-	t.snapshots += n
-	return err //nolint:wrapcheck // a domain error
+	return nil
 }
 
 // sweepReleases purges releases and re-signs the manifests and update

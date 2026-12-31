@@ -232,7 +232,7 @@ func (w *world) connect(base *governancetest.World) {
 		w.t.Fatal(err)
 	}
 	w.adapter = c.Adapter.ID
-	if _, err := w.svc.UpdateSettings(w.ctx, w.Owner, messaging.Settings{App: w.App, Environment: w.Envs["production"], Adapter: w.adapter, Sender: "Demo"}); err != nil {
+	if _, err := w.svc.UpdateSettings(w.ctx, w.Owner, messaging.Settings{App: w.App, Environment: w.Envs["production"], Adapter: w.adapter, Sender: "Demo", FromDevices: true}); err != nil {
 		w.t.Fatal(err)
 	}
 }

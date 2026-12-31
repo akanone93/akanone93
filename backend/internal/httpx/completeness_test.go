@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: Apache-2.0
 
 package httpx
 
@@ -32,6 +32,7 @@ var registeredConstructors = []string{"Client", "Transport"}
 // build the client for it, or add the file here with its reason.
 var notEgress = map[string]string{
 	"cmd/plux/remote.go":                    "the CLI talks to the server its user names, from the user's machine",
+	"cmd/plux-ussd/main.go":                 "the program behind plux ussd talks to the server plux names, from the user's machine",
 	"cmd/plux-load/main.go":                 "the load generator drives the operator's own server from a benchmark machine; not part of the server",
 	"internal/auditexport/sinks.go":         "wraps the transport built for httpx.KindAuditExport",
 	"internal/cache/sentinel.go":            "the operator's cache; infrastructure, listed as not egress",

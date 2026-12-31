@@ -110,7 +110,8 @@ plugin's state and capabilities (`ACT-061`).
 device never sends free text (`CHN-027`). The plugin needs the capability `sms`, and
 `sms.anyRecipient` to set `to`, a number in E.164 form. A value tagged `sensitive` is not
 sent. The server needs the signed-in user's token for the audience `plux:messaging`, which
-the runtime asks for from your auth delegate's token. Offline and refusals fail the step:
+the runtime asks for from your auth delegate's token. The SMS settings of the
+environment have to allow phones (**Let phones send**, off by default). Offline and refusals fail the step:
 handle them with `onError` and read `steps.<id>.error`.
 
 ## 9. See what ran

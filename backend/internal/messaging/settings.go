@@ -47,6 +47,8 @@ type Settings struct {
 	Sender string
 	// DisabledTemplates are switched off, each as "plugin/template".
 	DisabledTemplates []string
+	// FromDevices lets the app on a phone send templates too (CHN-027).
+	FromDevices bool
 	// Version counts the changes; zero is an app nobody has set anything for.
 	Version   int64
 	UpdatedAt time.Time
@@ -96,9 +98,13 @@ func (s *Service) UpdateSettings(ctx context.Context, p auth.Principal, in Setti
 		if out.Adapter != "" {
 			uses = "connection " + out.Adapter
 		}
+		phones := "not from phones"
+		if out.FromDevices {
+			phones = "also from phones"
+		}
 		return s.audit(ctx, tx, audit.Entry{
 			OrganizationID: p.OrganizationID, Actor: p.Actor(), Action: audit.SMSSettingsSet, TargetKind: targetApp, TargetID: in.App,
-			Detail: fmt.Sprintf("%s: version %d, %s, %d templates off", e.key, out.Version, uses, len(off)),
+			Detail: fmt.Sprintf("%s: version %d, %s, %s, %d templates off", e.key, out.Version, uses, phones, len(off)),
 		})
 	})
 	return out, err
@@ -114,11 +120,12 @@ func (s *Service) writeSettings(ctx context.Context, tx pgx.Tx, p auth.Principal
 		row, err = q.InsertSmsSettings(ctx, dbgen.InsertSmsSettingsParams{
 			AppID: e.app, EnvironmentID: e.environment, OrganizationID: storage.MustUUID(p.OrganizationID),
 			AdapterID: connection, Sender: in.Sender, DisabledTemplates: off, UpdatedAt: now, UpdatedBy: by,
+			FromDevices: in.FromDevices,
 		})
 	} else {
 		row, err = q.UpdateSmsSettings(ctx, dbgen.UpdateSmsSettingsParams{
 			AppID: e.app, EnvironmentID: e.environment, AdapterID: connection, Sender: in.Sender, DisabledTemplates: off,
-			UpdatedAt: now, UpdatedBy: by, ExpectedVersion: in.Version,
+			UpdatedAt: now, UpdatedBy: by, FromDevices: in.FromDevices, ExpectedVersion: in.Version,
 		})
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -178,10 +185,31 @@ func connectionFor(ctx context.Context, tx pgx.Tx, id string) (pgtype.UUID, erro
 	return uid, nil
 }
 
+// FromDevices refuses the messages of phones in an environment that has not
+// switched them on (CHN-027). The token exchange asks before it issues a token,
+// and SendFromDevice again, because a token may be older than the change.
+func (s *Service) FromDevices(ctx context.Context, scope Scope) error {
+	var row dbgen.SmsSetting
+	err := s.inOrg(ctx, storage.Tenant{OrganizationID: scope.Organization}, func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		row, err = dbgen.New(tx).GetSmsSettings(ctx, dbgen.GetSmsSettingsParams{
+			AppID: storage.MustUUID(scope.App), EnvironmentID: storage.MustUUID(scope.Environment),
+		})
+		return err //nolint:wrapcheck // wrapped below
+	})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("messaging: read the settings: %w", err)
+	}
+	if !row.FromDevices {
+		return refused("the app sends no messages from phones in this environment")
+	}
+	return nil
+}
+
 func settingsOf(r dbgen.SmsSetting) Settings {
 	out := Settings{
 		App: storage.ID(r.AppID), Environment: storage.ID(r.EnvironmentID), Sender: r.Sender,
-		DisabledTemplates: r.DisabledTemplates, Version: r.Version, UpdatedAt: storage.Time(r.UpdatedAt),
+		DisabledTemplates: r.DisabledTemplates, FromDevices: r.FromDevices, Version: r.Version, UpdatedAt: storage.Time(r.UpdatedAt),
 	}
 	if r.AdapterID.Valid {
 		out.Adapter = storage.ID(r.AdapterID)

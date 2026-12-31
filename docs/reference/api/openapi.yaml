@@ -36849,6 +36849,12 @@ components:
           title: expected_version
           format: int64
           description: expected_version is the version the call replaces, zero for the first.
+        allowPrivateAddresses:
+          type: boolean
+          title: allow_private_addresses
+          description: |-
+            allow_private_addresses lets the endpoint stand at a private or loopback
+             address; link-local, metadata and reserved ones stay refused (SEC-163).
       title: PutUssdDelegateRequest
       additionalProperties: false
     plux.v1.PutUssdDelegateResponse:
@@ -41316,6 +41322,10 @@ components:
           allOf:
             - $ref: '#/components/schemas/google.protobuf.Timestamp'
           title: updated_at
+        fromDevices:
+          type: boolean
+          title: from_devices
+          description: from_devices lets the app on a phone send templates too; off by default.
       title: SmsSettings
       additionalProperties: false
       description: SmsSettings is how an app sends messages in one environment.
@@ -43476,6 +43486,12 @@ components:
           allOf:
             - $ref: '#/components/schemas/google.protobuf.Timestamp'
           title: updated_at
+        allowPrivateAddresses:
+          type: boolean
+          title: allow_private_addresses
+          description: |-
+            allow_private_addresses lets the endpoint stand at a private or loopback
+             address; link-local, metadata and reserved ones stay refused (SEC-163).
       title: UssdDelegate
       additionalProperties: false
       description: UssdDelegate is an endpoint or function that acts for the institution.

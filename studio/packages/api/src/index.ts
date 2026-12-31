@@ -25,6 +25,7 @@ export * from "./gen/plux/v1/language_server_pb.ts";
 export * from "./gen/plux/v1/library_pb.ts";
 export * from "./gen/plux/v1/license_pb.ts";
 export * from "./gen/plux/v1/manifest_pb.ts";
+export * from "./gen/plux/v1/messaging_pb.ts";
 export * from "./gen/plux/v1/native_catalogue_pb.ts";
 export * from "./gen/plux/v1/notification_pb.ts";
 export * from "./gen/plux/v1/org_pb.ts";

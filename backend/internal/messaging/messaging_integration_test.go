@@ -131,6 +131,10 @@ func TestSendFromSession_CHN_027(t *testing.T) {
 func TestRefusals_CHN_027(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
+	// Phones may send there too, so that only the missing release refuses.
+	if _, err := w.svc.UpdateSettings(w.ctx, w.Owner, messaging.Settings{App: w.App, Environment: w.Envs["development"], FromDevices: true}); err != nil {
+		t.Fatal(err)
+	}
 	other := func(m *messaging.DeviceMessage) { m.To = otherNumber }
 	for _, c := range []struct {
 		name   string
@@ -599,4 +603,36 @@ func asRole(t *testing.T, w *world) *storage.DB {
 	}
 	t.Cleanup(db.Close)
 	return db
+}
+
+// Verifies: CHN-027.
+// No phone sends before somebody switched it on for its environment, and none
+// does once it is switched off again, whatever token it still holds.
+func TestSendFromDevice_IsOffByDefault_CHN_027(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	production := w.Envs["production"]
+	scope := messaging.Scope{Organization: w.Org, App: w.App, Environment: production}
+	if err := w.svc.FromDevices(w.ctx, scope); err != nil {
+		t.Errorf("switched on: %v", err)
+	}
+	other := scope
+	other.Environment = w.Envs["development"]
+	wantCode(t, "an environment nobody has set anything for", w.svc.FromDevices(w.ctx, other), plxerr.SMSNotAllowed)
+	fresh, err := w.svc.UpdateSettings(w.ctx, w.Owner, messaging.Settings{App: w.App, Environment: other.Environment, Adapter: w.adapter})
+	if err != nil || fresh.FromDevices {
+		t.Fatalf("new settings let phones send: %v", err)
+	}
+	wantCode(t, "new settings", w.svc.FromDevices(w.ctx, other), plxerr.SMSNotAllowed)
+
+	now, err := w.svc.GetSettings(w.ctx, w.Viewer, w.App, production)
+	if err != nil || !now.FromDevices {
+		t.Fatalf("the settings are %+v, %v", now, err)
+	}
+	now.FromDevices = false
+	if _, err := w.svc.UpdateSettings(w.ctx, w.Owner, now); err != nil {
+		t.Fatal(err)
+	}
+	_, err = w.svc.SendFromDevice(w.ctx, w.fromDevice("later"))
+	wantCode(t, "a phone after it was switched off", err, plxerr.SMSNotAllowed)
 }

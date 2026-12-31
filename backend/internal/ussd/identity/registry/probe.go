@@ -199,5 +199,5 @@ func (s *Service) testTransport(ctx context.Context, row dbgen.UssdDelegate, sea
 	if err != nil {
 		return nil, err
 	}
-	return Dial(row.Endpoint, row.ServerRoots, row.ClientCertificate, secrets[SecretClientKey], s.o.Policy, set)
+	return Dial(row.Endpoint, row.ServerRoots, row.ClientCertificate, secrets[SecretClientKey], PolicyFor(s.o.Policy, row.AllowPrivateAddresses), set)
 }

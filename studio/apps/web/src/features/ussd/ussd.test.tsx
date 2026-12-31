@@ -246,6 +246,34 @@ describe("exceptions", () => {
   });
 });
 
+describe("SMS settings", () => {
+  // Verifies: CHN-027.
+  test("phones send only once somebody allows it, and the switched-off templates stay [CHN-027]", async () => {
+    const sent: unknown[] = [];
+    open("/settings", {
+      permissions: ["ussd.view", "sms.templates.manage"],
+      ussd: {
+        sent,
+        connections: [{ id: "c1", name: "Operator" }],
+        sms: { adapterId: "c1", sender: "Bank", disabledTemplates: ["a/b"] },
+      },
+    });
+    const sms = within(await screen.findByRole("region", { name: "SMS" }, slow));
+    const phones = await sms.findByRole("checkbox", { name: "Let phones send" }, slow);
+    expect(phones.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(phones);
+    fireEvent.click(sms.getByRole("button", { name: "Save SMS settings" }));
+    await waitFor(() => expect(sent).toEqual([{ sms: "c1", sender: "Bank", phones: true, off: ["a/b"], version: 3 }]));
+  });
+
+  test("nobody changes them without the permission [CHN-027]", async () => {
+    open("/settings", { permissions: ["ussd.view"], ussd: {} });
+    const sms = within(await screen.findByRole("region", { name: "SMS" }, slow));
+    const save = await sms.findByRole("button", { name: "Save SMS settings" }, slow);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
 describe("delegates", () => {
   const perms = ["ussd.view", "ussd.manage"];
 
@@ -264,6 +292,20 @@ describe("delegates", () => {
     );
     const storage = within(screen.getByRole("region", { name: "Storage delegate" }));
     expect(await storage.findByText("Not configured yet.")).toBeTruthy();
+  });
+
+  // Verifies: SEC-163.
+  test("a private address is off until chosen, and then warned about [SEC-163]", async () => {
+    const sent: unknown[] = [];
+    open("/delegates", { permissions: perms, ussd: { sent, delegates: [{ purpose: "auth" }] } });
+    const auth = within(await screen.findByRole("region", { name: "Auth delegate" }, slow));
+    const box = await auth.findByRole("checkbox", { name: "Allow private and loopback addresses" });
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    expect(auth.queryByRole("alert")).toBeNull();
+    fireEvent.click(box);
+    expect(auth.getByRole("alert").textContent).toContain("Unsafe");
+    fireEvent.click(auth.getByRole("button", { name: "Save delegate" }));
+    await waitFor(() => expect(sent).toMatchObject([{ put: "auth", private: true }]));
   });
 
   // Verifies: STU-147.

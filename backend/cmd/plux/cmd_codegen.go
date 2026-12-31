@@ -11,7 +11,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/codegen"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 )
 
 // generatedFile is where plux codegen writes, relative to the host app.
@@ -40,13 +42,13 @@ func codegenCmd(args []string, stdout, stderr io.Writer) int {
 	if _, ok := project("codegen", set.Arg(0), stderr); !ok {
 		return exitUsage
 	}
-	res, err := compileProject(set.Arg(0), false, nil)
+	res, err := localproject.Compile(set.Arg(0), false, nil)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "%s codegen: %v\n", name, err)
 		return exitFailed
 	}
 	if res.Diagnostics.HasErrors() {
-		return finish(res.Diagnostics, nil, false, stdout, stderr)
+		return localproject.Print(res.Diagnostics, nil, false, stdout, stderr)
 	}
 	lib, err := codegen.Dart(res.Project)
 	if err != nil {
@@ -62,7 +64,7 @@ func codegenCmd(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "%s codegen: %v\n", name, err)
 		return exitFailed
 	}
-	if err := writeFile(path, lib); err != nil {
+	if err := cliio.WriteFile(path, lib); err != nil {
 		_, _ = fmt.Fprintf(stderr, "%s codegen: %v\n", name, err)
 		return exitFailed
 	}

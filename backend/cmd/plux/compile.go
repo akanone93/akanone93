@@ -5,7 +5,6 @@ package main
 
 import (
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -14,33 +13,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nightCode42/plux3/backend/internal/buildinfo"
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
-	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
 )
-
-// report is the --json output of validate and build.
-type report struct {
-	OK          bool               `json:"ok"`
-	Errors      int                `json:"errors"`
-	Warnings    int                `json:"warnings"`
-	Bundles     []bundleInfo       `json:"bundles,omitempty"`
-	Diagnostics plxerr.Diagnostics `json:"diagnostics"`
-}
-
-// bundleInfo describes a written bundle.
-type bundleInfo struct {
-	Role        string   `json:"role"` // "app" or "plugin"
-	Key         string   `json:"key"`
-	ID          string   `json:"id"`
-	Development bool     `json:"development"`
-	File        string   `json:"file"`
-	SourceMap   string   `json:"sourceMap,omitempty"`
-	Size        int      `json:"size"`
-	Hash        string   `json:"hash"`
-	Features    []string `json:"features"`
-}
 
 // flags parses the flags of a command; it returns false and the exit code
 // when the command must stop.
@@ -69,35 +46,6 @@ func project(cmd, dir string, stderr io.Writer) (fs.FS, bool) {
 	return os.DirFS(dir), true
 }
 
-// options returns the compiler options of the CLI: the registry's
-// default limits and this binary's version (CMP-005).
-func options(dev bool) compiler.Options {
-	opts := compiler.DefaultOptions()
-	opts.Version = buildinfo.Get().Version
-	if dev {
-		opts.Mode = compiler.Development
-	}
-	return opts
-}
-
-// compileProject compiles a project directory offline (CLI-005) with the
-// function catalogue of its functions/ directory. modules supplies the
-// device modules; nil packs none, which is enough where the bundles are
-// not kept.
-func compileProject(dir string, dev bool, modules compiler.DeviceModules) (*compiler.Result, error) {
-	cat, err := loadLocalCatalogue(dir)
-	if err != nil {
-		return nil, err
-	}
-	opts := options(dev)
-	opts.Functions = cat
-	opts.DeviceModules = modules
-	if modules == nil {
-		opts.DeviceModules = unlinkedModules{}
-	}
-	return compiler.Compile(os.DirFS(dir), opts), nil
-}
-
 // validate checks a project directory offline (CLI-005).
 func validate(args []string, stdout, stderr io.Writer) int {
 	set := flag.NewFlagSet("validate", flag.ContinueOnError)
@@ -114,12 +62,12 @@ func validate(args []string, stdout, stderr io.Writer) int {
 	if _, ok := project("validate", set.Arg(0), stderr); !ok {
 		return exitUsage
 	}
-	res, err := compileProject(set.Arg(0), false, nil)
+	res, err := localproject.Compile(set.Arg(0), false, nil)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "%s validate: %v\n", name, err)
 		return exitFailed
 	}
-	return finish(res.Diagnostics, nil, *jsonOut, stdout, stderr)
+	return localproject.Print(res.Diagnostics, nil, *jsonOut, stdout, stderr)
 }
 
 // build compiles a project directory into bundles offline (CLI-005).
@@ -150,15 +98,15 @@ func build(args []string, stdout, stderr io.Writer) int {
 	e := env{stdout: stdout, stderr: stderr}
 	ctx, cancel := e.context()
 	defer cancel()
-	res, err := compileProject(set.Arg(0), *dev, localModules{e: e, ctx: ctx, project: set.Arg(0)})
+	res, err := localproject.Compile(set.Arg(0), *dev, localModules{e: e, ctx: ctx, project: set.Arg(0)})
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "%s build: %v\n", name, err)
 		return exitFailed
 	}
 	if res.Diagnostics.HasErrors() {
-		return finish(res.Diagnostics, nil, *jsonOut, stdout, stderr)
+		return localproject.Print(res.Diagnostics, nil, *jsonOut, stdout, stderr)
 	}
-	var infos []bundleInfo
+	var infos []localproject.Bundle
 	for i, b := range append([]*compiler.Bundle{res.App}, res.Plugins...) {
 		role, dir := "plugin", "plugins"
 		if i == 0 {
@@ -171,78 +119,26 @@ func build(args []string, stdout, stderr io.Writer) int {
 		}
 		infos = append(infos, info)
 	}
-	return finish(res.Diagnostics, infos, *jsonOut, stdout, stderr)
+	return localproject.Print(res.Diagnostics, infos, *jsonOut, stdout, stderr)
 }
 
 // write writes a bundle and its release source map.
-func write(out, dir, role string, b *compiler.Bundle) (bundleInfo, error) {
-	info := bundleInfo{
+func write(out, dir, role string, b *compiler.Bundle) (localproject.Bundle, error) {
+	info := localproject.Bundle{
 		Role: role, Key: b.Key, ID: uuid7.UUID(b.ID).String(), Development: b.SourceMap == nil,
 		File: filepath.Join(out, dir, b.Key+".pxb"), Size: len(b.Data), Hash: hex.EncodeToString(b.Hash[:]), Features: b.Features,
 	}
 	if err := os.MkdirAll(filepath.Join(out, dir), 0o755); err != nil { //nolint:gosec // G301: build output is meant to be read by other tools.
 		return info, fmt.Errorf("create the output directory: %w", err)
 	}
-	if err := writeFile(info.File, b.Data); err != nil {
-		return info, err
+	if err := cliio.WriteFile(info.File, b.Data); err != nil {
+		return info, err //nolint:wrapcheck // the shared helper names the file
 	}
 	if b.SourceMap != nil {
 		info.SourceMap = filepath.Join(out, dir, b.Key+".sourcemap")
-		if err := writeFile(info.SourceMap, b.SourceMap); err != nil {
-			return info, err
+		if err := cliio.WriteFile(info.SourceMap, b.SourceMap); err != nil {
+			return info, err //nolint:wrapcheck // the shared helper names the file
 		}
 	}
 	return info, nil
-}
-
-// writeFile writes data through a temporary file and a rename, so a
-// reader never sees a partial bundle.
-func writeFile(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".plux-*")
-	if err != nil {
-		return fmt.Errorf("write %s: %w", path, err)
-	}
-	_, werr := tmp.Write(data)
-	cerr := tmp.Close()
-	if err := errors.Join(werr, cerr, os.Chmod(tmp.Name(), 0o644)); err != nil { //nolint:gosec // G302: build output is meant to be read by other tools.
-		_ = os.Remove(tmp.Name()) //nolint:gosec // G703: the output path is the developer's own.
-		return fmt.Errorf("write %s: %w", path, err)
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil { //nolint:gosec // G703: the output path is the developer's own.
-		_ = os.Remove(tmp.Name()) //nolint:gosec // G703: the output path is the developer's own.
-		return fmt.Errorf("write %s: %w", path, err)
-	}
-	return nil
-}
-
-// finish prints the diagnostics and written bundles and returns the exit
-// code: 1 when an error was reported.
-func finish(diags plxerr.Diagnostics, bundles []bundleInfo, jsonOut bool, stdout, stderr io.Writer) int {
-	rep := report{
-		OK: !diags.HasErrors(), Errors: diags.Count(plxerr.SeverityError), Warnings: diags.Count(plxerr.SeverityWarning),
-		Bundles: bundles, Diagnostics: diags,
-	}
-	if rep.Diagnostics == nil {
-		rep.Diagnostics = plxerr.Diagnostics{}
-	}
-	if jsonOut {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(rep); err != nil {
-			_, _ = fmt.Fprintf(stderr, "%s: %v\n", name, err)
-			return exitFailed
-		}
-	} else {
-		for _, d := range diags {
-			_, _ = fmt.Fprintln(stderr, d.String())
-		}
-		for _, b := range bundles {
-			_, _ = fmt.Fprintf(stdout, "%s  %s (%d bytes)\n", b.Hash, b.File, b.Size)
-		}
-		_, _ = fmt.Fprintf(stderr, "%d errors, %d warnings\n", rep.Errors, rep.Warnings)
-	}
-	if !rep.OK {
-		return exitFailed
-	}
-	return exitOK
 }

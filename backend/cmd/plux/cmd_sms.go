@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nightCode42/plux3/backend/internal/compiler"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 )
 
@@ -57,7 +58,7 @@ func (e env) smsTemplates(args []string) int {
 	if _, ok := project("sms templates", set.Arg(0), e.stderr); !ok {
 		return exitUsage
 	}
-	res, err := compileProject(set.Arg(0), false, nil)
+	res, err := localproject.Compile(set.Arg(0), false, nil)
 	if err != nil {
 		_, _ = fmt.Fprintf(e.stderr, "%s sms templates: %v\n", name, err)
 		return exitFailed

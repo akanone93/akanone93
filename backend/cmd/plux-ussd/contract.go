@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/adaptertest"
@@ -29,7 +31,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/smpp"
 )
 
-const ussdContractUsage = "Usage: plux ussd adapters test --profile id --config connection.json [--secrets-file path|-] [--msisdn number] [--code *847#] [--listen address] [--wait 2m] [--send] [--report file] [--json]\n\n" +
+const contractUsage = "Usage: plux ussd adapters test --profile id --config connection.json [--secrets-file path|-] [--msisdn number] [--code *847#] [--listen address] [--wait 2m] [--send] [--report file] [--json]\n\n" +
 	"Runs the adapter contract suite against a sandbox or live provider. The command serves the connection here: a provider that\n" +
 	"calls over HTTP must reach --listen (through a tunnel, with its address among the file's networks), and SMPP binds from here.\n" +
 	"You play the person on the provider's simulator or a test phone, as the command says. The simulator profile plays itself.\n" +
@@ -55,9 +57,9 @@ type contractReport struct {
 	Cases   []caseResult `json:"cases"`
 }
 
-// ussdContract runs the contract suite as a plain program (CLI-011). It
+// contract runs the contract suite as a plain program (CLI-011). It
 // prints no secret and no number.
-func (e env) ussdContract(args []string) int {
+func (t tool) contract(args []string) int {
 	const cmd = "ussd adapters test"
 	var in contractInput
 	set := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -71,14 +73,14 @@ func (e env) ussdContract(args []string) int {
 	set.BoolVar(&in.send, "send", false, "make the declared calls that reach the test number")
 	set.StringVar(&in.report, "report", "", "write the report as JSON to this `file`")
 	set.BoolVar(&in.json, "json", false, "print the report as JSON on stdout")
-	if _, code, ok := parse(set, args, e.stderr, ussdContractUsage, 0); !ok {
+	if _, code, ok := cliio.Parse(set, args, t.stderr, contractUsage, 0); !ok {
 		return code
 	}
-	p, conn, err := e.contractConnection(in)
+	p, conn, err := t.contractConnection(in)
 	if err != nil {
-		return e.fail(cmd, err)
+		return t.fail(cmd, err)
 	}
-	report := e.runContract(p, conn, in)
+	report := t.runContract(p, conn, in)
 	var text strings.Builder
 	for _, c := range report.Cases {
 		fmt.Fprintf(&text, "%s\t%s", strings.ToUpper(c.Result), c.Name)
@@ -90,47 +92,47 @@ func (e env) ussdContract(args []string) int {
 	if in.report != "" {
 		b, err := json.MarshalIndent(report, "", "  ")
 		if err != nil {
-			return e.fail(cmd, err)
+			return t.fail(cmd, err)
 		}
-		if err := writeFile(in.report, append(b, '\n')); err != nil {
-			return e.fail(cmd, err)
+		if err := cliio.WriteFile(in.report, append(b, '\n')); err != nil {
+			return t.fail(cmd, err)
 		}
 	}
-	code := e.emit(in.json, report, text.String())
+	code := t.emit(in.json, report, text.String())
 	if !report.Passed {
-		return exitFailed
+		return cliio.ExitFailed
 	}
 	return code
 }
 
 // contractConnection reads the profile and the connection and checks them.
-func (e env) contractConnection(in contractInput) (profile.Profile, connectionFile, error) {
+func (t tool) contractConnection(in contractInput) (profile.Profile, cliio.Connection, error) {
 	var none profile.Profile
 	if in.profile == "" {
-		return none, connectionFile{}, usageError("pass --profile")
+		return none, cliio.Connection{}, cliio.UsageError("pass --profile")
 	}
 	p, err := profile.Lookup(in.profile)
 	if err != nil {
-		return none, connectionFile{}, usageError(err.Error())
+		return none, cliio.Connection{}, cliio.UsageError(err.Error())
 	}
-	conn, err := e.connectionOf(adapterInput{file: in.config, secretsFile: in.secretsFile})
+	conn, err := cliio.ReadConnection(t.stdin, in.config, in.secretsFile)
 	if err != nil {
-		return none, conn, err
+		return none, conn, err //nolint:wrapcheck // the shared helper names the file or the input
 	}
 	if p.Kind != "simulator" {
 		if in.msisdn == "" {
-			return none, conn, usageError("pass --msisdn with the test phone's number")
+			return none, conn, cliio.UsageError("pass --msisdn with the test phone's number")
 		}
 		if err := profile.Validate(p, conn.Values, conn.Secrets); err != nil {
-			return none, conn, usageError(err.Error())
+			return none, conn, cliio.UsageError(err.Error())
 		}
 	}
 	return p, conn, nil
 }
 
 // openConnection builds the adapter of a connection as the server does.
-func (e env) openConnection(p profile.Profile, conn connectionFile) (adapter.Adapter, error) {
-	cfg := adapter.Config{ID: "contract", Values: conn.Values, Secrets: conn.Secrets, Client: e.httpClient, Logger: slog.New(slog.DiscardHandler), Now: time.Now}
+func (t tool) openConnection(p profile.Profile, conn cliio.Connection) (adapter.Adapter, error) {
+	cfg := adapter.Config{ID: "contract", Values: conn.Values, Secrets: conn.Secrets, Client: t.httpClient, Logger: slog.New(slog.DiscardHandler), Now: time.Now}
 	for _, n := range conn.Networks {
 		prefix, err := netip.ParsePrefix(n)
 		if err != nil {
@@ -156,7 +158,7 @@ func (e env) openConnection(p profile.Profile, conn connectionFile) (adapter.Ada
 }
 
 // tells reports whether the connection's operator tells of ended sessions.
-func tells(p profile.Profile, conn connectionFile, k adapter.EventKind) bool {
+func tells(p profile.Profile, conn cliio.Connection, k adapter.EventKind) bool {
 	switch {
 	case p.Kind == "simulator":
 		return true
@@ -198,8 +200,8 @@ func (r *recorder) Skip(args ...any) {
 }
 
 // runContract runs every case on a connection of its own.
-func (e env) runContract(p profile.Profile, conn connectionFile, in contractInput) contractReport {
-	msisdn := firstOf(in.msisdn, adaptertest.MSISDN)
+func (t tool) runContract(p profile.Profile, conn cliio.Connection, in contractInput) contractReport {
+	msisdn := cmp.Or(in.msisdn, adaptertest.MSISDN)
 	subject := adaptertest.Subject{MSISDN: msisdn, Code: in.code, NoRepeat: true, Send: in.send || p.Kind == "simulator", Strict: true}
 	ready := adaptertest.Case{Name: "ready", Run: func(r adaptertest.R, open adaptertest.Open) {
 		if _, _, err := open(&adaptertest.Handler{}); err != nil {
@@ -214,7 +216,7 @@ func (e env) runContract(p profile.Profile, conn connectionFile, in contractInpu
 		go func() {
 			defer close(done)
 			c.Run(rec, func(h *adaptertest.Handler) (adapter.Adapter, adaptertest.Operator, error) {
-				a, o, closer, err := e.serveConnection(p, conn, in, subject, h)
+				a, o, closer, err := t.serveConnection(p, conn, in, subject, h)
 				if closer != nil {
 					closers = append(closers, closer)
 				}
@@ -233,8 +235,8 @@ func (e env) runContract(p profile.Profile, conn connectionFile, in contractInpu
 
 // serveConnection opens the connection, serves h and waits until it is ready.
 // The closer ends all of it.
-func (e env) serveConnection(p profile.Profile, conn connectionFile, in contractInput, subject adaptertest.Subject, h *adaptertest.Handler) (adapter.Adapter, adaptertest.Operator, func(), error) {
-	a, err := e.openConnection(p, conn)
+func (t tool) serveConnection(p profile.Profile, conn cliio.Connection, in contractInput, subject adaptertest.Subject, h *adaptertest.Handler) (adapter.Adapter, adaptertest.Operator, func(), error) {
+	a, err := t.openConnection(p, conn)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -266,12 +268,12 @@ func (e env) serveConnection(p profile.Profile, conn connectionFile, in contract
 			defer close(served)
 			_ = server.Serve(l)
 		}()
-		_, _ = fmt.Fprintf(e.stderr, "Listening on %s for the provider's requests\n", l.Addr())
+		_, _ = fmt.Fprintf(t.stderr, "Listening on %s for the provider's requests\n", l.Addr())
 	}
 	if err := waitFor(in.wait, func() bool { return a.Ready() == nil }); err != nil {
 		return nil, nil, closer, errors.New("the connection did not become ready")
 	}
-	return a, &personOperator{e: e, p: p, conn: conn, h: h, code: in.code, wait: in.wait}, closer, nil
+	return a, &personOperator{t: t, p: p, conn: conn, h: h, code: in.code, wait: in.wait}, closer, nil
 }
 
 // waitFor polls until ok or the time is up.
@@ -315,9 +317,9 @@ func (o *simOperator) Do(s adaptertest.Step) (adapter.Reply, error) {
 // personOperator asks a person to act on the provider's simulator or phone,
 // waits for what arrives and asks whether the screen showed.
 type personOperator struct {
-	e    env
+	t    tool
 	p    profile.Profile
-	conn connectionFile
+	conn cliio.Connection
 	h    *adaptertest.Handler
 	code string
 	wait time.Duration
@@ -330,13 +332,13 @@ func (o *personOperator) Do(s adaptertest.Step) (adapter.Reply, error) {
 	seen := len(o.h.Events())
 	switch s.Kind {
 	case adapter.EventBegin:
-		say(o.e.stderr, "Dial %s on the test phone", o.code)
+		say(o.t.stderr, "Dial %s on the test phone", o.code)
 	case adapter.EventContinue:
-		say(o.e.stderr, "Reply %s", s.Replies[len(s.Replies)-1])
+		say(o.t.stderr, "Reply %s", s.Replies[len(s.Replies)-1])
 	case adapter.EventEnd:
-		say(o.e.stderr, "End the session on the phone")
+		say(o.t.stderr, "End the session on the phone")
 	default:
-		say(o.e.stderr, "Let the session time out or fail")
+		say(o.t.stderr, "Let the session time out or fail")
 	}
 	if err := waitFor(o.wait, func() bool { return len(o.h.Events()) > seen }); err != nil {
 		return adapter.Reply{}, err
@@ -347,8 +349,8 @@ func (o *personOperator) Do(s adaptertest.Step) (adapter.Reply, error) {
 	got := o.h.Events()[seen]
 	reply := adapter.Reply{Text: "got " + got.Text, End: got.Text == "bye"}
 	// What arrived may differ from what was asked; the case judges it.
-	say(o.e.stderr, "Does the phone show %q? [y/N]", reply.Text)
-	answer, err := readLine(o.e.stdin)
+	say(o.t.stderr, "Does the phone show %q? [y/N]", reply.Text)
+	answer, err := cliio.ReadLine(o.t.stdin)
 	if err != nil || !strings.EqualFold(strings.TrimSpace(answer), "y") {
 		return adapter.Reply{Text: "(the screen did not show)"}, nil //nolint:nilerr // no answer is a no
 	}

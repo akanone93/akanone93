@@ -127,6 +127,7 @@ function settingsFor(f: {
   readonly serverRoots: string;
   readonly certificate: string;
   readonly key: string;
+  readonly allowPrivate: boolean;
 }) {
   const https = f.transport === "https";
   return {
@@ -136,6 +137,7 @@ function settingsFor(f: {
     serverRoots: https ? f.serverRoots : "",
     clientCertificate: https ? f.certificate : "",
     clientKey: https ? f.key : "",
+    allowPrivateAddresses: https && f.allowPrivate,
   };
 }
 
@@ -163,15 +165,17 @@ function SettingsForm({
   const [certificate, setCertificate] = useState(delegate?.clientCertificate ?? "");
   const [key, setKey] = useState("");
   const [region, setRegion] = useState(delegate?.region ?? "");
+  const [allowPrivate, setAllowPrivate] = useState(delegate?.allowPrivateAddresses ?? false);
   const [enabled, setEnabled] = useState(delegate?.enabled ?? false);
   const https = transport === "https";
   const id = `ussd-delegate-enabled-${purpose}`;
+  const privateId = `ussd-delegate-private-${purpose}`;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const done = await run(() =>
       rpc.putUssdDelegate({
         ...target,
-        ...settingsFor({ transport, endpoint, fn, serverRoots, certificate, key }),
+        ...settingsFor({ transport, endpoint, fn, serverRoots, certificate, key, allowPrivate }),
         purpose,
         region: region.trim().toUpperCase(),
         enabled,
@@ -209,6 +213,15 @@ function SettingsForm({
           <Field label={m.clientKey} description={delegate?.clientKeySet === true ? m.clientKeyKept : m.clientKeyWrite}>
             <Textarea autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} />
           </Field>
+          <div className="flex items-center gap-2 text-sm">
+            <Checkbox id={privateId} checked={allowPrivate} onCheckedChange={(v) => setAllowPrivate(v === true)} />
+            <label htmlFor={privateId}>{m.delegatePrivate}</label>
+          </div>
+          {allowPrivate && (
+            <p role="alert" className="text-caption text-danger">
+              {m.delegatePrivateWarning}
+            </p>
+          )}
         </>
       ) : (
         <Field label={m.functionName}>
