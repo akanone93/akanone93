@@ -95,6 +95,9 @@ queries! {
     write LapseRecalls = "queries/lapse_recalls.sql": (i32,) -> (String);
     read Arrival = "queries/arrival.sql": (&'a str, &'a str, &'a str) -> (String);
     read StaleReturns = "queries/stale_returns.sql": (&'a str,) -> (String);
+    read RequestParty = "queries/request_party.sql": (&'a str,) -> (Option<String>,);
+    read ScheduleParty = "queries/schedule_party.sql": (&'a str,) -> (String,);
+    read RecallParty = "queries/recall_party.sql": (&'a str,) -> (String,);
     read RecallView = "queries/recall_view.sql": (&'a str, &'a str) -> (String);
     read RecallsOf = "queries/recalls_of.sql": (&'a str, &'a str, &'a str, i64) -> (String);
     write Unblock = "queries/unblock.sql": (&'a str, &'a str) -> ();

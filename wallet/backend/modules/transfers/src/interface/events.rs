@@ -45,6 +45,8 @@ kit_contract::message! {
         answer: kit_contract::Code,
         /// Movement ID.
         movement_id: Option<kit_ids::MovementId>,
+        /// The party that is told.
+        party_id: Option<kit_ids::PartyId>,
     }
     /// `transfer.scheduleCreated`: a schedule started.
     pub struct TransferScheduleCreated {
@@ -65,6 +67,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Reason code.
         reason_code: kit_contract::Code,
+        /// The party that is told.
+        party_id: kit_ids::PartyId,
     }
     /// `transfer.schedulePaused`: the module paused a schedule.
     pub struct TransferSchedulePaused {
@@ -72,6 +76,8 @@ kit_contract::message! {
         schedule_id: kit_ids::ScheduleId,
         /// Reason code.
         reason_code: kit_contract::Code,
+        /// The party that is told.
+        party_id: kit_ids::PartyId,
     }
     /// `transfer.claimWaiting`: a transfer waits for a claim.
     pub struct TransferClaimWaiting {
@@ -92,6 +98,8 @@ kit_contract::message! {
         movement_id: kit_ids::MovementId,
         /// State.
         state: super::TransferRecallState,
+        /// The party that is told.
+        party_id: kit_ids::PartyId,
     }
     /// `transfer.lookupLimitReached`: a look-up limit refused.
     pub struct TransferLookupLimitReached {

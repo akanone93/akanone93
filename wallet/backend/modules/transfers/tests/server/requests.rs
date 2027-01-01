@@ -286,6 +286,13 @@ async fn a_blocked_requester_reaches_nobody() {
     let id = create(&world, 1, asking(2, 100)).await.unwrap();
     let done = answer(&world, 2, &id, "DECLINE_AND_BLOCK").await.unwrap();
     assert_eq!(done.request.state, TransferRequestState::Declined);
+    // The one who asked is told, and not the one who has refused.
+    let told = world.db.ask(
+        "SELECT count(*) FROM transfer.kit_outbox AS o JOIN transfer.money_request AS r \
+         ON r.id = o.subject AND r.requester_party_id = o.data::jsonb->>'partyId' \
+         WHERE o.kind = 'transfer.requestAnswered.v1'",
+    );
+    assert_eq!(told, "1");
     answer(&world, 3, &id, "DECLINE").await.unwrap();
     assert_eq!(
         create(&world, 4, asking(2, 100)).await.unwrap_err(),

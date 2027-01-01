@@ -146,6 +146,11 @@ pub(crate) fn state_of(world: &World) -> String {
 }
 
 pub(crate) fn told(world: &World, event: &str) -> u32 {
+    let strange = world.db.ask(
+        "SELECT count(*) FROM transfer.kit_outbox AS o JOIN transfer.schedule AS s \
+         ON s.id = o.subject WHERE o.data::jsonb->>'partyId' IS DISTINCT FROM s.party_id",
+    );
+    assert_eq!(strange, "0", "an event without the party of its schedule");
     let name = event.trim_start_matches("transfer.");
     let question =
         format!("SELECT count(*) FROM transfer.kit_outbox o WHERE o::text LIKE '%{name}%'");

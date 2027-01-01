@@ -23,6 +23,8 @@ kit_contract::message! {
         purchase_id: kit_contract::UuidText,
         /// Movement ID.
         movement_id: kit_ids::MovementId,
+        /// The customer.
+        party_id: kit_ids::PartyId,
     }
     /// `payment.tokenMissing`: no token after the alert age.
     pub struct PaymentTokenMissing {
@@ -32,6 +34,8 @@ kit_contract::message! {
         biller_id: kit_ids::BillerId,
         /// Movement ID.
         movement_id: kit_ids::MovementId,
+        /// The customer.
+        party_id: kit_ids::PartyId,
     }
     /// `payment.billDue`: a reminder is due.
     pub struct PaymentBillDue {
@@ -41,6 +45,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Due date.
         due_date: kit_ids::BusinessDate,
+        /// The customer.
+        party_id: kit_ids::PartyId,
     }
     /// `payment.autoPayUpcoming`: a payment is announced.
     pub struct PaymentAutoPayUpcoming {
@@ -52,6 +58,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Pay date.
         pay_date: kit_ids::BusinessDate,
+        /// The customer.
+        party_id: kit_ids::PartyId,
     }
     /// `payment.autoPayFailed`: a run did not pay.
     pub struct PaymentAutoPayFailed {
@@ -61,6 +69,8 @@ kit_contract::message! {
         saved_biller_id: kit_ids::SavedBillerId,
         /// Reason code.
         reason_code: kit_contract::Code,
+        /// The customer.
+        party_id: kit_ids::PartyId,
     }
     /// `payment.billerFlagged`: a biller became disturbed by measurement.
     pub struct PaymentBillerFlagged {

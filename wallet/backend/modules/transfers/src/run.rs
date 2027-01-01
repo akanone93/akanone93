@@ -8,7 +8,7 @@
 use kit_contract::Halted;
 use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{BusinessDate, MovementId, QuoteId, ScheduleId};
+use kit_ids::{BusinessDate, MovementId, PartyId, QuoteId, ScheduleId};
 use kit_money::Money;
 
 use crate::fault::Fault;
@@ -17,7 +17,7 @@ use crate::payee::Refusal as TransferRefusal;
 use crate::ports::Outside;
 use crate::queries::{
     Activate, ClaimRuns, EndRun, Ended, Ending, Finish, MarkRun, OpenRuns, RunMovement, RunQuoted,
-    RunRow, Waiting,
+    RunRow, ScheduleParty, Waiting,
 };
 use crate::records::code;
 use crate::row::Row;
@@ -59,6 +59,13 @@ fn run_ask(row: &Row, number: i32) -> Result<RunAsk, Fault> {
     })
 }
 
+/// Whose schedule it is.
+async fn party_of(tx: &mut kit_db::Tx<'_>, id: &str) -> Result<PartyId, Fault> {
+    let found = tx.optional::<ScheduleParty>((id,)).await?;
+    let (party,) = found.ok_or(Fault::Damaged("schedule"))?;
+    PartyId::parse(&party).map_err(|_| Fault::Damaged("party"))
+}
+
 /// Writes `transfer.scheduleFailed`.
 async fn failed(
     tx: &mut kit_db::Tx<'_>,
@@ -68,6 +75,7 @@ async fn failed(
     reason: &str,
 ) -> Result<(), Fault> {
     let event = TransferEvent::ScheduleFailed(TransferScheduleFailed {
+        party_id: party_of(tx, id).await?,
         schedule_id: ScheduleId::parse(id).map_err(|_| Fault::Damaged("schedule"))?,
         due_date: BusinessDate::parse(due).map_err(|_| Fault::Damaged("date"))?,
         amount,
@@ -444,6 +452,7 @@ impl<O: Outside> TransferModule<O> {
                 failed(tx, id, done.text("due")?, amount, reason).await?;
                 if done.flag("paused") {
                     let event = TransferEvent::SchedulePaused(TransferSchedulePaused {
+                        party_id: party_of(tx, id).await?,
                         schedule_id: ScheduleId::parse(id)
                             .map_err(|_| Fault::Damaged("schedule"))?,
                         reason_code: code(end.pause.unwrap_or("failures"))?,

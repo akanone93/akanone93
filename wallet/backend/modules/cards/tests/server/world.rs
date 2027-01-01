@@ -269,8 +269,13 @@ impl World {
         self.db.ask(question)
     }
 
-    /// How many events of this name were written.
+    /// How many events of this name were written. Each event names the holder of its card.
     pub(crate) fn events(&self, name: &str) -> String {
+        let strange = self.ask(
+            "SELECT count(*) FROM cards.kit_outbox AS o LEFT JOIN cards.card AS c \
+             ON c.id = o.subject WHERE o.data::jsonb->>'partyId' IS DISTINCT FROM c.holder",
+        );
+        assert_eq!(strange, "0", "an event without the holder of its card");
         self.ask(&format!(
             "SELECT count(*) FROM cards.kit_outbox WHERE kind = 'card.{name}.v1'"
         ))

@@ -62,7 +62,14 @@ kit_db::module!(
 );
 kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = [
     "risk" => ["transfer.payeeAdded.v1"],
-    "messages" => ["transfer.payeeAdded.v1", "transfer.requestReceived.v1"],
+    "messages" => [
+        "transfer.payeeAdded.v1",
+        "transfer.requestReceived.v1",
+        "transfer.requestAnswered.v1",
+        "transfer.scheduleFailed.v1",
+        "transfer.schedulePaused.v1",
+        "transfer.recallChanged.v1",
+    ],
 ]);
 
 /// The migrations of the module.

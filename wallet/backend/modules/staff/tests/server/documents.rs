@@ -207,7 +207,8 @@ fn of_the_database(world: &World, tables: &Tables, found: &mut Names) {
 fn of_the_programs(documents: &[String], tables: &Tables, found: &mut Names) {
     let declared = declared(documents);
     let in_programs = declared.values().filter(|rights| rights.is_some()).count();
-    assert!(in_programs > 50 && declared.len() > in_programs + 50);
+    // Every module has its operations by now; those of the watch stand in its document alone.
+    assert!(in_programs > 500 && declared.len() > in_programs);
     for (name, rights) in declared {
         if tables.everybody.contains(&name) {
             continue;

@@ -18,12 +18,16 @@ message CardIssued {
   CardKind kind = 2;
   // Form.
   CardForm form = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
 }
 
 // card.activated: a card was activated.
 message CardActivated {
   // The card. Type: crd_.
   string card_id = 1;
+  // The holder. Type: pty_.
+  string party_id = 2;
 }
 
 // card.frozen: a card was frozen.
@@ -32,6 +36,8 @@ message CardFrozen {
   string card_id = 1;
   // Reason. Type: code.
   string reason = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.unfrozen: the freeze of a card was lifted.
@@ -40,6 +46,8 @@ message CardUnfrozen {
   string card_id = 1;
   // Reason. Type: code.
   string reason = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.blocked: a card was blocked or unblocked.
@@ -50,6 +58,8 @@ message CardBlocked {
   string reason = 2;
   // State now.
   CardState state = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
 }
 
 // card.replaced: a new card took the place of the card.
@@ -60,6 +70,8 @@ message CardReplaced {
   optional string new_card_id = 2;
   // Reason. Type: code.
   string reason = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
 }
 
 // card.cancelled: a card has ended.
@@ -70,6 +82,8 @@ message CardCancelled {
   optional string new_card_id = 2;
   // Reason. Type: code.
   string reason = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
 }
 
 // card.deliveryChanged: the delivery of a card moved on.
@@ -78,6 +92,8 @@ message CardDeliveryChanged {
   string card_id = 1;
   // Tracking state. Type: code.
   string tracking_state = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.activationDue: a card that is not activated ends soon.
@@ -86,6 +102,8 @@ message CardActivationDue {
   string card_id = 1;
   // Last date to activate. Type: business date.
   string last_date = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.expiring: the renewal of a card has started.
@@ -94,6 +112,8 @@ message CardExpiring {
   string card_id = 1;
   // Month, as 2029-12. Type: code.
   string month = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.controlsChanged: controls or limits of a card changed.
@@ -104,6 +124,8 @@ message CardControlsChanged {
   repeated string control_codes = 2;
   // Holder, guardian or staff. Type: code.
   string who = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
 }
 
 // card.tokenChanged: a phone wallet or shop got or lost its own number for the card.
@@ -116,6 +138,8 @@ message CardTokenChanged {
   string name = 3;
   // State. Type: code.
   string state = 4;
+  // The holder. Type: pty_.
+  string party_id = 5;
 }
 
 // card.paymentRefused: a payment with a card was refused.
@@ -126,6 +150,8 @@ message CardPaymentRefused {
   Money amount = 2;
   // Reason. Type: code.
   string reason_code = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
 }
 
 // card.debtBooked: a missing part of a card payment was booked as a debt.
@@ -134,6 +160,8 @@ message CardDebtBooked {
   string card_id = 1;
   // Amount.
   Money amount = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.onlineApprovalRequested: an online payment waits for the approval of the customer.
@@ -146,6 +174,8 @@ message CardOnlineApprovalRequested {
   Money amount = 3;
   // Deadline. Type: instant.
   string deadline = 4;
+  // The holder. Type: pty_.
+  string party_id = 5;
 }
 
 // card.fraudSuspected: the customer says that a payment is not theirs.
@@ -154,6 +184,8 @@ message CardFraudSuspected {
   string card_id = 1;
   // Approval. Type: uuid.
   string approval_id = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
 }
 
 // card.disputeRaised: a dispute was raised.
@@ -166,6 +198,8 @@ message CardDisputeRaised {
   Money amount = 3;
   // State. Type: code.
   string state = 4;
+  // The holder. Type: pty_.
+  string party_id = 5;
 }
 
 // card.disputeChanged: the state of a dispute changed.
@@ -178,4 +212,6 @@ message CardDisputeChanged {
   Money amount = 3;
   // State. Type: code.
   string state = 4;
+  // The holder. Type: pty_.
+  string party_id = 5;
 }

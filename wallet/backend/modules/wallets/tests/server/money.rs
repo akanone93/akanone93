@@ -5,13 +5,13 @@
 
 use kit_contract::UuidText;
 use kit_db::{Cause, check_queries, unused_files};
-use kit_ids::{Instant, StaffChangeId, StaffId, WalletId};
+use kit_ids::{StaffChangeId, StaffId, WalletId};
 use wallets::{
     Fault, Place, Restriction, TwoStaff, WalletError, WalletHoldReason, WalletRestrictionSide,
     WalletRestrictionSource,
 };
 
-use crate::world::{World, intent, key, lines, money};
+use crate::world::{World, intent, key, later, lines, money};
 
 fn restriction(wallet: WalletId, nth: u32, source: WalletRestrictionSource) -> Restriction {
     Restriction {
@@ -97,7 +97,7 @@ async fn a_hold_placed_before_a_block_is_captured_and_nothing_new_leaves() {
     let (wallet, bank) = funded(&world, 1, 100).await;
     let place = Place::Wallet(wallet);
     let movement = world.movement();
-    let end = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
+    let end = later();
     let hold_intent = intent("card");
     let hold = world
         .run(async |w, tx| {

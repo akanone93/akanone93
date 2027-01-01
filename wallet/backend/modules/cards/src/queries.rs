@@ -12,6 +12,7 @@ queries! {
     write LockHolder = "queries/lock_holder.sql": (&'a str,) -> (i64,);
     lock(20) LockCard = "queries/lock_card.sql": (&'a [RowId]) -> (String,);
     read ReadCard = "queries/read_card.sql": (&'a str,) -> (String,);
+    read HolderOf = "queries/holder_of.sql": (&'a str,) -> (String,);
     read CardByRef = "queries/card_by_ref.sql": (&'a str, &'a str) -> (String,);
     read ListCards = "queries/list_cards.sql": (&'a str, &'a str, i64) -> (String,);
     read CountLive = "queries/count_live.sql": (&'a str,) -> (i64,);

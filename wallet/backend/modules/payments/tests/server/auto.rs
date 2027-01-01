@@ -92,6 +92,12 @@ pub(crate) fn auto_state(world: &World) -> String {
 }
 
 pub(crate) fn events(world: &World, name: &str) -> String {
+    let strange = world.db.ask(
+        "SELECT count(*) FROM payment.kit_outbox AS o JOIN payment.saved_biller AS s \
+         ON s.id = o.data::jsonb->>'savedBillerId' \
+         WHERE o.data::jsonb->>'partyId' IS DISTINCT FROM s.party_id",
+    );
+    assert_eq!(strange, "0", "an event without the customer of its biller");
     let asked = format!(
         "SELECT count(*) FROM payment.kit_outbox WHERE position('{name}' in kit_outbox::text) > 0"
     );

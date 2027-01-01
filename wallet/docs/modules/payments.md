@@ -404,11 +404,11 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 | Event | When | Content |
 |---|---|---|
 | `payment.billPaid` | A payment to a biller completed | Purchase ID, biller ID, movement ID, amount |
-| `payment.tokenReady` | A token was received | Purchase ID, movement ID |
-| `payment.tokenMissing` | No token after the alert age | Purchase ID, biller ID, movement ID |
-| `payment.billDue` | A reminder is due | Saved biller ID, amount, due date |
-| `payment.autoPayUpcoming` | A payment is announced | Run ID, saved biller ID, amount, pay date |
-| `payment.autoPayFailed` | A run did not pay | Run ID, saved biller ID, reason code |
+| `payment.tokenReady` | A token was received | Purchase ID, movement ID, party ID |
+| `payment.tokenMissing` | No token after the alert age | Purchase ID, biller ID, movement ID, party ID |
+| `payment.billDue` | A reminder is due | Saved biller ID, amount, due date, party ID |
+| `payment.autoPayUpcoming` | A payment is announced | Run ID, saved biller ID, amount, pay date, party ID |
+| `payment.autoPayFailed` | A run did not pay | Run ID, saved biller ID, reason code, party ID |
 | `payment.billerFlagged` | A biller became disturbed by measurement | Biller ID, measure, value |
 | `payment.billMismatchReported` | A customer reported a wrong bill | Look-up ID, biller ID |
 | `payment.debitAnnounced`, `payment.debitExecuted`, `payment.debitRefused` | A debit was announced, executed or refused | Debit ID, party ID, payee name, amount, day, mandate ID where there is one, reason |

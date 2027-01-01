@@ -94,9 +94,9 @@ because nobody answers its question for the owners of an application (`Others::a
 refused as damaged. The definition now says `qte_`, as those of all other modules do.
 
 **Messages from events (2027-01-01).** `messages` took no event, so nobody was told of an overdue loan, a stop or a new
-payee unless a module asked for the message itself. It now takes 68 events of 16 modules. 107 events of messages.md §15
+payee unless a module asked for the message itself. It now takes 95 events of 18 modules. 80 events of messages.md §15
 still tell nobody; `registers/parts/silent.tsv` names them, and a test lets the list only become shorter. Most of them
-name no person (cards, deposits, schedules, outlets) or belong to `movement`, `identity` and `wallets`, which do not send.
+name no person (deposits, policies, groups, outlets) or belong to `movement`, `identity` and `wallets`, which do not send.
 A rule cannot tell yet a cash service from a transfer or USSD from the app, so `movement.completed` needs that first.
 
 An event brings no person, and its work had no purpose: every question to another module was refused before it was sent.
@@ -105,8 +105,8 @@ So the marketplace could not take over a withdrawal. Five modules now ask for a 
 `messages` (`message.Send`), `merchants` (`merchant.Apply`), `onboarding` (`onboarding.SubmitStep`) and `trust`
 (`trust.ReportFraud`) need in any case.
 
-Two tests depended on the real date and failed from 2027-01-01 on (`onboarding` the measures of a month, `parties` the end
-of a right); both are independent of the day now. `a_guardianship_ends_on_the_birthday_of_majority` in `parties` will fail
+Seven tests depended on the real date and failed from 2027-01-01 on (five of `wallets`, `onboarding` the measures of a month, `parties` the end
+of a right); they are independent of the day now. `a_guardianship_ends_on_the_birthday_of_majority` in `parties` will fail
 from 2027-03-10 on, because the database looks at its own clock: to be repaired before.
 
 **Age and guardians (2026-12-31).** `consent` asks `parties` inside the program `people` ([W-0036](../docs/adr/w-0036-calls-inside-a-program.md))

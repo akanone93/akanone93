@@ -6,7 +6,7 @@
 
 use kit_db::{Cause, Context, Digest};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{BusinessDate, SavedBillerId};
+use kit_ids::{BusinessDate, PartyId, SavedBillerId};
 
 use crate::check::{due, within};
 use crate::fault::Fault;
@@ -23,6 +23,7 @@ struct Saved {
     biller: String,
     reference_ref: String,
     hash: Digest,
+    party: String,
 }
 
 impl<O: Outside> PaymentModule<O> {
@@ -86,6 +87,7 @@ impl<O: Outside> PaymentModule<O> {
                 biller,
                 reference_ref,
                 hash,
+                party,
             };
             match self.look(ctx, &rules, &saved).await {
                 Ok(())
@@ -124,6 +126,7 @@ impl<O: Outside> PaymentModule<O> {
         let units = amount.minor_units();
         let key = self.bill_key(&saved.biller, saved.hash, number, Some(due_date), units);
         let event = PaymentEvent::BillDue(PaymentBillDue {
+            party_id: PartyId::parse(&saved.party).map_err(|_| Fault::Damaged("party"))?,
             saved_biller_id: SavedBillerId::parse(&saved.id)
                 .map_err(|_| Fault::Damaged("saved biller"))?,
             amount,

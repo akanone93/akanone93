@@ -7,7 +7,7 @@
 use kit_contract::{Admitted, DbStore, Store, UuidText, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{Instant, MovementId};
+use kit_ids::{Instant, MovementId, PartyId};
 use serde_json::json;
 
 use crate::acting::Touches;
@@ -16,8 +16,8 @@ use crate::module::{TransferModule, customer};
 use crate::once::Once;
 use crate::ports::Outside;
 use crate::queries::{
-    AddRecall, Block, CloseRecall, HoldRecall, LapseRecalls, RecallView, RecallsOf, SetFindableOf,
-    Unblock,
+    AddRecall, Block, CloseRecall, HoldRecall, LapseRecalls, RecallParty, RecallView, RecallsOf,
+    SetFindableOf, Unblock,
 };
 use crate::quoted::verify;
 use crate::records::uuid;
@@ -47,7 +47,10 @@ fn view(row: &Row) -> Result<TransferRecall, Fault> {
 pub(crate) async fn changed(tx: &mut Tx<'_>, row: &Row) -> Result<(), Fault> {
     let id = row.text("id")?;
     let state = TransferRecallState::of(row.text("state")?);
+    let asked = tx.optional::<RecallParty>((id,)).await?;
+    let (asked,) = asked.ok_or(Fault::Damaged("recall"))?;
     let event = TransferEvent::RecallChanged(TransferRecallChanged {
+        party_id: PartyId::parse(&asked).map_err(|_| Fault::Damaged("party"))?,
         recall_id: UuidText::parse(id).map_err(|_| Fault::Damaged("recall"))?,
         movement_id: MovementId::parse(row.text("movement")?)
             .map_err(|_| Fault::Damaged("movement"))?,

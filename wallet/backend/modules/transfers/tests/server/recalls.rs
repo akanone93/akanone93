@@ -131,6 +131,15 @@ async fn a_recall_moves_money_only_when_its_holder_approves() {
     moved(&world, quote.quote_id, 2, "completed").await;
     moved(&world, quote.quote_id, 2, "completed").await;
     assert_eq!(state(&world), "accepted");
+    let told = world.db.ask(
+        "SELECT count(*) || ' ' || count(*) FILTER \
+         (WHERE o.data::jsonb->>'partyId' = r.requester_party_id) \
+         FROM transfer.kit_outbox AS o JOIN transfer.recall AS r ON r.id::text = o.subject",
+    );
+    assert_eq!(
+        told, "2 2",
+        "each change of the recall, to the one who asked"
+    );
     assert_eq!(send_back(&world, 11, 1).await.unwrap_err(), "WLT-1840");
 }
 

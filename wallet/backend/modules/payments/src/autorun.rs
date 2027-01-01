@@ -8,7 +8,7 @@
 use kit_contract::Wire;
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{BillerId, BusinessDate, SavedBillerId};
+use kit_ids::{BillerId, BusinessDate, PartyId, SavedBillerId};
 use kit_money::Money;
 use serde_json::json;
 
@@ -17,7 +17,7 @@ use crate::check::{due, stored, within};
 use crate::fault::Fault;
 use crate::module::PaymentModule;
 use crate::ports::{Bill, Outside, Rules};
-use crate::queries::{AutoLooked, CloseRun, InsertRun, RunRow, TakeAutos};
+use crate::queries::{AutoLooked, CloseRun, InsertRun, RunRow, SavedParty, TakeAutos};
 use crate::records::{code, row, uuid};
 use crate::{
     PaymentAutoPayFailed, PaymentAutoPayUpcoming, PaymentBillerState, PaymentError, PaymentEvent,
@@ -139,6 +139,13 @@ pub(crate) fn run_id(id: RowId) -> Result<kit_contract::UuidText, Fault> {
     uuid(*id.as_bytes())
 }
 
+/// Whose saved biller it is.
+pub(crate) async fn party_of(tx: &mut Tx<'_>, saved: &str) -> Result<PartyId, Fault> {
+    let found = tx.optional::<SavedParty>((saved,)).await?;
+    let (party,) = found.ok_or(Fault::Damaged("saved biller"))?;
+    PartyId::parse(&party).map_err(|_| Fault::Damaged("party"))
+}
+
 /// Ends a run, with its event where it did not pay.
 pub(crate) async fn close(
     tx: &mut Tx<'_>,
@@ -152,6 +159,7 @@ pub(crate) async fn close(
     let closed = tx.all::<CloseRun>(params).await?;
     if state == "failed" && closed.first().is_some_and(|(done,)| *done) {
         let event = PaymentEvent::AutoPayFailed(PaymentAutoPayFailed {
+            party_id: party_of(tx, saved).await?,
             run_id: run_id(id)?,
             saved_biller_id: SavedBillerId::parse(saved).map_err(|_| Fault::Damaged("saved"))?,
             reason_code: code(reason)?,
@@ -169,6 +177,7 @@ pub(crate) async fn upcoming(
     pay_date: &str,
 ) -> Result<(), Fault> {
     let event = PaymentEvent::AutoPayUpcoming(PaymentAutoPayUpcoming {
+        party_id: party_of(tx, saved).await?,
         run_id: run_id(id)?,
         saved_biller_id: SavedBillerId::parse(saved).map_err(|_| Fault::Damaged("saved"))?,
         amount,

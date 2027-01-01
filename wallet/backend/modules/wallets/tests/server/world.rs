@@ -9,8 +9,8 @@ use kit_contract::{Code, EntityRef, UuidText};
 use kit_db::{Cause, Context, Database, DbError, Tx, Work};
 use kit_flow::{Boundaries, StopAt};
 use kit_ids::{
-    BusinessDate, BusinessZone, ClosingTime, FixedClock, Instant, LedgerAccountId, MovementId,
-    PartyId, SeededRandom,
+    BusinessDate, BusinessZone, Clock as _, ClosingTime, FixedClock, Instant, LedgerAccountId,
+    MovementId, PartyId, SeededRandom, SystemClock,
 };
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
@@ -121,6 +121,12 @@ pub(crate) fn intent(key: &str) -> Intent {
 
 pub(crate) fn key(nth: u32) -> UuidText {
     UuidText::parse(&format!("0192f0c1-0000-4000-8000-{nth:012}")).unwrap()
+}
+
+/// A moment after the day of the test: the database looks at its own clock too.
+pub(crate) fn later() -> Instant {
+    let month = 30 * 24 * 3_600_000;
+    Instant::from_unix_millis(SystemClock.now().unix_millis() + month).unwrap()
 }
 
 impl World {

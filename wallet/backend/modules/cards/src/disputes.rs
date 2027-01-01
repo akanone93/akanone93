@@ -16,7 +16,7 @@ use crate::module::{CardModule, clean, person, transaction};
 use crate::ports::Said;
 use crate::queries::{DisputedPayment, DisputesOf, InsertDispute, ReadDispute, UpdateDispute};
 use crate::reversal::uuid;
-use crate::store::{Fault, Once, Row, Stored, lock, message, not_found, refused};
+use crate::store::{Fault, Once, Row, Stored, lock, message, not_found, refused, tell};
 use crate::{
     AddDisputeEvidenceRequest, AddDisputeEvidenceResponse, CardError, CardEvent,
     RaiseDisputeRequest, RaiseDisputeResponse, WithdrawDisputeRequest, WithdrawDisputeResponse, op,
@@ -79,25 +79,13 @@ pub(crate) async fn keep_dispute(tx: &mut Tx<'_>, d: &Dispute) -> Result<(), Fau
     Ok(())
 }
 
-pub(crate) async fn tell_dispute(
-    tx: &mut Tx<'_>,
-    d: &Dispute,
-    kind: fn(Value) -> Result<CardEvent, Fault>,
-) -> Result<(), Fault> {
-    let event = kind(
-        json!({ "requestId": d.id, "movementId": d.movement_id, "state": d.state,
-        "amount": { "currencyCode": d.currency, "minorUnits": d.amount_minor.to_string() } }),
-    )?;
-    kit_events::write(tx, &d.card_id, &event).await?;
-    Ok(())
-}
-
-pub(crate) fn raised_event(data: Value) -> Result<CardEvent, Fault> {
-    Ok(CardEvent::DisputeRaised(message(data)?))
-}
-
-pub(crate) fn changed_event(data: Value) -> Result<CardEvent, Fault> {
-    Ok(CardEvent::DisputeChanged(message(data)?))
+pub(crate) async fn tell_dispute(tx: &mut Tx<'_>, d: &Dispute, raised: bool) -> Result<(), Fault> {
+    let data = json!({ "requestId": d.id, "movementId": d.movement_id, "state": d.state,
+        "amount": { "currencyCode": d.currency, "minorUnits": d.amount_minor.to_string() } });
+    if raised {
+        return tell(tx, &d.card_id, CardEvent::DisputeRaised, data).await;
+    }
+    tell(tx, &d.card_id, CardEvent::DisputeChanged, data).await
 }
 
 /// The dispute of a caller who has its card.
@@ -217,7 +205,7 @@ impl CardModule {
         };
         let text = serde_json::to_string(&d).map_err(|_| Fault::Damaged("dispute"))?;
         tx.run::<InsertDispute>((&text,)).await?;
-        tell_dispute(tx, &d, raised_event).await?;
+        tell_dispute(tx, &d, true).await?;
         Ok(d.id)
     }
 
@@ -284,7 +272,7 @@ impl CardModule {
                         }
                         if d.state == "evidence_needed" {
                             "with_processor".clone_into(&mut d.state);
-                            tell_dispute(tx, &d, changed_event).await?;
+                            tell_dispute(tx, &d, false).await?;
                         }
                         keep_dispute(tx, &d).await?;
                     }
@@ -318,7 +306,7 @@ impl CardModule {
                 d.ended_ms = Some(now);
                 d.unsent = d.reference.is_some();
                 keep_dispute(tx, &d).await?;
-                tell_dispute(tx, &d, changed_event).await?;
+                tell_dispute(tx, &d, false).await?;
                 once.answer(tx, message(json!({ "state": d.state }))?).await
             })
         })

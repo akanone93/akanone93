@@ -11,7 +11,7 @@ use core::time::Duration;
 use kit_contract::{Admitted, Caller, Code, Decimal, Token, Wire};
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{BillerId, MovementId};
+use kit_ids::{BillerId, MovementId, PartyId};
 use serde_json::Value;
 
 use crate::fault::{Fault, not_found};
@@ -37,6 +37,7 @@ const LONGEST: usize = 500;
 /// A payment whose biller still has to be asked.
 struct Due {
     id: RowId,
+    party: PartyId,
     biller: String,
     movement: String,
     returns_token: bool,
@@ -49,12 +50,14 @@ struct Due {
 
 impl Due {
     fn read(row: <TakeDue as kit_db::Query>::Row) -> Result<Self, Fault> {
-        let (id, _, biller, movement, returns_token, returns_receipt, asks, has, age, token) = row;
+        let (id, party, biller, movement, returns_token, returns_receipt, asks, has, age, token) =
+            row;
         let token = token
             .map(|t| PaymentTokenState::of(&t).ok_or(Fault::Damaged("token state")))
             .transpose()?;
         Ok(Self {
             id,
+            party: PartyId::parse(&party).map_err(|_| Fault::Damaged("party"))?,
             biller,
             movement: movement.ok_or(Fault::Damaged("movement"))?,
             returns_token,
@@ -272,6 +275,7 @@ impl<O: Outside> PaymentModule<O> {
                     let added = tx.run::<ReadyToken>(params).await?;
                     if added > 0 {
                         let event = PaymentEvent::TokenReady(PaymentTokenReady {
+                            party_id: due.party,
                             purchase_id: purchase.clone(),
                             movement_id: movement,
                         });
@@ -308,6 +312,7 @@ impl<O: Outside> PaymentModule<O> {
         let id = due.id;
         let purchase = uuid(*id.as_bytes())?;
         let event = PaymentEvent::TokenMissing(PaymentTokenMissing {
+            party_id: due.party,
             purchase_id: purchase.clone(),
             biller_id: BillerId::parse(&due.biller).map_err(|_| Fault::Damaged("biller"))?,
             movement_id: MovementId::parse(&due.movement)

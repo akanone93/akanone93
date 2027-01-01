@@ -51,6 +51,8 @@ message TransferRequestAnswered {
   string answer = 2;
   // Movement ID. Type: mov_.
   optional string movement_id = 3;
+  // The party that is told. Type: pty_.
+  optional string party_id = 4;
 }
 
 // transfer.scheduleCreated: a schedule started.
@@ -73,6 +75,8 @@ message TransferScheduleFailed {
   Money amount = 3;
   // Reason code. Type: code.
   string reason_code = 4;
+  // The party that is told. Type: pty_.
+  string party_id = 5;
 }
 
 // transfer.schedulePaused: the module paused a schedule.
@@ -81,6 +85,8 @@ message TransferSchedulePaused {
   string schedule_id = 1;
   // Reason code. Type: code.
   string reason_code = 2;
+  // The party that is told. Type: pty_.
+  string party_id = 3;
 }
 
 // transfer.claimWaiting: a transfer waits for a claim.
@@ -103,6 +109,8 @@ message TransferRecallChanged {
   string movement_id = 2;
   // State.
   TransferRecallState state = 3;
+  // The party that is told. Type: pty_.
+  string party_id = 4;
 }
 
 // transfer.lookupLimitReached: a look-up limit refused.

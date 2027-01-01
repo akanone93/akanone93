@@ -9,7 +9,7 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 
 use kit_contract::{CommitWith, DbStore, Store, UuidText, Wire};
 use kit_errors::Failure;
-use kit_ids::{BusinessDate, Instant, LedgerAccountId, MovementId, WalletId};
+use kit_ids::{BusinessDate, LedgerAccountId, MovementId, WalletId};
 use ledger::LedgerSide;
 use wallets::provider::{
     CaptureHoldRequest, GetPostingRequest, PlaceHoldRequest, PostRequest, ProviderAccount,
@@ -20,7 +20,7 @@ use wallets::{ModalProvider, NativeProvider, WalletHoldReason, WalletMode, Walle
 
 use crate::connected::{Stage, account, stage};
 use crate::provider::handed_on;
-use crate::world::{World, code, key, money};
+use crate::world::{World, code, key, later, money};
 
 /// Counts how often the changes of the caller became final.
 #[derive(Default)]
@@ -42,7 +42,7 @@ fn hold(movement: MovementId, wallet: WalletId, units: i64) -> PlaceHoldRequest 
         wallet_id: wallet,
         amount: money(units),
         reason_code: WalletHoldReason::Payment,
-        expires_at: Instant::parse("2027-01-01T00:00:00.000Z").unwrap(),
+        expires_at: later(),
         held_for: ProviderHoldFor::Movement(movement),
         approved_by: Vec::new(),
         hold_id: None,

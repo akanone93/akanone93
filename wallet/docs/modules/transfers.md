@@ -442,12 +442,12 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.payeeAdded` | A payee was created | Payee ID, party ID, kind, receiver as `risk` knows it: party or account outside |
 | `transfer.payeeChecked` | A name check ended | Payee ID, result, check ID |
 | `transfer.requestReceived` | A request reached a payer | Request ID, payer ID, origin, amount |
-| `transfer.requestAnswered` | Paid, declined, expired or cancelled | Request ID, answer, movement ID |
+| `transfer.requestAnswered` | Paid, declined, expired or cancelled | Request ID, answer, movement ID, party ID of who asked, absent for a request from the network |
 | `transfer.scheduleCreated` | A schedule started | Schedule ID, party ID, next date |
-| `transfer.scheduleFailed` | A run failed | Schedule ID, due date, amount, reason code |
-| `transfer.schedulePaused` | The module paused a schedule | Schedule ID, reason code |
+| `transfer.scheduleFailed` | A run failed | Schedule ID, due date, amount, reason code, party ID |
+| `transfer.schedulePaused` | The module paused a schedule | Schedule ID, reason code, party ID |
 | `transfer.claimWaiting` | A transfer waits for a claim | Movement ID, receiver reference, amount, deadline |
-| `transfer.recallChanged` | A recall changed state | Recall ID, movement ID, state |
+| `transfer.recallChanged` | A recall changed state | Recall ID, movement ID, state, party ID of who asked |
 | `transfer.lookupLimitReached` | A look-up limit refused | Party ID, count |
 
 ## 8. Errors

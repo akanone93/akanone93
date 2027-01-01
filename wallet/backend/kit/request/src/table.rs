@@ -353,6 +353,8 @@ const NEWS: &[(Module, &[Module])] = &[
             Module::Reach,
             Module::Accounts,
             Module::Transfers,
+            Module::Payments,
+            Module::Cards,
             Module::Lending,
             Module::Savings,
             Module::Agents,

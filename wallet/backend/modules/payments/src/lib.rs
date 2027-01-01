@@ -53,7 +53,15 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "payment"
 );
-kit_events::published!(PaymentEvent: source = "payments", module = Storage, subscribers = []);
+kit_events::published!(PaymentEvent: source = "payments", module = Storage, subscribers = [
+    "messages" => [
+        "payment.autoPayFailed.v1",
+        "payment.autoPayUpcoming.v1",
+        "payment.billDue.v1",
+        "payment.tokenMissing.v1",
+        "payment.tokenReady.v1",
+    ],
+]);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[

@@ -15,7 +15,7 @@ use kit_contract::{
     Principal, Store, Strength, UuidText,
 };
 use kit_errors::Failure;
-use kit_ids::{ApprovalId, BusinessDate, CellId, Instant, PartyId, WalletId};
+use kit_ids::{ApprovalId, BusinessDate, CellId, PartyId, WalletId};
 use wallets::provider::{
     GetPostingRequest, PlaceHoldRequest, PlaceHoldResponse, PostRequest, ProviderEntriesRequest,
     ProviderHoldFor, ProviderLine, ProviderPlace, ProviderPosting, ProviderResult, ReverseRequest,
@@ -26,7 +26,7 @@ use wallets::{
     WalletRestrictionSide, WalletRestrictionSource, WalletSigning,
 };
 
-use crate::world::{World, code, key, money};
+use crate::world::{World, code, key, later, money};
 
 /// Counts how often the changes of the caller were asked for.
 #[derive(Default)]
@@ -48,7 +48,7 @@ fn hold(world: &World, wallet: WalletId, units: i64, approved: &[PartyId]) -> Pl
         wallet_id: wallet,
         amount: money(units),
         reason_code: WalletHoldReason::Payment,
-        expires_at: Instant::parse("2027-01-01T00:00:00.000Z").unwrap(),
+        expires_at: later(),
         held_for: ProviderHoldFor::Movement(world.movement()),
         approved_by: approved
             .iter()
@@ -167,7 +167,7 @@ pub(crate) fn handed_on<O: Declared>(person: Option<PartyId>, nth: UuidText) -> 
         let approved = Approved::proven(approval, Strength::Approve, act, content);
         principal = principal.handing_on(person, approved);
     }
-    let deadline = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
+    let deadline = later();
     Admitted::check(&Call::new(principal, deadline).with_key(nth)).unwrap()
 }
 
@@ -513,7 +513,7 @@ fn kept_call(
     let principal = Principal::module(cell, module, purpose)
         .unwrap()
         .with_kept(all)?;
-    let deadline = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
+    let deadline = later();
     Some(Admitted::check(&Call::new(principal, deadline).with_key(key(nth))).unwrap())
 }
 

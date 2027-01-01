@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::queries::{
-    CardByRef, InsertCard, KeepAnswer, LockCard, ReadCard, ReadControls, SaveCard, SaveControls,
-    TakeKey,
+    CardByRef, HolderOf, InsertCard, KeepAnswer, LockCard, ReadCard, ReadControls, SaveCard,
+    SaveControls, TakeKey,
 };
 use crate::{CardError, CardEvent};
 
@@ -389,11 +389,37 @@ pub(crate) async fn tell<E: Wire>(
     tx: &mut Tx<'_>,
     card: &str,
     kind: fn(E) -> CardEvent,
-    data: Value,
+    mut data: Value,
 ) -> Result<(), Fault> {
+    let holder = tx.optional::<HolderOf>((card,)).await?;
+    let (holder,) = holder.ok_or(Fault::Damaged("holder"))?;
+    if let Value::Object(fields) = &mut data {
+        fields.insert("partyId".to_owned(), holder.into());
+    }
     let event = kind(message(data)?);
     kit_events::write(tx, card, &event).await?;
     Ok(())
 }
 
-kit_events::published!(CardEvent: source = "cards", module = crate::Storage, subscribers = []);
+kit_events::published!(CardEvent: source = "cards", module = crate::Storage, subscribers = [
+    "messages" => [
+        "card.activated.v1",
+        "card.activationDue.v1",
+        "card.blocked.v1",
+        "card.cancelled.v1",
+        "card.controlsChanged.v1",
+        "card.debtBooked.v1",
+        "card.deliveryChanged.v1",
+        "card.disputeChanged.v1",
+        "card.disputeRaised.v1",
+        "card.expiring.v1",
+        "card.fraudSuspected.v1",
+        "card.frozen.v1",
+        "card.issued.v1",
+        "card.onlineApprovalRequested.v1",
+        "card.paymentRefused.v1",
+        "card.replaced.v1",
+        "card.tokenChanged.v1",
+        "card.unfrozen.v1",
+    ],
+]);

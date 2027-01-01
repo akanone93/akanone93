@@ -19,6 +19,7 @@ queries! {
     write RestoreReturned = "queries/restore_returned.sql": (i32) -> ();
     write UpsertProducts = "queries/upsert_products.sql": (&'a str, i32) -> ();
     write WithdrawMissing = "queries/withdraw_missing.sql": (i32) -> ();
+    read SavedParty = "queries/saved_party.sql": (&'a str,) -> (String,);
     read BillerById = "queries/biller_by_id.sql": (&'a str) -> (String, String, String, String, i32, Option<String>, Option<String>, String, Option<i64>, Option<i64>, bool, bool, bool, bool, bool);
     read BillerRows = "queries/biller_rows.sql": (Option<&'a str>, Option<&'a str>, Option<&'a str>, bool) -> (String, String, String, String);
     read ProductRows = "queries/product_rows.sql": (&'a str) -> (String, String, i64, String, String);

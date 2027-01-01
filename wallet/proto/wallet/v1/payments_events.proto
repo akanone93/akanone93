@@ -26,6 +26,8 @@ message PaymentTokenReady {
   string purchase_id = 1;
   // Movement ID. Type: mov_.
   string movement_id = 2;
+  // The customer. Type: pty_.
+  string party_id = 3;
 }
 
 // payment.tokenMissing: no token after the alert age.
@@ -36,6 +38,8 @@ message PaymentTokenMissing {
   string biller_id = 2;
   // Movement ID. Type: mov_.
   string movement_id = 3;
+  // The customer. Type: pty_.
+  string party_id = 4;
 }
 
 // payment.billDue: a reminder is due.
@@ -46,6 +50,8 @@ message PaymentBillDue {
   Money amount = 2;
   // Due date. Type: business date.
   string due_date = 3;
+  // The customer. Type: pty_.
+  string party_id = 4;
 }
 
 // payment.autoPayUpcoming: a payment is announced.
@@ -58,6 +64,8 @@ message PaymentAutoPayUpcoming {
   Money amount = 3;
   // Pay date. Type: business date.
   string pay_date = 4;
+  // The customer. Type: pty_.
+  string party_id = 5;
 }
 
 // payment.autoPayFailed: a run did not pay.
@@ -68,6 +76,8 @@ message PaymentAutoPayFailed {
   string saved_biller_id = 2;
   // Reason code. Type: code.
   string reason_code = 3;
+  // The customer. Type: pty_.
+  string party_id = 4;
 }
 
 // payment.billerFlagged: a biller became disturbed by measurement.

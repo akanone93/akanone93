@@ -414,21 +414,21 @@ Staff operations carry the permission of §10.
 
 | Event | When | Content |
 |---|---|---|
-| `card.issued` | A card was issued | Card ID, kind, form |
-| `card.activated` | Activated | Card ID |
-| `card.frozen`, `card.unfrozen` | Freeze set or lifted | Card ID, reason |
-| `card.blocked` | Blocked or unblocked | Card ID, reason, state |
-| `card.replaced`, `card.cancelled` | Old card ended | Card ID, new card ID, reason |
-| `card.deliveryChanged` | Tracking changed | Card ID, tracking state |
-| `card.activationDue` | Reminder before cancelling | Card ID, last date |
-| `card.expiring` | Renewal started | Card ID, month |
-| `card.controlsChanged` | Controls or limits changed | Card ID, control codes, who |
-| `card.tokenChanged` | A phone wallet or shop has got or lost its own number for the card | Card ID, kind of holder, name of the wallet or shop, state |
-| `card.paymentRefused` | Authorisation refused | Card ID, amount, reason code |
-| `card.debtBooked` | Missing part booked to `1320` | Card ID, amount |
-| `card.onlineApprovalRequested` | Online approval needed | Approval ID, card ID, amount, deadline |
-| `card.fraudSuspected` | "This was not me" | Card ID, approval ID |
-| `card.disputeRaised`, `card.disputeChanged` | Dispute raised or changed | Request ID, movement ID, amount, state |
+| `card.issued` | A card was issued | Card ID, holder, kind, form |
+| `card.activated` | Activated | Card ID, holder |
+| `card.frozen`, `card.unfrozen` | Freeze set or lifted | Card ID, holder, reason |
+| `card.blocked` | Blocked or unblocked | Card ID, holder, reason, state |
+| `card.replaced`, `card.cancelled` | Old card ended | Card ID, holder, new card ID, reason |
+| `card.deliveryChanged` | Tracking changed | Card ID, holder, tracking state |
+| `card.activationDue` | Reminder before cancelling | Card ID, holder, last date |
+| `card.expiring` | Renewal started | Card ID, holder, month |
+| `card.controlsChanged` | Controls or limits changed | Card ID, holder, control codes, who |
+| `card.tokenChanged` | A phone wallet or shop has got or lost its own number for the card | Card ID, holder, kind of holder, name of the wallet or shop, state |
+| `card.paymentRefused` | Authorisation refused | Card ID, holder, amount, reason code |
+| `card.debtBooked` | Missing part booked to `1320` | Card ID, holder, amount |
+| `card.onlineApprovalRequested` | Online approval needed | Approval ID, card ID, holder, amount, deadline |
+| `card.fraudSuspected` | "This was not me" | Card ID, holder, approval ID |
+| `card.disputeRaised`, `card.disputeChanged` | Dispute raised or changed | Request ID, movement ID, holder, amount, state |
 
 ## 8. Errors
 

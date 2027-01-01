@@ -10,7 +10,7 @@ use kit_errors::GeneralError;
 use kit_ids::PartyId;
 use serde_json::json;
 
-use crate::disputes::{Dispute, changed_event, keep_dispute, locked_dispute, tell_dispute};
+use crate::disputes::{Dispute, keep_dispute, locked_dispute, tell_dispute};
 use crate::module::{CardModule, clean, connector, transaction};
 use crate::ports::{BookKind, Booked, Booking, Filing, Said};
 use crate::queries::{DisputeByRef, DueDisputes};
@@ -92,7 +92,7 @@ impl CardModule {
         }
         keep_dispute(tx, &d).await?;
         if changed {
-            tell_dispute(tx, &d, changed_event).await?;
+            tell_dispute(tx, &d, false).await?;
         }
         Ok(())
     }
@@ -137,7 +137,7 @@ impl CardModule {
                 (d.reminded, d.unsent) = (next.reminded, next.unsent);
                 keep_dispute(tx, &d).await?;
                 if told {
-                    tell_dispute(tx, &d, changed_event).await?;
+                    tell_dispute(tx, &d, false).await?;
                 }
                 Ok(())
             })

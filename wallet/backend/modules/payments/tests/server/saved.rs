@@ -148,7 +148,9 @@ pub(crate) async fn remind(world: &World, today: &str) -> String {
     let mut ctx = world.context();
     world.module.remind(&mut ctx, 10).await.unwrap();
     world.db.ask(
-        "SELECT count(*) FROM payment.kit_outbox WHERE position('billDue' in kit_outbox::text) > 0",
+        "SELECT count(*) FROM payment.kit_outbox AS o JOIN payment.saved_biller AS s \
+         ON s.id = o.subject AND s.party_id = o.data::jsonb->>'partyId' \
+         WHERE o.kind = 'payment.billDue.v1'",
     )
 }
 

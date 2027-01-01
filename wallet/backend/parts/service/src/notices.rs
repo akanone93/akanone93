@@ -35,9 +35,11 @@ const NAMES: [(&str, &str); 4] = [
 ];
 
 /// Codes and numbers that may be shown, and their place.
-const WORDS: [(&str, &str); 7] = [
+const WORDS: [(&str, &str); 9] = [
     ("state", "state"),
     ("newState", "state"),
+    ("trackingState", "state"),
+    ("answer", "state"),
     ("reasonClass", "reason"),
     ("kind", "kind"),
     ("nextStep", "next_step"),
@@ -196,7 +198,11 @@ pub(crate) fn happening(
         id: envelope.id().to_string(),
         event: kind.strip_suffix(".v1")?.to_owned(),
         subject: envelope.subject().to_owned(),
-        card: None,
+        // `messages` asks for its last digits itself; an event holds none.
+        card: data
+            .get("cardId")
+            .and_then(Value::as_str)
+            .and_then(|id| id.parse().ok()),
         at: envelope.time(),
         persons,
         values: values(news, day)?,
@@ -339,6 +345,19 @@ mod tests {
 
         data["partyId"] = "somebody".into();
         assert!(told("operations", "ops", "customerOpened", &data).is_none());
+    }
+
+    // Verifies: MSG-005, CRD-043.
+    #[test]
+    fn an_event_of_a_card_names_the_holder_and_the_card() {
+        let card = "crd_01jv000000e00800000000000m";
+        let data = json!({"cardId": card, "partyId": PERSON, "reason": "not_me",
+            "state": "CARD_STATE_BLOCKED"});
+        let told = told("cards", "card", "blocked", &data).unwrap();
+        assert_eq!(told.persons.len(), 1);
+        assert_eq!(told.card.map(|c| c.to_string()).as_deref(), Some(card));
+        // Why it was blocked is for staff; the digits come from `cards` alone.
+        assert_eq!(places(&told), pairs(&[("date", "2026-12-02")]));
     }
 
     // Verifies: MSG-001.

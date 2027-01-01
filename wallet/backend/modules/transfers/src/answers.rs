@@ -8,7 +8,7 @@ use kit_contract::Admitted;
 use kit_contract::PersonalText;
 use kit_db::{Cause, Context, Digest, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::MovementId;
+use kit_ids::{MovementId, PartyId};
 use kit_money::{Currency, Money};
 
 use crate::acting::{Touches, wallet_of};
@@ -18,7 +18,7 @@ use crate::once::Once;
 use crate::ports::{Outside, QuoteAsk};
 use crate::prepare::wallet_end;
 use crate::queries::LinkView;
-use crate::queries::{Block, CloseRequest, HoldRequest, RequestMoved};
+use crate::queries::{Block, CloseRequest, HoldRequest, RequestMoved, RequestParty};
 use crate::quoted::verify;
 use crate::receiver::Looking;
 use crate::records::code;
@@ -95,7 +95,11 @@ async fn answered(
     movement: Option<&str>,
 ) -> Result<(), Fault> {
     let movement = movement.map(MovementId::parse).transpose();
+    let asked = tx.optional::<RequestParty>((id,)).await?;
+    let (asked,) = asked.ok_or(Fault::Damaged("request"))?;
+    let asked = asked.as_deref().map(PartyId::parse).transpose();
     let event = TransferEvent::RequestAnswered(TransferRequestAnswered {
+        party_id: asked.map_err(|_| Fault::Damaged("party"))?,
         request_id: request_id(id)?,
         answer: code(answer)?,
         movement_id: movement.map_err(|_| Fault::Damaged("movement"))?,

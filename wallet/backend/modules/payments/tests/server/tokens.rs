@@ -134,6 +134,15 @@ pub(crate) async fn again(world: &World, purchase: &str) -> Result<u32, String> 
 }
 
 pub(crate) fn events(world: &World, kind: &str) -> String {
+    let strange = world.db.ask(
+        "SELECT count(*) FROM payment.kit_outbox AS o JOIN payment.purchase AS p \
+         ON p.id::text = o.data::jsonb->>'purchaseId' WHERE o.kind LIKE 'payment.token%' \
+         AND o.data::jsonb->>'partyId' IS DISTINCT FROM p.party_id",
+    );
+    assert_eq!(
+        strange, "0",
+        "an event without the customer of its purchase"
+    );
     world.db.ask(&format!(
         "SELECT count(*) FROM payment.kit_outbox WHERE position('{kind}' in kit_outbox::text) > 0"
     ))
