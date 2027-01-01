@@ -537,3 +537,76 @@ async fn the_books_of_any_copy_are_compared_with_the_statements_of_the_banks() {
     assert_eq!(code, 1);
     assert!(said.contains("not in the list"), "{said}");
 }
+
+// Verifies: RCV-013 (F, S).
+#[tokio::test(flavor = "multi_thread")]
+async fn an_empty_cell_is_built_tested_and_thrown_away() {
+    let site = Site::new("cell_e_prepared").await;
+    let prepare = || site.call(&["cell", "prepare"], "cell.conf");
+    let (code, _, said) = prepare();
+    assert_eq!((code, said.trim()), (1, "the keys: the key of the proof"));
+    std::fs::create_dir_all(site.folder.join("keys")).unwrap();
+    site.write("keys/prove", format!("prover-1 {}\n", "21".repeat(32)));
+    let public = pair(0x21).unwrap().public_key().as_ref().to_vec();
+    // An earlier night was stopped in the middle.
+    site.db
+        .psql(
+            "postgres",
+            &["CREATE DATABASE cell_e_prepared OWNER wallet_owner"],
+        )
+        .unwrap();
+    for _ in 0..2 {
+        let (code, line, said) = prepare();
+        assert_eq!((code, &*said), (0, ""), "{line}");
+        let told: serde_json::Value = serde_json::from_str(&line).unwrap();
+        let result = &told.get("result").unwrap();
+        assert_eq!(result["result"], "succeeded");
+        let checks = result["checks"].as_object().unwrap();
+        assert_eq!(checks.len(), 6);
+        assert!(checks.values().all(|holds| holds == true), "{line}");
+        assert!(result["migrations"].as_u64().unwrap() > 100);
+        let mut signed = b"wallet-cell-prepared-v1\n".to_vec();
+        signed.extend(configuration::json::canonical(result).into_bytes());
+        let signature =
+            kit_program::part::hex(told.get("signature").unwrap().as_str().unwrap()).unwrap();
+        let key =
+            aws_lc_rs::signature::UnparsedPublicKey::new(&aws_lc_rs::signature::ED25519, &public);
+        key.verify(&signed, &signature).unwrap();
+        // Nothing of it is left, and the key of the procedure is.
+        assert_eq!(site.databases(), "0");
+        assert!(!site.folder.join("keys/cell_e_prepared").exists());
+        assert!(site.folder.join("keys/prove").exists());
+    }
+}
+
+// Verifies: RCV-013 (S). No cell that somebody uses is ever thrown away.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cell_in_use_is_never_taken_for_a_prepared_one() {
+    let site = Site::new("cell_f_prepared").await;
+    assert_eq!(site.create().2, "");
+    site.write("keys/prove", format!("prover-1 {}\n", "21".repeat(32)));
+    history(&site).await;
+    let booked = site.ask("SELECT count(*) FROM ledger.journal");
+    assert_ne!(booked, "0");
+    let (code, _, said) = site.call(&["cell", "prepare"], "cell.conf");
+    assert_eq!(code, 1);
+    assert!(said.contains("is in use"), "{said}");
+    assert_eq!(site.ask("SELECT count(*) FROM ledger.journal"), booked);
+    // A cell under its usual name is refused before anybody is asked.
+    let plan = site.read("cell.conf");
+    site.write("cell.conf", plan.replace("cell_f_prepared", "cell_f"));
+    let (code, _, said) = site.call(&["cell", "prepare"], "cell.conf");
+    assert_eq!(code, 1);
+    assert!(said.contains("must end with _prepared"), "{said}");
+    // And one that belongs to somebody else stays as well.
+    site.write(
+        "cell.conf",
+        plan.replace("cell_f_prepared", "other_prepared"),
+    );
+    site.db
+        .psql("postgres", &["CREATE DATABASE other_prepared"])
+        .unwrap();
+    assert_eq!(site.call(&["cell", "prepare"], "cell.conf").0, 1);
+    let there = "SELECT count(*) FROM pg_database WHERE datname = 'other_prepared'";
+    assert_eq!(site.db.ask(there), "1");
+}

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use aws_lc_rs::signature::{ED25519, Ed25519KeyPair, UnparsedPublicKey};
 use kit_db::{Cause, Context};
-use kit_ids::{BusinessZone, ClosingTime, SystemClock, SystemRandom};
+use kit_ids::{BusinessDate, BusinessZone, ClosingTime, SystemClock, SystemRandom};
 use kit_program::part::hex as bytes_of;
 use ledger::{
     ChainKey, ChainSignature, Chart, EventOutbox, Ledger, LedgerProof, LedgerProofKind,
@@ -30,6 +30,9 @@ const LONGEST: Duration = Duration::from_hours(4);
 
 /// What the signature of this kind of result begins with.
 const WORDS: &str = "wallet-ledger-proof-v1";
+
+/// The number and the root of the last block of the chain.
+type Head = Option<(u64, [u8; 32])>;
 
 /// A finished proof.
 #[derive(Clone, Debug)]
@@ -134,7 +137,7 @@ pub(crate) fn present(mut value: Value) -> Value {
     value
 }
 
-fn told(plan: &Plan, proof: &LedgerProof, head: Option<(u64, [u8; 32])>) -> Value {
+fn told(plan: &Plan, proof: &LedgerProof, head: Head) -> Value {
     let differences: Vec<Value> = proof
         .differences
         .iter()
@@ -169,10 +172,24 @@ fn told(plan: &Plan, proof: &LedgerProof, head: Option<(u64, [u8; 32])>) -> Valu
 /// # Errors
 /// A key that is missing, a database that does not answer. Differences are no error here.
 pub async fn prove(plan: &Plan) -> Result<Proven, Fault> {
-    let known = Known::read(&plan.keys.join("public/chain"));
-    let known = known.ok_or(Fault::Keys("the public keys of the chain"))?;
     let signer = Signer::read(&plan.keys.join("prove"));
     let signer = signer.ok_or(Fault::Keys("the key of the proof"))?;
+    let (proof, head) = full(plan, None).await?;
+    let result = told(plan, &proof, head);
+    Ok(Proven {
+        succeeded: proof.result == LedgerProofResult::Succeeded,
+        signed: signer.line(WORDS, &result),
+    })
+}
+
+/// The full proof with the last block of the chain; nobody signs it here. A cell that nobody
+/// uses has no day yet: `first` opens one.
+pub(crate) async fn full(
+    plan: &Plan,
+    first: Option<BusinessDate>,
+) -> Result<(LedgerProof, Head), Fault> {
+    let known = Known::read(&plan.keys.join("public/chain"));
+    let known = known.ok_or(Fault::Keys("the public keys of the chain"))?;
     let database = opened(plan, "engine", LONGEST)?;
     let mut context: Context = working(&database, LONGEST)?;
     // A proof reads the days that the ledger has stored; it opens none, so that zone and
@@ -188,6 +205,11 @@ pub async fn prove(plan: &Plan) -> Result<Proven, Fault> {
     )
     .with_chain_key(Arc::new(known));
     let stopped = |_| Fault::Proof("the ledger did not answer");
+    if let Some(day) = first {
+        let cause = Cause::operation("ledger.OpenDay");
+        let opened = context.transaction(cause, async |tx| ledger.turn_day(tx, day).await);
+        opened.await.map_err(stopped)?;
+    }
     let cause = Cause::operation("ledger.StartProof");
     let number = context
         .transaction(cause, async |tx| {
@@ -200,9 +222,5 @@ pub async fn prove(plan: &Plan) -> Result<Proven, Fault> {
     let proof = ledger.check_proof(&mut context, number).await;
     let proof = proof.map_err(stopped)?;
     let head = ledger.chain_head(&mut context).await.map_err(stopped)?;
-    let result = told(plan, &proof, head);
-    Ok(Proven {
-        succeeded: proof.result == LedgerProofResult::Succeeded,
-        signed: signer.line(WORDS, &result),
-    })
+    Ok((proof, head))
 }

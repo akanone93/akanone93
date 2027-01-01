@@ -29,6 +29,7 @@ kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
+configuration = { path = "../configuration" }
 kit-flow = { path = "../../kit/flow", features = ["crash"] }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

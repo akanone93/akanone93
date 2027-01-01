@@ -46,12 +46,13 @@ fn hold(world: &World, of: &Movement) -> String {
     world.db.ask(&asked).trim().to_owned()
 }
 
-// Verifies: MOV-029 (F).
+// Verifies: MOV-029 (F), MOV-113 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_hold_whose_deadline_passes_unknown_is_prolonged_and_never_ends() {
     let world = World::new().await;
     let alice = world.person(100_000).await;
     let sent = world.send_out(&alice, 1_000).await;
+    let other = world.send_out(&alice, 3_000).await;
     world.outside.sea.shut.store(true, Ordering::SeqCst);
     let waiting = world.send_out(&alice, 2_000).await;
     assert_eq!(hold(&world, &sent), "active false");
@@ -59,12 +60,15 @@ async fn a_hold_whose_deadline_passes_unknown_is_prolonged_and_never_ends() {
     world.turn_day("2027-05-01").await;
     for _ in 0..2 {
         world.work().await;
-        for of in [&sent, &waiting] {
+        for of in [&sent, &other] {
             assert_eq!(hold(&world, of), "active true");
         }
     }
     assert_eq!(world.state_of(&sent), "pending");
-    assert_eq!(world.state_of(&waiting), "authorised");
+    assert_eq!(world.state_of(&other), "pending");
+    // What never left is not unknown: it ends, and its money is free again.
+    assert_eq!(world.state_of(&waiting), "failed");
+    assert!(hold(&world, &waiting).starts_with("released"));
     assert_eq!(world.count("movement.alert WHERE kind = 'deadline'"), "2");
     let prolonged = "ledger.hold_change WHERE kind = 'extended'";
     assert_eq!(world.count(prolonged), "2");

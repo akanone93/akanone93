@@ -89,6 +89,8 @@ kit_contract::message! {
         field: kit_contract::Code,
         /// Reason.
         reason: kit_contract::Code,
+        /// Registered code of the reason, where it has one.
+        error_code: Option<kit_contract::Code>,
     }
     /// Quality.
     pub struct MigrationQuality {

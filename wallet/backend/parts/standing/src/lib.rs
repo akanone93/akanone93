@@ -14,10 +14,12 @@ mod following;
 mod house;
 mod live;
 mod residency;
+mod served;
 mod source;
 
 pub use chosen::Chosen;
 pub use house::{House, OWN, Own, Place};
 pub use live::Live;
 pub use residency::{Residency, Use};
+pub use served::Served;
 pub use source::{KEYS, Release, Standing};

@@ -204,11 +204,16 @@ async fn while_the_gate_is_shut_the_money_stays_reserved_and_nothing_leaves() {
     let alice = world.person(100_000).await;
     let sea = &world.outside.sea;
     sea.shut.store(true, Ordering::SeqCst);
+    // The deadline comes while the payment may still leave. The ledger takes no hold that has
+    // ended by the clock of its server, so the day lies ahead.
+    world.at("2027-05-01T09:00:00.000Z");
+    world.turn_day("2027-05-01").await;
+    sea.rules.lock().unwrap().deadline_ms = 20 * crate::sea::MINUTE;
     let waiting = world.send_out(&alice, 10_000).await;
     assert_eq!(waiting.state, MovementState::Authorised);
     assert!(waiting.hold_id.is_some());
     let total = waiting.total.unwrap().minor_units();
-    world.at("2027-05-01T09:00:00.000Z");
+    world.at("2027-05-01T09:30:00.000Z");
     world.work().await;
     assert_eq!(world.state_of(&waiting), "authorised");
     assert!(sea.sent.lock().unwrap().is_empty());
@@ -219,7 +224,7 @@ async fn while_the_gate_is_shut_the_money_stays_reserved_and_nothing_leaves() {
     for (_, payee) in sea.payees.lock().unwrap().values_mut() {
         "BANKXXAA 999".clone_into(&mut payee.account);
     }
-    world.at("2026-03-10T09:00:30.000Z");
+    world.at("2027-05-01T09:30:30.000Z");
     world.work().await;
     assert!(sea.sent.lock().unwrap().is_empty());
     assert_eq!(world.state_of(&waiting), "authorised");

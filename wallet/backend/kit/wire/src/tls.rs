@@ -184,6 +184,12 @@ fn read(certificate: &CertificateDer<'_>) -> Option<Verified> {
     })
 }
 
+/// From when until when a certificate counts, in milliseconds.
+pub(crate) fn life(certificate: &CertificateDer<'_>) -> Option<(i64, i64)> {
+    let read = read(certificate)?;
+    Some((read.not_before.unix_millis(), read.not_after.unix_millis()))
+}
+
 #[derive(Clone, Copy, Debug)]
 enum Side {
     Caller,

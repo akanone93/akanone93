@@ -1061,7 +1061,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   "MigrationLaunchPoint": "point string - code|signed bool -",
   "MigrationMatch": "matchId string - uuid|runId string - mig_|line uint32 -|candidates string r pty_|attributes string r code|state string - code|partyId string o pty_",
   "MigrationQuality": "objectType string - code|field string - code|missing uint32 -|contradicting uint32 -|outdated uint32 -|owner string - code",
-  "MigrationRejection": "objectType string - code|line uint32 -|field string - code|reason string - code",
+  "MigrationRejection": "objectType string - code|line uint32 -|field string - code|reason string - code|errorCode string o code",
   "MigrationRun": "runId string - mig_|use string - code|environment string - code|state string - code|files MigrationFile r|counts MigrationCount r|controlSums MigrationControlSum r|paused bool -|trialOf string o mig_|differences MigrationDifference r|totalsHash string o hash|signatures uint32 -",
   "MigrationServiceAcceptRunRequest": "runId string - mig_|explanations MigrationExplanation r",
   "MigrationServiceAcceptRunResponse": "run MigrationRun -",

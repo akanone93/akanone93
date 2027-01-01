@@ -19,6 +19,7 @@ use kit_wire::config::{ConfigFault, Settings};
 use kit_wire::health::{self, Health};
 use kit_wire::public::{Bounds, PublicCertificate, Reply, serve};
 use kit_wire::run::{Program, StartFault, stop_signal};
+use kit_wire::sound::{Sound, looks};
 use kit_wire::tls::{CertificateSource, FolderSource, PublicFolder, Time};
 use serde_json::Value;
 use tokio::net::TcpListener;
@@ -26,12 +27,13 @@ use tokio::net::TcpListener;
 use crate::paths::Paths;
 use crate::take::{Handed, Onward, Originals, Taker};
 
-const KNOWN: [&str; 9] = [
+const KNOWN: [&str; 10] = [
     "cell.id",
     "cell.environment",
     "server.listen",
     "server.health",
     "server.shutdownGrace",
+    "server.clockTolerance",
     "certificates.folder",
     "public.folder",
     "keys.folder",
@@ -45,6 +47,7 @@ pub(crate) struct Callback {
     home: Home,
     listen: SocketAddr,
     health: SocketAddr,
+    tolerance: Duration,
     connector: SocketAddr,
     grace: Duration,
     certificates: PathBuf,
@@ -137,6 +140,7 @@ impl Program for Callback {
             },
             listen: settings.address("server.listen")?,
             health: settings.local_address("server.health")?,
+            tolerance: settings.clock_tolerance()?,
             connector: settings.address("connector.address")?,
             grace: settings.seconds("server.shutdownGrace", 30, 5..=300)?,
             certificates: settings.path("certificates.folder")?,
@@ -176,6 +180,7 @@ impl Program for Callback {
         let watch = watch.and_then(|text| crate::paths::key(text.trim()));
         let watch = watch.ok_or(StartFault::Keys("the key of the watch for originals"))?;
         let time: Time = Arc::new(SystemClock);
+        let sound = Sound::new(time.clone(), source.clone(), self.tolerance);
         let taker = Taker {
             paths: Arc::new(paths),
             watch,
@@ -198,7 +203,7 @@ impl Program for Callback {
             told.store(true, Ordering::SeqCst);
         };
         let health = Health {
-            dependencies: Vec::new(),
+            dependencies: looks(sound).into(),
             stopping,
         };
         let bounds = Bounds {

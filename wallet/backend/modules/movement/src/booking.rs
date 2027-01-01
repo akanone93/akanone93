@@ -69,6 +69,9 @@ pub(crate) enum Act {
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
     Fail(String),
+    /// It was never sent and does not leave any more: `failed` with this reason, before the
+    /// release.
+    Unsent(String),
     /// This person withdraws what has not left: `cancelled`, before the release.
     Cancel(EntityRef),
     /// The claimant takes the money: `completed`.
@@ -123,6 +126,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
             Act::Owed(one) => self.engine.owed(tx, self.id, one).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
+            Act::Unsent(reason) => self.engine.unsent(tx, self.id, reason).await,
             Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
             Act::Claim(taking) => self.engine.claimed(tx, self.id, taking).await,
             Act::Unclaimed(by) => self.engine.unclaimed(tx, self.id, by.is_some()).await,
@@ -236,6 +240,7 @@ pub(crate) const CAPTURE: u8 = 0x50;
 pub(crate) const RELEASE: u8 = 0x60;
 pub(crate) const REQUEST: u8 = 0x40;
 const CANCEL: u8 = 0x10;
+const UNSENT: u8 = 0x30;
 pub(crate) const PROLONG: u8 = 0x20;
 /// The second journal of a claim, the claim or its mirror: one key, so that the ledger can
 /// book only one of them.
@@ -364,6 +369,20 @@ impl Engine {
         Ok(stored.created_ms.saturating_add(rules.deadline_ms))
     }
 
+    /// Until when a movement that is authorised now may leave (`MOV-114`); nothing for one
+    /// that a module serves.
+    pub(crate) fn send_until(&self, stored: &Stored) -> Result<Option<i64>, Fault> {
+        if stored.service.is_some() {
+            return Ok(None);
+        }
+        let rules = self
+            .send_rules(stored)
+            .ok_or(MovementError::NetworkUnavailable)?;
+        // The bounds of `movement.sendWindow`: 30 s to 24 h.
+        let window = rules.send_window_ms.clamp(30_000, 86_400_000);
+        Ok(Some(self.now().saturating_add(window)))
+    }
+
     /// Books the verdict of the external system: the capture and `completed`, or the release
     /// and `failed`, each in one transaction (`MOV-021`, `MOV-022`). A refusal here changes
     /// nothing and is tried again: what has left is never decided by this side.
@@ -416,16 +435,38 @@ impl Engine {
     /// Releases the hold of a movement that has not left and ends it, or changes nothing:
     /// the row of the movement decides between this and the sending (`MOV-041`).
     pub(crate) async fn give_back(&self, ctx: &mut Context, stored: &Stored) -> Result<(), Fault> {
-        let id = stored.movement.movement_id;
         let by =
             EntityRef::parse(&stored.party.to_string()).map_err(|_| Fault::Damaged("party"))?;
+        self.let_go(ctx, stored, Act::Cancel(by), CANCEL).await
+    }
+
+    /// Ends with this reason what was never sent and does not leave any more, and frees its
+    /// money, or changes nothing (`MOV-112`, `MOV-113`).
+    pub(crate) async fn give_up(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+        reason: String,
+    ) -> Result<(), Fault> {
+        self.let_go(ctx, stored, Act::Unsent(reason), UNSENT).await
+    }
+
+    /// Each act has its own key: that one of them came too late stands for ever.
+    async fn let_go(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+        act: Act,
+        key: u8,
+    ) -> Result<(), Fault> {
+        let id = stored.movement.movement_id;
         let request = ReleaseHoldRequest {
             hold_id: stored.movement.hold_id.ok_or(Fault::Damaged("hold"))?,
             part: ProviderRelease::All(true),
         };
         let proof = (ProofClass::Person, Digest::new(stored.approval_hash));
-        let booking = self.booking(id, Act::Cancel(by), proof);
-        let admitted = self.call_of(stored, None, Vec::new(), CANCEL)?;
+        let booking = self.booking(id, act, proof);
+        let admitted = self.call_of(stored, None, Vec::new(), key)?;
         let provider = &self.parts.provider;
         let done = provider
             .release_hold_after(ctx, &admitted, request, &booking, &booking)

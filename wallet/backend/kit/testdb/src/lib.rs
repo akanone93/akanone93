@@ -54,6 +54,22 @@ impl TestDb {
         Self::made(Speed::Durable, migrations).await
     }
 
+    /// The same on a server whose disk a test can fill. Such a test is the only one of its
+    /// program, because the whole server stops with its disk.
+    pub async fn small(migrations: &[Migration]) -> Self {
+        Self::made(Speed::Small, migrations).await
+    }
+
+    /// Fills the disk of a [`small`](Self::small) server to the last byte.
+    pub fn fill_disk(&self) {
+        Server::fill();
+    }
+
+    /// Frees the disk again and waits until the server answers.
+    pub fn free_disk(&self) {
+        Server::empty();
+    }
+
     async fn made(speed: Speed, migrations: &[Migration]) -> Self {
         let server = Server::running(speed).await;
         let name = server.database(migrations).await;

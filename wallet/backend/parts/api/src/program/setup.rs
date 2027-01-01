@@ -148,7 +148,7 @@ impl Program for ApiProgram {
         }
         let (health, grace) = (self.common.health, self.common.grace);
         let ground = self.common.ground(ListOwner::Identity)?;
-        let (copy, owner) = (ground.copy, ground.owner);
+        let (copy, owner, sound) = (ground.copy, ground.owner, ground.sound);
         let time: Time = Arc::new(SystemClock);
         let asked = copy.clone();
         let token_keys: TokenKeys = Box::new(move || asked.token_keys());
@@ -215,7 +215,7 @@ impl Program for ApiProgram {
         );
         let far = serve(far, (public, time), open, second, stop.told(), grace);
         tokio::select! {
-            () = health::serve(stop.health(&copy), own) => Err(StartFault::Serve("its health")),
+            () = health::serve(stop.health(&copy, sound), own) => Err(StartFault::Serve("its health")),
             () = turning => Ok(()),
             () = owner.follow(&copy) => Ok(()),
             () = stop.listen() => Ok(()),

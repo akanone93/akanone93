@@ -8,7 +8,7 @@
 use core::future::Future;
 
 use kit_contract::shared::closure::Obligation;
-use kit_contract::{Module, Wire};
+use kit_contract::{Module, Refused, Wire};
 use kit_ids::{ApplicationId, BusinessDate, CaseId, Instant, PartyId, StaffId, VerificationId};
 
 use crate::ports_people::{Agents, BankLink, Relations};
@@ -182,6 +182,13 @@ pub trait Checks {
 pub trait Rules {
     /// The pack in force; `None` if it cannot be read.
     fn pack(&self) -> impl Future<Output = Option<Pack>> + Send;
+    /// Whether the institution serves this country, or this region of it: the refusal of
+    /// `configuration` if not, and nothing if nobody can say (`CFG-064`).
+    fn place(
+        &self,
+        country: &str,
+        region: Option<&str>,
+    ) -> impl Future<Output = Option<Result<(), Refused>>> + Send;
 }
 
 /// The module `parties`.

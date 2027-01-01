@@ -18,6 +18,9 @@ use tokio_postgres::{Error as PgError, SimpleQueryMessage};
 const IMAGE: &str = "postgres:18-alpine";
 const BOOTSTRAP: &str = include_str!("../../../migrations/bootstrap.sql");
 
+/// The file that fills the disk.
+const FILLER: &str = "/var/lib/postgresql/filler";
+
 /// How the server treats the disk.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Speed {
@@ -25,12 +28,16 @@ pub(crate) enum Speed {
     Test,
     /// Waits for the disk before it confirms a completion.
     Durable,
+    /// As the first, on a disk so small that a test can fill it.
+    Small,
 }
 
 impl Speed {
     fn options(self) -> &'static str {
         match self {
-            Self::Test => "-c fsync=off -c deadlock_timeout=100ms -c max_connections=200",
+            Self::Test | Self::Small => {
+                "-c fsync=off -c deadlock_timeout=100ms -c max_connections=200"
+            }
             Self::Durable => {
                 "-c shared_buffers=1GB -c max_wal_size=8GB -c wal_compression=on \
                  -c max_connections=200"
@@ -115,6 +122,9 @@ impl Server {
             command.arg("-v");
             command.arg(format!("{}:/var/run/postgresql", folder.display()));
         }
+        if speed == Speed::Small {
+            command.args(["--tmpfs", "/var/lib/postgresql:rw,size=640m"]);
+        }
         command.args(["--entrypoint", "sh", IMAGE, "-c", &run]);
         let child = command
             .stdin(Stdio::piped())
@@ -134,6 +144,26 @@ impl Server {
         };
         server.psql("postgres", "postgres", &[BOOTSTRAP]).unwrap();
         server
+    }
+
+    /// Writes until the disk of the server takes nothing more.
+    pub(crate) fn fill() {
+        let write = format!("dd if=/dev/zero of={FILLER} bs=1M 2>/dev/null; true");
+        let done = docker(&["exec", &container_name(), "sh", "-c", &write]);
+        assert!(done.is_ok(), "{done:?}");
+    }
+
+    /// Takes back what [`fill`](Self::fill) wrote, and starts the server again if it has ended
+    /// for want of space.
+    pub(crate) fn empty() {
+        let free = format!(
+            "rm -f {FILLER}; pg_isready -q -U postgres || \
+             su postgres -c 'pg_ctl start -w -s -D \"$PGDATA\" -o \"-c listen_addresses=* {}\"' \
+             >/dev/null 2>&1; pg_isready -q -t 60 -U postgres",
+            Speed::Small.options()
+        );
+        let done = docker(&["exec", &container_name(), "sh", "-c", &free]);
+        assert!(done.is_ok(), "{done:?}");
     }
 
     /// Writes into the configuration how the server is reached.

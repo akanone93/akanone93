@@ -27,6 +27,12 @@ async fn errors(world: &World, run: &str) -> Vec<String> {
         .iter()
         .map(|l| {
             let (of, field) = (text(l, "objectType"), text(l, "field"));
+            let code = match text(l, "reason").as_str() {
+                "reference_invalid" => "WLT-2603",
+                "source_changed" => "WLT-2604",
+                _ => "",
+            };
+            assert_eq!(text(l, "errorCode"), code, "{l}");
             format!("{of}:{}:{field}:{}", l["line"], text(l, "reason"))
         })
         .collect()

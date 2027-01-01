@@ -183,6 +183,22 @@ impl Settings {
         }
     }
 
+    /// How far a clock may differ (`server.clockTolerance`), such as `1000ms`.
+    ///
+    /// # Errors
+    /// `Invalid` outside 100 ms to 5 s.
+    pub fn clock_tolerance(&self) -> Result<Duration, ConfigFault> {
+        let name = "server.clockTolerance";
+        let value = match self.0.get(name) {
+            None => Some(1_000),
+            Some(text) => text.strip_suffix("ms").and_then(|n| n.parse().ok()),
+        };
+        value
+            .filter(|millis| (100..=5_000).contains(millis))
+            .map(Duration::from_millis)
+            .ok_or(ConfigFault::Invalid(name, "`100ms` to `5000ms`"))
+    }
+
     /// Whole seconds such as `30s` within bounds; the default if not given.
     ///
     /// # Errors

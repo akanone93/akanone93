@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 
-use kit_contract::{Refusal, Wire};
+use kit_contract::{Refusal, Refused, Wire};
 use kit_db::DbError;
 use kit_errors::GeneralError;
 
@@ -13,6 +13,8 @@ use crate::OnboardingError;
 
 pub(crate) enum Fault {
     Refused(OnboardingError),
+    /// Another module refused; its code is passed on.
+    Passed(Box<Refused>),
     General(GeneralError),
     Database(#[expect(dead_code, reason = "shown by no answer")] DbError),
     /// A value does not have the form that this program writes.
@@ -54,6 +56,7 @@ pub(crate) fn refusal(fault: Fault) -> Refusal<OnboardingError> {
     match fault {
         Fault::Refused(error) => error.into(),
         Fault::General(error) => error.into(),
+        Fault::Passed(refused) => Refusal::Passed(*refused),
         // Nothing is known about the reason, and nothing was made final.
         Fault::Database(_) | Fault::Damaged(_) => GeneralError::DependencyUnavailable {
             after: Duration::from_secs(1),

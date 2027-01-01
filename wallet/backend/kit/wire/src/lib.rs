@@ -13,4 +13,5 @@ pub mod health;
 pub mod public;
 pub mod run;
 pub mod seal;
+pub mod sound;
 pub mod tls;

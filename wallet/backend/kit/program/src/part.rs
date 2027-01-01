@@ -14,13 +14,13 @@ use std::time::Duration;
 use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Door, Module, Operation};
 use kit_db::{
-    Checked, Config, Context, Database, Deadline, Digest, Limits, NoTls, Owner, Principal,
+    Cause, Checked, Config, Context, Database, Deadline, Digest, Limits, NoTls, Owner, Principal,
     Program as Instance, Request, Trace, check_queries,
 };
 use kit_events::Published;
-use kit_flow::Boundaries;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{CellId, InstitutionId, Random, SystemClock};
-use kit_record::Journal;
+use kit_record::{Journal, Record, Signal};
 use kit_request::{Home, ListOwner, Part};
 use kit_sandbox::{Network, Rules};
 use kit_telemetry::Sink;
@@ -28,7 +28,7 @@ use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::alerts::Alerts;
-use crate::applied::compare;
+use crate::applied::{compare, copied};
 use crate::approved::{Approvals, Marked};
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, Held, PerCall};
@@ -43,14 +43,16 @@ use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve_beside};
 use crate::staffed::StaffRights;
 use crate::tls::{CertificateSource, FolderSource};
+use kit_wire::sound::{LOOK, Sound, Unsound};
 
 /// The settings that every such program knows.
-pub const COMMON: [&str; 16] = [
+pub const COMMON: [&str; 17] = [
     "cell.id",
     "cell.environment",
     "server.listen",
     "server.health",
     "server.shutdownGrace",
+    "server.clockTolerance",
     "database.address",
     "database.name",
     "certificates.folder",
@@ -76,6 +78,8 @@ pub struct Common {
     pub health: SocketAddr,
     /// How long running calls get at a stop.
     pub grace: Duration,
+    /// How far its clock may differ.
+    pub(crate) tolerance: Duration,
     database: SocketAddr,
     name: String,
     user: String,
@@ -241,6 +245,21 @@ pub fn lines() -> Arc<dyn Sink> {
     Arc::new(Lines)
 }
 
+/// Writes that the clock of this machine has jumped; whether it is written.
+async fn signalled<M: Owner>(ground: &Ground<M>, random: &dyn Random) -> bool {
+    let Some(mut ctx) = context(&ground.database, random, "program") else {
+        return false;
+    };
+    let records = [Record::signal(Signal::ClockDifference)];
+    let cause = Cause::operation("kit.Alert");
+    let boundary = Boundary::new("program.Clock", "clock alarm", Moment::BeforeChange);
+    ground.boundaries.step_boundary(boundary);
+    let written = ground
+        .journal
+        .write_alone(&mut ctx, ground.module, cause, &records);
+    written.await.is_ok()
+}
+
 impl Common {
     /// Reads the settings of [`COMMON`]; `user` holds without `database.user`.
     ///
@@ -274,6 +293,7 @@ impl Common {
             listen: settings.address("server.listen")?,
             health: settings.local_address("server.health")?,
             grace: settings.seconds("server.shutdownGrace", 30, 5..=300)?,
+            tolerance: settings.clock_tolerance()?,
             // Another machine needs TLS to the database, which this program does not have yet.
             database: settings.local_address("database.address")?,
             name: settings.text("database.name")?.to_owned(),
@@ -400,6 +420,12 @@ impl Common {
         if !differ.is_empty() {
             return Err(StartFault::Migrations(differ.join("; ")));
         }
+        if self.home.env == Env::Live {
+            let held = copied(&mut ctx, storage).await;
+            if !held.map_err(|_| unavailable())? {
+                return Err(StartFault::Database("a change would count without a copy"));
+            }
+        }
         let found = check_queries(&mut ctx, queries)
             .await
             .map_err(|_| unavailable())?;
@@ -427,7 +453,56 @@ impl Common {
         reader.follow()
     }
 
-    fn probes(&self, database: Database, source: Arc<FolderSource>) -> Vec<(&'static str, Probe)> {
+    /// Looks at the clock and the certificate of this program for as long as it serves.
+    fn look<M: Owner>(
+        &self,
+        sound: Arc<Sound>,
+        ground: &Arc<Ground<M>>,
+        random: Arc<dyn Random>,
+    ) -> impl Future<Output = ()> + use<M> {
+        let module = self.home.part.homed().next();
+        let alerts = module.and_then(|module| self.alerts(module, &random).ok());
+        let ground = ground.clone();
+        let alert = move |about| {
+            if let Some(alerts) = &alerts {
+                alerts.raise(about);
+            }
+        };
+        async move {
+            let mut unwritten = false;
+            loop {
+                for found in sound.look() {
+                    match found {
+                        Unsound::Clock => {
+                            alert("server.clockDifference");
+                            unwritten = true;
+                        }
+                        Unsound::Certificate => alert("server.certificateNotRenewed"),
+                    }
+                }
+                unwritten = unwritten && !signalled(&ground, random.as_ref()).await;
+                tokio::time::sleep(LOOK).await;
+            }
+        }
+    }
+
+    fn probes<M: Owner>(
+        &self,
+        module: M,
+        database: Database,
+        sound: Arc<Sound>,
+    ) -> Vec<(&'static str, Probe)> {
+        let asked = database.clone();
+        let copies: Probe = Box::new(move || {
+            let database = asked.clone();
+            Box::pin(async move {
+                let random = kit_ids::SystemRandom;
+                let Some(mut ctx) = context(&database, &random, "program") else {
+                    return false;
+                };
+                copied(&mut ctx, module).await.unwrap_or(false)
+            })
+        });
         let ready: Probe = Box::new(move || {
             let database = database.clone();
             Box::pin(async move {
@@ -442,11 +517,23 @@ impl Common {
                         .is_ok()
             })
         });
+        let papers = sound.clone();
         let certificate: Probe = Box::new(move || {
-            let held = source.own().is_some() && source.authority().is_some();
+            let held = papers.certified();
             Box::pin(async move { held })
         });
-        let mut probes = vec![("database", ready), ("certificate", certificate)];
+        let clock: Probe = Box::new(move || {
+            let steady = sound.steady();
+            Box::pin(async move { steady })
+        });
+        let mut probes = vec![
+            ("database", ready),
+            ("certificate", certificate),
+            ("clock", clock),
+        ];
+        if self.home.env == Env::Live {
+            probes.push(("copies", copies));
+        }
         if let Some(current) = self.current.clone() {
             let newest: Probe = Box::new(move || {
                 let held = current();
@@ -589,8 +676,10 @@ impl Common {
         let listener = TcpListener::bind(self.listen).await.map_err(bound)?;
         let probe = TcpListener::bind(self.health).await.map_err(bound)?;
         let stopping = Arc::new(AtomicBool::new(false));
+        let clock = Arc::new(SystemClock);
+        let sound = Arc::new(Sound::new(clock, source.clone(), self.tolerance));
         let health = Arc::new(Health {
-            dependencies: self.probes(offer.database.clone(), source.clone()),
+            dependencies: self.probes(offer.module, offer.database.clone(), sound.clone()),
             stopping: stopping.clone(),
         });
         let ground = Arc::new(Ground {
@@ -613,6 +702,7 @@ impl Common {
             }
         };
         let follow = self.follow(&ground, source.clone());
+        let looks = self.look(sound, &ground, random.clone());
         let lists = keep_if(ground.clone(), self.home, copies, random.clone());
         let served = Served {
             home: self.home,
@@ -656,6 +746,7 @@ impl Common {
             () = beside => Err(StartFault::Serve("the delivery of events has ended")),
             () = rights => Err(StartFault::Serve("the job of the rights of staff has ended")),
             () = lists => Err(StartFault::Serve("the job of the lists has ended")),
+            () = looks => Err(StartFault::Serve("the look at the own clock has ended")),
             () = follow => Err(StartFault::Serve("the reader of stop orders has ended")),
         }
     }

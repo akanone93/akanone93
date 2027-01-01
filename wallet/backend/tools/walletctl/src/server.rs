@@ -84,3 +84,62 @@ pub(crate) async fn name_cell(plan: &Plan, new: &New) -> Result<(), Fault> {
         Err(_) => Err(Fault::Server("the cell cannot be named")),
     }
 }
+
+/// Builds a database for `work` that ends with it, in the place of one that an earlier call has
+/// left. A database that belongs to somebody else, or in which somebody has an account, stays
+/// as it is. If `work` stops, its database stays for the person who looks for the reason.
+pub(crate) async fn passing<T>(
+    plan: &Plan,
+    new: &New,
+    work: impl AsyncFnOnce() -> Result<T, Fault>,
+) -> Result<T, Fault> {
+    let config = config(plan, &new.administrator, "postgres");
+    let spare = async || is_empty(plan).await;
+    match install::passing(config, OWNER, &plan.database, spare, work).await {
+        Ok(Some(done)) => done,
+        Ok(None) => Err(Fault::Server("a database with this name is in use")),
+        Err(DbError::Unavailable) => Err(Fault::Server("it does not answer")),
+        Err(_) => Err(Fault::Server("the database cannot be created or removed")),
+    }
+}
+
+const BEGUN: &str = "SELECT to_regclass('ledger.journal') IS NULL \
+    OR to_regclass('party.party') IS NULL";
+const NOBODY: &str = "SELECT NOT EXISTS (SELECT FROM ledger.journal) \
+    AND NOT EXISTS (SELECT FROM party.party)";
+
+/// Whether the database of the plan holds neither a person nor a booking. No answer is a no.
+pub(crate) async fn is_empty(plan: &Plan) -> bool {
+    for text in [BEGUN, NOBODY] {
+        let config = config(plan, "wallet_owner", &plan.database);
+        let asked = Statement { text, values: &[] };
+        if install::change(config, "BEGIN READ ONLY", &[], asked).await == Ok(true) {
+            return true;
+        }
+    }
+    false
+}
+
+const SIGNED_IN: &str = "SELECT pg_has_role(session_user, 'wallet_part', 'USAGE')";
+
+/// Whether every part that the migrations have made signs in to the database of the plan.
+pub(crate) async fn parts(plan: &Plan) -> Result<bool, Fault> {
+    let config_of = |user: &str| config(plan, user, &plan.database);
+    let names = install::names(config_of("wallet_owner"), PARTS).await;
+    let names = names.map_err(|_| Fault::Server("it does not name its parts"))?;
+    for name in &names {
+        let asked = Statement {
+            text: SIGNED_IN,
+            values: &[],
+        };
+        let found = install::change(config_of(name), "BEGIN READ ONLY", &[], asked).await;
+        if found != Ok(true) {
+            return Ok(false);
+        }
+    }
+    Ok(!names.is_empty())
+}
+
+const PARTS: &str = "SELECT r.rolname::text FROM pg_roles AS r WHERE r.rolcanlogin \
+    AND NOT r.rolsuper AND pg_has_role(r.oid, 'wallet_part', 'USAGE') \
+    AND has_database_privilege(r.oid, current_database(), 'CONNECT') ORDER BY r.rolname LIMIT 200";

@@ -187,7 +187,7 @@ kit_db::queries! {
         Option<&'a str>, Option<&'a str>
     ) -> (RowId);
     /// Notes the hold of a movement that may leave, and its deadline.
-    write NoteHold = "queries/note_hold.sql": (RowId, RowId, i64) -> (bool);
+    write NoteHold = "queries/note_hold.sql": (RowId, RowId, i64, Option<i64>) -> (bool);
     /// Records the request before it leaves.
     write Send = "queries/send.sql": (&'a [RowId], &'a str, &'a str, &'a [i64]) -> (bool);
     /// Whether money and counters are as the state says; raises the alarm if not.
@@ -296,7 +296,7 @@ kit_db::queries! {
     /// Where a movement of an outbound type stands on its way.
     read Travel = "queries/travel.sql": (&'a [RowId]) -> (
         RowId, String, i64, Option<String>, Option<RowId>, Option<i64>, Option<i64>,
-        Option<i64>, Option<i32>, Option<bool>, Option<String>, Option<String>
+        Option<i64>, Option<i32>, Option<bool>, Option<String>, Option<String>, Option<i64>
     );
     /// Stores the quote of a movement on a rule or a statement.
     write PutOwedQuote = "queries/put_owed_quote.sql": (

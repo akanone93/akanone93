@@ -14,7 +14,7 @@ use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 
 use crate::booking::Authority;
 use crate::definitions::{Definition, definition_at};
-use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row, wallet_of};
+use crate::engine::{CLAIM, CutOff, Fault, Receiver, held_first, outbound, row, wallet_of};
 use crate::events_out::{publish, publish_waiting};
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::limit_request;
@@ -177,6 +177,11 @@ impl Engine {
                     .await?
             }
         };
+        // Without the settings of the sending the movement gets no hold (`send_until`).
+        let sending = outbound(kind).then(|| self.send_rules(stored)).flatten();
+        if sending.is_some_and(|rules| rules.cut_off(stored.movement.amount.minor_units())) {
+            return Err(CutOff.into());
+        }
         self.still_shop(tx, stored, &mut to).await?;
         if to.owner != stored.destination_party {
             return Err(MovementError::DestinationNotUsable.into());
@@ -432,6 +437,28 @@ impl Engine {
         Ok(true)
     }
 
+    /// The end of a movement that was authorised and never sent: `failed` with this reason and
+    /// the counters free, before the release of the hold. False if it was sent or ended.
+    pub(crate) async fn unsent(
+        &self,
+        tx: &mut Tx<'_>,
+        id: MovementId,
+        reason: &str,
+    ) -> Result<bool, Fault> {
+        use MovementState::{Authorised, Failed};
+        let states = tx.lock::<LockMovement>(&[row(id.to_bytes())]).await?;
+        let state = states.into_iter().find_map(|(state,)| state);
+        if state.as_deref() != Some(Authorised.code()) {
+            return Ok(false);
+        }
+        self.point()?;
+        step(tx, id, (Authorised, Failed), Some(reason), self.now()).await?;
+        self.point()?;
+        self.parts.pricing.release_limits(tx, id).await?;
+        self.point()?;
+        Ok(true)
+    }
+
     /// The event of the movement as it now stands.
     pub(crate) async fn announce(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<(), Fault> {
         let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
@@ -449,8 +476,9 @@ impl Engine {
         self.point()?;
         let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
         let deadline = self.deadline(&stored)?;
+        let until = self.send_until(&stored)?;
         let noted = tx
-            .optional::<NoteHold>((row(id.to_bytes()), row(hold.to_bytes()), deadline))
+            .optional::<NoteHold>((row(id.to_bytes()), row(hold.to_bytes()), deadline, until))
             .await?;
         match noted {
             Some((true,)) => self.point(),

@@ -12,7 +12,7 @@ use kit_ids::MovementId;
 use crate::booking::{REQUEST, key_bytes};
 use crate::engine::{Fault, held_first, row};
 use crate::events_out::publish_notice;
-use crate::outbound::{Answer, Class, Departure, Request, SendRules};
+use crate::outbound::{Answer, Class, Departure, Request, Ruling, SendRules};
 use crate::process::step;
 use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, TellPending, Travel, Whole};
 use crate::quote::code;
@@ -26,6 +26,8 @@ pub(crate) const JOB: &str = "movement.Resume";
 /// Where a movement stands on its way.
 pub(crate) struct Way {
     pub(crate) deadline_ms: i64,
+    /// Until when it may leave.
+    until_ms: Option<i64>,
     pub(crate) sent: Option<Sent>,
 }
 
@@ -47,7 +49,8 @@ async fn way(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<Way>, Fault> {
     let Some(found) = found else {
         return Ok(None);
     };
-    let (_, _, deadline_ms, connector, key, sent_ms, _, next, count, done, _, source) = found;
+    let (_, _, deadline_ms, connector, key, sent_ms, _, next, count, done, _, source, until_ms) =
+        found;
     let sent = match (connector, key, sent_ms, next, count) {
         (Some(connector), Some(key), Some(sent_ms), Some(next_ms), Some(count)) => Some(Sent {
             connector,
@@ -60,7 +63,11 @@ async fn way(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<Way>, Fault> {
         (None, ..) => None,
         _ => return Err(Fault::Damaged("request")),
     };
-    Ok(Some(Way { deadline_ms, sent }))
+    Ok(Some(Way {
+        deadline_ms,
+        until_ms,
+        sent,
+    }))
 }
 
 /// Why a movement failed: nothing was ever received, or the external system refused.
@@ -89,7 +96,7 @@ impl Engine {
         way(tx, id).await
     }
 
-    fn send_rules(&self, stored: &Stored) -> Option<SendRules> {
+    pub(crate) fn send_rules(&self, stored: &Stored) -> Option<SendRules> {
         let movement = &stored.movement;
         let kind = movement.movement_type.as_str();
         self.parts
@@ -115,6 +122,11 @@ impl Engine {
         if stored.service.is_some() {
             return Box::pin(self.serve(ctx, &stored, way.deadline_ms)).await;
         }
+        let until = way.until_ms.unwrap_or(i64::MIN);
+        if state == MovementState::Authorised && way.sent.is_none() && now >= until {
+            // MOV-113: it could not leave in time, and it never leaves later.
+            return self.give_up(ctx, &stored, why(true)?).await;
+        }
         let verdict = way.sent.as_ref().and_then(|sent| sent.verdict);
         let mut prolonged = Ok(());
         if now >= way.deadline_ms && verdict.is_none() {
@@ -124,7 +136,7 @@ impl Engine {
             prolonged = self.prolong(ctx, &stored, way.deadline_ms, step).await;
         }
         let went = match (state, &way.sent) {
-            (MovementState::Authorised, _) => self.depart(ctx, &stored).await,
+            (MovementState::Authorised, _) => self.depart(ctx, &stored, until).await,
             (_, None) => Err(Fault::Damaged("request")),
             (_, Some(sent)) => self.follow(ctx, &stored, sent).await,
         };
@@ -189,6 +201,7 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
+        until_ms: i64,
     ) -> Result<Option<(Departure, SendRules)>, Fault> {
         let id = stored.movement.movement_id;
         if let Err(fault) = self.live(tx, id).await {
@@ -238,11 +251,12 @@ impl Engine {
             connector: route.connector.clone(),
             amount,
             payee,
+            until_ms,
         };
         Ok(Some((departure, rules)))
     }
 
-    async fn depart(&self, ctx: &mut Context, stored: &Stored) -> Result<(), Fault> {
+    async fn depart(&self, ctx: &mut Context, stored: &Stored, until_ms: i64) -> Result<(), Fault> {
         let Some(outbound) = &self.outbound else {
             return Ok(());
         };
@@ -252,15 +266,26 @@ impl Engine {
         self.boundaries
             .step_boundary(Boundary::new(JOB, "depart", Moment::BeforeChange));
         let ready = ctx
-            .transaction_boxed(Cause::job(JOB), |tx| Box::pin(self.ready(tx, stored)))
+            .transaction_boxed(Cause::job(JOB), |tx| {
+                Box::pin(self.ready(tx, stored, until_ms))
+            })
             .await?;
         let Some((departure, rules)) = ready else {
             return Ok(());
         };
         // No permission, or a gate that does not answer: nothing leaves.
-        let Ok(Some(permission)) = outbound.gate.permit(&departure).await else {
-            return Ok(());
+        let permission = match outbound.gate.permit(&departure).await {
+            Ok(Some(Ruling::Permitted(permission))) => permission,
+            Ok(Some(Ruling::Refused)) => {
+                // MOV-112: this confirmation is not asked about again.
+                let refused = registered(&MovementError::PermitRefused { reference: None });
+                return self.give_up(ctx, stored, refused).await;
+            }
+            Ok(None) | Err(_) => return Ok(()),
         };
+        if permission.not_after_ms > until_ms {
+            return self.warn(ctx, departure.movement, "mismatch").await;
+        }
         let now = self.now();
         let chosen = rules.choose(departure.amount.minor_units());
         let Some((route, reason)) = chosen.filter(|_| permission.not_after_ms > now) else {

@@ -41,6 +41,21 @@ kit_db::shared_queries! {
     list = applied_checks;
     /// What is applied to this database.
     read Applied = "queries/applied.sql": () -> (i32, String, Vec<u8>);
+    /// Whether the database waits for a second copy.
+    read Copied = "queries/copied.sql": () -> (bool,);
+}
+
+/// Whether this database tells a change as done only when a second server has it on disk
+/// (`QLT-030`). Where a replica is set but away, a change waits and nobody is told that it is
+/// done; only the settings could let it pass alone.
+///
+/// # Errors
+/// Those of the connection.
+pub async fn copied<M: Owner>(ctx: &mut Context, _: M) -> Result<bool, DbError> {
+    let found = ctx
+        .read_boxed(|rx| Box::pin(async move { rx.all::<Copied<M>>(()).await }))
+        .await?;
+    Ok(matches!(found.as_slice(), [(true,)]))
 }
 
 /// What differs, for the module with this name: an applied file that the program was not

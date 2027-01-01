@@ -9,7 +9,7 @@ use core::future::Future;
 use std::sync::Arc;
 
 use kit_contract::shared::closure::Obligation;
-use kit_contract::{Module, UuidText};
+use kit_contract::{Module, Refused, UuidText};
 use kit_db::Database;
 use kit_ids::{
     ApplicationId, BusinessDate, CaseId, Clock as _, Instant, OutletId, PartyId, Random, StaffId,
@@ -25,7 +25,7 @@ use onboarding::{
     Relations, ReviewRating, Rules, ScreenResult, Screening, Secrets, Silent, Staff, Vault,
     Wallets,
 };
-use standing::{House, Live, absent};
+use standing::{House, Live, Served, absent};
 
 use crate::around::Around;
 use crate::journeys::Country;
@@ -35,6 +35,7 @@ use crate::net::{Net, Opening, step};
 struct Known {
     country: Country,
     house: House,
+    served: Served,
 }
 
 /// Everything around `onboarding`.
@@ -55,6 +56,12 @@ impl Rules for Peers {
         let known = self.known.now();
         let pack = known.country.pack(&known.house, SystemClock.now());
         core::future::ready(pack).await
+    }
+
+    async fn place(&self, country: &str, region: Option<&str>) -> Option<Result<(), Refused>> {
+        let served = self.known.now().served.holds(country, region);
+        let refused = || Refused::of(configuration::ConfigError::PlaceNotServed);
+        core::future::ready(Some(if served { Ok(()) } else { Err(refused()) })).await
     }
 }
 
@@ -335,6 +342,7 @@ pub(crate) async fn serve(
         Ok(Known {
             country: Country::of(chosen, release)?,
             house: House::of(&around.own, release)?,
+            served: Served::of(release),
         })
     })?;
     let peers = Peers {

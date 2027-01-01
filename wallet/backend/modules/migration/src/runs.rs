@@ -248,6 +248,16 @@ pub(crate) async fn list(
     .await
 }
 
+/// The registered code of a reason that has one of its own (MIG-012, MIG-014).
+fn registered(reason: &str) -> Option<String> {
+    let error = match reason {
+        "reference_invalid" => MigrationError::ReferenceInvalid,
+        "source_changed" => MigrationError::SourceChanged,
+        _ => return None,
+    };
+    Some(kit_contract::registry::code(&error).to_string())
+}
+
 /// The error file: file, line, field and reason, never a value (MIG-011).
 pub(crate) async fn error_file(
     ctx: &mut Context,
@@ -276,8 +286,13 @@ pub(crate) async fn error_file(
             let lines = rows
                 .iter()
                 .map(|(_, object_type, line, field, reason)| {
-                    made::<MigrationRejection>(&json!({"objectType": object_type, "line": line,
-                        "field": field, "reason": reason}))
+                    let mut shown: MigrationRejection = made(
+                        &json!({"objectType": object_type, "line": line, "field": field,
+                            "reason": reason}),
+                    )?;
+                    let code = registered(reason).map(|code| Code::parse(&code));
+                    shown.error_code = code.transpose().map_err(|_| DAMAGED)?;
+                    Ok::<_, Fault>(shown)
                 })
                 .collect::<Result<_, _>>()?;
             Ok::<_, Fault>(GetErrorFileResponse { lines, next_cursor })

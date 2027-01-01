@@ -142,7 +142,9 @@ mod tests {
         let (once, _) = store();
         let firsts: usize = std::thread::scope(|scope| {
             let work = || usize::from(once.use_one(Used::Pass, b"a", NOW + 90_000) == Some(true));
-            let all: Vec<_> = (0..8).map(|_| scope.spawn(work)).collect();
+            // Threads of the test only: no call is in hand that they could carry along.
+            let begin = || std::thread::Builder::new().spawn_scoped(scope, work);
+            let all: Vec<_> = (0..8).map(|_| begin().unwrap()).collect();
             all.into_iter().map(|one| one.join().unwrap()).sum()
         });
         assert_eq!(firsts, 1);

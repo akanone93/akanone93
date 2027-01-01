@@ -77,7 +77,7 @@ pub use interface::*;
 pub use open_outcomes::{Contradiction, Exceptions, Unknown};
 pub use outbound::{
     Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
-    SendRules, Silence,
+    Ruling, SendRules, Silence,
 };
 pub use owed::Stated;
 pub use ports::{
@@ -225,6 +225,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         455,
         "0455_movement_arriving",
         include_str!("../../../migrations/0455_movement_arriving.sql"),
+    ),
+    kit_db::Migration::new(
+        501,
+        "0501_movement_send_window",
+        include_str!("../../../migrations/0501_movement_send_window.sql"),
     ),
 ];
 

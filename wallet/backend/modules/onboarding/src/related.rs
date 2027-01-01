@@ -245,6 +245,7 @@ impl<P: Ports> OnboardingModule<P> {
         let number = data.registration_number.reveal_for(&Within).clone();
         let country = data.country.write();
         let country = country.as_str().ok_or(Fault::invalid("country"))?;
+        self.served(country, None).await?;
         self.count_look_up(ctx, pack, &holder).await?;
         let found = self.ports.look_up_business(&number, country).await;
         let found = found.ok_or(OnboardingError::CheckNotAvailable)?;

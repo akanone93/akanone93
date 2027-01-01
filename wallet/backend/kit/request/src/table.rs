@@ -146,7 +146,7 @@ impl Part {
 
     /// The modules whose home this program is. A second program of a module, such as `pin`
     /// or `tap`, takes no connection by the rows of the module map.
-    fn homed(self) -> impl Iterator<Item = Module> {
+    pub fn homed(self) -> impl Iterator<Item = Module> {
         let all = Module::ALL.iter().copied();
         all.filter(move |m| Self::home(*m) == Some(self))
     }

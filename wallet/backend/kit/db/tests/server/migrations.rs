@@ -174,3 +174,52 @@ async fn a_part_cannot_run_migrations() {
     let mut ctx = database.context("part_one");
     assert_eq!(finding(ctx.migrate(KIT_MIGRATIONS).await), "code 42501");
 }
+
+// Verifies: ARC-003, ARC-028 (F). Fault: F-37.
+#[tokio::test]
+async fn an_interrupted_migration_leaves_nothing_and_the_next_start_goes_on() {
+    const SLOW: Migration = Migration::new(
+        11,
+        "0011_slow",
+        "CREATE TABLE sample.slow (id uuid PRIMARY KEY, cause_id uuid NOT NULL);
+         SELECT kit.keep('sample.slow', 'history');
+         SELECT pg_sleep(2);",
+    );
+    let (database, _alone) = empty().await;
+    let mut before = database.context("wallet_owner");
+    before.migrate(&with(&[SAMPLE])).await.unwrap();
+    let all = with(&[SAMPLE, SLOW]);
+    let mut first = database.context("wallet_owner");
+    let stopped = async {
+        // Ends the process of the migration on the server, in the middle of its work.
+        for _ in 0..100 {
+            let ended = database.ask(
+                "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity
+                 WHERE datname = current_database() AND pid <> pg_backend_pid()
+                    AND wait_event = 'PgSleep'",
+            );
+            if ended != "0" {
+                return true;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        false
+    };
+    let (broken, stopped) = tokio::join!(first.migrate(&all), stopped);
+    assert!(stopped);
+    assert!(broken.is_err(), "{broken:?}");
+    let there = "SELECT to_regclass('sample.slow') IS NOT NULL,
+        EXISTS (SELECT FROM kit.migrations WHERE number = 11)";
+    assert_eq!(database.ask(there), "f|f");
+    // The old version still finds its database as it knows it.
+    let mut old = database.context("wallet_owner");
+    assert_eq!(old.migrate(&with(&[SAMPLE])).await, Ok(0));
+    // Two starts at once: one of them does the work, and the other waits for it.
+    let (mut one, mut two) = (
+        database.context("wallet_owner"),
+        database.context("wallet_owner"),
+    );
+    let (one, two) = tokio::join!(one.migrate(&all), two.migrate(&all));
+    assert!(matches!((one.unwrap(), two.unwrap()), (0, 1) | (1, 0)));
+    assert_eq!(database.ask(there), "t|t");
+}

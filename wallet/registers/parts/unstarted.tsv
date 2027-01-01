@@ -169,6 +169,7 @@ savings	payment_returned
 savings	post_interest
 savings	recalculate_interest
 settlement	contradicted
+settlement	crossed
 settlement	cut_off
 settlement	end_contract
 settlement	item_due

@@ -65,6 +65,8 @@ pub struct Departure {
     pub amount: Money,
     /// Who gets it.
     pub payee: Payee,
+    /// The last instant that the instruction may name; it is never moved (`MOV-114`).
+    pub until_ms: i64,
 }
 
 /// Instruction and permit of one sending.
@@ -78,10 +80,19 @@ pub struct Permission {
     pub not_after_ms: i64,
 }
 
+/// What the guard says of a departure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ruling {
+    /// It may leave.
+    Permitted(Permission),
+    /// It must not leave, for good: the genuine refusal of the guard, never a failure to ask.
+    Refused,
+}
+
 /// Stands before every sending. Without a permission nothing leaves.
 pub trait Gate: Send + Sync {
-    /// The permission for this departure; nothing while none is given.
-    fn permit<'a>(&'a self, departure: &'a Departure) -> Work<'a, Option<Permission>, Refused>;
+    /// The ruling on this departure; nothing while none is given or its origin is not proven.
+    fn permit<'a>(&'a self, departure: &'a Departure) -> Work<'a, Option<Ruling>, Refused>;
 }
 
 /// What the external system says of a request (connectors.md §5).
@@ -164,6 +175,9 @@ pub struct Route {
     pub network: String,
     /// Whether it takes requests now.
     pub available: bool,
+    /// Whether the position of its counterparty has reached the cap (`settlement`): no new
+    /// movement takes it. Who cannot say states `true`.
+    pub cut_off: bool,
     /// What it costs the institution.
     pub cost: i64,
     /// How long it usually takes, in seconds.
@@ -183,18 +197,36 @@ pub struct SendRules {
     pub routes: Vec<Route>,
     /// From the creation until the deadline of the movement, in milliseconds.
     pub deadline_ms: i64,
+    /// `movement.sendWindow` in milliseconds: how long after the authorisation it may leave.
+    pub send_window_ms: i64,
     /// `movement.enquirySchedule` in milliseconds; the last repeats.
     pub enquiry_ms: Vec<i64>,
     /// `movement.unknownAlertAge` in milliseconds.
     pub unknown_alert_ms: i64,
 }
 
+impl Route {
+    fn carries(&self, amount: i64) -> bool {
+        self.amounts.0 <= amount && amount <= self.amounts.1
+    }
+}
+
 impl SendRules {
+    /// Whether every counterparty that could carry this amount is cut off, so that no new
+    /// movement is taken (`STL-041`).
+    #[must_use]
+    pub fn cut_off(&self, amount: i64) -> bool {
+        let mut carrying = self.routes.iter().filter(|route| route.carries(amount));
+        carrying.next().is_some_and(|first| first.cut_off) && carrying.all(|route| route.cut_off)
+    }
+
     /// The cheapest, then fastest, route that is open for this amount, and why it was taken.
     #[must_use]
     pub fn choose(&self, amount: i64) -> Option<(&Route, &'static str)> {
+        // Only where every route is cut off does a movement that is under way finish there.
+        let finishing = self.cut_off(amount);
         let fit = |route: &&Route| {
-            route.available && route.amounts.0 <= amount && amount <= route.amounts.1
+            route.available && route.carries(amount) && (finishing || !route.cut_off)
         };
         let mut open = self.routes.iter().filter(fit);
         let first = open.next()?;
@@ -244,6 +276,7 @@ mod tests {
             connector: connector.to_owned(),
             network: "net".to_owned(),
             available: true,
+            cut_off: false,
             cost,
             seconds,
             amounts,
@@ -256,6 +289,7 @@ mod tests {
         SendRules {
             routes,
             deadline_ms: 1,
+            send_window_ms: 900_000,
             enquiry_ms: vec![5_000, 15_000, 60_000],
             unknown_alert_ms: 1,
         }
@@ -307,5 +341,37 @@ mod tests {
         assert_eq!(after, [5_000, 15_000, 60_000, 60_000, 60_000]);
         rules.enquiry_ms.clear();
         assert_eq!(rules.enquiry_after(0), None);
+    }
+
+    // Verifies: STL-041 (U).
+    #[test]
+    fn a_counterparty_that_is_cut_off_gets_only_what_is_under_way() {
+        let (a, b) = (route("a", 1, 1, (1, 100)), route("b", 2, 1, (1, 50)));
+        let off = |route: &Route| Route {
+            cut_off: true,
+            ..route.clone()
+        };
+        let resting = Route {
+            available: false,
+            ..b.clone()
+        };
+        let taken = |rules: &SendRules, amount| {
+            let chosen = rules.choose(amount);
+            chosen.map(|(route, _)| route.connector.clone())
+        };
+        let open = rules(vec![a.clone(), b.clone()]);
+        assert!(!open.cut_off(10) && !open.cut_off(1_000));
+        let open = rules(vec![off(&a), b.clone()]);
+        // The other one carries the amount, or nobody does.
+        assert!(!open.cut_off(50) && open.cut_off(51));
+        assert_eq!(taken(&open, 50).as_deref(), Some("b"));
+        assert_eq!(taken(&open, 51).as_deref(), Some("a"));
+        // While the other one only rests, nothing goes to the one that is cut off.
+        let open = rules(vec![off(&a), resting.clone()]);
+        assert!(!open.cut_off(50));
+        assert_eq!(taken(&open, 50), None);
+        let open = rules(vec![off(&a), off(&resting)]);
+        assert!(open.cut_off(50));
+        assert_eq!(taken(&open, 50).as_deref(), Some("a"));
     }
 }

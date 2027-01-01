@@ -89,6 +89,51 @@ pub async fn database<T>(
     .await
 }
 
+/// Creates the database for `work` and removes it after it. One with this name that is there is
+/// removed first, if it belongs to the owner and `spare` allows it; otherwise nothing happens
+/// and nothing is answered. If `work` fails, its database stays. No other set-up runs on this
+/// server meanwhile.
+///
+/// # Errors
+/// `NotAllowed` for a name that is no plain word; every `DbError` of the connection.
+pub async fn passing<T, E>(
+    config: Config,
+    owner: &'static str,
+    name: &str,
+    spare: impl AsyncFnOnce() -> bool,
+    work: impl AsyncFnOnce() -> Result<T, E>,
+) -> Result<Option<Result<T, E>>, DbError> {
+    if !is_plain(name) {
+        return Err(DbError::NotAllowed);
+    }
+    connected(config, async |client| {
+        if !created(client, owner, name).await? || !spare().await {
+            return Ok(None);
+        }
+        let remove = format!("DROP DATABASE {name} WITH (FORCE)");
+        client.batch_execute(&remove).await?;
+        created(client, owner, name).await?;
+        let done = work().await;
+        if done.is_ok() {
+            client.batch_execute(&remove).await?;
+        }
+        Ok(Some(done))
+    })
+    .await
+}
+
+/// The names that one fixed question answers, one text in each row.
+///
+/// # Errors
+/// Every `DbError` of the connection and the question.
+pub async fn names(config: Config, question: &'static str) -> Result<Vec<String>, DbError> {
+    connected(config, async |client| {
+        let rows = client.query(question, &[]).await?;
+        rows.iter().map(|row| Ok(row.try_get(0)?)).collect()
+    })
+    .await
+}
+
 /// Runs the statements in one transaction that begins with `begin`, which opens its cause. It is
 /// completed if `holds` answers one row with `true`, and otherwise nothing has changed.
 ///

@@ -5,7 +5,6 @@
 //! where they come from, and the rights of who acts for somebody else.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use kit_contract::Module;
 use kit_flow::Boundaries;
@@ -37,7 +36,7 @@ impl Common {
         let setup = Setup {
             identity_issuer: self.issuer(Module::Identity)?,
             staff_issuer: self.issuer(Module::Staff)?,
-            tolerance: Duration::from_secs(1),
+            tolerance: self.tolerance,
             home: self.home,
         };
         let text = text.unwrap_or_default();

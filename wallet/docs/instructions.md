@@ -106,7 +106,9 @@ First stop, then look, then repair. The full order is in [recovery](recovery.md)
 
 If only one part is broken, do not rebuild: use its row in the [runbooks](runbooks.md) and [recovery](recovery.md) §5.1, which says what works without it.
 
-**Open:** the procedures `cell.prepare`, `cell.restore`, `cell.replay`, `cell.compare` and `cell.level` as programs of `walletctl`, and the archive outside the cell.
+Every night the machine runs `walletctl cell prepare <file>` by itself. The file is that of the cell with another `database.name`, which ends with `_prepared`, and `keys.folder` holds the file `prove` with the key of the proof. The program builds an empty cell, checks it in six ways, signs the result and throws the cell away. Exit code 0: it can be built. 2: a check does not hold. 1: it was not carried out; the unfinished cell stays for the one who looks for the cause, until the next night. It never touches a database with another ending, or one that holds a person or a booking.
+
+**Open:** the procedures `cell.restore`, `cell.replay` and `cell.level` as programs of `walletctl`, and the archive outside the cell.
 
 ## 6. Leaving the product
 

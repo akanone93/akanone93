@@ -13,7 +13,7 @@ use pricing_limits::{Effect, GiveBack, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
 use crate::content::{canonical, object};
-use crate::engine::{Asker, CLAIM, Customer, Fault, Receiver, outbound, row, wallet_of};
+use crate::engine::{Asker, CLAIM, Customer, CutOff, Fault, Receiver, outbound, row, wallet_of};
 use crate::exchange::{EXCHANGE, Exchanged};
 use crate::expected::Expected;
 use crate::governance::Judged;
@@ -327,10 +327,14 @@ impl Engine {
             return Ok((row(wallet.to_bytes()), None, Some(terms)));
         }
         let destination = if outbound(name) {
-            self.parts
+            let rules = self
+                .parts
                 .configuration
                 .sending(name, request.amount.currency())
                 .ok_or(MovementError::NetworkUnavailable)?;
+            if rules.cut_off(request.amount.minor_units()) {
+                return Err(CutOff.into());
+            }
             outside_of(name, &request.destination)?
         } else if name == CLAIM {
             outside_of(name, &request.destination)?

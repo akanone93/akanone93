@@ -24,7 +24,7 @@ pub struct Made {
 }
 
 /// Every migration of every module in the order of its number.
-fn migrations() -> Vec<Migration> {
+pub(crate) fn migrations() -> Vec<Migration> {
     let kit = [
         kit_request::PASS_MIGRATION,
         kit_record::RECORD_MIGRATION,
@@ -120,7 +120,7 @@ pub async fn migrate(plan: &Plan) -> Result<Made, Fault> {
     Ok(Made { migrations })
 }
 
-async fn build(plan: &Plan, new: &New, release: &Release) -> Result<Made, Fault> {
+pub(crate) async fn build(plan: &Plan, new: &New, release: &Release) -> Result<Made, Fault> {
     let migrations = {
         let owner = opened(plan, "wallet_owner", STEP)?;
         working(&owner, STEP)?.migrate(&migrations()).await?

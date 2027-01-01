@@ -21,6 +21,7 @@ use kit_wire::call::Place;
 use kit_wire::config::{ConfigFault, Settings};
 use kit_wire::health::{Health, Probe};
 use kit_wire::run::{StartFault, stop_signal};
+use kit_wire::sound::{Sound, looks};
 use kit_wire::tls::{CertificateSource, FolderSource};
 use tokio::net::TcpListener;
 use tokio::sync::watch;
@@ -30,11 +31,12 @@ use crate::onward::Onward;
 use crate::routes::Routes;
 
 /// The names of these settings.
-pub const COMMON: [&str; 7] = [
+pub const COMMON: [&str; 8] = [
     "cell.id",
     "cell.environment",
     "server.health",
     "server.shutdownGrace",
+    "server.clockTolerance",
     "certificates.folder",
     "keys.folder",
     "programs.addresses",
@@ -77,6 +79,8 @@ pub struct Common {
     pub health: SocketAddr,
     /// How long what runs may take to end.
     pub grace: Duration,
+    /// How far its clock may differ.
+    pub tolerance: Duration,
     certificates: PathBuf,
     keys: PathBuf,
     routes: Routes,
@@ -92,6 +96,8 @@ pub struct Ground {
     pub owner: Owner,
     /// The way to the parts.
     pub onward: Onward,
+    /// The look of the program at its own clock and certificate.
+    pub sound: Sound,
 }
 
 /// Ends the listeners of a program.
@@ -124,16 +130,16 @@ impl Stop {
         std::future::pending::<()>().await;
     }
 
-    /// The health of a program that follows `copy`.
+    /// The health of a program that follows `copy` and looks at itself with `sound`.
     #[must_use]
-    pub fn health(&self, copy: &Arc<Followed>) -> Arc<Health> {
+    pub fn health(&self, copy: &Arc<Followed>, sound: Sound) -> Arc<Health> {
         let seen = copy.clone();
         let fresh: Probe = Box::new(move || {
             let fresh = seen.is_fresh(SystemClock.now());
             Box::pin(std::future::ready(fresh))
         });
         Arc::new(Health {
-            dependencies: vec![("lists", fresh)],
+            dependencies: [("lists", fresh)].into_iter().chain(looks(sound)).collect(),
             stopping: self.stopping.clone(),
         })
     }
@@ -161,6 +167,7 @@ impl Common {
             },
             health: settings.local_address("server.health")?,
             grace: settings.seconds("server.shutdownGrace", 30, 5..=300)?,
+            tolerance: settings.clock_tolerance()?,
             certificates: settings.path("certificates.folder")?,
             keys: settings.path("keys.folder")?,
             routes: Routes::read(edge, name, text)?,
@@ -215,7 +222,7 @@ impl Common {
         let setup = Setup {
             identity_issuer: issuer(Module::Identity)?,
             staff_issuer: issuer(Module::Staff)?,
-            tolerance: Duration::from_secs(1),
+            tolerance: self.tolerance,
             home: self.home,
         };
         let (module, service) = match owner {
@@ -239,7 +246,10 @@ impl Common {
         let text = std::fs::read_to_string(self.keys.join("network")).ok();
         let network = text.and_then(|text| hex(text.trim(), 32));
         let network = network.ok_or(StartFault::Keys("the key for addresses of customers"))?;
+        let clock = Arc::new(SystemClock);
+        let sound = Sound::new(clock, source.clone(), self.tolerance);
         Ok(Ground {
+            sound,
             setup,
             copy: Arc::new(copy.ok_or_else(unknown)?),
             owner: Owner {

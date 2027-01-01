@@ -3,7 +3,8 @@
 
 //! `walletctl`: procedures of a cell as tested program steps. `cell create` builds an empty cell
 //! from a signed release (CFG-090, CFG-091); `cell migrate` brings the database of a finished
-//! one to the migrations of this program; `ledger prove` runs the full proof on any copy of
+//! one to the migrations of this program; `cell prepare` builds an empty
+//! cell, tests it and throws it away (RCV-013); `ledger prove` runs the full proof on any copy of
 //! a database and signs what it found (LED-064). Neither asks a person anything in between.
 
 mod compare;
@@ -11,6 +12,7 @@ mod create;
 mod fault;
 mod keys;
 mod plan;
+mod prepare;
 mod prove;
 mod server;
 mod set;
@@ -22,6 +24,7 @@ pub use compare::{Compared, Finding, compare, judge};
 pub use create::{Made, create, migrate};
 pub use fault::Fault;
 pub use plan::{Outside, Plan};
+pub use prepare::{Prepared, prepare};
 pub use prove::{Proven, prove, statement, verify};
 pub use set::{file_message, first_set};
 
@@ -39,6 +42,14 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
         Some(["cell", "migrate", file]) => {
             let made = migrate(&Plan::proof(Path::new(file))?).await?;
             Ok(format!("cell migrated: {} migrations\n", made.migrations))
+        }
+        Some(["cell", "prepare", file]) => {
+            let prepared = Box::pin(prepare(&Plan::cell(Path::new(file))?)).await?;
+            if prepared.succeeded {
+                Ok(prepared.signed)
+            } else {
+                Err(Fault::Differences(prepared.signed))
+            }
         }
         Some(["cell", "compare", file]) => {
             let compared = compare(&Plan::outside(Path::new(file))?).await?;

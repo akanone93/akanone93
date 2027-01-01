@@ -282,7 +282,51 @@ async fn an_upload_is_bounded_checked_and_refused_as_a_whole() {
     );
 }
 
-// Verifies: BUS-035, BUS-036, BUS-037, BUS-040, BUS-043. Example: BUS-036/a.
+/// Lines that are all different and good.
+fn lines_of(count: u32) -> String {
+    (1..=count).fold(String::new(), |mut all, nth| {
+        writeln!(all, "a{nth},A,{nth},XAF,salary {nth}").unwrap();
+        all
+    })
+}
+
+// Verifies: BUS-030, BUS-031 (S, F). Fault: F-49.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_is_cut_off_is_refused_as_a_whole() {
+    let (world, vault) = company().await;
+    let whole = sheet(&lines_of(6_000));
+    let begin = whole.match_indices('\n').nth(4_999).unwrap().0 + 1;
+    // Cut on the way: it never becomes a file, whatever is asked of it.
+    let sent = upload(&whole, Some((0, &whole.as_bytes()[..begin + 4])));
+    match world.does("UploadFile", 1, sent).await {
+        Ok(told) => assert_ne!(told["complete"], true, "{told}"),
+        Err(code) => assert!(code.contains("WLT-0"), "{code}"),
+    }
+    // Cut before it was sent, in the account, the name, the amount and the currency.
+    let line = whole[begin..].split('\n').next().unwrap();
+    let ends = [
+        1,
+        3,
+        line.find(",A,").unwrap() + 2,
+        line.find(",XAF").unwrap() - 1,
+    ];
+    for (key, end) in (10..).step_by(10).zip(ends) {
+        let cut = &whole[..begin + end];
+        let sent = world.does("UploadFile", key, upload(cut, None)).await;
+        let file = sent.unwrap()["fileId"].as_str().unwrap().to_owned();
+        refused(
+            world
+                .does("CheckFile", key + 1, json!({ "fileId": file }))
+                .await,
+            "WLT-2162",
+        );
+        assert!(world.submit(key + 2, &file).await.is_err());
+    }
+    assert_eq!(world.one("SELECT count(*) FROM business.orders"), "0");
+    assert_eq!(vault.said().submits, 0);
+}
+
+// Verifies: BUS-035, BUS-036, BUS-037, BUS-040, BUS-043. Example: BUS-036/a. Fault: F-49.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_is_approved_as_one_and_every_line_is_paid_once() {
     let (world, vault) = company().await;

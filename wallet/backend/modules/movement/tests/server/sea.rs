@@ -15,7 +15,7 @@ use kit_money::{Currency, Money};
 use movement::{
     Answer, Class, Departure, Fault, Gate, Movement, MovementAmountMode, MovementEndpoint,
     MovementEndpointKind, MovementQuote, Network, Payee, Payees, Permission, QuoteRequest, Request,
-    Route, SendRules, Silence, op,
+    Route, Ruling, SendRules, Silence, op,
 };
 
 use crate::world::{Person, World, code, key, money};
@@ -41,6 +41,8 @@ pub(crate) struct Sea {
     /// The reference that the external system gives with its answers.
     pub(crate) reference: Mutex<String>,
     pub(crate) shut: AtomicBool,
+    /// Whether the guard refuses for good.
+    pub(crate) refuses: AtomicBool,
     pub(crate) permits: AtomicU32,
     /// Which of the two outbound types is quoted.
     pub(crate) instant: AtomicBool,
@@ -64,6 +66,7 @@ pub(crate) fn route(connector: &str, cost: i64, available: bool) -> Route {
         connector: connector.to_owned(),
         network: format!("net-of-{connector}"),
         available,
+        cut_off: false,
         cost,
         seconds: 10,
         amounts: (1, 1_000_000_000),
@@ -79,12 +82,14 @@ impl Default for Sea {
             billers: Mutex::default(),
             reference: Mutex::new("ref-1".to_owned()),
             shut: AtomicBool::new(false),
+            refuses: AtomicBool::new(false),
             permits: AtomicU32::new(0),
             instant: AtomicBool::new(false),
             until: Mutex::new("2026-03-10T09:01:00.000Z"),
             rules: Mutex::new(SendRules {
                 routes: vec![route("bank-9", 1, false), route(BANK, 5, true)],
                 deadline_ms: 400 * 24 * 60 * MINUTE,
+                send_window_ms: 60 * MINUTE,
                 enquiry_ms: vec![5_000, 15_000, MINUTE],
                 unknown_alert_ms: 15 * MINUTE,
             }),
@@ -204,10 +209,7 @@ impl Payees for Sea {
 }
 
 impl Gate for Sea {
-    fn permit<'a>(
-        &'a self,
-        _: &'a Departure,
-    ) -> Work<'a, Option<Permission>, kit_contract::Refused> {
+    fn permit<'a>(&'a self, _: &'a Departure) -> Work<'a, Option<Ruling>, kit_contract::Refused> {
         let shut = self.shut.load(Ordering::SeqCst);
         let nth = self.permits.fetch_add(1, Ordering::SeqCst);
         let mut id = [0; 16];
@@ -220,7 +222,12 @@ impl Gate for Sea {
             permit,
             not_after_ms: not_after.unix_millis(),
         };
-        Box::pin(async move { Ok((!shut).then_some(given)) })
+        let ruling = if self.refuses.load(Ordering::SeqCst) {
+            Ruling::Refused
+        } else {
+            Ruling::Permitted(given)
+        };
+        Box::pin(async move { Ok((!shut).then_some(ruling)) })
     }
 }
 

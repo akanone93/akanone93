@@ -215,6 +215,14 @@ async fn an_organisation_needs_every_owner_and_a_proven_representative() {
         .unwrap();
     let organisation = serde_json::json!({"organisation": {
         "registrationNumber": "R-1", "country": "ZZ"}});
+    // A company of a place that is not served is refused before any register is asked.
+    world.fake.state().places = Some(vec!["XX".to_owned()]);
+    let data = Some(text(&organisation));
+    let done = world
+        .submit(representative, id, "organisation_data", data)
+        .await;
+    refused_with(done, "WLT-1570");
+    world.fake.state().places = Some(vec!["ZZ".to_owned()]);
     world
         .submit(
             representative,

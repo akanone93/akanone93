@@ -17,6 +17,7 @@ pub(crate) fn reason(fault: &Fault) -> Option<String> {
     use wallets::Fault as Wallet;
     match fault {
         Fault::Refused(error) => Some(registered(error)),
+        Fault::CutOff(error) => Some(registered(error)),
         Fault::Ended(code) => Some(code.to_string()),
         Fault::Wallet(Wallet::Refused(error)) => Some(registered(error)),
         Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Some(registered(error)),

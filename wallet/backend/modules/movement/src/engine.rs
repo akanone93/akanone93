@@ -7,7 +7,8 @@ use std::sync::Arc;
 
 use kit_contract::{Caller, Channel, Declared};
 use kit_db::{DbError, RowId};
-use kit_errors::GeneralError;
+use kit_errors::codes::settlement::Settlement;
+use kit_errors::{Class, GeneralError, ModuleError, Retry, Statement};
 use kit_ids::{
     BusinessZone, CellId, Clock, ClosingTime, DeviceId, OutsideAccountId, PartyId, Random,
     SessionId, WalletId,
@@ -18,6 +19,24 @@ use wallets::{NativeProvider, Wallets};
 
 use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
 use crate::{MovementEndpoint, MovementEndpointKind, MovementError};
+
+/// The refusal of `settlement` for a counterparty whose position has reached its cap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("the counterparty is cut off")]
+pub struct CutOff;
+
+impl ModuleError for CutOff {
+    type Code = Settlement;
+
+    fn statement(&self) -> Statement<Settlement> {
+        Statement {
+            code: Settlement::COUNTERPARTY_CUT_OFF,
+            class: Class::FailedPrecondition,
+            retry: Retry::No,
+            next_step: None,
+        }
+    }
+}
 
 /// Why the engine did not do what was asked.
 #[derive(Debug, thiserror::Error)]
@@ -46,6 +65,9 @@ pub enum Fault {
     /// A confirmer of the movement has ended, with the code of `identity` for it (`IDN-054`).
     #[error("a confirmer of the movement has ended")]
     Ended(kit_errors::Code),
+    /// Every counterparty that could carry it has reached its cap (`STL-041`).
+    #[error("{0}")]
+    CutOff(#[from] CutOff),
     /// Nobody can say what has ended; the movement waits.
     #[error("it is not known what has ended")]
     EndsUnknown,

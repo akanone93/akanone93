@@ -256,7 +256,7 @@ that a statement should show and does not, other amounts, lines shown twice, bal
 outcomes that were open or final in another way. An account without a statement ends the comparison: silence is no
 agreement. It ends with 0 (agrees), 2 (differs) or 1 (not carried out), and changes nothing.
 
-**Open in FWA-21:** `cell.prepare`, `cell.restore`, `cell.replay`, `cell.level`, `part.replace`, `part.rollback`.
+**Open in FWA-21:** `cell.restore`, `cell.replay`, `cell.level`, `part.replace`, `part.rollback`.
 
 ## Calls that a service hands on (2027-01-01)
 
@@ -270,3 +270,40 @@ whose address its file names (`movement.address`, `wallets.address`, `pricing.ad
 **Closed until A-15:** the module behind takes a person without a calling module only from a program at the edge, so every
 such call ends with "not allowed". `kit/program/tests/all/relay.rs` holds this state; its first status changes with the
 answer. An approval of a person reaches the module only after the same answer.
+
+## Faults of the catalogue with a test (HRD-14, 2027-01-01)
+
+| Fault | Test |
+|---|---|
+| F-06 second copy gone | `kit/program/tests/copies.rs` |
+| F-08 full disk, of the tables and of the log | `modules/ledger/tests/full_disk.rs`; the alert at 80% belongs to the machine and is open |
+| F-23 callback before the answer, F-53 guard away or refusing | `modules/movement/tests/server/sending_window.rs` |
+| F-34 clock that jumps, F-47 certificate not renewed | `kit/wire/src/sound.rs`, `kit/edge` |
+| F-37 migration interrupted | `kit/db/tests/server/migrations.rs` |
+| F-49 file cut off | `modules/business/tests/server/files.rs` |
+
+**Without a test:** F-03 F-04 F-05 F-12 F-17 F-19 F-30 F-32 F-33 F-36 F-38 F-42 F-48 F-52 F-54 to F-60. Most need several
+machines (G1) or the programs of other sessions.
+
+## Money that may not leave (MOV-112 to MOV-114, 2027-01-01)
+
+`0501_movement_send_window` keeps with every hold until when the money may leave. Nothing is sent after it, no permission
+outlives it, and "could not be sent" is said only after it; the database holds all three for every role. A refusal of the
+guard ends the movement with `WLT-1120`, the end of the time with `WLT-1113`; both free the money in the same transaction.
+For the program of the engine (FWA-06): `Gate::permit` answers a `Ruling`, `Departure.until_ms` is the last moment for the
+gate, and `SendRules.send_window_ms` takes `movement.sendWindow`.
+
+`Route.cut_off` carries the position of the counterparty from `settlement` (`STL-041`): a quote and a new movement end
+with `WLT-1262`, what is authorised before still leaves. **Open:** the engine fills it from
+`settlement.positionChanged`, within 5 s; while it does not know the position it states `true`.
+
+## Places that are served (CFG-064, 2027-01-01)
+
+`onboarding` refuses an address, and the country of a company, that the institution does not list in `places` of its
+document (`WLT-1570`). Without a list nobody is served. Shops of a merchant and agents state no place yet, so they ask
+nothing.
+
+## Tests that end with the calendar
+
+The ledger compares a hold with the clock of its server. `movement` tests place holds until 2027-04-14 and one until
+2027-05-01; after these days they fail, as `a_guardianship_ends_on_the_birthday_of_majority` does from 2027-03-10.

@@ -12,7 +12,7 @@ use kit_contract::shared::closure::Obligation;
 use kit_contract::testing::Ask;
 use kit_contract::{
     Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Halted, Module,
-    Principal, Refusal, UuidText, Value, Wire, testing,
+    Principal, Refusal, Refused, UuidText, Value, Wire, testing,
 };
 use kit_db::{Cause, Context};
 use kit_ids::{
@@ -58,6 +58,8 @@ pub(crate) const STEPS: &[&str] = &[
 #[expect(clippy::struct_excessive_bools, reason = "switches of the test")]
 pub(crate) struct State {
     pub(crate) pack: Option<Pack>,
+    /// The countries that are served; nothing while nobody can say.
+    pub(crate) places: Option<Vec<String>>,
     pub(crate) certified: bool,
     /// What the connector of a kind answers instead of passing.
     pub(crate) answers: BTreeMap<&'static str, CheckAnswer>,
@@ -153,6 +155,15 @@ impl Checks for Fake {
 impl Rules for Fake {
     async fn pack(&self) -> Option<Pack> {
         self.state().pack.clone()
+    }
+
+    async fn place(&self, country: &str, _: Option<&str>) -> Option<Result<(), Refused>> {
+        let served = self.state().places.clone()?;
+        Some(if served.iter().any(|one| one == country) {
+            Ok(())
+        } else {
+            Err(Refused::of(configuration::ConfigError::PlaceNotServed))
+        })
     }
 }
 
@@ -566,6 +577,7 @@ impl World {
         {
             let mut state = fake.state();
             state.pack = Some(pack());
+            state.places = Some(vec!["ZZ".to_owned()]);
             state.certified = true;
             state.rating_high = Some(false);
             state.delete_after = Some(day("2027-01-01"));

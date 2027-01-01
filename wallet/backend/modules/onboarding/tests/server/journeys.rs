@@ -102,6 +102,19 @@ async fn a_journey_is_versioned_and_a_started_application_keeps_its_version() {
         .push("address".to_owned());
     world.give_until(MINE, id, "1000000001", "").await;
     assert_eq!(world.state_of(id), "collecting");
+    // Nobody can say whether the place is served, or it is not: the step stays open.
+    for (places, reason) in [
+        (None, "DEPENDENCY_UNAVAILABLE"),
+        (Some(vec![]), "WLT-1570"),
+        (Some(vec!["XX".to_owned()]), "WLT-1570"),
+    ] {
+        world.fake.state().places = places;
+        let address = World::data("address", "");
+        let done = world.submit(MINE, id, "address", address).await;
+        refused_with(done, reason);
+        assert_eq!(world.state_of(id), "collecting");
+    }
+    world.fake.state().places = Some(vec!["ZZ".to_owned()]);
     let address = World::data("address", "");
     world.submit(MINE, id, "address", address).await.unwrap();
     assert_eq!(world.state_of(id), "approved");

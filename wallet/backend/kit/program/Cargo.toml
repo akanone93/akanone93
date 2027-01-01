@@ -56,5 +56,9 @@ rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs",
 tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "test-util", "time"] }
 
 [[test]]
+name = "copies"
+path = "tests/copies.rs"
+
+[[test]]
 name = "all"
 path = "tests/all/main.rs"

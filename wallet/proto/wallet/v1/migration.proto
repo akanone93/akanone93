@@ -433,6 +433,8 @@ message MigrationRejection {
   string field = 3;
   // Reason. Type: code.
   string reason = 4;
+  // Registered code of the reason, where it has one. Type: code.
+  optional string error_code = 5;
 }
 
 // Quality.

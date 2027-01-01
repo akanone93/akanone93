@@ -32,10 +32,10 @@ whoever found it, after a test exists that fails without the correction.
 | HRD-11 | An intruder inside each part | W-REVIEW | G1 | XL | open | BRC-001 BRC-003–005 BRC-008 BRC-010 BRC-011 PRT-581 VER-096–098 |
 | HRD-12 | Attack programs that use strong language models | W-REVIEW | HRD-11 | XL | open | BRC-006 BRC-007 SCR-115 VER-099 |
 | HRD-13 | Keys: register, key service, exchange, destruction | W-GUARD | G1 | XL | open | SCR-022 SCR-031–033 SCR-035 SCR-037 SCR-038 SCR-172 WAL-094 |
-| HRD-14 | Every fault of the catalogue | W-CORE | G1 | L | open | VER-070 VER-071 |
+| HRD-14 | Every fault of the catalogue | W-CORE | G1 | L | doing | VER-070 VER-071 |
 | HRD-15 | Fuzzing of every reader of outside data, both products | P-SEC | G1 D-12 | M | open | QA-004 VER-092 |
 | HRD-16 | Scans of servers, portals and Studio | P-SEC | G1 | M | open | QA-008 SEC-109 VER-093 VER-094 |
-| HRD-17 | The tests themselves: coverage, planted mistakes, unstable tests, pictures | W-CORE | G1 | L | open | QLT-050 VER-005 VER-032 VER-102 VER-131–133 VER-140 |
+| HRD-17 | The tests themselves: coverage, planted mistakes, unstable tests, pictures | W-CORE | G1 | L | doing | QLT-050 VER-005 VER-032 VER-102 VER-131–133 VER-140 |
 
 ## Phones, platform, release line, people
 

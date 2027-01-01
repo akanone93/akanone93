@@ -78,7 +78,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `QLT-030` | A movement or journal **MUST** be confirmed to a caller only after it is stored durably on the primary database and at least one replica in another zone. Where three zones exist, two replicas **MUST** exist, so that the loss of one zone does not stop commits. If no replica can confirm, then the engine **MUST** refuse new movements instead of confirming without one. | F | High | SPEC |
+| `QLT-030` | A movement or journal **MUST** be confirmed to a caller only after it is stored durably on the primary database and at least one replica in another zone. Where three zones exist, two replicas **MUST** exist, so that the loss of one zone does not stop commits. If no replica can confirm, then the engine **MUST** refuse new movements instead of confirming without one. | F | High | WIP |
 | `QLT-031` | Failover to the replica in another zone **MUST** lose no data and complete within 60 s. | F | High | SPEC |
 | `QLT-032` | After the loss of all zones of a cell, service **MUST** be restored at another place within 2 h, and nothing that had a proof 5 s before the loss **MUST** be missing. Movements of these last seconds **MUST** be found by comparison with networks, gates, agents' devices and statements ([recovery](recovery.md) §4). | F, R | High | SPEC |
 | `QLT-033` | The archive **MUST** allow a restore to any second of the last 35 days, be encrypted with the institution's key, and lie at a second place under another administration where nothing can be changed or deleted. | F, S | High | SPEC |

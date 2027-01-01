@@ -107,7 +107,7 @@ impl Browser {
         let pages = pages.ok_or(StartFault::Keys("the pages"))?;
         let (health, grace) = (self.common.health, self.common.grace);
         let ground = self.common.ground(self.kind.owner)?;
-        let copy = ground.copy;
+        let (copy, sound) = (ground.copy, ground.sound);
         let site = Site {
             origin: self.origin,
             pages,
@@ -139,7 +139,7 @@ impl Browser {
             grace,
         );
         tokio::select! {
-            () = health::serve(stop.health(&copy), own) => Err(StartFault::Serve("its health")),
+            () = health::serve(stop.health(&copy, sound), own) => Err(StartFault::Serve("its health")),
             () = ground.owner.follow(&copy) => Ok(()),
             () = stop.listen() => Ok(()),
             ended = served => ended.map_err(|_| StartFault::Serve("TLS")),

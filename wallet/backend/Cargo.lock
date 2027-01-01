@@ -2806,6 +2806,7 @@ name = "onboarding"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "configuration",
  "kit-class",
  "kit-contract",
  "kit-db",

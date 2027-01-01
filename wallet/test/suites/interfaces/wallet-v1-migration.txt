@@ -104,6 +104,7 @@ wallet.v1.MigrationQuality.missing 3 uint32
 wallet.v1.MigrationQuality.object_type 1 string
 wallet.v1.MigrationQuality.outdated 5 uint32
 wallet.v1.MigrationQuality.owner 6 string
+wallet.v1.MigrationRejection.error_code 5 optional string
 wallet.v1.MigrationRejection.field 3 string
 wallet.v1.MigrationRejection.line 2 uint32
 wallet.v1.MigrationRejection.object_type 1 string

@@ -176,11 +176,24 @@ impl<P: Ports> OnboardingModule<P> {
                 self.person_step(ctx, pack, id, person).await
             }
             (_, Some(data)) => {
+                if let OnboardingStepData::Address(address) = data {
+                    let region = address.region.as_ref();
+                    let region = region.map(|region| region.reveal_for(&Within).clone());
+                    let country = address.country.as_str();
+                    self.served(country, region.as_deref()).await?;
+                }
                 let written = written(pack, step, data)?;
                 self.store(ctx, pack, id, step, &written, None).await
             }
             (_, None) => Err(Fault::invalid("data")),
         }
+    }
+
+    /// Refuses a place that the institution does not serve (`CFG-064`). Unknown is a no.
+    pub(crate) async fn served(&self, country: &str, region: Option<&str>) -> Result<(), Fault> {
+        let said = self.ports.place(country, region).await;
+        let said = said.ok_or(Fault::unanswered())?;
+        said.map_err(|refused| Fault::Passed(Box::new(refused)))
     }
 
     /// Ownership, end, device and order, before anything is done for the step.
