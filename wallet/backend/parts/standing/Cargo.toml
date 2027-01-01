@@ -12,6 +12,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Values of a country pack without its signature, for tests only.
+testing = []
+
 [dependencies]
 configuration = { path = "../../modules/configuration" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }

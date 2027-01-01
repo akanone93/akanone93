@@ -51,17 +51,24 @@ fn whole(span: Duration, key: &'static str) -> Result<u32, ConfigFault> {
     u32::try_from(span.as_secs()).map_err(|_| wrong(key, "a shorter span"))
 }
 
-/// `store:per cent:days`, one entry for each store.
+const STORES: &str = "lending.appStoreRules";
+
 fn stores(chosen: &Chosen) -> Result<Vec<StoreRule>, ConfigFault> {
-    const KEY: &str = "lending.appStoreRules";
-    if chosen.law(KEY).is_none() {
+    let own = chosen.law(STORES).map(|_| chosen.law_words(STORES));
+    store_rules(own.as_deref())
+}
+
+/// `store:per cent:days`, one entry for each store; without entries what the register says.
+fn store_rules(own: Option<&[String]>) -> Result<Vec<StoreRule>, ConfigFault> {
+    const KEY: &str = STORES;
+    let Some(own) = own else {
         // What the register delivers in words.
         return Ok(vec![StoreRule {
             store: "iphone".to_owned(),
             cost_above: Some(Ppm::new(36 * PERCENT).map_err(|_| wrong(KEY, "a share"))?),
             repaid_within_days: Some(60),
         }]);
-    }
+    };
     let read = |entry: &String| {
         let mut parts = entry.split(':');
         let (store, cost, days) = (parts.next()?, parts.next()?, parts.next()?);
@@ -72,7 +79,7 @@ fn stores(chosen: &Chosen) -> Result<Vec<StoreRule>, ConfigFault> {
             repaid_within_days: Some(days.parse().ok()?),
         })
     };
-    let all: Option<Vec<_>> = chosen.law_words(KEY).iter().map(read).collect();
+    let all: Option<Vec<_>> = own.iter().map(read).collect();
     all.filter(|all| !all.is_empty())
         .ok_or(wrong(KEY, "entries `store:per cent:days`"))
 }
@@ -271,6 +278,10 @@ fn close_unfit(terms: &mut Terms) -> bool {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+    use std::sync::Arc;
+
+    use kit_contract::Module;
+    use kit_telemetry::Buffer;
     use serde_json::json;
 
     use super::*;
@@ -279,9 +290,13 @@ mod tests {
         Ppm::new(parts).unwrap()
     }
 
+    const REGISTER: &str = include_str!("../../../../registers/settings/lending.json");
+
     fn terms_of(products: Vec<Product>) -> Terms {
-        let register = include_str!("../../../../registers/settings/lending.json");
-        let chosen = Chosen::delivered(register).unwrap();
+        read(&Chosen::delivered(REGISTER).unwrap(), products).unwrap()
+    }
+
+    fn read(chosen: &Chosen, products: Vec<Product>) -> Result<Terms, StartFault> {
         let register = include_str!("../../../../registers/settings/parties.json");
         let parties = Chosen::delivered(register).unwrap();
         let caps = Caps {
@@ -302,13 +317,168 @@ mod tests {
         let own = (products, (1, vec![rule]));
         let allowed = (caps, CostMethod::Effective);
         made(
-            &chosen,
+            chosen,
             &parties,
             Currency::parse("XAF").unwrap(),
             own,
             allowed,
         )
-        .unwrap()
+    }
+
+    /// The register of the module with another value for the row of this key.
+    fn with(key: &str, value: &str) -> Chosen {
+        Chosen::delivered(&register_with(key, value)).unwrap()
+    }
+
+    fn register_with(key: &str, value: &str) -> String {
+        let mut register: serde_json::Value = serde_json::from_str(REGISTER).unwrap();
+        let rows = register["settings"].as_array_mut().unwrap();
+        let own = |row: &&mut serde_json::Value| {
+            let keys = row["keys"].as_array().unwrap();
+            keys.iter().any(|own| own == key)
+        };
+        rows.iter_mut().find(own).unwrap()["default"] = value.into();
+        register.to_string()
+    }
+
+    // Verifies: CFG-113, LND-002.
+    #[test]
+    fn every_setting_of_lending_changes_the_terms() {
+        let delivered = terms_of(Vec::new());
+        let order = "interest, costs, penalty, principal";
+        for (key, value) in [
+            ("lending.maxInstalmentShare", "25%"),
+            ("lending.exposureLimit", "750000"),
+            ("lending.offerValidity", "3 d"),
+            ("lending.applicationLifetime", "10 d"),
+            ("lending.reasonCount", "2"),
+            ("lending.reviewRequestTime", "60 d"),
+            ("lending.firstDueMin", "9 d, 45 d"),
+            ("lending.firstDueMax", "15 d, 60 d"),
+            ("lending.cancellationReturnTime", "20 d"),
+            ("lending.protectedAmount", "400"),
+            ("lending.allocationOrder", order),
+            ("lending.reminderPlan", "−1, 0, 5 d"),
+            ("lending.reminderWindow", "09:00–18:00"),
+            ("lending.provisionRates", "current 2%, then 5, 25, 50, 100%"),
+            ("lending.provisionReview", "20% of the allowance"),
+            ("lending.hardshipAnswerTime", "3 bd"),
+            ("lending.guarantorWait", "48 h"),
+            ("lending.guaranteeShare", "60%"),
+            ("lending.guarantorDocuments", "guarantee"),
+            ("lending.bureauCorrectionTime", "12 d"),
+            ("lending.providerCacheAge", "5 min"),
+            ("lending.ussdMaxAmount", "900"),
+        ] {
+            let changed = read(&with(key, value), Vec::new()).unwrap();
+            assert_ne!(changed, delivered, "{key}");
+        }
+        // What cannot be understood stops the program; it never stands for the delivered value.
+        for (key, value) in [
+            ("lending.maxInstalmentShare", "2.5%"),
+            ("lending.reasonCount", "300"),
+            (
+                "lending.allocationOrder",
+                "costs, costs, interest, principal",
+            ),
+            ("lending.reminderWindow", "20:00–08:00"),
+            ("lending.provisionRates", "current 9%, then 5, 25, 50, 100%"),
+            ("lending.protectedAmount", "much"),
+        ] {
+            assert!(read(&with(key, value), Vec::new()).is_err(), "{key}");
+        }
+    }
+
+    // Verifies: CFG-113, LND-002.
+    #[test]
+    fn the_rules_of_the_stores_are_read_whole_or_refused() {
+        let rule = |store: &str, percent: i32, days| StoreRule {
+            store: store.to_owned(),
+            cost_above: Some(ppm(percent * PERCENT)),
+            repaid_within_days: Some(days),
+        };
+        let of = |entries: &[&str]| {
+            let entries: Vec<_> = entries.iter().map(|one| (*one).to_owned()).collect();
+            store_rules(Some(&entries))
+        };
+        assert_eq!(store_rules(None).unwrap(), [rule("iphone", 36, 60)]);
+        let both = of(&["iphone:30:90", "android:20:61"]).unwrap();
+        assert_eq!(both, [rule("iphone", 30, 90), rule("android", 20, 61)]);
+        for wrong in [
+            "iphone",
+            "iphone:30",
+            "iphone:30:90:1",
+            ":30:90",
+            "iphone:x:90",
+        ] {
+            let fault = of(&["android:20:61", wrong]).unwrap_err();
+            let named = matches!(fault, ConfigFault::Invalid("lending.appStoreRules", _));
+            assert!(named, "{wrong}");
+        }
+        assert!(of(&[]).is_err());
+    }
+
+    /// A register in the country XU, where these keys have other values.
+    fn in_country(register: &str, values: &[(&str, serde_json::Value)]) -> Chosen {
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let own = Chosen::pack_with(own, values).unwrap();
+        let base = include_str!("../../../../countries/xb/pack.json");
+        Chosen::of_pack(register, &own, Some(base)).unwrap()
+    }
+
+    // Verifies: CFG-113, LND-002.
+    #[test]
+    fn a_lender_outside_offers_nothing_here() {
+        let offered = |chosen: &Chosen| {
+            let parties = include_str!("../../../../registers/settings/parties.json");
+            let parties = Chosen::delivered(parties).unwrap();
+            let rule = json!({"decision": {"version": 1, "rules": [{"field": "age",
+                "least": 18, "reason": "age", "refuses": true}]}});
+            let rules = [(("loan_products".to_owned(), "rules".to_owned()), rule)];
+            let loans = rulings::loans(&rules.into()).unwrap();
+            let random = Arc::new(kit_ids::SystemRandom);
+            let institution = "ins_01jv000000e00800000000000a".parse().unwrap();
+            let alerts = Alerts::new(
+                Module::Lending,
+                institution,
+                random,
+                Arc::new(Buffer::new(10)),
+            );
+            let currency = Currency::parse("XAF").unwrap();
+            terms(chosen, &parties, currency, loans, &alerts).unwrap()
+        };
+        assert!(offered(&in_country(REGISTER, &[])).is_some());
+        let outside = register_with("lending.mode", "`connected`");
+        assert!(offered(&in_country(&outside, &[])).is_none());
+    }
+
+    // Verifies: CFG-113, LND-002.
+    #[test]
+    fn the_law_on_loans_comes_from_the_pack_and_without_it_nothing_is_lent() {
+        let (caps_of_xu, method) = caps(&in_country(REGISTER, &[])).unwrap();
+        assert_eq!(caps_of_xu.yearly_cost_max, Some(ppm(300_000)));
+        assert_eq!(caps_of_xu.cancellation_min_days, 10);
+        assert_eq!(method, CostMethod::Nominal);
+        let changed = in_country(
+            REGISTER,
+            &[
+                ("loans.yearlyCostMax", json!(24)),
+                ("loans.coolingOffDays", json!(14)),
+                ("loans.yearlyCostMethod", json!("effective")),
+            ],
+        );
+        let (changed, method) = caps(&changed).unwrap();
+        assert_eq!(changed.yearly_cost_max, Some(ppm(240_000)));
+        assert_eq!(changed.cancellation_min_days, 14);
+        assert_eq!(method, CostMethod::Effective);
+        for key in ["loans.coolingOffDays", "loans.yearlyCostMethod"] {
+            assert!(
+                caps(&in_country(REGISTER, &[(key, json!("none"))])).is_none(),
+                "{key}"
+            );
+        }
+        // A pack that says nothing at all allows nothing.
+        assert!(caps(&Chosen::delivered(REGISTER).unwrap()).is_none());
     }
 
     // Verifies: LND-002, LND-004, CFG-116.

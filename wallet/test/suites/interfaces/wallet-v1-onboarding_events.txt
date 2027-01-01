@@ -25,6 +25,7 @@ wallet.v1.OnboardingCompleted.level 4 string
 wallet.v1.OnboardingCompleted.party_id 2 string
 wallet.v1.OnboardingExpired.application_id 1 string
 wallet.v1.OnboardingExpired.last_step_code 2 optional string
+wallet.v1.OnboardingExpired.party_id 3 optional string
 wallet.v1.OnboardingFirstUsed.application_id 3 string
 wallet.v1.OnboardingFirstUsed.outlet_id 2 string
 wallet.v1.OnboardingFirstUsed.party_id 1 string
@@ -32,8 +33,10 @@ wallet.v1.OnboardingLevelReached.new_level 3 string
 wallet.v1.OnboardingLevelReached.old_level 2 string
 wallet.v1.OnboardingLevelReached.party_id 1 string
 wallet.v1.OnboardingRefused.application_id 1 string
+wallet.v1.OnboardingRefused.party_id 3 optional string
 wallet.v1.OnboardingRefused.reason_code 2 string
 wallet.v1.OnboardingReviewNeeded.application_id 1 string
+wallet.v1.OnboardingReviewNeeded.party_id 3 optional string
 wallet.v1.OnboardingReviewNeeded.reason_code 2 string
 wallet.v1.OnboardingStarted.application_id 1 string
 wallet.v1.OnboardingStarted.channel 4 OnboardingChannel

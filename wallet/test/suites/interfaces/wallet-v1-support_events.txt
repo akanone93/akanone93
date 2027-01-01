@@ -21,6 +21,7 @@ wallet.v1.SupportComplaintDelayed.party_id 2 string
 wallet.v1.SupportComplaintDelayed.reason_code 5 string
 wallet.v1.SupportComplaintEscalated.complaint_id 1 string
 wallet.v1.SupportComplaintEscalated.level 2 uint32
+wallet.v1.SupportComplaintEscalated.party_id 4 string
 wallet.v1.SupportComplaintEscalated.reason_code 3 string
 wallet.v1.SupportComplaintReceived.category 4 string
 wallet.v1.SupportComplaintReceived.complaint_id 1 string

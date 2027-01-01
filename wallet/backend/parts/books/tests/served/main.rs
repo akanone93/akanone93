@@ -178,6 +178,11 @@ async fn prices_come_from_the_newest_signed_snapshot_or_not_at_all() {
     assert_eq!(prices.rate_rules(), Some((900_000, 50_000)));
     // The country asks for 24 h, the delivered value is 4 h.
     assert_eq!(prices.raise_delay(party), Some(24 * 3_600_000));
+    // What the institution chooses counts, as long as it is stricter than the country.
+    let own = r#""pricing.limitRaiseDelay":"48 h","pricing.rateMaxJump":"3%""#;
+    world.follow(own, &lists());
+    assert_eq!(prices.raise_delay(party), Some(48 * 3_600_000));
+    assert_eq!(prices.rate_rules(), Some((900_000, 30_000)));
     assert_eq!(prices.languages().unwrap(), ["en"]);
     // A customer without a known level is nobody.
     assert!(prices.customer(party).is_none());

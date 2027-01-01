@@ -9,15 +9,18 @@ message wallet.v1.PaymentDebitExecuted
 message wallet.v1.PaymentDebitRefused
 message wallet.v1.PaymentTokenMissing
 message wallet.v1.PaymentTokenReady
+wallet.v1.PaymentAutoPayFailed.party_id 4 string
 wallet.v1.PaymentAutoPayFailed.reason_code 3 string
 wallet.v1.PaymentAutoPayFailed.run_id 1 string
 wallet.v1.PaymentAutoPayFailed.saved_biller_id 2 string
 wallet.v1.PaymentAutoPayUpcoming.amount 3 Money
+wallet.v1.PaymentAutoPayUpcoming.party_id 5 string
 wallet.v1.PaymentAutoPayUpcoming.pay_date 4 string
 wallet.v1.PaymentAutoPayUpcoming.run_id 1 string
 wallet.v1.PaymentAutoPayUpcoming.saved_biller_id 2 string
 wallet.v1.PaymentBillDue.amount 2 Money
 wallet.v1.PaymentBillDue.due_date 3 string
+wallet.v1.PaymentBillDue.party_id 4 string
 wallet.v1.PaymentBillDue.saved_biller_id 1 string
 wallet.v1.PaymentBillMismatchReported.biller_id 2 string
 wallet.v1.PaymentBillMismatchReported.lookup_id 1 string
@@ -51,6 +54,8 @@ wallet.v1.PaymentDebitRefused.payee_name_hash 3 string
 wallet.v1.PaymentDebitRefused.reason 7 optional string
 wallet.v1.PaymentTokenMissing.biller_id 2 string
 wallet.v1.PaymentTokenMissing.movement_id 3 string
+wallet.v1.PaymentTokenMissing.party_id 4 string
 wallet.v1.PaymentTokenMissing.purchase_id 1 string
 wallet.v1.PaymentTokenReady.movement_id 2 string
+wallet.v1.PaymentTokenReady.party_id 3 string
 wallet.v1.PaymentTokenReady.purchase_id 1 string

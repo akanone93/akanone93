@@ -6,18 +6,22 @@ wallet.v1.MerchantPaymentReceived.amount 5 Money
 wallet.v1.MerchantPaymentReceived.merchant_id 1 string
 wallet.v1.MerchantPaymentReceived.method 6 string
 wallet.v1.MerchantPaymentReceived.movement_id 4 string
+wallet.v1.MerchantPaymentReceived.party_ids 7 repeated string
 wallet.v1.MerchantPaymentReceived.shop_id 2 string
 wallet.v1.MerchantPaymentReceived.till_id 3 optional string
 wallet.v1.MerchantRefundMade.amount 4 Money
 wallet.v1.MerchantRefundMade.merchant_id 1 string
 wallet.v1.MerchantRefundMade.movement_id 2 string
 wallet.v1.MerchantRefundMade.original_movement_id 3 string
+wallet.v1.MerchantRefundMade.party_ids 5 repeated string
 wallet.v1.MerchantRegistered.category 3 string
 wallet.v1.MerchantRegistered.kind 2 string
 wallet.v1.MerchantRegistered.merchant_id 1 string
+wallet.v1.MerchantRegistered.party_ids 5 repeated string
 wallet.v1.MerchantRegistered.settlement_terms 4 string
 wallet.v1.MerchantStatusChanged.merchant_id 1 string
 wallet.v1.MerchantStatusChanged.new_state 3 string
 wallet.v1.MerchantStatusChanged.old_state 2 string
+wallet.v1.MerchantStatusChanged.party_ids 6 repeated string
 wallet.v1.MerchantStatusChanged.reason_code 4 string
 wallet.v1.MerchantStatusChanged.terms 5 string

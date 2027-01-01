@@ -21,27 +21,36 @@ message wallet.v1.SavingsRateChanged
 message wallet.v1.SavingsRulePaused
 message wallet.v1.SavingsRuleSkipped
 wallet.v1.SavingsClaimChanged.claim_id 1 string
+wallet.v1.SavingsClaimChanged.party_ids 3 repeated string
 wallet.v1.SavingsClaimChanged.state 2 string
 wallet.v1.SavingsDepositClosed.amount 2 Money
 wallet.v1.SavingsDepositClosed.date 3 string
 wallet.v1.SavingsDepositClosed.deposit_id 1 string
+wallet.v1.SavingsDepositClosed.party_ids 4 repeated string
 wallet.v1.SavingsDepositMatured.amount 2 Money
 wallet.v1.SavingsDepositMatured.date 3 string
 wallet.v1.SavingsDepositMatured.deposit_id 1 string
+wallet.v1.SavingsDepositMatured.party_ids 4 repeated string
 wallet.v1.SavingsDepositMaturing.amount 2 Money
 wallet.v1.SavingsDepositMaturing.date 3 string
 wallet.v1.SavingsDepositMaturing.deposit_id 1 string
+wallet.v1.SavingsDepositMaturing.party_ids 4 repeated string
 wallet.v1.SavingsDepositOpened.amount 2 Money
 wallet.v1.SavingsDepositOpened.date 3 string
 wallet.v1.SavingsDepositOpened.deposit_id 1 string
+wallet.v1.SavingsDepositOpened.party_ids 4 repeated string
 wallet.v1.SavingsExitRequested.goal_id 1 string
+wallet.v1.SavingsExitRequested.party_ids 3 repeated string
 wallet.v1.SavingsExitRequested.time 2 string
 wallet.v1.SavingsGoalCreated.amount 2 Money
 wallet.v1.SavingsGoalCreated.goal_id 1 string
+wallet.v1.SavingsGoalCreated.party_ids 3 repeated string
 wallet.v1.SavingsGoalReached.amount 2 Money
 wallet.v1.SavingsGoalReached.goal_id 1 string
+wallet.v1.SavingsGoalReached.party_ids 3 repeated string
 wallet.v1.SavingsGroupChanged.group_id 1 string
 wallet.v1.SavingsGroupChanged.party_id 3 optional string
+wallet.v1.SavingsGroupChanged.party_ids 4 repeated string
 wallet.v1.SavingsGroupChanged.state 2 string
 wallet.v1.SavingsGroupContributionDue.amount 3 Money
 wallet.v1.SavingsGroupContributionDue.group_id 1 string
@@ -53,30 +62,39 @@ wallet.v1.SavingsGroupInvited.group_id 1 string
 wallet.v1.SavingsGroupInvited.party_id 2 string
 wallet.v1.SavingsGroupPayoutDecided.amount 3 Money
 wallet.v1.SavingsGroupPayoutDecided.group_id 1 string
+wallet.v1.SavingsGroupPayoutDecided.party_ids 5 repeated string
 wallet.v1.SavingsGroupPayoutDecided.request_id 2 string
 wallet.v1.SavingsGroupPayoutDecided.state 4 string
 wallet.v1.SavingsGroupVoteOpened.deadline 3 string
 wallet.v1.SavingsGroupVoteOpened.group_id 1 string
+wallet.v1.SavingsGroupVoteOpened.party_ids 4 repeated string
 wallet.v1.SavingsGroupVoteOpened.vote_id 2 string
 wallet.v1.SavingsGroupWithdrawalRequested.amount 3 Money
 wallet.v1.SavingsGroupWithdrawalRequested.group_id 1 string
+wallet.v1.SavingsGroupWithdrawalRequested.party_ids 5 repeated string
 wallet.v1.SavingsGroupWithdrawalRequested.request_id 2 string
 wallet.v1.SavingsGroupWithdrawalRequested.state 4 string
 wallet.v1.SavingsInterestPosted.gross 2 Money
 wallet.v1.SavingsInterestPosted.net 4 Money
+wallet.v1.SavingsInterestPosted.party_ids 5 repeated string
 wallet.v1.SavingsInterestPosted.subject_id 1 string
 wallet.v1.SavingsInterestPosted.tax 3 Money
+wallet.v1.SavingsPolicyBought.party_ids 3 repeated string
 wallet.v1.SavingsPolicyBought.policy_id 1 string
 wallet.v1.SavingsPolicyBought.state 2 string
+wallet.v1.SavingsPolicyChanged.party_ids 3 repeated string
 wallet.v1.SavingsPolicyChanged.policy_id 1 string
 wallet.v1.SavingsPolicyChanged.state 2 string
 wallet.v1.SavingsPremiumFailed.amount 2 Money
 wallet.v1.SavingsPremiumFailed.last_date 3 string
+wallet.v1.SavingsPremiumFailed.party_ids 4 repeated string
 wallet.v1.SavingsPremiumFailed.policy_id 1 string
 wallet.v1.SavingsRateChanged.date 2 string
 wallet.v1.SavingsRateChanged.product_code 1 string
 wallet.v1.SavingsRateChanged.rate 3 Ppm
+wallet.v1.SavingsRulePaused.party_ids 3 repeated string
 wallet.v1.SavingsRulePaused.reason 2 string
 wallet.v1.SavingsRulePaused.rule_id 1 string
+wallet.v1.SavingsRuleSkipped.party_ids 3 repeated string
 wallet.v1.SavingsRuleSkipped.reason 2 string
 wallet.v1.SavingsRuleSkipped.rule_id 1 string

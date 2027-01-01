@@ -30,6 +30,25 @@ pub struct Clearing {
     pub clock: Arc<dyn Clock>,
 }
 
+fn shares(chosen: &Chosen) -> Option<Shares> {
+    let key = "settlement.exposureWarn";
+    let texts = (0..3).filter_map(|at| chosen.text_at(key, at));
+    let found = texts.flat_map(str::split_whitespace);
+    let found = found.filter_map(|word| word.strip_suffix('%')?.parse().ok());
+    let found: Vec<u32> = found.collect();
+    let [first, second] = found.as_slice() else {
+        return None;
+    };
+    let fits = (10..=99).contains(first) && (10..=99).contains(second) && first < second;
+    let share = |percent: u32| i64::from(percent).checked_mul(10_000);
+    fits.then(|| {
+        Some(Shares {
+            first: share(*first)?,
+            second: share(*second)?,
+        })
+    })?
+}
+
 impl Clearing {
     /// The release, only while it is known to be the newest.
     fn release(&self) -> Option<Release> {
@@ -42,23 +61,7 @@ impl Clearing {
 
     /// Two shares of the cap in per cent, the second above the first.
     fn warnings(&self) -> Option<Shares> {
-        let chosen = Chosen::released(REGISTER, &self.release()?).ok()?;
-        let key = "settlement.exposureWarn";
-        let texts = (0..3).filter_map(|at| chosen.text_at(key, at));
-        let found = texts.flat_map(str::split_whitespace);
-        let found = found.filter_map(|word| word.strip_suffix('%')?.parse().ok());
-        let found: Vec<u32> = found.collect();
-        let [first, second] = found.as_slice() else {
-            return None;
-        };
-        let fits = (10..=99).contains(first) && (10..=99).contains(second) && first < second;
-        let share = |percent: u32| i64::from(percent).checked_mul(10_000);
-        fits.then(|| {
-            Some(Shares {
-                first: share(*first)?,
-                second: share(*second)?,
-            })
-        })?
+        shares(&Chosen::released(REGISTER, &self.release()?).ok()?)
     }
 
     fn today(&self) -> Option<String> {
@@ -144,5 +147,37 @@ impl Outside for Clearing {
     }
     absent! { Standing::Unknown =>
         standing(&str) -> Standing;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    // Verifies: CFG-113, STL-042.
+    #[test]
+    fn two_rising_shares_warn_and_anything_else_is_no_warning() {
+        let of = |value: &str| {
+            let row = format!(
+                r#"{{"settings": [{{"keys": ["settlement.exposureWarn"], "default": "{value}"}}]}}"#
+            );
+            let found = shares(&Chosen::delivered(&row).unwrap());
+            found.map(|shares| (shares.first, shares.second))
+        };
+        let delivered = shares(&Chosen::delivered(REGISTER).unwrap()).unwrap();
+        assert_eq!((delivered.first, delivered.second), (700_000, 900_000));
+        assert_eq!(of("60%, 70%"), Some((600_000, 700_000)));
+        for wrong in [
+            "70%, 60%",
+            "60%",
+            "5%, 70%",
+            "60%, 100%",
+            "60%, 70%, 80%",
+            "off",
+        ] {
+            assert_eq!(of(wrong), None, "{wrong}");
+        }
     }
 }

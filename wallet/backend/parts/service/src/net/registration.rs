@@ -177,7 +177,7 @@ mod tests {
         let given = accepted(party, &text, "en", application);
         consent::GiveRequest::accept(given).unwrap();
         risk::ScreenRequest::accept(screening(party)).unwrap();
-        ::messages::SendRequest::accept(one_time("+15550100199", "123456")).unwrap();
+        ::messages::SendRequest::accept(one_time("+12025550199", "123456")).unwrap();
     }
 
     // Verifies: PTY-006.

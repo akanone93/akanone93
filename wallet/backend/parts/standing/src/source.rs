@@ -262,7 +262,12 @@ impl Release {
 
     /// The days without business; nothing if the pack or a document names none that exists.
     pub(crate) fn rest(&self) -> Option<Rest> {
-        Rest::of(self.reader.pack(), &self.snapshot.documents, &self.day)
+        let of_pack = |key| self.law(key);
+        Rest::with(
+            of_pack("calendar.weekend"),
+            of_pack("holidays.list"),
+            &self.snapshot.documents,
+        )
     }
 
     /// The country of the pack.

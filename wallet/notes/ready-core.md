@@ -130,3 +130,15 @@ An application therefore ends in the review at best and is never approved by its
 `tests/harness/neighbour.rs` shows three of them. Open in the module: when the terms change between the step and the
 activation, the application waits and nobody asks for the new version. Open: A-08 and Q-20 of the sheet. The register of ports has grown by the
 22 ports of this module, which were missing in it because the module ran nowhere.
+
+## Checks: what proves what (2027-01-01)
+
+- `cargo run -p reqcheck check` does **not** run the rules about settings (`CFG-113`), alerts and
+  runbooks, the breach analysis, pictures of the interfaces and reasons of lint exceptions. They
+  run only as tests: `cargo test -p reqcheck`. Earlier slices of W-CORE were checked with the first
+  command alone and left six of these rules red on `plux3_cld`; all six hold again.
+- 259 settings are read by nothing and 308 have no test (`registers/readers/`).
+- The rule about readers compares the prefix `levels.`, so `levels.<n>.name` counts as read; nothing
+  reads it.
+- `make wallet-fakes-check` fails: `tools/cell-sim` and `tools/fuzz` link `kit-contract` with the
+  feature `suite`. Neither tool belongs to W-CORE.

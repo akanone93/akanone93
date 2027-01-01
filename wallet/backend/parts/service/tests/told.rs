@@ -43,7 +43,7 @@ use serde_json::json;
 const LOAN: &str = "lon_01jv000000e00800000000000k";
 const PERSON: &str = "pty_01jv000000e00800000000000a";
 const UNREACHED: &str = "pty_01jv000000e00800000000000b";
-const NUMBER: &str = "+15550100199";
+const NUMBER: &str = "+12025550199";
 const SEND: (&str, &str) = ("wallet.v1.MessageService", "Send");
 const WORDS: &str = "You received ";
 

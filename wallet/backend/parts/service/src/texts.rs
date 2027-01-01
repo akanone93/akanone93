@@ -180,7 +180,11 @@ impl Book for Texts {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
+    #![allow(
+        clippy::unwrap_used,
+        clippy::disallowed_methods,
+        reason = "a test may stop and may make its own key"
+    )]
 
     use aws_lc_rs::digest::{SHA256, digest};
     use aws_lc_rs::rand::SystemRandom;

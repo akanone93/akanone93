@@ -21,7 +21,7 @@ use reqcheck::tree::Tree;
 const REAL_DATA: usize = 136;
 const UNTESTED_ERRORS: usize = 20;
 const NOT_RUN: usize = 13;
-const IDLE_KEYS: usize = 314;
+const IDLE_KEYS: usize = 259;
 const UNPROVEN_KEYS: usize = 308;
 
 fn root() -> PathBuf {

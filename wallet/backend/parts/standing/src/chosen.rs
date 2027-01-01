@@ -129,6 +129,62 @@ impl Chosen {
         Ok(chosen)
     }
 
+    /// The register with what a country pack says today, before the institution chose anything.
+    /// The pack is not checked: this is for tests of what reads the values.
+    ///
+    /// # Errors
+    /// If the register or the pack cannot be read.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn of_pack(register: &str, own: &str, base: Option<&str>) -> Result<Self, ConfigFault> {
+        use std::sync::Arc;
+
+        use configuration::sign::{Cell, KeyList};
+
+        let invalid = || ConfigFault::Invalid("pack", "a country pack");
+        let pack = configuration::pack::Pack::load(own.as_bytes(), base.map(str::as_bytes));
+        let trust = KeyList {
+            cell: Cell {
+                id: kit_ids::CellId::parse("cel_01jv000000e00800000000000a")
+                    .map_err(|_| invalid())?,
+                institution: "ins_test".to_owned(),
+                environment: "test".to_owned(),
+            },
+            keys: BTreeMap::new(),
+            release_line: Vec::new(),
+            loosen_wait: Duration::ZERO,
+        };
+        let pack = pack.map_err(|_| invalid())?;
+        let clock = Arc::new(kit_ids::SystemClock);
+        let never = Arc::new(crate::source::NoMovements);
+        let reader = configuration::Reader::empty(pack, never, clock, Arc::new(trust));
+        Self::released(register, &Release::of(&Arc::new(reader)))
+    }
+
+    /// The text of a country pack in which these keys have other values, for tests of what
+    /// reads them.
+    ///
+    /// # Errors
+    /// If the text is no pack or names one of the keys nowhere.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn pack_with(own: &str, values: &[(&str, Value)]) -> Result<String, ConfigFault> {
+        let invalid = || ConfigFault::Invalid("pack", "a country pack with these keys");
+        let mut pack: Value = serde_json::from_str(own).map_err(|_| invalid())?;
+        for (key, value) in values {
+            let groups = pack.get_mut("groups").and_then(Value::as_object_mut);
+            let rows = groups.into_iter().flat_map(|groups| groups.values_mut());
+            let rows = rows.filter_map(Value::as_array_mut).flatten();
+            let rows = rows.filter(|row| row.get("key").is_some_and(|own| own == key));
+            let mut found = false;
+            for row in rows {
+                let members = row.as_object_mut().ok_or_else(invalid)?;
+                members.insert("value".to_owned(), value.clone());
+                found = true;
+            }
+            found.then_some(()).ok_or_else(invalid)?;
+        }
+        Ok(pack.to_string())
+    }
+
     /// The value of the country pack, already with that of the institution where it is
     /// stricter; nothing where the pack states no rule.
     #[must_use]
@@ -448,28 +504,28 @@ mod tests {
         assert!(chosen.count("a.unknown").is_err());
     }
 
-    /// What a signed pack says today, before the institution chose anything.
     fn of_pack(own: &str, base: Option<&str>) -> Chosen {
-        use std::sync::Arc;
+        Chosen::of_pack(r#"{"settings": []}"#, own, base).unwrap()
+    }
 
-        use configuration::sign::{Cell, KeyList};
-
-        let pack = configuration::pack::Pack::load(own.as_bytes(), base.map(str::as_bytes));
-        let trust = KeyList {
-            cell: Cell {
-                id: kit_ids::CellId::parse("cel_01jv000000e00800000000000a").unwrap(),
-                institution: "ins_test".to_owned(),
-                environment: "test".to_owned(),
-            },
-            keys: BTreeMap::new(),
-            release_line: Vec::new(),
-            loosen_wait: Duration::ZERO,
+    // Verifies: CFG-100, CFG-113.
+    #[test]
+    fn the_days_without_business_are_those_of_the_pack() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let place = |own: &str| {
+            let chosen = of_pack(own, Some(base));
+            crate::Place::of(chosen.release.as_ref().unwrap())
         };
-        let clock = Arc::new(kit_ids::SystemClock);
-        let never = Arc::new(crate::source::NoMovements);
-        let reader = configuration::Reader::empty(pack.unwrap(), never, clock, Arc::new(trust));
-        let release = Release::of(&Arc::new(reader));
-        Chosen::released(r#"{"settings": []}"#, &release).unwrap()
+        let day = |text: &str| kit_ids::CalendarDate::parse(text).unwrap();
+        let usual = place(own).unwrap();
+        // `holidays.list` names a Monday, `calendar.weekend` the Saturday and the Sunday.
+        assert!(!usual.business(day("2027-05-03")) && usual.business(day("2027-05-04")));
+        assert!(!usual.business(day("2027-05-01")) && !usual.business(day("2027-05-02")));
+        let moved = own.replace("2027-05-03", "2027-05-04");
+        assert!(place(&moved).unwrap().business(day("2027-05-03")));
+        // A day that does not exist makes no calendar with fewer days.
+        assert!(place(&own.replace("2027-05-03", "2027-05-33")).is_err());
     }
 
     #[test]

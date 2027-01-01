@@ -192,6 +192,17 @@ fn review(chosen: &Chosen) -> Result<Within, ConfigFault> {
     Ok(Within::BusinessDays(days))
 }
 
+/// The levels in use, the registers of identity numbers and the lowest age of the country.
+fn law(chosen: &Chosen) -> Result<(Vec<String>, Vec<String>, u16), ConfigFault> {
+    const AGE: &str = "ages.customerMin";
+    let least = chosen
+        .law_number(AGE)
+        .and_then(|least| least.try_into().ok());
+    let least = least.ok_or(ConfigFault::Invalid(AGE, "an age"))?;
+    let registers = chosen.law_words("registers.identity");
+    Ok((chosen.law_words("levels.used"), registers, least))
+}
+
 impl Country {
     /// Reads the country of a release.
     ///
@@ -202,17 +213,16 @@ impl Country {
         let defined: Vec<_> = defined
             .filter(|level| !codes(chosen, level, "documents").is_empty())
             .collect();
-        let age = "ages.customerMin";
-        let least = chosen.law_number(age).and_then(|age| age.try_into().ok());
+        let (levels_used, registers, minimum_age) = law(chosen)?;
         let texts = Terms::of(release.all());
         Ok(Self {
             languages: rulings::languages(release.all()),
             texts: texts.ok_or(ConfigFault::Invalid(terms::KIND, "texts"))?,
-            registers: chosen.law_words("registers.identity"),
+            registers,
             journeys: journeys(chosen, &defined),
             levels: defined.into_iter().map(str::to_owned).collect(),
-            levels_used: chosen.law_words("levels.used"),
-            minimum_age: least.ok_or(ConfigFault::Invalid(age, "an age"))?,
+            levels_used,
+            minimum_age,
             review_fallback_level: chosen.word("onboarding.reviewFallbackLevel")?.to_owned(),
             review: review(chosen)?,
             settings: settings(chosen)?,
@@ -269,6 +279,8 @@ impl Country {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
+
+    use serde_json::json;
 
     use super::*;
 
@@ -338,6 +350,43 @@ mod tests {
             level.word("onboarding.reviewFallbackLevel").unwrap(),
             "level0"
         );
+    }
+
+    // Verifies: CFG-113, ONB-001.
+    #[test]
+    fn levels_registers_and_age_are_those_of_the_country() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let of = |pack: &str| Chosen::of_pack(REGISTER, pack, Some(base)).unwrap();
+        let country = of(own);
+        // The age is that of the whole country, not that of one of its parts.
+        let (used, registers, least) = law(&country).unwrap();
+        assert_eq!(
+            (used, least),
+            (["level1", "level2"].map(str::to_owned).to_vec(), 18)
+        );
+        assert_eq!(registers, ["union_register_9"]);
+        // The second level names the first, whose documents and checks it includes.
+        let (first, second) = (asked(&country, "level1"), asked(&country, "level2"));
+        let (first, second) = (first.unwrap(), second.unwrap());
+        assert!(first.iter().all(|step| second.contains(step)), "{second:?}");
+        assert!(second.len() > first.len());
+        let other = Chosen::pack_with(
+            own,
+            &[
+                ("levels.used", json!(["level1"])),
+                ("registers.identity", json!(["register_a", "register_b"])),
+                ("ages.customerMin", json!(20)),
+                ("levels.1.documents", json!(["birth_date"])),
+                ("levels.1.checks", json!(["phone_confirmed"])),
+            ],
+        );
+        let other = of(&other.unwrap());
+        let (used, registers, least) = law(&other).unwrap();
+        assert_eq!((used, least), (vec!["level1".to_owned()], 20));
+        assert_eq!(registers, ["register_a", "register_b"]);
+        assert_eq!(asked(&other, "level1").unwrap(), ["personal_data", "phone"]);
+        assert!(law(&Chosen::delivered(REGISTER).unwrap()).is_err());
     }
 
     // Verifies: ONB-001, ONB-014.

@@ -288,7 +288,7 @@ fn amount(value: &Value, name: &str) -> Option<i64> {
 }
 
 /// A member that may be missing; nothing if it is there and wrong.
-#[allow(
+#[expect(
     clippy::option_option,
     reason = "the outer one is the fault, the inner one the member"
 )]

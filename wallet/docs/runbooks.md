@@ -37,6 +37,7 @@ An alert that needs no action is removed, not muted.
 | `lending.postingFailed` | Interest or a fee of the day is missing | Repeat after the ledger answers; the business date stays | [lending](modules/lending.md) |
 | `lending.lenderTermsDiffer` | No new loans of this lender | Compare the terms with the contract; release them with four eyes | [lending](modules/lending.md) |
 | `lending.cancellationMismatch` | A borrower who withdrew still sees the loan | Compare what was given back with what was paid out | [lending](modules/lending.md) |
+| `lending.productNotAllowed` | A loan product is not offered; running loans go on | Compare the product of the release with what the country allows (`loans.yearlyCostMax`, `loans.coolingOffDays`); release a corrected version | [lending](modules/lending.md) |
 | `merchants.card_amount_differs` | A shop is paid another amount than the card was charged | Stop the payout of this sale; compare with the processor | [merchants](modules/merchants.md) |
 | `merchants.merchant_work_waits` | Notices or payouts of a shop wait | Look which part does not answer | [merchants](modules/merchants.md) |
 
@@ -106,6 +107,10 @@ An alert that needs no action is removed, not muted.
 | `consent.incident_due` | An authority, a bank or the persons concerned know nothing of an incident | As `consent.incident_half`, now | [security](security.md) §8.3 |
 | `parties.field_not_permitted` | None; the read was refused | Look which program asked; playbook intruder in a part | [security](security.md) §8.2 |
 | `parties.reveal_limit` | None; further full values are refused | Ask the person for the reason of the reads | [parties](modules/parties.md) |
+| `onboarding.reviewOverdue` | A person waits longer for an account than was promised | Decide the oldest application of the queue; tell the person | [onboarding](modules/onboarding.md) |
+| `onboarding.codeNotSent` | A person cannot confirm the phone number and the registration stops | Look whether `messages` answers and the gate for SMS sends; the person asks for a new code | [onboarding](modules/onboarding.md) |
+| `onboarding.closureHeld` | An account that the person wants closed stays open | Open the case: a balance, a loan or an order stands in the way; settle it with the person | [onboarding](modules/onboarding.md) |
+| `onboarding.closureSilent` | The closing of an account waits for a module | Look whether the module that the case names answers; the closing goes on by itself | [onboarding](modules/onboarding.md) |
 
 ## Reports
 

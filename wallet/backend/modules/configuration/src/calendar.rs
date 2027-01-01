@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::checks::{self, Documents};
 use crate::pack::Pack;
-use crate::values::{Effective, Setting};
+use crate::values::Setting;
 
 /// How far the next business day is searched.
 const SEARCH_DAYS: usize = 400;
@@ -30,8 +30,8 @@ pub struct Rest {
     pub holidays: BTreeSet<String>,
 }
 
-fn words(value: Option<Effective>) -> BTreeSet<String> {
-    match value.map(|found| found.value) {
+fn words(value: Option<Setting>) -> BTreeSet<String> {
+    match value {
         Some(Setting::List(all)) => all,
         Some(Setting::Code(word)) => BTreeSet::from([word]),
         _ => BTreeSet::new(),
@@ -43,12 +43,22 @@ impl Rest {
     /// that is no day.
     #[must_use]
     pub fn of(pack: &Pack, documents: &Documents, on: &str) -> Option<Self> {
-        let law = |key| words(checks::effective(key, None, on, pack, documents));
-        let weekend = law("calendar.weekend").into_iter();
+        let law = |key| checks::effective(key, None, on, pack, documents).map(|found| found.value);
+        Self::with(law("calendar.weekend"), law("holidays.list"), documents)
+    }
+
+    /// The same from the two values of the pack as they count on the day.
+    #[must_use]
+    pub fn with(
+        weekend: Option<Setting>,
+        holidays: Option<Setting>,
+        documents: &Documents,
+    ) -> Option<Self> {
+        let weekend = words(weekend).into_iter();
         let weekend = weekend.map(|day| day.parse::<i8>().ok());
         let mut rest = Self {
             weekend: weekend.collect::<Option<_>>()?,
-            holidays: law("holidays.list"),
+            holidays: words(holidays),
         };
         for (_, calendar) in documents.iter().filter(|((kind, _), _)| kind == "calendar") {
             for day in calendar.get("weekend")?.as_array()? {

@@ -221,8 +221,13 @@ pub(crate) fn happening(
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::indexing_slicing, reason = "tests")]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        reason = "a test may stop"
+    )]
+
     use kit_events::{Definer, Envelope, Sender};
     use kit_ids::CellId;
     use serde_json::json;

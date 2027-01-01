@@ -8,8 +8,10 @@ message wallet.v1.AgentRegistered
 message wallet.v1.AgentStatusChanged
 wallet.v1.AgentCardHandedOut.outlet_id 2 string
 wallet.v1.AgentCardHandedOut.party_id 1 string
+wallet.v1.AgentCashHandoverQuestioned.agent_id 4 string
 wallet.v1.AgentCashHandoverQuestioned.movement_id 1 string
 wallet.v1.AgentCashHandoverQuestioned.outlet_id 2 string
+wallet.v1.AgentCashHandoverQuestioned.party_id 3 string
 wallet.v1.AgentCommissionPaid.agent_id 1 string
 wallet.v1.AgentCommissionPaid.amount 3 Money
 wallet.v1.AgentCommissionPaid.movement_id 4 string
@@ -21,13 +23,16 @@ wallet.v1.AgentFloatLow.threshold 4 Money
 wallet.v1.AgentOutletMoved.new_location 3 AgentLocation
 wallet.v1.AgentOutletMoved.old_location 2 AgentLocation
 wallet.v1.AgentOutletMoved.outlet_id 1 string
+wallet.v1.AgentRebalanceRequested.agent_id 5 string
 wallet.v1.AgentRebalanceRequested.amount 4 Money
 wallet.v1.AgentRebalanceRequested.kind 3 string
 wallet.v1.AgentRebalanceRequested.outlet_id 2 string
 wallet.v1.AgentRebalanceRequested.request_id 1 string
+wallet.v1.AgentRebalanceRequested.super_agent_id 6 optional string
 wallet.v1.AgentRegistered.agent_id 1 string
 wallet.v1.AgentRegistered.class_code 2 string
 wallet.v1.AgentRegistered.outlet_ids 3 repeated string
+wallet.v1.AgentStatusChanged.agent_id 5 string
 wallet.v1.AgentStatusChanged.id 1 string
 wallet.v1.AgentStatusChanged.new_state 3 string
 wallet.v1.AgentStatusChanged.old_state 2 string
