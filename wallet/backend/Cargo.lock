@@ -87,12 +87,16 @@ dependencies = [
  "gateway-sim",
  "guard",
  "guard-fake",
+ "hyper",
  "identity",
  "identity-fake",
  "kit-contract",
+ "kit-edge",
  "kit-errors",
  "kit-ids",
  "kit-request",
+ "kit-sandbox",
+ "kit-wire",
  "ledger",
  "ledger-fake",
  "messages",
@@ -309,6 +313,7 @@ dependencies = [
  "configuration",
  "kit-contract",
  "kit-db",
+ "kit-document",
  "kit-events",
  "kit-flow",
  "kit-ids",
@@ -383,6 +388,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "business-part"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-edge",
+ "kit-request",
+ "kit-sandbox",
+ "kit-wire",
+]
+
+[[package]]
 name = "bytemuck"
 version = "1.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -439,6 +455,23 @@ dependencies = [
  "quick-xml",
  "serde",
  "zip",
+]
+
+[[package]]
+name = "callback-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "hyper",
+ "kit-contract",
+ "kit-ids",
+ "kit-request",
+ "kit-sandbox",
+ "kit-wire",
+ "proofs",
+ "rustls",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -713,6 +746,14 @@ dependencies = [
 
 [[package]]
 name = "connector-sms-http"
+version = "0.0.0"
+dependencies = [
+ "kit-connector",
+ "serde_json",
+]
+
+[[package]]
+name = "connector-webhook-generic"
 version = "0.0.0"
 dependencies = [
  "kit-connector",
@@ -1334,12 +1375,17 @@ version = "0.0.0"
 dependencies = [
  "api",
  "aws-lc-rs",
+ "hyper",
  "kit-contract",
  "kit-errors",
  "kit-ids",
  "kit-request",
+ "kit-wire",
  "proofs",
+ "rcgen",
+ "rustls",
  "serde_json",
+ "tokio",
  "zeroize",
 ]
 
@@ -2040,15 +2086,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-declared"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+]
+
+[[package]]
 name = "kit-document"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "kit-ids",
  "kit-money",
  "kit-sandbox",
  "serde",
  "serde_json",
  "thiserror",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
+name = "kit-edge"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "gateway-sim",
+ "hyper",
+ "kit-contract",
+ "kit-declared",
+ "kit-errors",
+ "kit-ids",
+ "kit-request",
+ "kit-sandbox",
+ "kit-wire",
+ "proofs",
+ "serde_json",
  "tokio",
 ]
 
@@ -2134,6 +2208,7 @@ dependencies = [
  "hyper-util",
  "kit-contract",
  "kit-db",
+ "kit-declared",
  "kit-errors",
  "kit-events",
  "kit-flow",
@@ -2144,6 +2219,7 @@ dependencies = [
  "kit-sandbox",
  "kit-telemetry",
  "kit-testdb",
+ "kit-wire",
  "proofs",
  "rustls",
  "rustls-webpki",
@@ -2231,6 +2307,29 @@ dependencies = [
  "kit-db",
  "tokio",
  "tokio-postgres",
+]
+
+[[package]]
+name = "kit-wire"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "kit-contract",
+ "kit-ids",
+ "kit-request",
+ "kit-sandbox",
+ "rcgen",
+ "rustls",
+ "rustls-webpki",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "x509-parser",
 ]
 
 [[package]]
@@ -3134,6 +3233,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "portal-part"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-edge",
+ "kit-request",
+ "kit-sandbox",
+ "kit-wire",
+]
+
+[[package]]
 name = "postgres-protocol"
 version = "0.6.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3718,6 +3828,7 @@ dependencies = [
  "kit-class",
  "kit-contract",
  "kit-db",
+ "kit-declared",
  "kit-errors",
  "kit-events",
  "kit-flow",
@@ -4658,6 +4769,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-formats",
  "kit-ids",
  "kit-money",
  "kit-program",

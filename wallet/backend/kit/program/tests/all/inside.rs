@@ -111,6 +111,7 @@ async fn the_way_inside_a_program_opens_nothing_that_a_connection_would_not() {
         sink: Arc::new(Buffer::new(64)),
         purposes: None,
         intake: None,
+        relay: None,
     };
     let (inside, opened) = way();
     let never = std::future::pending();

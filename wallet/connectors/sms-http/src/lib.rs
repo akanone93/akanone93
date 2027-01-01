@@ -202,6 +202,7 @@ mod tests {
     fn a_word_that_nobody_knows_is_no_delivery() {
         let read = |body: Value| {
             let answer = RawAnswer {
+                status: 200,
                 raw: Vec::new(),
                 body: body.as_object().unwrap().clone(),
             };

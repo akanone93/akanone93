@@ -18,6 +18,11 @@ workspace = true
 [dependencies]
 api = { path = "../../parts/api" }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+hyper = { version = "1.13", default-features = false, features = ["server", "http1"] }
+kit-wire = { path = "../../kit/wire", features = ["public"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+tokio = { version = "~1.54", default-features = false, features = ["net", "rt"] }
 kit-contract = { path = "../../kit/contract" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }

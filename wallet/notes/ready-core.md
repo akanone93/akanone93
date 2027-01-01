@@ -208,3 +208,65 @@ program does).
 - The residency table is read (`standing::Residency`), the officer is told 90 and 30 days before a permit ends, and a place
   whose permit ended counts no more. **Open in FWA-19:** every part asks the table before it writes; for that a part has to know its
   place from the proof of its machine.
+
+## The programs at the edge (FWA-12, 2027-01-01)
+
+| Program | What it does | Still refuses |
+|---|---|---|
+| `callback` | Takes messages of banks over TLS at registered addresses, seals the original for the watch and the message for the program of the connector | Everything with 503: the watch has no interface for originals (CR-0019), and the call to `connectors` is question A-13 |
+| `api` (`wallet-api`) | Sealed calls of the app through the gateway (mutual TLS) and through the second address; opens, checks, hands on, seals the answer | Every signed-in call: an edge may not read the list of ended sessions (question A-14). Every sign-in: CR-0018. USSD: no operation is configured |
+| `portal`, `business` | One origin each: pages of the release from a list of hashes with a strict content policy, and calls that a browser key has signed | The same two; the pages themselves are not written (FWA-08, HRD-17) |
+
+- `kit/wire` holds what a program needs without a database: configuration, TLS, calls, health, a listener for outsiders
+  with limits. `kit/program` is built on it. `kit/edge` holds what the edge programs share. `kit/declared` is generated:
+  the operations of every module, without the module. `registers/parts/{api,callback,portal,business}.crates` list the
+  libraries of each program, and a test and `reqcheck` keep code that speaks to a database out (`ARC-080`).
+- **Found:** a sealed call had no place for the idempotency key, so the first changing call of the app would have been
+  refused. Key and approval ID now stand inside the seal (platform §14). The runtime of the platform has to write the same
+  form (CR-0010).
+- **Found:** a part carries its error as text inside the error of `ConnectRPC`. The edge now takes it out and gives the app
+  the one form of errors; what cannot be read counts as "outcome unknown", never as "refused".
+- **Found:** codes of the delivered connectors with `_` counted as unreadable, so a refused SMS stayed "unknown".
+- The folder of keys holds `tokens`, `lists` and `network` as in every program; `watch-originals` and `callbacks`
+  for `callback`. Certificates, channel keys and the key set of the platform are kept current by an agent of the
+  installation, which is not written yet (D-11).
+- **Open in FWA-12:** several instances of `api` (shared store), reduced caps of the second address for the guard, the
+  partner interface (`MKT-125`), the stream that resumes (`ARC-075`), the origin for files (`SCR-061`), the sign-in of
+  partners (`SCR-004`).
+- `webhook-generic` delivers a file as a notice. Its gate signs (`ARC-073`, CR-0019).
+
+## The pack for a failed institution (FWA-18, 2027-01-01)
+
+`books::Packs` keeps the pack of a daily proof in `pack.folder`, closed for the persons whose certificates lie in
+`pack.persons`; the institution keeps its lists of contracts, agents, suppliers and persons in `pack.lists` as JSON. A
+program that lacks one of them does not start. A folder gets its final name only when every file is on the disk. A named
+person opens a part with `openssl cms -decrypt -inform DER -in <part> -inkey <key> -recip <certificate>`.
+
+- **Waits:** the engine has to call it after each daily proof (addition to CR-0014); Q-13 confirms the form.
+- **Not proven by the file itself:** who made it. A receiver compares the hash of `contents.csv` with the one that the
+  institution tells him; a seal over the list follows with the document keys (K-27).
+- **Open:** the yearly exercise and `safeguarding.packHours` as an alarm, the file for the insurer (`WAL-095`), fonts.
+
+## Statements of the banks beside the books (FWA-21, 2027-01-01)
+
+`walletctl cell compare <file>` reads `camt.053` and MT940 files as the banks sent them and compares each line with
+`settlement.crossing` of any copy of a database, also a restored one. A line finds its payment only by a name that we or
+the bank gave, never by an equal amount. The signed result names money that left or came without a movement, payments
+that a statement should show and does not, other amounts, lines shown twice, balances that do not follow each other, and
+outcomes that were open or final in another way. An account without a statement ends the comparison: silence is no
+agreement. It ends with 0 (agrees), 2 (differs) or 1 (not carried out), and changes nothing.
+
+**Open in FWA-21:** `cell.prepare`, `cell.restore`, `cell.replay`, `cell.level`, `part.replace`, `part.rollback`.
+
+## Calls that a service hands on (2027-01-01)
+
+The app reaches `movement`, `wallets`, `pricing-limits` and `settlement` only through `accounts`, `merchants` or
+`agents`, and the portal reaches some views through `trust` (`PASSED_ON` in `kit-request`). `kit_program::relay` is the
+missing side in the service: it checks the pass as for an own operation, records the call, hands on the pass, the key and
+what came beside them without a change, and gives back the answer. `parts/service` does it for every module behind it
+whose address its file names (`movement.address`, `wallets.address`, `pricing.address`, `settlement.address`,
+`risk.address`, `operations.address`). A pass counts once in the module that changes something, not in front (`PRF-016`).
+
+**Closed until A-15:** the module behind takes a person without a calling module only from a program at the edge, so every
+such call ends with "not allowed". `kit/program/tests/all/relay.rs` holds this state; its first status changes with the
+answer. An approval of a person reaches the module only after the same answer.

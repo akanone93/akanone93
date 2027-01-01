@@ -158,6 +158,7 @@ impl Configured {
             sink: Arc::new(Buffer::new(64)),
             purposes: None,
             intake: None,
+            relay: None,
         };
         let server = tokio::spawn(async move {
             let never = std::future::pending();

@@ -340,7 +340,7 @@ pub(crate) async fn support(
     let work = kit_program::jobs!(jobs, module;
         sweep => |ctx| {
             let module = module.now();
-            staying(move || async move { done(module.sweep(&mut ctx).await) }).await
+            staying(move || async move { done(Box::pin(module.sweep(&mut ctx)).await) }).await
         };
         dispute_sweep => |ctx| {
             let module = module.now();

@@ -26,7 +26,9 @@ use kit_ids::{Random, SystemClock};
 use kit_program::ask::{Asking, Called, NotDone, intention};
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::{Common, hex};
+use kit_program::relay::Relay;
 use kit_program::run::StartFault;
+use kit_request::passes_to;
 
 pub(crate) use connector::{Class, Kind, Outward, Said};
 pub(crate) use message::Filled;
@@ -144,6 +146,16 @@ const REACHED: &[(Module, &str, &str)] = &[
         "settlement.address",
         "wallet.v1.SettlementService",
     ),
+    (
+        Module::PricingLimits,
+        "pricing.address",
+        "wallet.v1.PricingService",
+    ),
+    (
+        Module::Operations,
+        "operations.address",
+        "wallet.v1.OperationsService",
+    ),
 ];
 
 /// The settings of this file, for the list of known settings.
@@ -167,7 +179,7 @@ impl Reach {
         let mut reach = Self::default();
         for (of, key, _) in REACHED {
             if settings.text(key).is_ok() {
-                let may = kit_request::may_call(module, *of);
+                let may = kit_request::may_call(module, *of) || passes_to(module, *of);
                 // Every program knows this address for the list of ended sessions; only who may
                 // call the module asks it more.
                 if !may && *of == Module::Identity {
@@ -194,6 +206,35 @@ impl Reach {
     pub(crate) fn ports(&self) -> impl Iterator<Item = u16> {
         self.addresses.values().map(SocketAddr::port)
     }
+}
+
+/// What the module of this program hands on for persons, with the modules behind it whose
+/// address the file names; nothing for a module that hands nothing on.
+pub(crate) fn relay(
+    common: &Common,
+    module: Module,
+    reach: &Reach,
+) -> Result<Option<Relay>, StartFault> {
+    let behind = |service: &&kit_declared::Service| passes_to(module, service.module);
+    let behind: Vec<_> = kit_declared::SERVICES.iter().filter(behind).collect();
+    let (mut asking, mut reached) = (
+        Asking::new(module, common.home, common.source()?, Arc::new(SystemClock)),
+        Vec::new(),
+    );
+    for service in behind {
+        if let Some(address) = reach.addresses.get(&service.module) {
+            asking = asking.reaching(service.module, *address, service.name);
+            reached.push(service);
+        }
+    }
+    if reached.is_empty() {
+        return Ok(None);
+    }
+    let relay = Relay::new(module, asking);
+    let all = reached.into_iter().fold(relay, |relay, service| {
+        relay.with(service.module, service.name, service.operations)
+    });
+    Ok(Some(all))
 }
 
 /// The connections of the module of this program.

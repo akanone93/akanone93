@@ -8,8 +8,9 @@ use std::path::Path;
 
 use crate::Files;
 
-/// Folders that hold registers only; a file there that no module produces is left over.
-const OWNED: [&str; 3] = [
+/// Folders that hold generated files only; a file there that no module produces is left over.
+const OWNED: [&str; 4] = [
+    "backend/kit/declared/src",
     "registers/settings",
     "registers/rights",
     "registers/purposes",

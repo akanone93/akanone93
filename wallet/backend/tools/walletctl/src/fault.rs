@@ -10,7 +10,7 @@ use kit_program::config::ConfigFault;
 #[derive(Debug, thiserror::Error)]
 pub enum Fault {
     /// The words of the call.
-    #[error("use: walletctl cell create|migrate <file> | walletctl ledger prove <file>")]
+    #[error("use: walletctl cell create|migrate|compare <file> | walletctl ledger prove <file>")]
     Usage,
     /// The file of the call.
     #[error("the file is refused: {0}")]
@@ -33,8 +33,11 @@ pub enum Fault {
     /// A file with a key cannot be written or read.
     #[error("the keys: {0}")]
     Keys(&'static str),
+    /// A statement of a bank, or the list of its accounts.
+    #[error("the statements: {0}")]
+    Statements(&'static str),
     /// The proof was carried out and found differences. The signed result is the text.
-    #[error("the proof found differences")]
+    #[error("the procedure found differences")]
     Differences(String),
     /// The proof could not be carried out.
     #[error("the proof did not end: {0}")]

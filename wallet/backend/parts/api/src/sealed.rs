@@ -82,6 +82,10 @@ pub struct Inner {
     pub digest: String,
     /// The version of the app.
     pub app_version: String,
+    /// The idempotency key of an operation that changes something; otherwise empty.
+    pub key: String,
+    /// The ID of an approval that was granted on another phone; otherwise empty.
+    pub approval: String,
     /// The content.
     pub content: Vec<u8>,
 }
@@ -93,13 +97,15 @@ impl core::fmt::Debug for Inner {
 }
 
 impl Inner {
-    fn fields(&self) -> [&[u8]; 6] {
+    fn fields(&self) -> [&[u8]; 8] {
         [
             &self.pass,
             self.language.as_bytes(),
             self.plugin.as_bytes(),
             self.digest.as_bytes(),
             self.app_version.as_bytes(),
+            self.key.as_bytes(),
+            self.approval.as_bytes(),
             &self.content,
         ]
     }
@@ -122,6 +128,8 @@ impl Inner {
         let plugin = text(pull(&mut rest)?)?;
         let digest = text(pull(&mut rest)?)?;
         let app_version = text(pull(&mut rest)?)?;
+        let key = text(pull(&mut rest)?)?;
+        let approval = text(pull(&mut rest)?)?;
         let content = pull(&mut rest)?.to_vec();
         let inner = Self {
             pass,
@@ -129,6 +137,8 @@ impl Inner {
             plugin,
             digest,
             app_version,
+            key,
+            approval,
             content,
         };
         Some((inner, rest))

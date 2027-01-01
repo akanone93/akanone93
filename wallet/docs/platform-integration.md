@@ -104,7 +104,7 @@ Because the channel key is destroyed after two days, a recorded call can never b
 ### 4.3 Form of a sealed call
 
 ```
-call   = version ‖ key ID ‖ enc ‖ sealed( pass, language, plugin ID and digest, app version, content, padding )
+call   = version ‖ key ID ‖ enc ‖ sealed( pass, language, plugin ID and digest, app version, idempotency key, approval ID, content, padding )
 answer = version ‖ sealed( status, content, padding )
 ```
 
@@ -381,11 +381,14 @@ Each shows a page of the institution, never one of the mini app.
 
 | Decision | Reason |
 |---|---|
-| A sealed call is `0x01 ‖ key ID ‖ enc ‖ ciphertext`; the key ID is the first 8 bytes of SHA-256 of the channel key, `enc` 65 bytes. Inside stand pass, language, plugin ID, digest, app version and content, each after its length in 4 bytes, then zeros to the step; the step counts the plaintext | §4.3 names the fields and not their bytes. The runtime of the platform has to use the same ones |
+| A sealed call is `0x01 ‖ key ID ‖ enc ‖ ciphertext`; the key ID is the first 8 bytes of SHA-256 of the channel key, `enc` 65 bytes. Inside stand pass, language, plugin ID, digest, app version, idempotency key, approval ID (both may be empty) and content, each after its length in 4 bytes, then zeros to the step; the step counts the plaintext | §4.3 names the fields and not their bytes. The runtime of the platform has to use the same ones |
 | `info` is `wallet sealed call`; the bound data is cell ID and direction, each after its length, and the version byte. The answer key is the export of 44 bytes with the bound data of the answer: 32 bytes key, 12 bytes nonce. The answer is status, length, content and padding | As above |
 | `rustls` has no exporter of HPKE, so the exporter of RFC 9180 §5.3 is written in `api` with HMAC, HKDF and ECDH of `aws-lc-rs`, held by the test vector A.3.1. Opening stays that of `rustls` | §4.3 asks for a key exported from the context |
 | A call that is not opened, has a used nonce or assertion ID, a stale pass or a wrong assertion gets 273 bytes of the form of a short answer with random content, at least 100 ms after it arrived. Its code goes to the records only | `PLT-070` and `PLT-084`: there is no context to answer under, or a second answer under it would use key and nonce again |
 | Without the shared store no sealed call is answered, reads included. On USSD reads go on and nothing is changed | A replayed call would seal a second answer with the same key and nonce; stricter than `PLT-002` |
+| The idempotency key of types §6 and the ID of an approval granted on another phone (identity §4.7) stand inside the seal; `api` hands them on as headers between the programs | The gateway must learn neither, and without the key every operation that changes something is refused |
+| The program `api` runs as one instance that keeps used IDs and the last levels in memory. An ID that may have been used before its start counts as "cannot tell", so for about a minute after a start older calls are refused. A second instance needs the shared store | The choice of a shared store is open; a replay must never be answered under the same key |
+| The channel keys, the key set of the platform and the certificates are files of folders that an agent of the installation keeps current; `api` reads them and can write nothing | `SCR-045`; the root K-01 signs the key document outside the cell's programs |
 | A `direct` call carries the same fields as the inside of a sealed one, without padding, as its body, which `rh` covers | §4.1 names no form |
 | `api` passes on for USSD only the operations that its configuration names; the list is empty | No declaration names the operations of the pages of USSD |
 | On the second address a call whose pass names no checked phone key is refused, also before sign-in | `PLT-074`: there is no last known level for such a call |

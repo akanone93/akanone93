@@ -12,17 +12,28 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[lib]
+name = "api"
+
+[[bin]]
+name = "wallet-api"
+path = "src/main.rs"
+
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-contract = { path = "../../kit/contract" }
 kit-errors = { path = "../../kit/errors", features = ["json"] }
 kit-ids = { path = "../../kit/ids" }
+kit-edge = { path = "../../kit/edge" }
 kit-request = { path = "../../kit/request", default-features = false }
+kit-sandbox = { path = "../../kit/sandbox" }
+kit-wire = { path = "../../kit/wire", features = ["public"] }
+hyper = { version = "1.13", default-features = false, features = ["server", "http1"] }
 proofs = { path = "../../../proofs" }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 webpki = { package = "rustls-webpki", version = "~0.103", default-features = false, features = ["aws-lc-rs", "std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
-tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "net", "sync", "time"] }
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
 
 [dev-dependencies]

@@ -28,6 +28,9 @@ use crate::plan::Plan;
 /// The longest time of a proof over a whole ledger.
 const LONGEST: Duration = Duration::from_hours(4);
 
+/// What the signature of this kind of result begins with.
+const WORDS: &str = "wallet-ledger-proof-v1";
+
 /// A finished proof.
 #[derive(Clone, Debug)]
 pub struct Proven {
@@ -78,13 +81,13 @@ impl ChainKey for Known {
 }
 
 /// The key of the person or machine that proves: the file `prove`, `<name> <64 hex>`.
-struct Signer {
+pub(crate) struct Signer {
     name: String,
     pair: Ed25519KeyPair,
 }
 
 impl Signer {
-    fn read(file: &Path) -> Option<Self> {
+    pub(crate) fn read(file: &Path) -> Option<Self> {
         let text = Zeroizing::new(std::fs::read_to_string(file).ok()?);
         let (name, seed) = text.trim_end_matches('\n').split_once(' ')?;
         let seed = Zeroizing::new(bytes_of(seed)?);
@@ -92,13 +95,21 @@ impl Signer {
         let name = name.to_owned();
         Some(Self { name, pair })
     }
+
+    /// One line with a result, and the signature over these words and its canonical form.
+    pub(crate) fn line(&self, words: &str, result: &Value) -> String {
+        let text = format!("{words}\n{}", configuration::json::canonical(result));
+        let signature = hex(self.pair.sign(text.as_bytes()).as_ref());
+        let line = json!({ "result": result, "key": self.name, "signature": signature });
+        format!("{}\n", configuration::json::canonical(&line))
+    }
 }
 
 /// What is signed: the words that name this kind of statement and the result as canonical JSON.
 #[must_use]
 pub fn statement(result: &Value) -> Vec<u8> {
     let text = configuration::json::canonical(result);
-    format!("wallet-ledger-proof-v1\n{text}").into_bytes()
+    format!("{WORDS}\n{text}").into_bytes()
 }
 
 /// Whether the line of a proof carries a signature of this public key over its result.
@@ -116,7 +127,7 @@ pub fn verify(line: &str, public: &[u8]) -> bool {
 }
 
 /// An object without the values that are not there: the strict reader takes no `null`.
-fn present(mut value: Value) -> Value {
+pub(crate) fn present(mut value: Value) -> Value {
     if let Some(object) = value.as_object_mut() {
         object.retain(|_, one| !one.is_null());
     }
@@ -190,10 +201,8 @@ pub async fn prove(plan: &Plan) -> Result<Proven, Fault> {
     let proof = proof.map_err(stopped)?;
     let head = ledger.chain_head(&mut context).await.map_err(stopped)?;
     let result = told(plan, &proof, head);
-    let signature = hex(signer.pair.sign(&statement(&result)).as_ref());
-    let line = json!({ "result": result, "key": signer.name, "signature": signature });
     Ok(Proven {
         succeeded: proof.result == LedgerProofResult::Succeeded,
-        signed: format!("{}\n", configuration::json::canonical(&line)),
+        signed: signer.line(WORDS, &result),
     })
 }

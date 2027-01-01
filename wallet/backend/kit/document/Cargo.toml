@@ -16,14 +16,18 @@ workspace = true
 default = []
 # Printing, sealing and checking. The part `worker` never has it: it holds no key.
 press = ["dep:aws-lc-rs", "dep:kit-sandbox", "dep:thiserror", "dep:tokio"]
+# Closing tables for named persons. It needs no key of this system.
+close = ["dep:aws-lc-rs", "dep:kit-ids", "dep:thiserror", "dep:zeroize"]
 # Fills a form without a text pack. For tests only.
 suite = []
 
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"], optional = true }
+kit-ids = { path = "../ids", optional = true }
 kit-money = { path = "../money" }
 kit-sandbox = { path = "../sandbox", optional = true }
 serde = { version = "1.0", default-features = false, features = ["std", "derive"] }
 serde_json = { version = "1.0", default-features = false, features = ["std"] }
 thiserror = { version = "~2.0", default-features = false, features = ["std"], optional = true }
 tokio = { version = "~1.54", default-features = false, features = ["rt", "sync"], optional = true }
+zeroize = { version = "1.9.2", default-features = false, features = ["alloc"], optional = true }

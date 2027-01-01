@@ -38,6 +38,7 @@ use crate::jobs::Jobs;
 use crate::lists::{Source, keep_if};
 use crate::news::{Courier, Inbox, Intake, deliver};
 use crate::orders::{Current, Orders, Reader};
+use crate::relay::Relay;
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve_beside};
 use crate::staffed::StaffRights;
@@ -104,6 +105,7 @@ pub struct Common {
     /// Where the other modules of this program call this one; nothing if none does.
     pub inside: Option<Opened>,
     current: Option<Current>,
+    relay: Option<Arc<Relay>>,
     beside: Vec<Pin<Box<dyn Future<Output = ()> + Send>>>,
 }
 
@@ -296,6 +298,7 @@ impl Common {
             intake: None,
             inside: None,
             current: None,
+            relay: None,
             beside: Vec::new(),
         })
     }
@@ -483,6 +486,11 @@ impl Common {
         self.intake = Some(Intake::new(module, database.clone(), inbox));
     }
 
+    /// Hands the calls of persons for the modules behind this one on (module map §4).
+    pub fn relays(&mut self, relay: Relay) {
+        self.relay = Some(Arc::new(relay));
+    }
+
     /// Runs this beside the server for as long as it serves.
     pub fn beside(&mut self, work: impl Future<Output = ()> + Send + 'static) {
         self.beside.push(Box::pin(work));
@@ -623,6 +631,7 @@ impl Common {
             sink: Arc::new(Lines),
             purposes,
             intake: self.intake.take().map(Arc::new),
+            relay: self.relay.take(),
         };
         let mut beside = tokio::task::JoinSet::new();
         for work in self.beside.drain(..) {

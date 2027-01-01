@@ -155,6 +155,8 @@ pub struct RequestFault;
 /// An answer of the external system, already within the limits.
 #[derive(Clone)]
 pub struct RawAnswer {
+    /// Status of the protocol, as with HTTP. Those that decide alone never come here.
+    pub status: u16,
     /// Its fields; empty for an operation that reads the bytes itself.
     pub body: Map<String, Value>,
     /// Its bytes.

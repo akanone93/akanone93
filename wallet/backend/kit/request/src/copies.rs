@@ -10,10 +10,11 @@ use std::sync::{Mutex, PoisonError};
 use kit_contract::Caller;
 use kit_db::{Context, Migration, Owner, RowId};
 use kit_ids::{Instant, SessionId};
-use proofs::{Algorithm, Hash, Key, Keys, Session, StaffSession, Word as _};
+use proofs::{Hash, Keys};
 
 use crate::pass::{Checker, PassFault, Received, Registers, SessionState, Setup};
 use crate::passed::Passed;
+use crate::tokens::token_keys;
 
 /// The tables of the copy in every module. It comes after the migrations of the kit.
 pub const COPIES_MIGRATION: Migration = Migration::new(
@@ -30,35 +31,6 @@ kit_db::shared_queries! {
     read FindTokens = "queries/find_tokens.sql": () -> (String, String, Option<Vec<u8>>, bool);
     /// Whether a person has been ended.
     read PersonEnded = "queries/person_ended.sql": (RowId) -> (bool);
-}
-
-/// One key of tokens as the copy holds it.
-type TokenKey = (String, String, Option<Vec<u8>>, bool);
-
-/// The keys of tokens: those of the lists, as soon as a list has told any, so that a key that an
-/// owner has ended does not count from the installation either; those of the installation
-/// before. Nothing if a key of the lists cannot be read.
-fn token_keys(setup: &Setup, installed: &Keys, told: &[TokenKey]) -> Option<Keys> {
-    if told.is_empty() {
-        return Some(installed.clone());
-    }
-    let cell = proofs::CellId::read(&setup.home.cell.to_string()).ok()?;
-    let env = setup.home.env;
-    let live = told.iter().filter(|(.., ended)| !ended);
-    let keys = live.map(|(owner, name, public, _)| {
-        let name = proofs::Text::read(name).ok()?;
-        let public = public.as_deref()?;
-        let issuer = |text: &str| proofs::Text::read(text).ok();
-        let algorithm = Algorithm::Es256;
-        if owner == "identity" {
-            let issuer = issuer(&setup.identity_issuer)?;
-            Key::new::<Session>(name, algorithm, issuer, cell.clone(), env, public).ok()
-        } else {
-            let issuer = issuer(&setup.staff_issuer)?;
-            Key::new::<StaffSession>(name, algorithm, issuer, cell.clone(), env, public).ok()
-        }
-    });
-    Keys::new(keys.collect::<Option<Vec<_>>>()?).ok()
 }
 
 /// Notes what a token asks for. It decides nothing: with no key, no pass passes it.

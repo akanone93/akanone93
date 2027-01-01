@@ -30,6 +30,7 @@ mod lists;
 #[path = "../../../request/tests/support/mod.rs"]
 mod passes;
 mod permits;
+mod relay;
 mod rights;
 mod signing;
 mod staffed;

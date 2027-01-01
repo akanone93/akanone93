@@ -31,7 +31,7 @@ pub enum StartFault {
     Migrations(String),
     /// A job of the register is missing or a job is not registered.
     #[error("jobs: {0}")]
-    Jobs(#[from] crate::jobs::JobFault),
+    Jobs(String),
     /// The program cannot serve.
     #[error("serve: {0}")]
     Serve(&'static str),

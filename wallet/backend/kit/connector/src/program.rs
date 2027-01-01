@@ -376,7 +376,8 @@ impl Program {
 
     /// A code is final only if the table says so; one that nobody explained stays open.
     fn coded<A>(&self, code: String) -> Outcome<A> {
-        let plain = code.len() <= CODE && code.bytes().all(|b| b.is_ascii_alphanumeric());
+        let plain =
+            code.len() <= CODE && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
         if !plain || code.is_empty() {
             return Outcome::of(Class::Unknown, Some(Detail::AnswerUnreadable), true);
         }
@@ -455,10 +456,11 @@ fn read<O: Operation>(
     request: &O::Request,
     reference: &str,
 ) -> Option<Reading<O::Answer>> {
-    let Sent::Answered { body, .. } = sent else {
+    let Sent::Answered { body, status } = sent else {
         return None;
     };
     let answer = RawAnswer {
+        status: *status,
         body: if O::JSON {
             strict(body, ANSWER_BYTES)?
         } else {

@@ -36,15 +36,15 @@ use tokio_rustls::TlsAcceptor;
 use tower::Service as _;
 
 use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
-use crate::ask::OnWork;
+use crate::ask::{OnWork, PassOn, Question};
 use crate::ground::{Asked, Audit, Told};
 use crate::inside::{Opened, way};
 use crate::news::{self, Intake};
 use crate::purposed::Held;
+use crate::relay::{self, Relay};
 use crate::tls::{CertificateSource, Time, caller};
 
-/// The most bytes of one request.
-pub const MOST_REQUEST: usize = 1 << 20;
+pub use kit_wire::call::MOST_REQUEST;
 /// The most connections at a time.
 const MOST_CONNECTIONS: usize = 256;
 const HANDSHAKE: Duration = Duration::from_secs(5);
@@ -77,6 +77,8 @@ pub struct Served<F, A> {
     pub purposes: Option<Arc<Purposes>>,
     /// Where events go; nothing in a program that takes none.
     pub intake: Option<Arc<Intake>>,
+    /// What it hands on to modules behind it; nothing in most programs.
+    pub relay: Option<Arc<Relay>>,
 }
 
 /// The other side of one connection.
@@ -116,7 +118,10 @@ where
     A: Audit,
 {
     fn operation(&self, path: &str) -> Option<&'static Operation> {
-        let name = path.strip_prefix(self.service)?.strip_prefix('/')?;
+        let name = path.strip_prefix(self.service);
+        let Some(name) = name.and_then(|rest| rest.strip_prefix('/')) else {
+            return self.relay.as_ref()?.operation(path);
+        };
         let mut all = self.operations.iter();
         all.find(|operation| operation.name == name)
     }
@@ -249,6 +254,44 @@ where
         }
     }
 
+    /// Whether its own module carries an operation out.
+    fn owns(&self, operation: &'static Operation) -> bool {
+        let mut all = self.operations.iter();
+        all.any(|one| std::ptr::eq(one, operation))
+    }
+
+    /// Hands a checked call of a person on with everything that came beside the pass.
+    async fn handed_on(
+        &self,
+        relay: &Relay,
+        operation: &'static Operation,
+        call: &Call,
+        ctx: &RequestContext,
+        request: &[u8],
+        started: Instant,
+    ) -> Result<Vec<u8>, relay::Refused> {
+        // Only a pass is handed on, never the word of a program.
+        let none = || (Class::PermissionDenied, Vec::new());
+        let pass = header(ctx, "wallet-pass").ok_or_else(none)?;
+        let beside = ["wallet-signatures", "wallet-assertion", "wallet-approval"];
+        let beside = beside.into_iter();
+        let headers: Vec<(&'static str, &str)> = beside
+            .filter_map(|name| Some((name, header(ctx, name)?)))
+            .collect();
+        let left = call.deadline().unix_millis();
+        let left = left.saturating_sub(started.unix_millis());
+        let question = Question {
+            purpose: operation.full_name,
+            key: call.key(),
+            pass: Some(PassOn {
+                pass,
+                operation: operation.full_name,
+            }),
+            time: Duration::from_millis(u64::try_from(left).unwrap_or(0)),
+        };
+        relay.hand_on(operation, question, &headers, request).await
+    }
+
     async fn answer(
         self: Arc<Self>,
         operation: &'static Operation,
@@ -276,6 +319,23 @@ where
             self.holding(&asked, operation, &call, passed, started)
                 .await?
         };
+        if let Some(relay) = self.relay.as_ref().filter(|_| !self.owns(operation)) {
+            let answer = self.handed_on(relay, operation, &call, &ctx, &request, started);
+            let answer = answer.await;
+            let told = Told {
+                operation: Some(operation),
+                module,
+                refused: answer.as_ref().err().map(|(class, _)| *class),
+            };
+            if !self.written(&asked, told, passed.as_deref()).await {
+                return Err(refusal(Class::Unavailable));
+            }
+            span.end(self.time.now(), None, self.sink.as_ref());
+            return match answer {
+                Ok(body) => self.held_to(&asked, operation, &call, &held, body).await,
+                Err((class, body)) => Err(error(class.connect(), &String::from_utf8_lossy(&body))),
+            };
+        }
         let door = (self.door)(asked.clone());
         let work = kit_request::serve(&door, &call, operation.name, &request, MOST_REQUEST, &id);
         let left = call

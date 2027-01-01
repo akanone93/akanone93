@@ -76,6 +76,7 @@ jiff_tzdb
 kit_class
 kit_contract
 kit_db
+kit_declared
 kit_document
 kit_errors
 kit_events
@@ -88,6 +89,7 @@ kit_record
 kit_request
 kit_sandbox
 kit_telemetry
+kit_wire
 landlock
 lazy_static
 ledger

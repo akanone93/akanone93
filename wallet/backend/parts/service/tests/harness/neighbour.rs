@@ -111,6 +111,7 @@ impl Neighbour {
             sink: Arc::new(Buffer::new(64)),
             purposes: Purposes::read(PURPOSES).map(Arc::new),
             intake: None,
+            relay: None,
         };
         let server = tokio::spawn(async move {
             let never = std::future::pending();

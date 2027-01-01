@@ -16,6 +16,7 @@ workspace = true
 configuration = { path = "../../modules/configuration" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
+kit-document = { path = "../../kit/document", features = ["close"] }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 kit-program = { path = "../../kit/program" }

@@ -10,9 +10,9 @@
 
 use std::net::IpAddr;
 
-use api::{NETWORK_HEADER, set_network};
 use aws_lc_rs::hmac;
 use kit_contract::Hash;
+use kit_edge::network::{NETWORK_HEADER, set_network};
 
 fn key(byte: u8) -> hmac::Key {
     hmac::Key::new(hmac::HMAC_SHA256, &[byte; 32])

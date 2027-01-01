@@ -12,7 +12,7 @@ use core::pin::Pin;
 use aws_lc_rs::digest::{SHA256, digest};
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
 
-use crate::der::{self, Certificate};
+use crate::signed::{self, Certificate};
 
 /// Why a file has no seal. It is then not given out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -221,12 +221,12 @@ pub async fn sealed(file: &[u8], at: &str, by: &dyn Seal) -> Result<Vec<u8>, Sea
     let certificate = Certificate::read(own).ok_or(SealFault::WrongKey)?;
     let certificate_hash = hash(own);
     let blank = [0; MOST_SIGNATURE];
-    let room = der::message(chain, &certificate_hash, &[0; 32], &blank);
+    let room = signed::message(chain, &certificate_hash, &[0; 32], &blank);
     let room = room.ok_or(SealFault::WrongKey)?.len();
     let mut ready = prepared(file, at, room).ok_or(SealFault::Form)?;
     let signed = signed_bytes(&ready.file, ready.from, ready.until).ok_or(SealFault::Form)?;
     let digest = hash(&signed);
-    let content = der::to_sign(&digest, &certificate_hash);
+    let content = signed::to_sign(&digest, &certificate_hash);
     let signature = by.sign(&content).await?;
     if signature.len() > MOST_SIGNATURE {
         return Err(SealFault::WrongKey);
@@ -234,7 +234,7 @@ pub async fn sealed(file: &[u8], at: &str, by: &dyn Seal) -> Result<Vec<u8>, Sea
     UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, certificate.key)
         .verify(&content, &signature)
         .map_err(|_| SealFault::WrongKey)?;
-    let message = der::message(chain, &certificate_hash, &digest, &signature);
+    let message = signed::message(chain, &certificate_hash, &digest, &signature);
     let mut written = String::new();
     for byte in message.ok_or(SealFault::Form)? {
         write!(written, "{byte:02x}").map_err(|_| SealFault::Form)?;

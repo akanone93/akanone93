@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use api::base64url as b64;
 use api::sealed::{AnswerKey, Inner};
-use api::{Api, Config, KeyDocument, Outer, PublicEntry};
+use api::{Api, Config, KeyDocument, Outer, PublicEntry, TokenKeys};
 use kit_contract::{Assurance, Operation};
 use kit_ids::{CellId, Instant, PartyId, SessionId};
 use kit_request::{Home, Part, Registers, SessionState, Setup, signed_bytes};
@@ -40,6 +40,8 @@ pub struct Make {
     pub op: String,
     /// The content.
     pub content: Vec<u8>,
+    /// The idempotency key; empty for none.
+    pub key: String,
     /// When the pass is made.
     pub made: i64,
     /// Another number gives another nonce.
@@ -168,6 +170,18 @@ impl Bank {
         Keys::new(vec![key.sure()]).sure()
     }
 
+    /// The name and the public key of the one that signs tokens, as an installation lists them.
+    #[must_use]
+    pub fn token_public(&self) -> (String, Vec<u8>) {
+        ("token-1".to_owned(), self.token_key.public())
+    }
+
+    /// These keys, as `api` asks for them.
+    pub fn exchanged_keys(&self) -> TokenKeys {
+        let keys = Arc::new(self.token_keys());
+        Box::new(move || Some(keys.clone()))
+    }
+
     /// The registers of sessions and phone keys.
     #[must_use]
     pub fn registers(&self) -> Arc<dyn Registers> {
@@ -199,7 +213,7 @@ impl Bank {
             Outer {
                 platform_keys: platform.clone(),
                 shared: self.shared.clone(),
-                token_keys: self.token_keys(),
+                token_keys: self.exchanged_keys(),
                 registers: self.registers(),
                 operations: operations.to_vec(),
                 random: Arc::new(Counted::default()),
@@ -226,6 +240,7 @@ impl Bank {
         Make {
             op: op.to_owned(),
             content: b"{}".to_vec(),
+            key: String::new(),
             made: NOW,
             nonce,
             channel: Channel::App,
@@ -312,6 +327,8 @@ impl Bank {
             plugin: "send".to_owned(),
             digest: "digest-1".to_owned(),
             app_version: "1.0.0".to_owned(),
+            key: make.key.clone(),
+            approval: String::new(),
             content: make.content.clone(),
         }
     }

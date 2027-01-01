@@ -27,6 +27,8 @@ mod agree;
 mod calls;
 #[path = "contract-gen/content.rs"]
 mod content;
+#[path = "contract-gen/declared.rs"]
+mod declared;
 #[path = "contract-gen/document.rs"]
 mod document;
 #[path = "contract-gen/fakes.rs"]
@@ -123,6 +125,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     // The module that holds an operation, and the full name of each that changes something.
     let mut changing = Vec::new();
     let mut operations = calls::Operations::new();
+    let mut edge = declared::Declared::default();
     for interface in &interfaces {
         let home = document::home(&interface.module);
         let holder = home.map_or(interface.module.as_str(), |home| home.module);
@@ -147,6 +150,9 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
         known(&document, interface, holder, &mut operations);
         registers::render(&document, &mut files)?;
         render::render(&document, interface, &mut files)?;
+        if home.is_none() {
+            edge.add(&document, interface, &mut files)?;
+        }
         for method in interface.methods.iter().filter(|m| !m.acts.is_empty()) {
             let name = format!("{}.{}", document.package, method.name);
             declared.add(name, method.acts.clone());
@@ -157,6 +163,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     changing.sort();
     declared.check(&acts)?;
     declared.render(&mut files)?;
+    edge.render(&mut files)?;
     if check {
         output::check(root, &files)?;
     } else {

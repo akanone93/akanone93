@@ -7,8 +7,8 @@
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
 
-use crate::der::{self, Certificate};
 use crate::seal::{CLOSES, MOST_SIGNATURE, OPENS, hash, signed_bytes};
+use crate::signed::{self, Certificate};
 
 /// What a check says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,12 +69,12 @@ fn signed_by(chain: &[Vec<u8>], digest: &[u8], message: &[u8]) -> Option<()> {
     let own = chain.first()?;
     let key = Certificate::read(own)?.key;
     let certificate_hash = hash(own);
-    let content = der::to_sign(digest, &certificate_hash);
+    let content = signed::to_sign(digest, &certificate_hash);
     // A shorter signature leaves zeros at the end of the place.
     (0..=MOST_SIGNATURE).rev().find_map(|length| {
-        let blank = der::message(chain, &certificate_hash, digest, &vec![0; length])?;
+        let blank = signed::message(chain, &certificate_hash, digest, &vec![0; length])?;
         let signature = message.get(blank.len().checked_sub(length)?..blank.len())?;
-        let whole = der::message(chain, &certificate_hash, digest, signature)?;
+        let whole = signed::message(chain, &certificate_hash, digest, signature)?;
         let rest = message.strip_prefix(whole.as_slice())?;
         let good = rest.iter().all(|byte| *byte == 0)
             && UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, key)

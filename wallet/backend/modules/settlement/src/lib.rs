@@ -15,6 +15,7 @@ mod close;
 mod compare;
 mod contradicted;
 mod crash;
+mod crossed;
 mod delay;
 mod end;
 mod fault;
@@ -33,6 +34,7 @@ mod work;
 
 pub use admin::{Agreement, Refused, Resumed};
 pub use contradicted::Contradicted;
+pub use crossed::{Crossed, CrossedState, crossed};
 pub use interface::*;
 pub use module::SettlementModule;
 pub use ports::*;

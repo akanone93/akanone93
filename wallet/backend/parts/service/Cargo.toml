@@ -29,6 +29,7 @@ cards = { path = "../../modules/cards" }
 kit-class = { path = "../../kit/class" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
+kit-declared = { path = "../../kit/declared" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-flow = { path = "../../kit/flow" }

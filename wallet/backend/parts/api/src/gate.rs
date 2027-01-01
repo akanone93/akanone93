@@ -332,9 +332,10 @@ impl<K: PublishedKeys, S: Shared> Api<K, S> {
         }
         let mut setup = self.config.setup.clone();
         setup.home.part = Part::Edge(EdgePart::Api);
+        let keys = (self.outer.token_keys)().ok_or(refused)?;
         let checker = Checker {
             setup: &setup,
-            keys: &self.outer.token_keys,
+            keys: &keys,
             registers: self.outer.registers.as_ref(),
         };
         let passed = checker.check(
@@ -400,8 +401,12 @@ impl<K: PublishedKeys, S: Shared> Api<K, S> {
         if seen.store_down && operation.changes() {
             return Err(GeneralError::DependencyUnavailable { after: PATIENCE });
         }
+        let counted = phone.map(|phone| crate::b64::encode(phone.as_bytes()));
         Ok(Forward {
             operation,
+            role: shown.role,
+            phone: counted,
+            signed_in: shown.signed_in,
             inner: seen.inner,
             level,
             device: seen.device.map(|device| device.device),

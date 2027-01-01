@@ -134,11 +134,16 @@ fn operation(
 }
 
 /// The file with all declarations of a module.
-pub(crate) fn file(document: &Document, interface: &Interface) -> Result<String, std::fmt::Error> {
+/// The declarations of a module that `only` lets through.
+pub(crate) fn file(
+    document: &Document,
+    interface: &Interface,
+    only: impl Fn(&Operation) -> bool,
+) -> Result<String, std::fmt::Error> {
     let mut body = String::new();
     for method in &interface.methods {
         let own = document.operations.iter().find(|o| o.name == method.name);
-        if let Some(own) = own {
+        if let Some(own) = own.filter(|own| only(own)) {
             operation(&mut body, &document.package, interface, own, method)?;
         }
     }

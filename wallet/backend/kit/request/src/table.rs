@@ -169,6 +169,12 @@ pub(crate) fn reads(from: Module, to: Module) -> bool {
     read.any(|name| module_of(name) == Some(to))
 }
 
+/// Whether a module passes any call of a person on to another one.
+#[must_use]
+pub fn passes_to(via: Module, target: Module) -> bool {
+    PASSED_ON.contains(&(via, target))
+}
+
 /// Whether a module passes the calls of a person on to the module of this operation.
 #[must_use]
 pub fn passes_on(via: Module, operation: &str) -> bool {
@@ -179,7 +185,9 @@ pub fn passes_on(via: Module, operation: &str) -> bool {
     listed && (target != Module::Operations || operation == "ops.ListViews")
 }
 
-fn edge_reaches(edge: Edge, module: Module) -> bool {
+/// Whether a program of the edge brings calls to a module itself (module map §4).
+#[must_use]
+pub fn edge_reaches(edge: Edge, module: Module) -> bool {
     match edge {
         Edge::Api => {
             let inner = [Module::Identity, Module::Parties, Module::Consent];

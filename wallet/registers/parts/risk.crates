@@ -80,6 +80,7 @@ kit_record
 kit_request
 kit_sandbox
 kit_telemetry
+kit_wire
 landlock
 lazy_static
 ledger

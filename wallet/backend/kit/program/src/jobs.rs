@@ -22,6 +22,7 @@ use crate::alerts::Alerts;
 use crate::ask::OnWork;
 use crate::orders::Orders;
 use crate::part::context_for;
+use crate::run::StartFault;
 
 /// The register of the jobs, `registers/parts/jobs.tsv`.
 const REGISTER: &str = include_str!("../../../../registers/parts/jobs.tsv");
@@ -121,6 +122,12 @@ pub enum JobFault {
     /// The program has a job, or a purpose, that the register or the module does not know.
     #[error("the job {0} is not registered")]
     Unknown(&'static str),
+}
+
+impl From<JobFault> for StartFault {
+    fn from(fault: JobFault) -> Self {
+        Self::Jobs(fault.to_string())
+    }
 }
 
 /// Whether the jobs of a module rest now.

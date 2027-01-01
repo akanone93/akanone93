@@ -288,6 +288,7 @@ mod tests {
 
     fn read(body: &Value) -> Reading<Screened> {
         let answer = RawAnswer {
+            status: 200,
             raw: Vec::new(),
             body: body.as_object().unwrap().clone(),
         };

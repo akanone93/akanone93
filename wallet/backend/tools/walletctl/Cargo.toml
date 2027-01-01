@@ -18,6 +18,7 @@ engine-part = { path = "../../parts/engine" }
 kit-contract = { path = "../../kit/contract" }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-formats = { path = "../../kit/formats" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 kit-program = { path = "../../kit/program" }

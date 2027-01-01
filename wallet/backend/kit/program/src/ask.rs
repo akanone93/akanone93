@@ -12,10 +12,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aws_lc_rs::digest::{SHA256, digest};
-use kit_contract::{Declared, Effect, Module, UuidText, Value, Wire};
+use kit_contract::{Declared, Effect, Module, Operation, UuidText, Value, Wire};
 use kit_errors::{Class, Failure, Handed, Received, Unresolved};
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call};
+use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call, passes_on};
 
 use crate::client::{self, CallFault, Request, Target};
 use crate::inside::Inside;
@@ -191,6 +191,15 @@ pub struct Question<'a> {
     pub time: Duration,
 }
 
+/// A call of a person that is handed on with its own bytes.
+pub(crate) struct Relayed<'a> {
+    pub(crate) to: Module,
+    pub(crate) operation: &'static Operation,
+    /// What came beside the pass and belongs to it: signatures, assertion and approval.
+    pub(crate) headers: &'a [(&'static str, &'a str)],
+    pub(crate) request: &'a [u8],
+}
+
 /// The form of a UUID over the first 32 digits.
 fn grouped(hex: &str) -> Option<UuidText> {
     let group = |from, to| hex.get(from..to);
@@ -363,6 +372,25 @@ impl Asking {
         serde_json::from_slice(&answer.body).map_err(|_| NotDone::Unknown(None))
     }
 
+    /// Hands a call of a person on, where the table of calls that are passed on has its line.
+    pub(crate) async fn relay(
+        &self,
+        relayed: Relayed<'_>,
+        question: Question<'_>,
+    ) -> Result<client::Answer, NoAnswer> {
+        let operation = relayed.operation;
+        let keyed = !operation.changes() || question.key.is_some();
+        let own = question
+            .pass
+            .is_some_and(|on| on.operation == operation.full_name);
+        if !passes_on(self.module, operation.full_name) || !keyed || !own {
+            return Err(NoAnswer::NotSent);
+        }
+        let body = relayed.request;
+        self.sent(relayed.to, operation.name, body, question, relayed.headers)
+            .await
+    }
+
     /// Sends one request within the call table and the limits of the called module.
     async fn send(
         &self,
@@ -371,25 +399,36 @@ impl Asking {
         question: Question<'_>,
     ) -> Result<client::Answer, NoAnswer> {
         let to = called.of;
-        let target = self.targets.get(&to).ok_or(NoAnswer::NotSent)?;
         let (package, name) = called.name.split_once('.').ok_or(NoAnswer::NotSent)?;
         let keyed = !called.acts || question.key.is_some();
         if package != to.package() || !may_call(self.module, to) || !keyed {
             return Err(NoAnswer::NotSent);
         }
-        let mut headers = Vec::new();
+        let body = serde_json::to_vec(request).map_err(|_| NoAnswer::NotSent)?;
+        self.sent(to, name, &body, question, &[]).await
+    }
+
+    async fn sent(
+        &self,
+        to: Module,
+        name: &str,
+        body: &[u8],
+        question: Question<'_>,
+        more: &[(&str, &str)],
+    ) -> Result<client::Answer, NoAnswer> {
+        let target = self.targets.get(&to).ok_or(NoAnswer::NotSent)?;
+        let mut headers = more.to_vec();
         if let Some(key) = question.key {
             headers.push(("wallet-key", key.as_str()));
         }
         if let Some(on) = question.pass {
             headers.push(("wallet-pass", on.pass));
         }
-        let body = serde_json::to_vec(request).map_err(|_| NoAnswer::NotSent)?;
         let wire = Request {
             operation: name,
             module: Some(self.module),
             purpose: question.purpose,
-            body: &body,
+            body,
             time: question.time.min(MOST_TIME),
             headers: &headers,
         };

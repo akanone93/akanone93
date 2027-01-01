@@ -6,10 +6,12 @@
 #![allow(
     clippy::unwrap_used,
     clippy::panic,
+    clippy::arithmetic_side_effects,
     clippy::disallowed_types,
     reason = "a failed step stops the test, which starts the program"
 )]
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -421,4 +423,117 @@ async fn a_finished_cell_is_migrated_and_nothing_else() {
     let (code, _, said) = migrate();
     assert_eq!(code, 1);
     assert!(said.starts_with("the database:"), "{said}");
+}
+
+/// A statement with these entries: side, hundredths and our reference.
+fn camt(number: u32, opening: i64, entries: &[(&str, i64, &str)]) -> String {
+    let amount = |units: i64| format!("{}.{:02}", units / 100, units % 100);
+    let side = |units: i64| if units < 0 { "DBIT" } else { "CRDT" };
+    let (mut closing, mut lines) = (opening, String::new());
+    for (side, units, name) in entries {
+        closing += if *side == "DBIT" { -units } else { *units };
+        let amount = amount(*units);
+        write!(
+            lines,
+            "<Ntry><Amt Ccy=\"ETB\">{amount}</Amt><CdtDbtInd>{side}</CdtDbtInd><Sts><Cd>BOOK</Cd>\
+             </Sts><BookgDt><Dt>2027-01-02</Dt></BookgDt><AcctSvcrRef>B-{name}</AcctSvcrRef>\
+             <NtryDtls><TxDtls><Refs><EndToEndId>{name}</EndToEndId></Refs></TxDtls></NtryDtls>\
+             </Ntry>"
+        )
+        .unwrap();
+    }
+    let balance = |code: &str, units: i64| {
+        format!(
+            "<Bal><Tp><CdOrPrtry><Cd>{code}</Cd></CdOrPrtry></Tp><Amt Ccy=\"ETB\">{}</Amt>\
+             <CdtDbtInd>{}</CdtDbtInd><Dt><Dt>2027-01-02</Dt></Dt></Bal>",
+            amount(units.abs()),
+            side(units)
+        )
+    };
+    let balances = [balance("OPBD", opening), balance("CLBD", closing)].concat();
+    format!(
+        "<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\"><BkToCstmrStmt><Stmt>\
+         <Id>S{number}</Id><LglSeqNb>{number}</LglSeqNb><Acct><Id><Othr><Id>XT001</Id></Othr></Id>\
+         </Acct>{balances}{lines}</Stmt></BkToCstmrStmt></Document>"
+    )
+}
+
+// Verifies: RCV-013.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_books_of_any_copy_are_compared_with_the_statements_of_the_banks() {
+    let site = Site::new("cell_o").await;
+    assert_eq!(site.create().2, "");
+    let crossing = |n: u32, side: &str, units: i64| {
+        site.ask(&format!(
+            "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL); \
+             INSERT INTO settlement.crossing (cause_id, source, movement_id, side, amount, currency, \
+             expected, expected_currency, request_key, business_date, sent_at, ends_at, state, \
+             customer_paid) VALUES (kit.current_cause(), 'bank-a', 'mov_{n:026}', '{side}', {units}, 'ETB', \
+             {units}, 'ETB', 'K{n}', '2027-01-02', '2027-01-02T08:00:00Z', \
+             '2027-01-02T09:00:00Z', 'completed', true)"
+        ));
+    };
+    crossing(1, "debit", 500);
+    crossing(2, "credit", 900);
+    let plan = site.read("cell.conf");
+    let kept = [
+        "cell.id",
+        "database.address",
+        "database.name",
+        "keys.folder",
+    ];
+    let lines = plan.lines();
+    let lines = lines.filter(|l| kept.iter().any(|k| l.starts_with(k)));
+    let mut lines: Vec<String> = lines.map(str::to_owned).collect();
+    let folder = site.folder.join("statements");
+    std::fs::create_dir(&folder).unwrap();
+    lines.extend([
+        format!("statements.folder = {}", folder.display()),
+        format!(
+            "statements.accounts = {}",
+            site.folder.join("accounts").display()
+        ),
+        "statements.from = 2027-01-01T00:00:00.000Z".to_owned(),
+        "statements.until = 2027-01-03T00:00:00.000Z".to_owned(),
+    ]);
+    site.write("compare.conf", lines.join("\n"));
+    site.write("keys/prove", format!("prover-1 {}\n", "21".repeat(32)));
+    site.write("accounts", "XT001 bank-a\n");
+    let compare = || site.call(&["cell", "compare"], "compare.conf");
+    // A bank that says nothing agrees with nothing.
+    assert_eq!(compare().0, 1);
+
+    site.write("statements/1", camt(1, 0, &[("CRDT", 900, "K2")]));
+    site.write("statements/2", camt(2, 900, &[("DBIT", 500, "K1")]));
+    let (code, line, said) = compare();
+    assert_eq!((code, said.as_str()), (0, ""), "{line}");
+    let public = pair(0x21).unwrap().public_key().as_ref().to_vec();
+    assert!(line.contains("\"result\":\"agrees\""), "{line}");
+    assert!(
+        !walletctl::verify(&line, &public),
+        "it is no proof of the ledger"
+    );
+
+    // Money that left and that the restored books do not know.
+    let more = [("DBIT", 500, "K1"), ("DBIT", 70, "K3")];
+    site.write("statements/2", camt(2, 900, &more));
+    let (code, line, _) = compare();
+    assert_eq!(code, 2);
+    assert!(
+        line.contains("\"kind\":\"left_without_movement\""),
+        "{line}"
+    );
+    assert!(line.contains("\"shown\":\"-70\""), "{line}");
+    assert!(!line.contains("missing_outside"), "{line}");
+
+    // The second statement is missing; then one of a bank that nobody has registered.
+    std::fs::remove_file(folder.join("2")).unwrap();
+    let (code, line, _) = compare();
+    assert_eq!(code, 2);
+    assert!(line.contains("missing_outside"), "{line}");
+    site.write("accounts", "XT002 bank-a\n");
+    let (code, _, said) = compare();
+    assert_eq!(code, 1);
+    assert!(said.contains("not in the list"), "{said}");
 }

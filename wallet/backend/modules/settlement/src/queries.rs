@@ -7,6 +7,7 @@ use kit_db::queries;
 
 queries! {
     module = "settlement", list = ALL;
+    read CrossedPage = "queries/crossed.sql": (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String, String, i64, String, String, String, bool);
     read Differs = "queries/differs.sql": (&'a str,) -> (bool);
     read Signers = "queries/signers.sql": (&'a str,) -> (String, String);
     read PartiesOf = "queries/parties_of.sql": (&'a str,) -> (String);

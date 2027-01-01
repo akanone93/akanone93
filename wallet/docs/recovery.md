@@ -226,7 +226,7 @@ A copy counts only after a restore from it has been tested. The keys of the copi
 | `RCV-010` | Every part **MUST** know the service levels of §5 and refuse what its level does not allow, by itself, within 5 s after a change. The table of §5 **MUST** be data from which the tests are generated. | E, S, F | High | WIP |
 | `RCV-011` | The texts of every service level **MUST** be on the phone in all languages of the institution before they are needed, and appear without a connection. | E | High | SPEC |
 | `RCV-012` | Each row of §5.1 **MUST** be tested by taking the thing away under load. | F, E | High | SPEC |
-| `RCV-013` | The procedures of §6 **MUST** be programs that run without typing on a machine, check their own result, and can be repeated after an interruption. | F, E | High | SPEC |
+| `RCV-013` | The procedures of §6 **MUST** be programs that run without typing on a machine, check their own result, and can be repeated after an interruption. | F, E | High | WIP |
 | `RCV-014` | The archive **MUST** receive every committed transaction within 5 s, at a place where neither the cell's administrators nor its programs can change or delete. | F, S | High | SPEC |
 | `RCV-015` | The distant copy **MUST** be complete every day, open only with the parts of two of three custodians, and be read back in part every week as a test. | F, R | High | SPEC |
 | `RCV-016` | The continuity file **MUST** be readable with its written description alone. A test **MUST** read it with a program that shares no code with the wallet system and pay out from it. | C, F | High | WIP |

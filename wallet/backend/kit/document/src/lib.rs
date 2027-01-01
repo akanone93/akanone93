@@ -13,15 +13,23 @@ pub use paper::{Block, Column, Look, MOST_INPUT, Paper};
 
 #[cfg(feature = "press")]
 mod check;
-#[cfg(feature = "press")]
+#[cfg(feature = "close")]
+mod closed;
+#[cfg(feature = "close")]
+mod cms;
+#[cfg(any(feature = "press", feature = "close"))]
 mod der;
 #[cfg(feature = "press")]
 mod press;
 #[cfg(feature = "press")]
 mod seal;
+#[cfg(feature = "press")]
+mod signed;
 
 #[cfg(feature = "press")]
 pub use check::{Checked, check};
+#[cfg(feature = "close")]
+pub use closed::{Closed, ClosedFault, Folder, LIST, Readers};
 #[cfg(feature = "press")]
 pub use press::{Press, PressFault, Workshop};
 #[cfg(feature = "press")]

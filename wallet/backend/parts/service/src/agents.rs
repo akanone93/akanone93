@@ -336,7 +336,7 @@ pub(crate) async fn serve(
     let inbox = crate::news::to_agents(module.clone());
     common.receives(Module::Agents, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
-        tend => |ctx| done(module.now().tend(&mut ctx, PAGE).await);
+        tend => |ctx| done(Box::pin(module.now().tend(&mut ctx, PAGE)).await);
     );
     let offer = Offer {
         database,

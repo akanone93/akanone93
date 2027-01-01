@@ -15,6 +15,7 @@ use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::{SystemClock, SystemRandom};
 use kit_program::client::{self, CallFault, Request, Target};
 use kit_program::ground::{Asked, Ground, PerCall, Persons};
+use kit_program::relay::Relay;
 use kit_program::server::{Served, serve};
 use kit_program::tls::FolderSource;
 use kit_record::{Journal, RECORD_MIGRATION};
@@ -70,7 +71,7 @@ pub fn run(db: &TestDb, statement: &str) {
         .unwrap();
 }
 
-async fn database() -> TestDb {
+pub async fn database() -> TestDb {
     let permits = kit_db::Migration::new(
         900,
         "0900_permits",
@@ -204,6 +205,7 @@ impl Cell {
             sink: Arc::new(Buffer::new(64)),
             purposes: self.purposes.clone(),
             intake: None,
+            relay: None,
         };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -233,13 +235,34 @@ impl Cell {
         D: kit_contract::Door + 'static,
         F: Fn(Asked) -> D + Send + Sync + 'static,
     {
+        let named = (SERVICE, operations, None);
+        self.running(&self.db, part, persons, named, door).await
+    }
+
+    /// The same with its own records, service and ways to modules behind it.
+    pub(crate) async fn running<D, F>(
+        &self,
+        db: &TestDb,
+        part: Part,
+        persons: Persons,
+        (service, operations, relay): (
+            &'static str,
+            &'static [kit_contract::Operation],
+            Option<Arc<Relay>>,
+        ),
+        door: F,
+    ) -> Target
+    where
+        D: kit_contract::Door + 'static,
+        F: Fn(Asked) -> D + Send + Sync + 'static,
+    {
         let own = self
             .authority
             .issue(&[&self.home(part).identity(part)], NOW);
-        let folder = self.folder.join("acting");
+        let folder = self.folder.join(service);
         let ground = Arc::new(Ground {
             module: Vouchers,
-            database: self.db.open("message", LIMITS),
+            database: db.open("message", LIMITS),
             journal: Journal::new("service", [8; 16], kit_db::Digest::new([9; 32])).unwrap(),
             boundaries: Boundaries::default(),
             persons: Some(persons),
@@ -247,7 +270,7 @@ impl Cell {
         });
         let served = Served {
             home: self.home(part),
-            service: SERVICE,
+            service,
             operations,
             door,
             audit: ground,
@@ -257,6 +280,7 @@ impl Cell {
             sink: Arc::new(Buffer::new(64)),
             purposes: self.purposes.clone(),
             intake: None,
+            relay,
         };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -269,7 +293,7 @@ impl Cell {
         Target {
             part,
             address,
-            service: SERVICE,
+            service,
             boundaries: Boundaries::default(),
         }
     }
@@ -288,7 +312,7 @@ impl Cell {
         run(&self.db, "UPDATE permits.kit_copy_list SET as_of = now()");
     }
 
-    async fn send(&self, to: &Target, sent: Sent<'_>) -> Result<(u16, String), CallFault> {
+    pub async fn send(&self, to: &Target, sent: Sent<'_>) -> Result<(u16, String), CallFault> {
         self.fresh();
         self.send_stale(to, sent).await
     }

@@ -8,6 +8,7 @@
 //! modules of `people` do.
 
 mod clearing;
+mod pack;
 mod pockets;
 mod prices;
 
@@ -26,6 +27,7 @@ use settlement::SettlementModule;
 use wallets::{NativeWallets, Wallets};
 
 pub use clearing::Clearing;
+pub use pack::{PACK_KEYS, Packs};
 pub use pockets::pockets;
 pub use prices::{HomeRules, Levels, Prices};
 

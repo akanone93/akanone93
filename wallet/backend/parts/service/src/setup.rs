@@ -242,6 +242,9 @@ impl Program for Service {
         let keys =
             module_keys(&self.common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
         let database = self.common.database(random.as_ref())?;
+        if let Some(relay) = crate::net::relay(&self.common, self.module, &self.reach)? {
+            self.common.relays(relay);
+        }
         let net = Net::new(&self.common, self.module, self.reach, random.clone())?;
         let alerts = self.common.alerts(self.module, &random)?;
         let Some(standing) = self.standing else {

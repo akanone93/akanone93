@@ -96,6 +96,8 @@ fn calls() -> Vec<Vec<u8>> {
         plugin: "wallet".to_owned(),
         digest: "ab".repeat(32),
         app_version: "1.2.3".to_owned(),
+        key: String::new(),
+        approval: String::new(),
         content: b"{}".to_vec(),
     };
     let written = inner.write();

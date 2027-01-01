@@ -368,6 +368,11 @@ fn only_a_certain_answer_about_this_request_ends_it() {
             (Class::Unknown, Some(Detail::CodeUnknown)),
         ),
         (
+            br#"{"status":"NO","code":"too_late"}"#.to_vec(),
+            (Class::Unknown, Some(Detail::CodeUnknown)),
+        ),
+        (br#"{"status":"NO","code":"too late"}"#.to_vec(), unreadable),
+        (
             br#"{"status":"NO","code":"AC04"}"#.to_vec(),
             (Class::Refused, None),
         ),

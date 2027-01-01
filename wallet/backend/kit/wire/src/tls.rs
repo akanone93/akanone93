@@ -78,9 +78,9 @@ impl FolderSource {
     }
 }
 
-impl CertificateSource for FolderSource {
-    fn own(&self) -> Option<Arc<CertifiedKey>> {
-        let read = std::fs::read(self.folder.join("identity.pem")).ok();
+impl FolderSource {
+    fn read(&self, name: &str) -> Option<Arc<CertifiedKey>> {
+        let read = std::fs::read(self.folder.join(name)).ok();
         match read.and_then(|pem| identity(&pem)) {
             Some(new) => {
                 *self.last.write().unwrap_or_else(PoisonError::into_inner) = Some(new.clone());
@@ -93,6 +93,12 @@ impl CertificateSource for FolderSource {
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone(),
         }
+    }
+}
+
+impl CertificateSource for FolderSource {
+    fn own(&self) -> Option<Arc<CertifiedKey>> {
+        self.read("identity.pem")
     }
 
     fn authority(&self) -> Option<CertificateDer<'static>> {
@@ -109,6 +115,28 @@ impl CertificateSource for FolderSource {
             hex
         });
         list.lines().any(|line| line.trim() == hex)
+    }
+}
+
+/// A folder with the public certificate of a program of the edge (K-46) in `public.pem`, which
+/// the program that renews it exchanges by renaming one file.
+#[cfg(feature = "public")]
+#[derive(Debug)]
+pub struct PublicFolder(FolderSource);
+
+#[cfg(feature = "public")]
+impl PublicFolder {
+    /// The source that reads this folder.
+    #[must_use]
+    pub fn new(folder: PathBuf) -> Self {
+        Self(FolderSource::new(folder))
+    }
+}
+
+#[cfg(feature = "public")]
+impl crate::public::PublicCertificate for PublicFolder {
+    fn now(&self) -> Option<Arc<CertifiedKey>> {
+        self.0.read("public.pem")
     }
 }
 

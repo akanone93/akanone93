@@ -30,6 +30,7 @@ kit-record = { path = "../record" }
 kit-request = { path = "../request" }
 kit-sandbox = { path = "../sandbox" }
 kit-telemetry = { path = "../telemetry" }
+kit-wire = { path = "../wire" }
 proofs = { path = "../../../proofs" }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
@@ -47,6 +48,7 @@ aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sy
 [dev-dependencies]
 configuration = { path = "../../modules/configuration" }
 kit-contract = { path = "../contract", features = ["database"] }
+kit-declared = { path = "../declared" }
 kit-flow = { path = "../flow", features = ["crash"] }
 kit-ids = { path = "../ids", features = ["testing"] }
 kit-testdb = { path = "../testdb" }

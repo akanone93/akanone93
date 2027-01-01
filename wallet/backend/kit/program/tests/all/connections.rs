@@ -133,6 +133,7 @@ impl World {
             sink: Arc::new(Buffer::new(64)),
             purposes: None,
             intake: None,
+            relay: None,
         };
         let (stop, stopped) = oneshot::channel::<()>();
         let server = tokio::spawn(async move {

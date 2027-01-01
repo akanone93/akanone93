@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use configuration::institution::Setup;
 use configuration::sign::Cell;
-use kit_ids::CellId;
+use kit_ids::{CellId, Instant};
 use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::hex;
@@ -20,6 +20,12 @@ const SHARED: [&str; 4] = [
     "database.address",
     "database.name",
     "keys.folder",
+];
+const STATEMENTS: [&str; 4] = [
+    "statements.folder",
+    "statements.accounts",
+    "statements.from",
+    "statements.until",
 ];
 const CELL: [&str; 10] = [
     "cell.environment",
@@ -47,6 +53,19 @@ pub struct Plan {
     pub keys: PathBuf,
     /// What only the creation of a cell needs.
     pub new: Option<New>,
+}
+
+/// Which statements are compared with the books.
+#[derive(Clone, Debug)]
+pub struct Outside {
+    /// The folder with the files of the banks, as they came.
+    pub folder: PathBuf,
+    /// The accounts at the banks with the names of these banks in `settlement`.
+    pub accounts: PathBuf,
+    /// From this moment on the statements show every payment.
+    pub from: Instant,
+    /// Up to this one.
+    pub until: Instant,
 }
 
 /// What a new cell is built from.
@@ -141,6 +160,30 @@ impl Plan {
             new: Some(new),
             ..plan
         })
+    }
+
+    /// The file of `cell compare`.
+    ///
+    /// # Errors
+    /// The first setting that is refused.
+    pub fn outside(file: &Path) -> Result<(Self, Outside), Fault> {
+        let known: Vec<_> = SHARED.into_iter().chain(STATEMENTS).collect();
+        let settings = Settings::load(file, &known)?;
+        let moment = |name| {
+            let found = Instant::parse(settings.text(name)?);
+            found.map_err(|_| ConfigFault::Invalid(name, "a moment in UTC"))
+        };
+        let outside = Outside {
+            folder: settings.path("statements.folder")?,
+            accounts: settings.path("statements.accounts")?,
+            from: moment("statements.from")?,
+            until: moment("statements.until")?,
+        };
+        if outside.from >= outside.until {
+            let form = "a moment after statements.from";
+            return Err(ConfigFault::Invalid("statements.until", form).into());
+        }
+        Ok((shared(&settings)?, outside))
     }
 
     /// The file of `cell migrate` and `ledger prove`.

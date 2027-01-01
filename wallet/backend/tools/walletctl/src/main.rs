@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The command line tool of an installation. Started as `walletctl cell create <file>`,
-//! `walletctl cell migrate <file>` or `walletctl ledger prove <file>`.
+//! `walletctl cell migrate <file>`, `walletctl cell compare <file>` or `walletctl ledger prove <file>`.
 
 use std::ffi::OsString;
 use std::io::Write as _;

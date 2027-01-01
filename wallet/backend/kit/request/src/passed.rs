@@ -225,6 +225,7 @@ impl Passed {
         self.token.way
     }
 
+    #[cfg(feature = "store")]
     pub(crate) const fn nonce(&self) -> [u8; 16] {
         self.nonce
     }

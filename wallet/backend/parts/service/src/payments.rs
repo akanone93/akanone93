@@ -582,7 +582,7 @@ pub(crate) async fn serve(
         };
         run_auto_pays => |ctx| done(module.now().0.run_auto_pays(&mut ctx, PAGE).await);
         run_debits => |ctx| done(module.now().0.run_debits(&mut ctx, PAGE).await);
-        notice_bills => |ctx| done(module.now().0.notice_bills(&mut ctx, PAGE).await);
+        notice_bills => |ctx| done(Box::pin(module.now().0.notice_bills(&mut ctx, PAGE)).await);
         remind => |ctx| done(module.now().0.remind(&mut ctx, PAGE).await);
         measure_billers => |ctx| done(module.now().0.measure_billers(&mut ctx).await);
         end_mandates => |ctx| done(module.now().0.end_mandates(&mut ctx, PAGE).await);

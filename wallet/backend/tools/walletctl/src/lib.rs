@@ -6,6 +6,7 @@
 //! one to the migrations of this program; `ledger prove` runs the full proof on any copy of
 //! a database and signs what it found (LED-064). Neither asks a person anything in between.
 
+mod compare;
 mod create;
 mod fault;
 mod keys;
@@ -17,9 +18,10 @@ mod set;
 use std::ffi::OsString;
 use std::path::Path;
 
+pub use compare::{Compared, Finding, compare, judge};
 pub use create::{Made, create, migrate};
 pub use fault::Fault;
-pub use plan::Plan;
+pub use plan::{Outside, Plan};
 pub use prove::{Proven, prove, statement, verify};
 pub use set::{file_message, first_set};
 
@@ -37,6 +39,14 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
         Some(["cell", "migrate", file]) => {
             let made = migrate(&Plan::proof(Path::new(file))?).await?;
             Ok(format!("cell migrated: {} migrations\n", made.migrations))
+        }
+        Some(["cell", "compare", file]) => {
+            let compared = compare(&Plan::outside(Path::new(file))?).await?;
+            if compared.agrees {
+                Ok(compared.signed)
+            } else {
+                Err(Fault::Differences(compared.signed))
+            }
         }
         Some(["ledger", "prove", file]) => {
             let proven = prove(&Plan::proof(Path::new(file))?).await?;

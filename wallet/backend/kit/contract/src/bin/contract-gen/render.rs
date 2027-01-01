@@ -268,7 +268,7 @@ pub(crate) fn render(
         ),
         (
             format!("{folder}/operations.rs"),
-            operations::file(document, interface),
+            operations::file(document, interface, |_| true),
         ),
         (
             format!("{folder}/types.rs"),

@@ -14,6 +14,7 @@
 use std::fmt::Write as _;
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
+#[cfg(feature = "store")]
 use kit_db::{At, Context, DbError, Owner, RowId, Tx};
 use kit_ids::{Instant, PartyId, SessionId};
 use proofs::{Env, Object, PersonKey, Value, Word as _};
@@ -25,6 +26,7 @@ use crate::peer::Home;
 pub const LONGEST_LIST: usize = 49_152;
 const DOMAIN: &[u8] = b"wallet copy 1\0";
 
+#[cfg(feature = "store")]
 kit_db::shared_queries! {
     list = list_checks;
     /// The number of the last list.
@@ -89,6 +91,7 @@ pub enum ListFault {
     Database,
 }
 
+#[cfg(feature = "store")]
 impl From<DbError> for ListFault {
     fn from(_: DbError) -> Self {
         Self::Database
@@ -100,14 +103,32 @@ pub struct CheckedList {
     owner: ListOwner,
     number: i64,
     at: Instant,
-    items: String,
+    items: Vec<ListItem>,
 }
 
 impl CheckedList {
+    /// Who signed it.
+    #[must_use]
+    pub const fn owner(&self) -> ListOwner {
+        self.owner
+    }
+
     /// The number of the list.
     #[must_use]
     pub const fn number(&self) -> i64 {
         self.number
+    }
+
+    /// Up to when it is complete.
+    #[must_use]
+    pub const fn at(&self) -> Instant {
+        self.at
+    }
+
+    /// What has ended, and the new keys of tokens.
+    #[must_use]
+    pub fn items(&self) -> &[ListItem] {
+        &self.items
     }
 }
 
@@ -199,6 +220,7 @@ impl ListItem {
 
     /// The item as the database takes it. Names hold only letters, digits, `-` and `_`, so the
     /// text needs no escaping.
+    #[cfg(feature = "store")]
     fn row(&self) -> Option<String> {
         let uuid = |id: [u8; 16]| hex_of(RowId::new(id).as_bytes());
         let (kind, id, public) = match self {
@@ -342,13 +364,12 @@ pub fn check_list(
         Some(Value::Text(_)) => return Err(ListFault::Form),
     };
     object.finish().map_err(form)?;
-    let row = |one: &String| ListItem::read(one).and_then(|item| item.row());
-    let items: Option<Vec<String>> = items.iter().map(row).collect();
+    let items: Option<Vec<ListItem>> = items.iter().map(|one| ListItem::read(one)).collect();
     Ok(CheckedList {
         owner,
         number: number.ok_or(ListFault::Form)?,
         at: at.ok_or(ListFault::Form)?,
-        items: format!("[{}]", items.ok_or(ListFault::Form)?.join(",")),
+        items: items.ok_or(ListFault::Form)?,
     })
 }
 
@@ -356,6 +377,7 @@ pub fn check_list(
 ///
 /// # Errors
 /// What the database says.
+#[cfg(feature = "store")]
 pub async fn last_list<M: Owner>(
     context: &mut Context,
     _: M,
@@ -374,16 +396,19 @@ pub async fn last_list<M: Owner>(
 ///
 /// # Errors
 /// `Number` for any other number or a time that goes back; `Database`.
+#[cfg(feature = "store")]
 pub async fn write_list<M: Owner>(
     tx: &mut Tx<'_>,
     _: M,
     list: &CheckedList,
 ) -> Result<(), ListFault> {
+    let rows: Option<Vec<String>> = list.items.iter().map(ListItem::row).collect();
+    let items = format!("[{}]", rows.ok_or(ListFault::Form)?.join(","));
     let values = (
-        list.owner.name(),
+        list.owner().name(),
         list.number,
         At(list.at),
-        list.items.as_str(),
+        items.as_str(),
     );
     match tx.take::<TakeList<M>>(values).await?.first() {
         Some((true,)) => Ok(()),

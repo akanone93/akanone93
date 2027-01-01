@@ -200,6 +200,7 @@ mod tests {
              {inner}</FIToFIPmtStsRpt></Document>"
         );
         let answer = RawAnswer {
+            status: 200,
             body: serde_json::Map::default(),
             raw: text.into_bytes(),
         };

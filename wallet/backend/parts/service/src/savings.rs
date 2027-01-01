@@ -370,8 +370,8 @@ pub(crate) async fn serve(
     let inbox = crate::news::to_savings(module.clone());
     common.receives(Module::Savings, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
-        run_rules => |ctx| done(module.now().run_rules(&mut ctx).await);
-        run_deposits => |ctx| done(module.now().run_deposits(&mut ctx).await);
+        run_rules => |ctx| done(Box::pin(module.now().run_rules(&mut ctx)).await);
+        run_deposits => |ctx| done(Box::pin(module.now().run_deposits(&mut ctx)).await);
         run_groups => |ctx| done(module.now().run_groups(&mut ctx).await);
         run_insurance => |ctx| done(module.now().run_insurance(&mut ctx).await);
     );

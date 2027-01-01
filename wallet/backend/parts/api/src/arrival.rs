@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::{Assurance, Channel, Operation};
+use kit_contract::{Assurance, Caller, Channel, Operation};
 use kit_errors::GeneralError;
 use kit_ids::Random;
 use kit_request::{Registers, Setup};
@@ -57,12 +57,21 @@ pub enum Arrival<'a> {
     },
 }
 
+/// The keys of session tokens now. Their owners exchange them while the program runs.
+pub type TokenKeys = Box<dyn Fn() -> Option<Arc<Keys>> + Send + Sync>;
+
 /// A call that may go on to the part that acts, which checks the pass again.
 pub struct Forward {
     /// The operation of the pass.
     pub operation: &'static Operation,
     /// Pass, content and what travels with them.
     pub inner: Inner,
+    /// The role of the person; nothing for a pass without a token.
+    pub role: Option<Caller>,
+    /// The thumbprint of the phone key, by which a phone is counted.
+    pub phone: Option<String>,
+    /// Whether a person is signed in.
+    pub signed_in: bool,
     /// The level of the device.
     pub level: Assurance,
     /// The device ID of the platform; nothing on the second address.
@@ -98,8 +107,8 @@ pub struct Outer<K, S> {
     pub platform_keys: K,
     /// The store that all instances share.
     pub shared: S,
-    /// The keys that sign session tokens.
-    pub token_keys: Keys,
+    /// The keys that sign session tokens, as they are now; nothing refuses every token.
+    pub token_keys: TokenKeys,
     /// Sessions and keys of phones.
     pub registers: Arc<dyn Registers>,
     /// The declarations of all operations.
