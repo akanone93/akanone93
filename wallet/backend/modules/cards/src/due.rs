@@ -32,6 +32,7 @@ impl CardModule {
         let _ = self.send_online(ctx).await;
         let _ = self.work_disputes(ctx).await;
         let _ = self.settle_topups(ctx).await;
+        let _ = self.work_cash(ctx).await;
         let _ = self.book_stand_ins(ctx).await;
         let _ = self.book_clearings(ctx).await;
         let _ = self.recover_debts(ctx).await;

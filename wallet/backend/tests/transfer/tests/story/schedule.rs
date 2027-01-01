@@ -166,6 +166,7 @@ async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
         mandate: Some(MovementMandateUse {
             mandate_id: id,
             execution: 3,
+            order: None,
         }),
     };
     let module = kit_contract::Module::Transfers;

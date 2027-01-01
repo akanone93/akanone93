@@ -14,10 +14,11 @@ use std::sync::atomic::Ordering;
 use tokio::sync::OnceCell;
 
 use crate::interface_debits::{DEBITS, debits};
+use crate::interface_programs::{PROGRAMS, answered, ask, programs};
 use crate::stubs::{biller, money};
 use crate::world::World;
 
-const BUILT: [&str; 21] = [
+const BUILT: [&str; 27] = [
     "ListBillers",
     "ListProducts",
     "SetBillerState",
@@ -39,6 +40,12 @@ const BUILT: [&str; 21] = [
     "BlockDebits",
     "AllowDebits",
     "ReclaimDebit",
+    "AllowProgram",
+    "ListPrograms",
+    "ListProgramPayments",
+    "AnswerProgramPayment",
+    "EndProgram",
+    "PayByProgram",
 ];
 const WALLET: &str = "wal_01m8qedc00e008000000000001";
 const TOKEN: &str = "11112222333344445555";
@@ -257,6 +264,9 @@ async fn situation(world: &World, given: &str, operation: &str) -> Made {
     if DEBITS.contains(&operation) {
         stage.names.extend(debits(world, operation).await);
     }
+    if PROGRAMS.contains(&operation) {
+        stage.names.extend(programs(world, operation).await);
+    }
     if PAID.contains(&operation) {
         stage.prepaid("c4", 4, false, true).await;
         stage.prepaid("c5", 5, false, true).await;
@@ -357,6 +367,13 @@ async fn arrange(stage: &Stage<'_>, given: &str) {
             let admitted = world.call::<op::SendToken>(Caller::Customer);
             let done = world.module.send_token(&mut ctx, &admitted, request);
             done.await.map_err(|e| format!("{e:?}")).unwrap();
+        }
+        "the program got its answer" => {
+            answered(world, &stage.real(&case_uuid("f1"))).await;
+        }
+        "a program waits for its answer" => {
+            let other = ask(world).await;
+            assert!(!other.is_empty(), "a payment waits");
         }
         "" => {}
         other => unreachable!("no such stage: {other}"),
@@ -465,6 +482,28 @@ impl Real {
             }
             "BlockDebits" => writes!(self, call, request, BlockDebits, block_debits),
             "AllowDebits" => writes!(self, call, request, AllowDebits, allow_debits),
+            "AllowProgram" => calls!(self, call, request, AllowProgram, allow_program),
+            "ListPrograms" => calls!(self, call, request, ListPrograms, list_programs),
+            "ListProgramPayments" => {
+                calls!(
+                    self,
+                    call,
+                    request,
+                    ListProgramPayments,
+                    list_program_payments
+                )
+            }
+            "AnswerProgramPayment" => {
+                calls!(
+                    self,
+                    call,
+                    request,
+                    AnswerProgramPayment,
+                    answer_program_payment
+                )
+            }
+            "EndProgram" => writes!(self, call, request, EndProgram, end_program),
+            "PayByProgram" => calls!(self, call, request, PayByProgram, pay_by_program),
             "ReclaimDebit" => calls!(self, call, request, ReclaimDebit, reclaim_debit),
             other => unreachable!("not built: {other}"),
         })

@@ -402,7 +402,11 @@ impl Engine {
         } else {
             let parties = (stored.party, stored.destination_party);
             let id = stored.movement.movement_id;
-            screening.screen_movement(tx, id, parties, amount).await?
+            if stored.program {
+                screening.screen_program(tx, id, parties, amount).await?
+            } else {
+                screening.screen_movement(tx, id, parties, amount).await?
+            }
         };
         Ok(answer)
     }

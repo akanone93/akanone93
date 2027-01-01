@@ -151,3 +151,49 @@ message PaymentDebitRefused {
   // Reason. Type: code.
   optional string reason = 7;
 }
+
+// payment.programAsked: a program asks for a payment on which the person decides.
+message PaymentProgramAsked {
+  // Payment ID. Type: uuid.
+  string payment_id = 1;
+  // Mandate of the program. Type: mnd_.
+  string mandate_id = 2;
+  // Party ID. Type: pty_.
+  string party_id = 3;
+  // Merchant ID. Type: mer_.
+  string merchant_id = 4;
+  // Amount.
+  Money amount = 5;
+  // Until when the person can decide. Type: instant.
+  string answer_until = 6;
+}
+
+// payment.programPaid: a program has paid.
+message PaymentProgramPaid {
+  // Payment ID. Type: uuid.
+  string payment_id = 1;
+  // Mandate of the program. Type: mnd_.
+  string mandate_id = 2;
+  // Party ID. Type: pty_.
+  string party_id = 3;
+  // Merchant ID. Type: mer_.
+  string merchant_id = 4;
+  // Amount.
+  Money amount = 5;
+}
+
+// payment.programRefused: a payment of a program was refused.
+message PaymentProgramRefused {
+  // Payment ID. Type: uuid.
+  string payment_id = 1;
+  // Mandate of the program. Type: mnd_.
+  string mandate_id = 2;
+  // Party ID. Type: pty_.
+  string party_id = 3;
+  // Merchant ID. Type: mer_.
+  string merchant_id = 4;
+  // Amount.
+  Money amount = 5;
+  // Reason. Type: code.
+  string reason = 6;
+}

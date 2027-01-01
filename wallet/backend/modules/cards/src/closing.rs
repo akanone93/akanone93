@@ -16,8 +16,9 @@ use kit_ids::PartyId;
 use serde_json::json;
 
 use crate::CardError;
+use crate::cash::{lock_order, save_order, tell_ended};
 use crate::module::{CardModule, transaction};
-use crate::queries::{HolderCards, Obligations};
+use crate::queries::{HolderCards, Obligations, OpenCash};
 use crate::request::end;
 use crate::store::{Fault, Row, lock, message};
 
@@ -70,6 +71,7 @@ impl CardModule {
             let (kind, action) = match what.as_str() {
                 "hold" => (ObligationKind::PendingPayment, "wait_for_clearing"),
                 "debt" => (ObligationKind::Balance, "pay_debt"),
+                "cash" => (ObligationKind::PendingPayment, "wait_for_cash"),
                 _ => (ObligationKind::Other, "wait_for_dispute"),
             };
             all.push(obligation(kind, Some(&card), action)?);
@@ -96,6 +98,14 @@ impl CardModule {
                     let mut row = lock(tx, &Row::read(&text)?.id).await?;
                     if !row.is_final() {
                         end(tx, &mut row, "cancelled", "closing", now).await?;
+                    }
+                }
+                if let Some((id,)) = tx.optional::<OpenCash>((&holder,)).await? {
+                    let mut order = lock_order(tx, &id).await?;
+                    if ["quoted", "ready"].contains(&order.state.as_str()) {
+                        order.end("cancelled", now);
+                        save_order(tx, &order).await?;
+                        tell_ended(tx, &order, "cancelled").await?;
                     }
                 }
                 Ok(())

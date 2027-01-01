@@ -125,7 +125,7 @@ impl ShopTerms {
 }
 
 /// The merchant that an endpoint names, without any other field.
-fn named(endpoint: &MovementEndpoint) -> Result<MerchantId, Fault> {
+pub(crate) fn named(endpoint: &MovementEndpoint) -> Result<MerchantId, Fault> {
     let reference: Option<&EntityRef> = endpoint.reference.as_ref();
     let plain = endpoint.kind == MovementEndpointKind::Merchant
         && endpoint.account_id.is_none()

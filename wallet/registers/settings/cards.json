@@ -314,6 +314,83 @@
       ]
     },
     {
+      "bounds": "ID of a partner",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "card.cashPartner"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10 min–72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "card.cashLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 in the main unit up to the largest amount in cash",
+      "change": "Live",
+      "default": "50 in the main unit",
+      "keys": [
+        "card.cashStep"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5",
+      "change": "Four-eyes",
+      "default": "3",
+      "keys": [
+        "card.cashAttempts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–100",
+      "change": "Four-eyes",
+      "default": "10",
+      "keys": [
+        "card.cashMachineAttempts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10 min–24 h",
+      "change": "Four-eyes",
+      "default": "1 h",
+      "keys": [
+        "card.cashAttemptWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "card.cashReportTime"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
       "bounds": "0 to `card.topupCardMax`",
       "change": "Four-eyes",
       "default": "product value",

@@ -8,6 +8,9 @@
 
 mod activation;
 mod authorise;
+mod cash;
+mod cash_due;
+mod cash_machine;
 mod checks;
 mod clearing;
 mod closing;
@@ -77,6 +80,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0244_cards_disputes",
         include_str!("../../../migrations/0244_cards_disputes.sql"),
     ),
+    Migration::new(
+        512,
+        "0512_cards_cash",
+        include_str!("../../../migrations/0512_cards_cash.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -130,6 +138,14 @@ kit_contract::module_errors! {
         CardDebt = CARD_DEBT, FailedPrecondition, No;
         /// A child widens a control.
         GuardianOnly = GUARDIAN_ONLY, FailedPrecondition, No;
+        /// Cash with a code is switched off.
+        CashNotOffered = CASH_NOT_OFFERED, FailedPrecondition, No;
+        /// The amount is no multiple of the smallest note.
+        CashAmount { step: Money } = CASH_AMOUNT, FailedPrecondition, No;
+        /// The order does not allow this any more, or another one is open.
+        CashOrderClosed = CASH_ORDER_CLOSED, FailedPrecondition, No;
+        /// The money is not reserved yet.
+        CashNotReserved = CASH_NOT_RESERVED, FailedPrecondition, NewIntention;
     }
 }
 

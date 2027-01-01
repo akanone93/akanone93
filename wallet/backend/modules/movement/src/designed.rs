@@ -113,8 +113,12 @@ macro_rules! moves {
 macro_rules! charged {
     ($name:literal, $flow:expr, $proof:expr,
      $debit:literal $from:ident => $credit:literal $to:ident) => {
+        charged!($name, "", $flow, $proof, $debit $from => $credit $to)
+    };
+    ($name:literal, $way:literal, $flow:expr, $proof:expr,
+     $debit:literal $from:ident => $credit:literal $to:ident) => {
         designed(
-            ($name, ""),
+            ($name, $way),
             ($flow, $proof),
             &[
                 line($debit, $from, Debit, A::Total),
@@ -311,7 +315,7 @@ const DISPUTE: Proof = &[Rule, Staff];
 const CARDS: &[Designed] = &[
     deducted!("card_topup", "", FromOutside, IN, "1110" Own => "2000" To),
     moves!("card_payment", "", TwoStep, CARD, "2000" From => "1110" Own).exit("card"),
-    charged!("card_withdrawal", TwoStep, CARD, "2000" From => "1110" Own).exit("card"),
+    charged!("card_withdrawal", "card", TwoStep, CARD, "2000" From => "1110" Own).exit("card"),
     moves!("dispute_credit", "", Internal, DISPUTE, "1330" Own => "2000" To),
     moves!("dispute_credit_back", "", Internal, DISPUTE, "2000" From => "1330" Own),
     moves!("chargeback", "holder", FromOutside, IN, "1110" Own => "2000" To),

@@ -63,6 +63,7 @@ called! {
     QUOTE = "movement.Quote", Movement, true;
     SUBMIT = "movement.Submit", Movement, true;
     GET_STATE = "movement.GetState", Movement, false;
+    REPORT_RESULT = "movement.ReportResult", Movement, true;
     GET_FOR_CASE = "movement.GetForCase", Movement, false;
     PUT_MANDATE = "movement.PutMandate", Movement, true;
     END_MANDATE = "movement.EndMandate", Movement, true;

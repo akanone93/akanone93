@@ -336,6 +336,18 @@ pub trait Screening: Send + Sync {
         Box::pin(async { Ok(Screened::Missing) })
     }
 
+    /// As [`Screening::screen_movement`], for a payment that a program of the payer has started
+    /// (PMT-103). Nothing passes unless this says so.
+    fn screen_program<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _movement: kit_ids::MovementId,
+        _parties: (PartyId, PartyId),
+        _amount: Money,
+    ) -> Work<'t, Screened, DbError> {
+        Box::pin(async { Ok(Screened::Missing) })
+    }
+
     /// As [`Screening::screen`], for this movement: a repeat asks under the same key.
     fn screen_movement<'t>(
         &'t self,

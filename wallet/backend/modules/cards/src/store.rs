@@ -407,6 +407,8 @@ kit_events::published!(CardEvent: source = "cards", module = crate::Storage, sub
         "card.activationDue.v1",
         "card.blocked.v1",
         "card.cancelled.v1",
+        "card.cashEnded.v1",
+        "card.cashGiven.v1",
         "card.controlsChanged.v1",
         "card.debtBooked.v1",
         "card.deliveryChanged.v1",

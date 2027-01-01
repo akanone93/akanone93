@@ -498,6 +498,9 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `payment.tokenMissing` | `token_missing` | money | P+S | one | money, reference, next date |
 | `payment.autoPayUpcoming` | `autopay_upcoming` | service | P→S | one | biller, money, date |
 | `payment.autoPayFailed` | `autopay_failed` | money | P→S | one | biller, reason |
+| `payment.programAsked` | `program_asks` | money | P→S | No | money, deadline |
+| `payment.programPaid` | `program_paid` | money | P→S | one | money |
+| `payment.programRefused` | `program_refused` | money | P→S | one | money, reason |
 | `message.Send` by `payments` | `payment_done`, `payment_failed` | money | P→S | one | reference |
 | `message.Send` by `payments` | `token_late` | money | P→S | one | reference |
 | `message.Send` by `payments` | `debit_confirm`, `debit_coming`, `debit_missing` | money | P→S | No | payee, money, date |
@@ -512,6 +515,8 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `card.blocked` | `card_blocked` | security | P+S | No | masked card, next step |
 | `card.replaced`, `card.cancelled` | `card_replaced` | security | P→S | No | masked card |
 | `card.onlineApprovalRequested` | `card_approve` | security | P | No | money, shop, deadline |
+| `card.cashGiven` | `cash_given` | money | P→S | one | money |
+| `card.cashEnded` | `cash_ended` | money | P→S | one | money, reason |
 | `card.paymentRefused` | `card_refused` | money | P | one | money, shop, reason |
 | `card.debtBooked` | `card_debt` | money | P+S | No | money, date |
 | `card.fraudSuspected` | `card_suspicious` | security | P+S | No | money, shop, how to answer |

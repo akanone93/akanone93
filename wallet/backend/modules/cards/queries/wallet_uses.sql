@@ -7,4 +7,7 @@ SELECT x.kind, x.id, x.next FROM (
     UNION ALL
     SELECT 'topup', t.id::text, 'wait' FROM cards.topup AS t
     WHERE t.wallet = $1 AND t.state IN ('prepared', 'taking')
+    UNION ALL
+    SELECT 'cash', o.id::text, 'card.CancelCash' FROM cards.cash_order AS o
+    WHERE o.wallet = $1 AND o.money <> 'done'
 ) AS x ORDER BY x.kind, x.id LIMIT 100

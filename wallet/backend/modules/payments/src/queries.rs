@@ -129,6 +129,22 @@ queries! {
     write BlockAllPayees = "queries/payee_block_all.sql": (&'a str) -> ();
     write PutMode = "queries/put_mode.sql": (&'a str, &'a str, Option<&'a str>) -> ();
     write UseDebitApproval = "queries/use_debit_approval.sql": (&'a str) -> ();
+    read Programs = "queries/programs.sql": (&'a str, &'a str, Option<&'a str>) -> (String);
+    read ProgramRoom = "queries/program_room.sql": (&'a str, &'a str, i64, &'a str, &'a str) -> (bool, bool, Option<String>);
+    write InsertProgram = "queries/insert_program.sql": (&'a str, &'a [u8]) -> ();
+    write EndPrograms = "queries/end_program.sql": (&'a str, Option<&'a str>) -> (String);
+    read Questions = "queries/end_questions.sql": (&'a str) -> (RowId);
+    read ProgramKey = "queries/program_key.sql": (&'a str) -> (Vec<u8>);
+    write LockProgram = "queries/lock_program.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> (String, bool);
+    read ProgramOrderRow = "queries/program_order.sql": (&'a str, RowId) -> (RowId, String, i64, String, String, Option<String>);
+    write NextExecution = "queries/next_execution.sql": (&'a str) -> (i32);
+    write InsertProgramPayment = "queries/insert_program_payment.sql": (RowId, &'a str, RowId, &'a str, i64, &'a str, &'a str, &'a str, Option<i32>, Option<i64>) -> (Option<String>);
+    take TakeProgramPayments = "queries/take_program_payments.sql": (i64) -> (RowId);
+    read ProgramWork = "queries/program_work.sql": (RowId, Option<&'a str>) -> (String, String, RowId, String, i64, String, String, String, Option<i32>, String, Option<String>, String, String, Option<bool>, bool);
+    write ProgramQuoted = "queries/program_quoted.sql": (RowId, &'a str) -> ();
+    write ProgramAccepted = "queries/program_accepted.sql": (RowId, &'a str) -> ();
+    write EndProgramPayment = "queries/end_program_payment.sql": (RowId, &'a str, &'a str, Option<&'a str>) -> ();
+    read ProgramPayments = "queries/program_payments.sql": (&'a str, Option<&'a str>, Option<RowId>, Option<RowId>, i64) -> (RowId, String);
     lock(1) LockKey = "queries/lock_key.sql": (&'a [RowId]) -> (RowId);
     read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

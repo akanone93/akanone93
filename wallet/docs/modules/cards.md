@@ -109,6 +109,20 @@ No field of this module is personal. Names, addresses and notes stay with `parti
 | `amount`, `remaining` | `Money` | Booked to account `1320` |
 | `state` | `open`, `repaid`, `written_off` | |
 
+### 2.8 `cash_order`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `party_id`, `wallet` | | |
+| `amount`, `total` | `Money` | The cash, and what leaves the wallet |
+| `quote_id`, `movement_id` | | The movement is known when the code is shown |
+| `number`, `code_hash` | 9 digits, hash | Of two orders whose code counts none have the same number; the code is stored nowhere |
+| `ends_at`, `asked_at` | instant | |
+| `state` | `quoted`, `ready`, `asked`, `given`, `not_given`, `cancelled`, `expired`, `locked` | The last five are final |
+| `given` | `Money`? | At most the amount |
+
+Beside it stand each question of the processor with its answer, and the counters of wrong codes.
+
 ## 3. States
 
 ### 3.1 Card
@@ -372,14 +386,27 @@ The customer orders cash in the app and gets it from a cash machine with a code.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-080` | When a customer orders cash, the module **MUST** ask for an approval of amount, charges, total and end, and **MUST** have the total reserved before it shows the code. | E, F | High | SPEC |
-| `CRD-081` | The code **MUST** hold for one withdrawal of exactly the ordered amount until the end of the order. It **MUST** be shown once, be stored as a keyed hash only, and **MUST NOT** appear in an event, log, message or receipt. | S | High | SPEC |
-| `CRD-082` | Wrong codes **MUST** be counted for the customer and for the machine. When the number set by the institution is reached, the order **MUST** end and the customer **MUST** be told; the answer to the machine **MUST** be the same for an unknown customer, a wrong code and an ended order. | S | High | SPEC |
-| `CRD-083` | When the processor asks whether cash may be given, the module **MUST** say yes at most once for each order, only while it is open and only for its amount and currency. The answer **MUST** be stored before it is sent, and a repeat **MUST** get the same answer. | P, F, S | High | SPEC |
-| `CRD-084` | The money **MUST** be booked only when the processor has reported that the cash was given. If the report is missing or unclear, then the module **MUST** enquire, and the reservation **MUST** stay until the outcome is known. | F, C | High | SPEC |
-| `CRD-085` | The customer **MUST** be able to cancel an order until the machine has asked for it. A cancelled or ended order **MUST** free its reservation exactly once. | F, E | High | SPEC |
-| `CRD-086` | An order **MUST** count in the limits for cash of the customer and **MUST** be decided by `risk` like a withdrawal with a card. | I | High | SPEC |
+| `CRD-080` | When a customer orders cash, the module **MUST** ask for an approval of amount, charges, total and end, and **MUST** have the total reserved before it shows the code. | E, F | High | WIP |
+| `CRD-081` | The code **MUST** hold for one withdrawal of exactly the ordered amount until the end of the order. It **MUST** be shown once, be stored as a keyed hash only, and **MUST NOT** appear in an event, log, message or receipt. | S | High | WIP |
+| `CRD-082` | Wrong codes **MUST** be counted for the customer and for the machine. When the number set by the institution is reached, the order **MUST** end and the customer **MUST** be told; the answer to the machine **MUST** be the same for an unknown customer, a wrong code and an ended order. | S | High | WIP |
+| `CRD-083` | When the processor asks whether cash may be given, the module **MUST** say yes at most once for each order, only while it is open and only for its amount and currency. The answer **MUST** be stored before it is sent, and a repeat **MUST** get the same answer. | P, F, S | High | WIP |
+| `CRD-084` | The money **MUST** be booked only when the processor has reported that the cash was given. If the report is missing or unclear, then the module **MUST** enquire, and the reservation **MUST** stay until the outcome is known. | F, C | High | WIP |
+| `CRD-085` | The customer **MUST** be able to cancel an order until the machine has asked for it. A cancelled or ended order **MUST** free its reservation exactly once. | F, E | High | WIP |
+| `CRD-086` | An order **MUST** count in the limits for cash of the customer and **MUST** be decided by `risk` like a withdrawal with a card. | I | High | WIP |
 
+**How it works.** An order is `quoted` by `card.PrepareCash`, confirmed by the person with the act `cash_out` in `movement.Submit`, `ready` when its code was shown, `asked` when a machine got its yes, and then `given` or `not_given`. Before a machine has asked it can be `cancelled`, `expired` or `locked`. A person has one open order at a time.
+
+| Decision | Why | Open |
+|---|---|---|
+| The machine asks with the number of the order, 9 random digits, and the code, 6 digits. No telephone number is typed | The processor learns nothing about the person, and nobody who knows a telephone number can lock out its owner. "An unknown customer" in `CRD-082` is an unknown number | — |
+| The code is made when the movement is `authorised`. The same request shows it again, because its answer may have been lost; every other request is refused | `CRD-081` | — |
+| Kept is an HMAC-SHA-256 over order and code with a key of its own | Six digits behind a plain hash are guessed in a moment | — |
+| Wrong codes of a person count across their orders within `card.cashAttemptWindow`; every no counts for the machine. A machine above its number gets a no to everything | A new order gives no new attempts | — |
+| A question of the processor is kept with a keyed hash of its content and its answer. A yes needs an order that the same transaction moves to `asked`; the database holds one yes for each order | `CRD-083` | — |
+| `movement` hears once how the order ended: what was given is captured and the rest freed, or all is freed. The word is repeated until it is taken, with the same key and content | `CRD-084`, `CRD-085` | — |
+| A report that says something else than an earlier one, or more than was reserved, changes nothing and raises `card.cashContradiction` | Nobody's money moves on a contradiction | — |
+| Limits and the decision of `risk` are those of `card_withdrawal` in `movement`, taken when the person submits the quote | `CRD-086` | — |
+| The function is off until `card.cashPartner` names the processor of the machines. The yes also needs the permit `card` of the guard, which rests on the confirmation of the order | Deny by default | The guard takes this confirmation as the ground of the permit |
 
 ## 6. Operations
 
@@ -405,9 +432,14 @@ Staff operations carry the permission of §10.
 | `card.AnswerOnlineApproval` | `customer` | Approve, decline, "not me" | `session`, `approve` to approve |
 | `card.RaiseDispute`, `card.AddDisputeEvidence`, `card.WithdrawDispute` | `customer` | Disputes | `session` |
 | `card.PrepareTopUp` | `customer` | Quote a top-up by an outside card | `session` |
+| `card.PrepareCash` | `customer` | Quote an order of cash for a code; the person submits the quote | `session` |
+| `card.ShowCashCode` | `customer` | The code of the confirmed order, once | `session` |
+| `card.ListCashOrders` | `customer` | Own orders of cash | `session` |
+| `card.CancelCash` | `customer` | End an order until a machine has asked for it | `session` |
 | `card.Block`, `card.ReleaseActivation` | `staff` | Block; reset attempts | `permission+reason` |
 | `card.Unblock` | `staff` | Lift | `four-eyes+reason` |
 | `card.HandleAuthorisation`, `card.HandleReversal`, `card.HandleClearing` | `connector` | Authorisation traffic, including stand-in reports | `none` |
+| `card.HandleCashRequest`, `card.HandleCashReport` | `connector` | A machine asks for cash with a code; what it gave | `none` |
 | `card.HandleOnlineApprovalRequest`, `card.HandleStateChange`, `card.HandleTokenChange`, `card.HandleDisputeChange` | `connector` | Other callbacks | `none` |
 
 ## 7. Events
@@ -428,6 +460,8 @@ Staff operations carry the permission of §10.
 | `card.debtBooked` | Missing part booked to `1320` | Card ID, holder, amount |
 | `card.onlineApprovalRequested` | Online approval needed | Approval ID, card ID, holder, amount, deadline |
 | `card.fraudSuspected` | "This was not me" | Card ID, holder, approval ID |
+| `card.cashGiven` | A machine gave the cash of an order | Order ID, holder, amount |
+| `card.cashEnded` | An order with reserved money ended without cash | Order ID, holder, amount, reason |
 | `card.disputeRaised`, `card.disputeChanged` | Dispute raised or changed | Request ID, movement ID, holder, amount, state |
 
 ## 8. Errors
@@ -455,6 +489,10 @@ Staff operations carry the permission of §10.
 | `WLT-1918` | `TOPUP_LIMIT` | A top-up limit would be exceeded | What is still possible, and from when more |
 | `WLT-1919` | `CARD_DEBT` | A new card or widening while a debt is open | The amount owed, with pay action |
 | `WLT-1920` | `GUARDIAN_ONLY` | A child widens a control | A parent or guardian must change this |
+| `WLT-1921` | `CASH_NOT_OFFERED` | Cash with a code is switched off | This is not available |
+| `WLT-1922` | `CASH_AMOUNT` | The amount is no multiple of the smallest note | The machine cannot give this amount. Choose another one |
+| `WLT-1923` | `CASH_ORDER_CLOSED` | The order has ended, its code was shown, a machine has asked for it, or another order is open | This order has ended or its code was shown |
+| `WLT-1924` | `CASH_NOT_RESERVED` | The code is asked for before the money is reserved | Confirm the order first |
 
 ## 9. Settings
 
@@ -487,6 +525,13 @@ Staff operations carry the permission of §10.
 | `card.provisionalDebitNotice` | 10 d | 1–30 d, not below the country value | Country, Institution | Four-eyes |
 | `card.topupDayMax`, `card.topupCardMax` | product value | not above the country pack | Country, Institution | Four-eyes |
 | `card.newCardWaiting` | 48 h | 0–7 d | Institution | Four-eyes |
+| `card.cashPartner` | none | ID of a partner | Institution | Four-eyes |
+| `card.cashLifetime` | 24 h | 10 min–72 h | Institution | Four-eyes |
+| `card.cashStep` | 50 in the main unit | 1 in the main unit up to the largest amount in cash | Institution | Live |
+| `card.cashAttempts` | 3 | 1–5 | Institution | Four-eyes |
+| `card.cashMachineAttempts` | 10 | 3–100 | Institution | Four-eyes |
+| `card.cashAttemptWindow` | 1 h | 10 min–24 h | Institution | Four-eyes |
+| `card.cashReportTime` | 5 min | 1–60 min | Installation | Live |
 | `card.newCardMax` | product value | 0 to `card.topupCardMax` | Institution | Four-eyes |
 
 ## 10. Permissions

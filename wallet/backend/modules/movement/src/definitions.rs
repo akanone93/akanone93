@@ -113,6 +113,9 @@ pub struct Definition {
     pub reserve: &'static [Posting],
 }
 
+/// Cash that a machine gives for a code.
+pub(crate) const CASH_BY_CODE: &str = "card_withdrawal";
+
 pub(crate) const fn line(
     account: &'static str,
     party: Party,
@@ -342,6 +345,21 @@ pub const DEFINITIONS: &[Definition] = &[
             TAX,
         ],
     ),
+    // Cash from a machine with a code (CRD-080): the person confirms, and `cards` reports it.
+    Definition {
+        flow: Flow::TwoStep,
+        exit: Some("card"),
+        ..internal(
+            CASH_BY_CODE,
+            &[Person],
+            &[
+                line("2000", Source, Debit, A::Total),
+                line("1110", Institution, Credit, A::Amount),
+                FEE,
+                TAX,
+            ],
+        )
+    },
     internal(
         "fee",
         &[Rule],

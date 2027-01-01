@@ -6,7 +6,8 @@
 use crate::PaymentSource;
 use crate::ports::{Answered, QuoteAsk, Quoted};
 use core::future::Future;
-use kit_contract::{Admitted, Declared, Halted};
+use kit_contract::{Admitted, Base64, Declared, Halted, PersonalText, UuidText};
+use kit_ids::{CalendarDate, Instant, MandateId, MerchantId};
 use kit_money::Money;
 
 /// The terms of the mandate of an automatic payment, for `movement.PutMandate`. The person
@@ -39,6 +40,43 @@ pub struct Mandated {
     pub terms: AutoTerms,
 }
 
+/// The terms of the mandate of a program, for `movement.PutMandate`. The person has to have
+/// confirmed exactly these with the stronger approval (PMT-100).
+#[derive(Clone, PartialEq, Eq)]
+pub struct ProgramTerms {
+    /// The mandate as the person has confirmed it.
+    pub mandate_id: MandateId,
+    /// The name by which the person knows the program.
+    pub name: PersonalText,
+    /// The public key of the program.
+    pub public_key: Base64,
+    /// From.
+    pub source: PaymentSource,
+    /// The most that one payment may cost.
+    pub most: Money,
+    /// `daily`, `weekly` or `monthly`.
+    pub period: &'static str,
+    /// The most in one period.
+    pub period_most: Money,
+    /// Above it the person decides.
+    pub ask_above: Option<Money>,
+    /// Who may be paid, sorted.
+    pub merchants: Vec<MerchantId>,
+    /// The last day.
+    pub last_day: CalendarDate,
+}
+
+/// What a program has signed for one payment.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignedOrder {
+    /// The number that the program has given the payment.
+    pub order_id: UuidText,
+    /// After it the signature is void.
+    pub until: Instant,
+    /// The signature.
+    pub signature: Base64,
+}
+
 /// One attempt of an automatic run.
 #[derive(Clone, PartialEq, Eq)]
 pub struct RunAsk {
@@ -50,6 +88,8 @@ pub struct RunAsk {
     pub execution: u32,
     /// What is paid.
     pub quote: QuoteAsk,
+    /// What the program has signed, where a program pays.
+    pub order: Option<SignedOrder>,
 }
 
 /// Why a run got no quote.
@@ -85,6 +125,13 @@ pub trait Mandates: Send + Sync {
         admitted: &Admitted<O>,
         terms: &AutoTerms,
     ) -> impl Future<Output = Result<Mandated, Halted>> + Send;
+    /// `movement.PutMandate` for a program, with the confirmation that this call carries; the
+    /// party of the mandate and the module that owns it.
+    fn put_program<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        terms: &ProgramTerms,
+    ) -> impl Future<Output = Result<(String, String), Halted>> + Send;
     /// Whether the mandate is in force.
     fn mandate_active(&self, mandate_id: &str) -> impl Future<Output = Answered<bool>> + Send;
     /// `movement.EndMandate`.

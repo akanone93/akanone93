@@ -14,6 +14,7 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 
 use crate::MovementRelation;
+use crate::definitions::CASH_BY_CODE;
 use crate::engine::{Fault, row};
 use crate::exchange::Exchanged;
 use crate::payee::outside_kind;
@@ -80,6 +81,8 @@ pub(crate) struct Stored {
     pub(crate) shortfall: Option<i64>,
     /// The adult who has paid for the payer.
     pub(crate) helper: Option<PartyId>,
+    /// Whether a program of the payer has started it.
+    pub(crate) program: bool,
 }
 
 fn instant(ms: i64) -> Result<Instant, Fault> {
@@ -251,10 +254,13 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let read = both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
         let mut stored = assemble(id, found, more)?;
-        if let Some((_, mandate, execution, hash)) = uses.iter().find(|used| used.0 == more.11) {
+        if let Some((_, mandate, execution, hash, program)) =
+            uses.iter().find(|used| used.0 == more.11)
+        {
             let movement = &mut stored.movement;
             movement.proof_class = MovementProofClass::Mandate;
             movement.proof_hash = Some(hash_of(*hash.as_bytes())?);
+            stored.program = *program;
             movement.mandate_id = Some(id_of(*mandate, MandateId::from_bytes)?);
             movement.execution =
                 Some(u32::try_from(*execution).map_err(|_| Fault::Damaged("execution"))?);
@@ -393,6 +399,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         service: None,
         shop: None,
         helper: None,
+        program: false,
         shortfall: None,
     })
 }
@@ -426,7 +433,9 @@ fn movement_of(
         },
         destination: match outside_kind(kind) {
             Some(kind) => outside(kind, ends.destination)?,
-            None if kind == "partner_payment" => partner(ends.destination)?,
+            None if matches!(kind.as_str(), "partner_payment" | CASH_BY_CODE) => {
+                partner(ends.destination)?
+            }
             // Money received without a receiver waits on the account of what is not clear.
             None if ends.destination.as_bytes() == &id.to_bytes() => institution("2900")?,
             None => endpoint(wallet(ends.destination)?)?,

@@ -49,6 +49,7 @@ movement	MandateGuard	register_company
 movement	Payees	abroad
 movement	Payees	biller_account
 movement	Screening	screen_payee
+movement	Screening	screen_program
 risk	Ports	account_of
 risk	Ports	entry_names
 risk	Ports	free_amount

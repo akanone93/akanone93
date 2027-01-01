@@ -300,6 +300,7 @@ pub(crate) async fn put(
             rhythm: MovementRhythm::Weekly,
             executions: None,
             last_day: None,
+            program: None,
         },
         confirmation: Confirmation {
             method: ConfirmationMethod::Signature,

@@ -364,6 +364,75 @@ service PaymentService {
       effect: EFFECT_READS
     };
   }
+  // Lets a program pay by itself within bounds that the person confirms.
+  rpc AllowProgram(PaymentServiceAllowProgramRequest) returns (PaymentServiceAllowProgramResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["mandate"]
+      effect: EFFECT_ACTS
+      steps: [
+        "put_mandate",
+        "store_program"
+      ]
+    };
+  }
+  // The programs of the person that may pay.
+  rpc ListPrograms(PaymentServiceListProgramsRequest) returns (PaymentServiceListProgramsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // What programs have paid or asked to pay.
+  rpc ListProgramPayments(PaymentServiceListProgramPaymentsRequest) returns (PaymentServiceListProgramPaymentsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Decides on a payment above the amount from which the person decides. To accept it gives the quote that the person then approves.
+  rpc AnswerProgramPayment(PaymentServiceAnswerProgramPaymentRequest) returns (PaymentServiceAnswerProgramPaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "quote",
+        "store_answer"
+      ]
+    };
+  }
+  // Ends the mandate of a program at once.
+  rpc EndProgram(PaymentServiceEndProgramRequest) returns (PaymentServiceEndProgramResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_program"]
+    };
+  }
+  // A payment that a program has signed with the key of its mandate. The same order again tells how it stands.
+  rpc PayByProgram(PaymentServicePayByProgramRequest) returns (PaymentServicePayByProgramResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_order",
+        "quote",
+        "submit"
+      ]
+    };
+  }
 }
 
 // Where a biller comes from.
@@ -574,6 +643,44 @@ enum PaymentDebitMode {
   PAYMENT_DEBIT_MODE_NAMED_ONLY = 2;
   // Off.
   PAYMENT_DEBIT_MODE_OFF = 3;
+}
+
+// How long a period of a program is.
+enum PaymentProgramPeriod {
+  // Not given; refused.
+  PAYMENT_PROGRAM_PERIOD_UNSPECIFIED = 0;
+  // A day.
+  PAYMENT_PROGRAM_PERIOD_DAILY = 1;
+  // A week.
+  PAYMENT_PROGRAM_PERIOD_WEEKLY = 2;
+  // A month.
+  PAYMENT_PROGRAM_PERIOD_MONTHLY = 3;
+}
+
+// Whether a program may pay.
+enum PaymentProgramState {
+  // Not given; refused.
+  PAYMENT_PROGRAM_STATE_UNSPECIFIED = 0;
+  // It may pay until its last day.
+  PAYMENT_PROGRAM_STATE_ACTIVE = 1;
+  // It may not pay any more.
+  PAYMENT_PROGRAM_STATE_ENDED = 2;
+}
+
+// Where a payment of a program stands.
+enum PaymentProgramPaymentState {
+  // Not given; refused.
+  PAYMENT_PROGRAM_PAYMENT_STATE_UNSPECIFIED = 0;
+  // It waits for the decision of the person.
+  PAYMENT_PROGRAM_PAYMENT_STATE_WAITING = 1;
+  // The person has accepted and has the quote to approve.
+  PAYMENT_PROGRAM_PAYMENT_STATE_ACCEPTED = 2;
+  // It is on its way.
+  PAYMENT_PROGRAM_PAYMENT_STATE_SENDING = 3;
+  // Paid.
+  PAYMENT_PROGRAM_PAYMENT_STATE_PAID = 4;
+  // Refused; no money moved.
+  PAYMENT_PROGRAM_PAYMENT_STATE_REFUSED = 5;
 }
 
 // A text in one language.
@@ -891,6 +998,52 @@ message PaymentDebit {
   PaymentDebitState state = 5;
   // Last day to take it back. Type: calendar date.
   optional string reclaim_until = 6;
+}
+
+// A program that may pay for the person.
+message PaymentProgram {
+  // Mandate, which the program names in each payment. Type: mnd_.
+  string mandate_id = 1;
+  // Name by which the person knows it. Type: personal.
+  string name = 2;
+  // From.
+  PaymentSource source = 3;
+  // Largest amount of one payment, charges included.
+  Money most = 4;
+  // How long a period is, counted back from each payment.
+  PaymentProgramPeriod period = 5;
+  // Largest sum of a period.
+  Money period_most = 6;
+  // Above this amount the person decides.
+  optional Money ask_above = 7;
+  // The merchants that it may pay. Type: mer_.
+  repeated string merchants = 8;
+  // Last day. Type: calendar date.
+  string last_day = 9;
+  // State.
+  PaymentProgramState state = 10;
+}
+
+// One payment of a program.
+message PaymentProgramPayment {
+  // Payment. Type: uuid.
+  string payment_id = 1;
+  // Mandate of the program. Type: mnd_.
+  string mandate_id = 2;
+  // Name of the program. Type: personal.
+  string program_name = 3;
+  // Who is paid. Type: mer_.
+  string merchant_id = 4;
+  // Amount.
+  Money amount = 5;
+  // State.
+  PaymentProgramPaymentState state = 6;
+  // Why it was refused. Type: code.
+  optional string reason = 7;
+  // Until then the person can decide. Type: instant.
+  optional string answer_until = 8;
+  // When the program asked. Type: instant.
+  string asked_at = 9;
 }
 
 // Request of ListBillers.
@@ -1338,4 +1491,115 @@ message PaymentServiceGetBillerStatisticsResponse {
   uint32 missing_tokens = 4;
   // Time to confirm.
   uint32 median_seconds = 5;
+}
+
+// Request of AllowProgram.
+message PaymentServiceAllowProgramRequest {
+  // Mandate, as the person has confirmed it. Type: mnd_.
+  string mandate_id = 1;
+  // Name by which the person knows the program. Type: personal.
+  string name = 2;
+  // Public key of the program: the uncompressed point on P-256. Type: base64.
+  string public_key = 3;
+  // From.
+  PaymentSource source = 4;
+  // Largest amount of one payment, charges included.
+  Money most = 5;
+  // How long a period is.
+  PaymentProgramPeriod period = 6;
+  // Largest sum of a period.
+  Money period_most = 7;
+  // Above this amount the person decides; at most the largest amount.
+  optional Money ask_above = 8;
+  // The merchants that it may pay, 1 to 20. Type: mer_.
+  repeated string merchants = 9;
+  // Last day. Type: calendar date.
+  string last_day = 10;
+}
+
+// Answer of AllowProgram.
+message PaymentServiceAllowProgramResponse {
+  // The program.
+  PaymentProgram program = 1;
+}
+
+// Request of ListPrograms.
+message PaymentServiceListProgramsRequest {}
+
+// Answer of ListPrograms.
+message PaymentServiceListProgramsResponse {
+  // The active ones first, then the last that ended.
+  repeated PaymentProgram programs = 1;
+}
+
+// Request of ListProgramPayments.
+message PaymentServiceListProgramPaymentsRequest {
+  // Of one program only. Type: mnd_.
+  optional string mandate_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListProgramPayments.
+message PaymentServiceListProgramPaymentsResponse {
+  // The newest first.
+  repeated PaymentProgramPayment payments = 1;
+  // For the next page. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of AnswerProgramPayment.
+message PaymentServiceAnswerProgramPaymentRequest {
+  // Payment. Type: uuid.
+  string payment_id = 1;
+  // Accept or decline.
+  bool accept = 2;
+}
+
+// Answer of AnswerProgramPayment.
+message PaymentServiceAnswerProgramPaymentResponse {
+  // The payment.
+  PaymentProgramPayment payment = 1;
+  // What the person approves to pay; absent for one that is declined.
+  optional PaymentQuote quote = 2;
+}
+
+// Request of EndProgram.
+message PaymentServiceEndProgramRequest {
+  // Mandate. Type: mnd_.
+  string mandate_id = 1;
+}
+
+// Answer of EndProgram.
+message PaymentServiceEndProgramResponse {
+  // The program.
+  PaymentProgram program = 1;
+}
+
+// Request of PayByProgram.
+message PaymentServicePayByProgramRequest {
+  // Mandate of the program. Type: mnd_.
+  string mandate_id = 1;
+  // Who is paid. Type: mer_.
+  string merchant_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Number that the program gives the payment; the same number is the same payment. Type: uuid.
+  string order_id = 4;
+  // After it the signature is void; at most a day ahead. Type: instant.
+  string until = 5;
+  // Signature of the program over the statement of this payment, 64 bytes. Type: base64.
+  string signature = 6;
+}
+
+// Answer of PayByProgram.
+message PaymentServicePayByProgramResponse {
+  // Payment. Type: uuid.
+  string payment_id = 1;
+  // State.
+  PaymentProgramPaymentState state = 2;
+  // Why it was refused. Type: code.
+  optional string reason = 3;
 }

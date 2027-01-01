@@ -28,6 +28,7 @@ mod handed;
 mod macros;
 mod modules;
 mod operation;
+mod program_order;
 mod refusal;
 #[doc(hidden)]
 pub mod registry;
@@ -64,6 +65,7 @@ pub use handed::StaffSigned;
 pub use kit_errors::Names;
 pub use modules::Module;
 pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};
+pub use program_order::{LONGEST_ORDER, ProgramOrder};
 #[doc(hidden)]
 pub use refusal::detail;
 pub use refusal::{ContractError, NoError, Refusal, Refused, registered};

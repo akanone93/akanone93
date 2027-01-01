@@ -246,6 +246,7 @@ impl Outside for Peers {
         }
         let (from, to) = (from.to_string(), to.to_string());
         let body = QuoteBody {
+            order: None,
             movement_type: kind,
             source: ("wallet", &from),
             destination: ("wallet", &to),
@@ -254,6 +255,7 @@ impl Outside for Peers {
             mandate: None,
             parent: None,
             own: matches!(transfer.kind, MoveKind::Withdrawal | MoveKind::DepositClose),
+            service_step: false,
         };
         let key = step(&["quote", &transfer.key]).map_err(down)?;
         match self.net.quote(&key, &body).await {

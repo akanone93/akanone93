@@ -205,6 +205,7 @@ impl Engine {
             via: None,
             acting: None,
             helper: None,
+            program: false,
         };
         let quoted = self.quote_in(tx, &asker, &item.request, None).await?;
         if !item.is(n, &quoted) {

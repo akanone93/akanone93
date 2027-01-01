@@ -7,6 +7,7 @@ use core::time::Duration;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use aws_lc_rs::hmac;
 use cards::{CardModule, OPERATIONS, Parts};
 use kit_contract::testing::Ask;
 use kit_contract::{Approval, Body, Caller, Halted, UuidText};
@@ -33,6 +34,24 @@ pub(crate) fn card(n: u32) -> String {
     format!("crd_01m8qedc00e00800000000000{n}")
 }
 
+const CODE_KEY: [u8; 32] = [7; 32];
+
+/// What is kept of a code: HMAC-SHA-256 over the use, the order and the code, each with its
+/// length in eight bytes before it.
+pub(crate) fn code_mark(order: &str, code: &str) -> String {
+    let key = hmac::Key::new(hmac::HMAC_SHA256, &CODE_KEY);
+    let mut whole = Vec::new();
+    for part in ["cash code hash v1", order, code] {
+        whole.extend(u64::try_from(part.len()).unwrap().to_be_bytes());
+        whole.extend(part.as_bytes());
+    }
+    let mark = hmac::sign(&key, &whole);
+    let digits = mark.as_ref().iter().flat_map(|b| [b >> 4, b & 15]);
+    digits
+        .filter_map(|d| char::from_digit(u32::from(d), 16))
+        .collect()
+}
+
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) outside: Fakes,
@@ -56,6 +75,8 @@ impl World {
             parties: Arc::new(outside.clone()),
             products: Arc::new(outside.clone()),
             money: Arc::new(outside.clone()),
+            cash: Arc::new(outside.clone()),
+            code_key: CODE_KEY,
             alerts: Arc::new(outside.clone()),
             configuration: Arc::new(outside.clone()),
             clock: shared,
@@ -154,6 +175,8 @@ impl World {
             "dispute",
             "debt",
             "request",
+            "cash_order",
+            "cash_question",
         ];
         let each = |to: &str| {
             tables
@@ -166,7 +189,9 @@ impl World {
              ALTER TABLE cards.online_approval ENABLE ALWAYS TRIGGER guard_online;
              ALTER TABLE cards.token ENABLE ALWAYS TRIGGER guard_token;
              ALTER TABLE cards.debt ENABLE ALWAYS TRIGGER guard_debt;
-             ALTER TABLE cards.dispute ENABLE ALWAYS TRIGGER guard_dispute;",
+             ALTER TABLE cards.dispute ENABLE ALWAYS TRIGGER guard_dispute;
+             ALTER TABLE cards.cash_order ENABLE ALWAYS TRIGGER guard_cash;
+             ALTER TABLE cards.cash_question ENABLE ALWAYS TRIGGER guard_cash_question;",
             each("DISABLE"),
             each("ENABLE")
         ));

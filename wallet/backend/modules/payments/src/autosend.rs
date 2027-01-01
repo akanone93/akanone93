@@ -301,6 +301,7 @@ impl<O: Outside> PaymentModule<O> {
                 tip: None,
                 shop: None,
             },
+            order: None,
         })
     }
 

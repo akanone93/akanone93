@@ -193,6 +193,33 @@ text_types! {
     hidden WebAddress(|t| t.starts_with("https://") && sized(t, 2000, |b| b.is_ascii_graphic()));
 }
 
+impl Base64 {
+    /// The bytes that stand for this text.
+    #[must_use]
+    pub fn bytes(&self) -> Vec<u8> {
+        let text = self.as_str().trim_end_matches('=');
+        let mut out = Vec::with_capacity(text.len());
+        let (mut held, mut bits) = (0_u32, 0_u32);
+        for byte in text.bytes() {
+            let value = match byte {
+                b'A'..=b'Z' => byte.wrapping_sub(b'A'),
+                b'a'..=b'z' => byte.wrapping_sub(b'a').wrapping_add(26),
+                b'0'..=b'9' => byte.wrapping_sub(b'0').wrapping_add(52),
+                b'+' => 62,
+                _ => 63,
+            };
+            held = (held << 6 | u32::from(value)) & 0xffff;
+            bits = bits.wrapping_add(6);
+            if bits >= 8 {
+                bits = bits.wrapping_sub(8);
+                let [.., whole] = (held >> bits).to_be_bytes();
+                out.push(whole);
+            }
+        }
+        out
+    }
+}
+
 /// A name, number, address or text of a person: 1 to 1,000 characters, without control
 /// characters. Shows its content nowhere.
 pub type PersonalText = Personal<String>;

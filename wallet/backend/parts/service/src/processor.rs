@@ -14,7 +14,7 @@ use cards::ports::{
 };
 use kit_contract::{UuidText, Value};
 use kit_ids::{Clock as _, Instant, PartyId, SystemClock};
-use kit_money::Money;
+use kit_money::{Currency, Money};
 use kit_program::ask::NotDone;
 use serde_json::{Map, json};
 
@@ -59,6 +59,12 @@ fn done<T>(
 fn money(amount: Money) -> Value {
     json!({"currency_code": amount.currency().code(),
         "minor_units": amount.minor_units().to_string()})
+}
+
+fn read_money(value: &Value) -> Option<Money> {
+    let currency = Currency::parse(&text(value, "currency_code")?).ok()?;
+    let minor = text(value, "minor_units")?.parse().ok()?;
+    Some(Money::new(currency, minor))
 }
 
 /// The postal address of a party as the contract writes it; nothing if it does not fit.
@@ -278,6 +284,21 @@ fn controls(card_ref: &str, held: &ProcessorControls) -> Value {
 impl CardProcessor for Processor {
     fn issue<'a>(&'a self, order: &'a Issue) -> Later<'a, Said<Issued>> {
         Box::pin(self.make(order))
+    }
+
+    fn cash_outcome<'a>(&'a self, request_ref: &'a str) -> Later<'a, Said<Option<Money>>> {
+        Box::pin(async move {
+            let content = json!({ "request_ref": request_ref });
+            let said = self.ask("GetCashOutcome", SERVICE, None, content).await;
+            done(said, |answer| {
+                // Only the two plain words count; a question that is still open confirms nothing.
+                match text(answer, "state")?.as_str() {
+                    "given" => read_money(answer.get("amount")?).map(Some),
+                    "not_given" => Some(None),
+                    _ => None,
+                }
+            })
+        })
     }
 
     fn activate<'a>(&'a self, card_ref: &'a str, proof: &'a Proof) -> Later<'a, Said<()>> {

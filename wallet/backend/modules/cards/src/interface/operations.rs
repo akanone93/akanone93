@@ -660,3 +660,117 @@ pub(super) const HANDLE_DISPUTE_CHANGE: Operation = Operation {
     part: "",
     takes_id: false,
 };
+
+/// `card.PrepareCash`.
+#[rustfmt::skip]
+pub(super) const PREPARE_CASH: Operation = Operation {
+    name: "PrepareCash",
+    full_name: "card.PrepareCash",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al2,
+    steps: &["prepare_cash"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `card.ShowCashCode`.
+#[rustfmt::skip]
+pub(super) const SHOW_CASH_CODE: Operation = Operation {
+    name: "ShowCashCode",
+    full_name: "card.ShowCashCode",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al2,
+    steps: &["show_cash_code"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `card.ListCashOrders`.
+#[rustfmt::skip]
+pub(super) const LIST_CASH_ORDERS: Operation = Operation {
+    name: "ListCashOrders",
+    full_name: "card.ListCashOrders",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `card.CancelCash`.
+#[rustfmt::skip]
+pub(super) const CANCEL_CASH: Operation = Operation {
+    name: "CancelCash",
+    full_name: "card.CancelCash",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al2,
+    steps: &["cancel_cash"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `card.HandleCashRequest`.
+#[rustfmt::skip]
+pub(super) const HANDLE_CASH_REQUEST: Operation = Operation {
+    name: "HandleCashRequest",
+    full_name: "card.HandleCashRequest",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Connector, &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al0,
+    steps: &["handle_cash_request"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `card.HandleCashReport`.
+#[rustfmt::skip]
+pub(super) const HANDLE_CASH_REPORT: Operation = Operation {
+    name: "HandleCashReport",
+    full_name: "card.HandleCashReport",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Connector, &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al0,
+    steps: &["handle_cash_report"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};

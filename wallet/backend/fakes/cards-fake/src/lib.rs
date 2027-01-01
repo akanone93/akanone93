@@ -43,4 +43,10 @@ kit_contract::fake! {
         writes HandleStateChange fn handle_state_change(HandleStateChangeRequest) -> HandleStateChangeResponse;
         acts HandleTokenChange fn handle_token_change(HandleTokenChangeRequest) -> HandleTokenChangeResponse;
         acts HandleDisputeChange fn handle_dispute_change(HandleDisputeChangeRequest) -> HandleDisputeChangeResponse;
+        acts PrepareCash fn prepare_cash(PrepareCashRequest) -> PrepareCashResponse;
+        acts ShowCashCode fn show_cash_code(ShowCashCodeRequest) -> ShowCashCodeResponse;
+        reads ListCashOrders fn list_cash_orders(ListCashOrdersRequest) -> ListCashOrdersResponse;
+        writes CancelCash fn cancel_cash(CancelCashRequest) -> CancelCashResponse;
+        writes HandleCashRequest fn handle_cash_request(HandleCashRequestRequest) -> HandleCashRequestResponse;
+        writes HandleCashReport fn handle_cash_report(HandleCashReportRequest) -> HandleCashReportResponse;
 }

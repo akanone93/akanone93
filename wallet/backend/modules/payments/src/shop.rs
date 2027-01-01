@@ -456,6 +456,8 @@ mod tests {
             favourites_max: 20,
             new_merchant_age_days: 30,
             tip_max_percent: 30,
+            programs_max: 0,
+            program_answer_time: Duration::from_mins(15),
             auto_pay_notice_days: 2,
             auto_pay_minute: 360,
             auto_pay_retry_minutes: vec![720, 1_080],

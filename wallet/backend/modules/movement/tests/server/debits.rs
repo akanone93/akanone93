@@ -52,6 +52,7 @@ pub(crate) async fn mandate(
             rhythm: MovementRhythm::Weekly,
             executions: None,
             last_day: None,
+            program: None,
         },
         confirmation: Confirmation {
             method: kit_contract::ConfirmationMethod::Signature,
@@ -103,6 +104,7 @@ pub(crate) fn asked(
         mandate: mandate.map(|mandate_id| MovementMandateUse {
             mandate_id,
             execution: 1,
+            order: None,
         }),
     }
 }
@@ -153,6 +155,7 @@ async fn a_debit_pays_once_what_its_mandate_allows() {
         proofs: vec![MovementProof::Mandate(MovementMandateUse {
             mandate_id: id,
             execution: 1,
+            order: None,
         })],
         confirm_duplicate: true,
         note_ref: None,
@@ -285,6 +288,7 @@ async fn the_database_refuses_a_forged_debit_and_a_forged_payee() {
             proofs: vec![MovementProof::Mandate(MovementMandateUse {
                 mandate_id: id,
                 execution: 1,
+                order: None,
             })],
             confirm_duplicate: true,
             note_ref: None,

@@ -61,6 +61,14 @@ impl Cards {
     pub const CARD_DEBT: Self = Self(Registered::plain(Code::registered(1919, "CARD_DEBT")));
     /// `WLT-1920` `GUARDIAN_ONLY`.
     pub const GUARDIAN_ONLY: Self = Self(Registered::plain(Code::registered(1920, "GUARDIAN_ONLY")));
+    /// `WLT-1921` `CASH_NOT_OFFERED`.
+    pub const CASH_NOT_OFFERED: Self = Self(Registered::plain(Code::registered(1921, "CASH_NOT_OFFERED")));
+    /// `WLT-1922` `CASH_AMOUNT`.
+    pub const CASH_AMOUNT: Self = Self(Registered::plain(Code::registered(1922, "CASH_AMOUNT")));
+    /// `WLT-1923` `CASH_ORDER_CLOSED`.
+    pub const CASH_ORDER_CLOSED: Self = Self(Registered::plain(Code::registered(1923, "CASH_ORDER_CLOSED")));
+    /// `WLT-1924` `CASH_NOT_RESERVED`.
+    pub const CASH_NOT_RESERVED: Self = Self(Registered::plain(Code::registered(1924, "CASH_NOT_RESERVED")));
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -85,6 +93,10 @@ impl Cards {
         Code::registered(1918, "TOPUP_LIMIT"),
         Code::registered(1919, "CARD_DEBT"),
         Code::registered(1920, "GUARDIAN_ONLY"),
+        Code::registered(1921, "CASH_NOT_OFFERED"),
+        Code::registered(1922, "CASH_AMOUNT"),
+        Code::registered(1923, "CASH_ORDER_CLOSED"),
+        Code::registered(1924, "CASH_NOT_RESERVED"),
     ];
 
     /// The code without its values.

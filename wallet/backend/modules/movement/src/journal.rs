@@ -66,7 +66,7 @@ pub(crate) fn lines(
             (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
             (
                 Party::Institution,
-                account @ ("1400" | "4000" | "4100" | "2050" | "2400" | "2410" | "2420"),
+                account @ ("1110" | "1400" | "4000" | "4100" | "2050" | "2400" | "2410" | "2420"),
             ) => ProviderPlace::Account(ProviderAccount {
                 account_code: code(account)?,
                 owner_ref: None,

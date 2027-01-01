@@ -7,16 +7,18 @@
 use core::future::ready;
 use std::sync::Arc;
 
+use aws_lc_rs::hmac;
 use cards::ports::{
-    Alerts, Booked, Booking, Configuration, Funding, Later, Movements, OnlineOrder, Parties,
-    Payment, Person, Product, Products, Reserved, Said, Settings,
+    Alerts, Booked, Booking, CashAsk, CashHold, CashMoney, CashOffer, CashSettings, Configuration,
+    Funding, Later, Movements, OnlineOrder, Parties, Payment, Person, Product, Products, Reserved,
+    Said, Settings,
 };
-use cards::{CardModule, Parts};
+use cards::{CardCashQuote, CardModule, Parts};
 use kit_contract::Beside;
-use kit_contract::Module;
 use kit_contract::shared::{closure, wallet_use};
+use kit_contract::{Module, Wire as _};
 use kit_db::Database;
-use kit_ids::{CardId, PartyId, Random, SystemClock};
+use kit_ids::{CardId, Instant, PartyId, Random, SystemClock};
 use kit_money::Money;
 use kit_program::alerts::Alerts as StaffAlerts;
 use kit_program::ask::{NotDone, confirmation};
@@ -27,7 +29,7 @@ use kit_program::run::StartFault;
 use serde_json::json;
 
 use crate::around::Around;
-use crate::net::{APPROVE_ONLINE, Net, step, text};
+use crate::net::{APPROVE_ONLINE, Look, Net, QuoteBody, Quoted, step, text};
 use crate::processor::Processor;
 use standing::{Chosen, House, absent_boxed};
 
@@ -57,6 +59,19 @@ fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
     let credit = chosen.word("card.provisionalCredit")?;
     let credit = (credit != "off").then(|| chosen.span("card.provisionalCredit"));
     let topup_card_max = minor("card.topupCardMax");
+    // Without the processor of the machines there is no cash with a code.
+    let cash = match chosen.words("card.cashPartner").pop() {
+        Some(partner) => Some(CashSettings {
+            partner,
+            lifetime: chosen.span("card.cashLifetime")?,
+            step: minor("card.cashStep"),
+            attempts: count("card.cashAttempts")?,
+            machine_attempts: count("card.cashMachineAttempts")?,
+            attempt_window: chosen.span("card.cashAttemptWindow")?,
+            report_time: chosen.span("card.cashReportTime")?,
+        }),
+        None => None,
+    };
     Ok(Settings {
         online_fallback: chosen.word("card.onlineFallback")?.to_owned(),
         provisional_credit: credit.transpose()?,
@@ -87,6 +102,7 @@ fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
         hold_lifetime: chosen.span("card.holdLifetime")?,
         hold_lifetime_long: chosen.span("card.holdLifetimeLong")?,
         time_zone: house.zone_name.clone(),
+        cash,
         ..Settings::defaults(country)
     })
 }
@@ -191,6 +207,99 @@ impl Movements for Peers {
     }
 }
 
+/// The offer in the words of the module, with the end of the order that the person confirms.
+fn cash_offer(found: &Quoted) -> Option<CashOffer> {
+    let mut words = found.in_words("v")?;
+    let total = found.money("total")?;
+    let amount = found.money("amount")?;
+    let charges = total.checked_sub(amount).ok()?;
+    let fields = words.as_object_mut()?;
+    fields.insert("charges".to_owned(), charges.write());
+    let known = [
+        "quoteId",
+        "amount",
+        "charges",
+        "total",
+        "approvalLevel",
+        "content",
+        "expiresAt",
+    ];
+    fields.retain(|name, _| known.contains(&name.as_str()));
+    let rows = fields.get("content")?.get("rows")?.as_array()?;
+    let mut ends = rows
+        .iter()
+        .filter(|row| text(row, "key").as_deref() == Some("ends"));
+    let (row, None) = (ends.next()?, ends.next()) else {
+        return None;
+    };
+    let ends = Instant::parse(&text(row, "value")?).ok()?;
+    let quote = CardCashQuote::accept(words).ok()?;
+    Some(CashOffer { quote, ends })
+}
+
+impl CashMoney for Peers {
+    fn quote_cash<'a>(&'a self, ask: &'a CashAsk) -> Later<'a, Said<CashOffer>> {
+        Box::pin(async move {
+            let Ok(key) = step(&["cash_quote", &ask.key]) else {
+                return Said::Unconfirmed;
+            };
+            let body = QuoteBody {
+                movement_type: "card_withdrawal",
+                source: ("wallet", &ask.wallet),
+                destination: ("partner", &ask.partner),
+                amount: ask.amount,
+                reference: None,
+                mandate: None,
+                order: None,
+                parent: None,
+                own: false,
+                service_step: true,
+            };
+            match self.net.quote(&key, &body).await {
+                Ok(found) => cash_offer(&found).map_or(Said::Unconfirmed, Said::Done),
+                Err(NotDone::Refused(_)) => Said::Refused,
+                Err(NotDone::NotSent | NotDone::Unknown(_)) => Said::Unconfirmed,
+            }
+        })
+    }
+
+    fn cash_hold<'a>(&'a self, quote: &'a str) -> Later<'a, Option<CashHold>> {
+        Box::pin(async move {
+            Some(match self.net.standing(Look::Quote(quote)).await.ok()? {
+                // There is no movement, and none can follow.
+                None => CashHold::Over,
+                Some(found) if found.state == "AUTHORISED" => CashHold::Held(found.movement),
+                Some(found) if found.ended().is_some() => CashHold::Over,
+                Some(_) => CashHold::Waiting,
+            })
+        })
+    }
+
+    fn report_cash<'a>(
+        &'a self,
+        movement: &'a str,
+        amount: Money,
+        given: Option<Money>,
+    ) -> Later<'a, bool> {
+        Box::pin(async move {
+            // One word for each movement: a repeat has the same key and the same content.
+            let Ok(key) = step(&["cash_report", movement]) else {
+                return false;
+            };
+            let told = self.net.report_service(&key, movement, (amount, given));
+            match told.await {
+                Ok(taken) => {
+                    if !taken {
+                        self.alerts.raise("card.cashContradiction");
+                    }
+                    taken
+                }
+                Err(_) => false,
+            }
+        })
+    }
+}
+
 impl Alerts for Peers {
     fn raise(&self, code: &'static str, _: &str) {
         self.alerts.raise(code);
@@ -203,11 +312,22 @@ impl Configuration for Peers {
     }
 }
 
+/// The key of the cash codes, which is not the one of anything else of the module.
+fn code_key(mark: &[u8; 32]) -> [u8; 32] {
+    let key = hmac::Key::new(hmac::HMAC_SHA256, mark);
+    let made = hmac::sign(&key, b"cards: cash codes v1");
+    let mut out = [0; 32];
+    for (to, from) in out.iter_mut().zip(made.as_ref()) {
+        *to = *from;
+    }
+    out
+}
+
 pub(crate) async fn serve(
     mut common: Common,
     database: Database,
     around: Around,
-    _: &ModuleKeys,
+    keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
     common.delivers::<cards::CardEvent>(&database, &around.alerts)?;
@@ -217,6 +337,7 @@ pub(crate) async fn serve(
         .await?;
     let register = include_str!("../../../../registers/settings/cards.json");
     let random_of = random.clone();
+    let code_key = code_key(&keys.mark);
     let module = around.live_released(register, move |around, chosen, release| {
         let house = House::of(&around.own, release)?;
         let peers = Arc::new(Peers {
@@ -235,6 +356,8 @@ pub(crate) async fn serve(
             parties: peers.clone(),
             products: peers.clone(),
             money: peers.clone(),
+            cash: peers.clone(),
+            code_key,
             alerts: peers.clone(),
             configuration: peers,
             clock: Arc::new(SystemClock),

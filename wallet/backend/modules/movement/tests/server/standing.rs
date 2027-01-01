@@ -83,6 +83,7 @@ async fn a_schedule_pays_the_account_of_its_mandate_once_and_no_other() {
         let used = MovementMandateUse {
             mandate_id: id,
             execution: 1,
+            order: None,
         };
         let first = quoted(&world, of(payee, 5_000, id)).await.unwrap();
         let second = quoted(&world, of(payee, 5_000, id)).await.unwrap();
@@ -129,6 +130,7 @@ async fn nothing_leaves_after_the_end_of_the_mandate() {
     let used = MovementMandateUse {
         mandate_id: id,
         execution: 1,
+        order: None,
     };
     let late = submit(&world, &waits, used).await;
     assert!(late.is_err() || late.is_ok_and(|l| l.movement.state.code() == "refused"));

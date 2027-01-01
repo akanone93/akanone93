@@ -415,6 +415,10 @@ pub struct Rules {
     pub new_merchant_age_days: u32,
     /// `payment.tipMax`, in percent of the price.
     pub tip_max_percent: u32,
+    /// `payment.programsMax`: how many programs may pay for one person; none switches it off.
+    pub programs_max: u32,
+    /// `payment.programAnswerTime`.
+    pub program_answer_time: Duration,
     /// The day of the institution, `YYYY-MM-DD`.
     pub today: String,
     /// The languages that every document of a biller has.
@@ -462,6 +466,8 @@ impl Rules {
         self.new_merchant_age_days = self.new_merchant_age_days.clamp(1, 365);
         self.tip_max_percent = self.tip_max_percent.min(100);
         self.token_missing_retry = held(self.token_missing_retry, 3_600, 7 * DAY);
+        self.programs_max = self.programs_max.min(10);
+        self.program_answer_time = held(self.program_answer_time, 60, 3_600);
         self
     }
 }

@@ -34,6 +34,8 @@ message wallet.v1.MovementMandate
 message wallet.v1.MovementMandateTerms
 message wallet.v1.MovementMandateUse
 message wallet.v1.MovementPart
+message wallet.v1.MovementProgram
+message wallet.v1.MovementProgramOrder
 message wallet.v1.MovementProof
 message wallet.v1.MovementQuote
 message wallet.v1.MovementRecord
@@ -253,9 +255,11 @@ wallet.v1.MovementMandateTerms.destination 1 MovementEndpoint
 wallet.v1.MovementMandateTerms.executions 4 optional uint32
 wallet.v1.MovementMandateTerms.last_day 5 optional string
 wallet.v1.MovementMandateTerms.most 2 Money
+wallet.v1.MovementMandateTerms.program 6 optional MovementProgram
 wallet.v1.MovementMandateTerms.rhythm 3 MovementRhythm
 wallet.v1.MovementMandateUse.execution 2 uint32
 wallet.v1.MovementMandateUse.mandate_id 1 string
+wallet.v1.MovementMandateUse.order 3 optional MovementProgramOrder
 wallet.v1.MovementOutcome.MOVEMENT_OUTCOME_KNOWN 1
 wallet.v1.MovementOutcome.MOVEMENT_OUTCOME_UNKNOWN 2
 wallet.v1.MovementOutcome.MOVEMENT_OUTCOME_UNSPECIFIED 0
@@ -265,6 +269,15 @@ wallet.v1.MovementPayer.MOVEMENT_PAYER_INSTITUTION 3
 wallet.v1.MovementPayer.MOVEMENT_PAYER_RECEIVER 2
 wallet.v1.MovementPayer.MOVEMENT_PAYER_SOURCE 1
 wallet.v1.MovementPayer.MOVEMENT_PAYER_UNSPECIFIED 0
+wallet.v1.MovementProgram.ask_above 5 optional Money
+wallet.v1.MovementProgram.name 1 string
+wallet.v1.MovementProgram.period 3 MovementRhythm
+wallet.v1.MovementProgram.period_most 4 Money
+wallet.v1.MovementProgram.public_key 2 string
+wallet.v1.MovementProgram.shops 6 repeated string
+wallet.v1.MovementProgramOrder.order_id 1 string
+wallet.v1.MovementProgramOrder.signature 3 string
+wallet.v1.MovementProgramOrder.until 2 string
 wallet.v1.MovementProof.evidence 1 MovementEvidence oneof
 wallet.v1.MovementProof.item 7 MovementItemPath oneof
 wallet.v1.MovementProof.mandate 3 MovementMandateUse oneof

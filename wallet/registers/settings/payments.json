@@ -287,6 +287,28 @@
         "Country",
         "Institution"
       ]
+    },
+    {
+      "bounds": "0–10",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "payment.programsMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "payment.programAnswerTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
     }
   ]
 }

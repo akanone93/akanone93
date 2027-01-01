@@ -107,6 +107,10 @@ No field of this schema holds a name, a phone number, a customer reference or fr
 | `debit.state` | `announced`, `executed`, `refused`, `given_back` | Final: `refused`, `given_back`. `executed` becomes final when it can no longer be taken back |
 | `debit.movement_id`, `return_movement_id`, `reclaim_until` | `mov_` ID, `mov_` ID or empty, date | |
 
+### 2.8 `program`, `program_payment`
+
+`program` is keyed by its mandate and keeps the party, the name, the public key, the source, the amounts, the period, the merchants, the last day, the approval and the state `active` or `ended`; its bounds never change. `program_payment` keeps the order as the program has signed it, one row for each number of an order, with its state: `waiting` (for the person), `accepted`, `sending`, `paid` or `refused` with a reason (`declined`, `no_answer`, `not_approved`, `no_funds`, `refused`, `failed`, `cancelled`, `expired`, `ended`). `paid` and `refused` are final.
+
 ## 3. States
 
 ### 3.1 Biller
@@ -368,14 +372,17 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-100` | A customer **MUST** be able to allow a program to pay by a mandate with the largest amount of one payment, the largest sum of a period, an end and a list of shops. The mandate **MUST** need `approve+` and **MUST** show all of these. | E, S | High | SPEC |
-| `PMT-101` | The program **MUST** have a key of its own that the mandate names and **MUST** sign every payment with it. It **MUST NOT** receive or use a PIN, a session or an approval of the person. | S | High | SPEC |
-| `PMT-102` | A payment outside amount, sum, shop or end of the mandate **MUST** be refused before money moves, also when several arrive at the same moment. | P, S | High | SPEC |
-| `PMT-103` | Each payment **MUST** name its mandate and **MUST** be decided by `risk` as started by a program; limits of the person **MUST** count it. | I, S | High | SPEC |
-| `PMT-104` | The person **MUST** be told of each payment, **MUST** see all of them with the program that made them, and **MUST** be able to end the mandate at once with a session only. | E | High | SPEC |
-| `PMT-105` | Above an amount that the person chooses, a payment **MUST** wait for the approval of the person; without an answer in time it **MUST** be refused. | E, F | High | SPEC |
-| `PMT-106` | A mandate of a program **MUST NOT** allow a transfer to a person, cash, an exchange, a change of data or a further mandate. | S | High | SPEC |
+| `PMT-100` | A customer **MUST** be able to allow a program to pay by a mandate with the largest amount of one payment, the largest sum of a period, an end and a list of shops. The mandate **MUST** need `approve+` and **MUST** show all of these. | E, S | High | WIP |
+| `PMT-101` | The program **MUST** have a key of its own that the mandate names and **MUST** sign every payment with it. It **MUST NOT** receive or use a PIN, a session or an approval of the person. | S | High | WIP |
+| `PMT-102` | A payment outside amount, sum, shop or end of the mandate **MUST** be refused before money moves, also when several arrive at the same moment. | P, S | High | WIP |
+| `PMT-103` | Each payment **MUST** name its mandate and **MUST** be decided by `risk` as started by a program; limits of the person **MUST** count it. | I, S | High | WIP |
+| `PMT-104` | The person **MUST** be told of each payment, **MUST** see all of them with the program that made them, and **MUST** be able to end the mandate at once with a session only. | E | High | WIP |
+| `PMT-105` | Above an amount that the person chooses, a payment **MUST** wait for the approval of the person; without an answer in time it **MUST** be refused. | E, F | High | WIP |
+| `PMT-106` | A mandate of a program **MUST NOT** allow a transfer to a person, cash, an exchange, a change of data or a further mandate. | S | High | WIP |
 
+**How it works.** The app shows the terms and the person confirms the mandate with `approve+`: its content holds the name, the key, all amounts, the period, the end and a hash over the sorted list of merchants. The program signs one statement for each payment: mandate, merchant, amount, the number of the order and the end of the signature, at most a day ahead. This module and `movement` check signature and bounds, each for itself; `movement` counts the sum of a period, counted back from the payment, and each order once under the lock of the mandate. One order is one payment: the same order again tells how it stands.
+
+A payment above the amount from which the person decides uses no right of the program. It waits `payment.programAnswerTime`; the person who accepts it gets one quote and approves it like every payment of its own, so the quote does not name the mandate, and the list of the program shows it. One question waits at a time. A mandate that is unknown, a signature that is wrong and a payment outside of the bounds get the same answer, `WLT-1873`.
 
 ## 6. Operations
 
@@ -396,6 +403,11 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 | `payment.BlockDebits` | `customer`, `business` | Block a payee, allow only named ones, or switch debits off | `session` |
 | `payment.AllowDebits` | `customer`, `business` | Lift a block | `approve` |
 | `payment.ReclaimDebit` | `customer`, `business` | Take an executed debit back | `session` |
+| `payment.AllowProgram` | `customer` | Let a program pay within bounds | `approve+` |
+| `payment.ListPrograms`, `ListProgramPayments` | `customer` | Programs that may pay, and what each has paid or asked for | `session` |
+| `payment.AnswerProgramPayment` | `customer` | Accept a payment above the own amount, which gives the quote to approve, or decline it | `session` |
+| `payment.EndProgram` | `customer` | End the mandate of a program at once | `session` |
+| `payment.PayByProgram` | `public` | A payment that a program has signed; the same order again tells how it stands | `none` |
 | `payment.SetBillerState` | `staff` | Mark disturbed, stop, restore | `permission+reason` |
 | `payment.GetBillerStatistics` | `staff` | Service level | `permission` |
 
@@ -412,6 +424,9 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 | `payment.billerFlagged` | A biller became disturbed by measurement | Biller ID, measure, value |
 | `payment.billMismatchReported` | A customer reported a wrong bill | Look-up ID, biller ID |
 | `payment.debitAnnounced`, `payment.debitExecuted`, `payment.debitRefused` | A debit was announced, executed or refused | Debit ID, party ID, payee name, amount, day, mandate ID where there is one, reason |
+| `payment.programAsked` | A program asks for a payment on which the person decides | Payment ID, mandate ID, party ID, merchant ID, amount, end of the time to decide |
+| `payment.programPaid` | A program has paid | Payment ID, mandate ID, party ID, merchant ID, amount |
+| `payment.programRefused` | A payment of a program was refused | Payment ID, mandate ID, party ID, merchant ID, amount, reason |
 
 ## 8. Errors
 
@@ -440,6 +455,10 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 | `WLT-1870` | `CODE_NOT_SUPPORTED` | Other scheme or web address | This code cannot be used here |
 | `WLT-1871` | `TIP_NOT_ALLOWED` | Not accepted or too high | The largest tip, or that tips are not accepted |
 | `WLT-1872` | `DEBIT_NOT_RECLAIMABLE` | The period to take a debit back has passed, or it was given back already | The last day on which it was possible, and the way to a dispute |
+| `WLT-1873` | `PROGRAM_NOT_ALLOWED` | The mandate is unknown or ended, the signature is wrong or void, or the payment is outside of what the person has allowed; always the same answer | This payment is not allowed |
+| `WLT-1874` | `PROGRAM_WAITS` | Another payment of the program still waits for the person | Please answer the open question first |
+| `WLT-1875` | `PROGRAM_PAYMENT_CLOSED` | Decided or its time is over | This payment is closed |
+| `WLT-1876` | `PROGRAM_TERMS` | Too many programs, or terms that no program can have | The bounds that are possible |
 
 ## 9. Settings
 
@@ -470,6 +489,8 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 | `payment.debitMax` | 1,000 in the main unit | 1 up to the daily limit of the level | Country, Institution, Customer | Four-eyes |
 | `payment.debitNotice` | 1 bd | 1–5 bd | Country, Institution | Live |
 | `payment.tipMax` | 30% | 0–100% | Country, Institution | Four-eyes |
+| `payment.programsMax` | 0 | 0–10 | Institution | Four-eyes |
+| `payment.programAnswerTime` | 15 min | 1–60 min | Institution | Live |
 
 ## 10. Permissions
 
@@ -492,6 +513,7 @@ A customer allows a program, for example an assistant, to pay within bounds. The
 | `pay` / `airtime` | Number, amount or bundle | signed in | Operator not found |
 | `pay` / `scan` | Merchant code, till number, picture | signed in | Camera refused; code not payable; receive code of a person |
 | `pay` / `debits` | Payees that may charge the account, coming and executed debits; block, take back | signed in, `approve` to allow | Function off; confirmation needed; money missing |
+| `pay` / `programs` | Programs that may pay, their bounds and payments; accept or decline, end | signed in, `approve+` to allow | Function off; a payment waits for an answer |
 | `pay` / `mycode` | Code shown to a merchant | signed in, `approve` | Offline; lifetime ended; phone locked |
 
 **`pay` / `bill`.** Biller with logo and state; its fields with labels and example pictures (`WizardForm`); after the check a card with masked name, amount and due date, a link to report a mismatch; `AmountInput` within the rule; official fields such as student number or tax period as defined by the biller.
@@ -532,6 +554,8 @@ Billers, their state and service level, catalogue documents, purchases and token
 | `PMT-071/a` | A USSD session drops after submission | The payment completes | The result and token arrive by SMS |
 | `PMT-081/a` | Mandate for a payee, at most XTS 5,000 a month | The network brings a debit of XTS 5,001 | Refused at the network, `WLT-1121`; no money moves; the customer is told |
 | `PMT-082/a` | The pack obliges to execute; the customer has no mandate; a payee charges XUS 40.00 | The debit arrives | Executed in the class `debit`; the message names payee and amount and offers "Block" and "Take back" |
+| `PMT-102/a` | At most ETB 100.00 each and ETB 250.00 a day | A program sends five signed payments of ETB 100.00 at the same moment | Two complete, three are refused; no more than ETB 250.00 moved |
+| `PMT-105/a` | The person decides above ETB 50.00 | A program asks for ETB 60.00 and nobody answers for 15 min | `refused` with `no_answer`; nothing was reserved |
 | `PMT-084/a` | An executed debit of XUS 40.00, 55 days old, period 56 days | The customer takes it back, twice at the same moment | One `return` of XUS 40.00 |
 
 ## 14. Decisions taken here

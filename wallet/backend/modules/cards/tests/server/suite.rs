@@ -5,6 +5,7 @@
 
 use core::future::ready;
 
+use cards::ports::CashHold;
 use cards::{CASES, CardApi, CardError, OPERATIONS, op};
 use kit_contract::suite::{Bench, run};
 use kit_contract::testing::Ask;
@@ -65,16 +66,19 @@ pub(crate) async fn dispatch(
         acts StartWalletProvisioning start_wallet_provisioning acts RemoveToken remove_token
         acts AnswerOnlineApproval answer_online_approval acts RaiseDispute raise_dispute
         acts AddDisputeEvidence add_dispute_evidence acts WithdrawDispute withdraw_dispute
-        acts PrepareTopUp prepare_top_up acts HandleClearing handle_clearing
+        acts PrepareTopUp prepare_top_up acts PrepareCash prepare_cash
+        acts ShowCashCode show_cash_code acts HandleClearing handle_clearing
         acts HandleOnlineApprovalRequest handle_online_approval_request
         acts HandleTokenChange handle_token_change
         acts HandleDisputeChange handle_dispute_change;
         reads List list reads Get get reads GetMasked get_masked
         reads StartPinChange start_pin_change
         reads StartDetailsView start_details_view reads ListTokens list_tokens
-        reads ListAuthorisations list_authorisations reads ListRecurring list_recurring;
+        reads ListAuthorisations list_authorisations reads ListRecurring list_recurring
+        reads ListCashOrders list_cash_orders;
         writes ReleaseActivation release_activation writes BlockMerchant block_merchant
-        writes HandleStateChange handle_state_change)
+        writes HandleStateChange handle_state_change writes CancelCash cancel_cash
+        writes HandleCashRequest handle_cash_request writes HandleCashReport handle_cash_report)
 }
 
 /// A refusal inside a transaction.
@@ -110,6 +114,57 @@ fn dispute(n: u32, of: u32, movement: &str) -> String {
          WHERE id = '01920000-0000-7000-8000-00000000000{n}';",
         card(of)
     )
+}
+
+/// Orders of cash: 1 and 2 confirmed, 3 of somebody else, 4 with a code, 5 asked for by a
+/// machine, 6 not confirmed. The rule that a person has one order rests here.
+fn cash_orders(world: &World) {
+    let mut rows = vec!["DROP INDEX cards.cash_open;".to_owned()];
+    for (n, state) in [
+        (1, "quoted"),
+        (2, "quoted"),
+        (3, "quoted"),
+        (4, "ready"),
+        (5, "asked"),
+        (6, "quoted"),
+    ] {
+        let id = format!("01920000-0000-7000-8000-00000000c00{n}");
+        let quote = format!("qte_01m8qedc00e0080000000001{n:02}");
+        let movement = format!("mov_01m8qedc00e0080000000001{n:02}");
+        let coded = if state == "quoted" {
+            "NULL, NULL, NULL".to_owned()
+        } else {
+            let mark = crate::world::code_mark(&id, "123456");
+            format!("'{movement}', '90000000{n}', '{mark}'")
+        };
+        let person = if n == 3 { OTHER } else { crate::world::PERSON };
+        let (now, began) = (crate::world::NOW, crate::world::BEGAN);
+        let asked = if state == "asked" {
+            now.to_string()
+        } else {
+            "NULL".to_owned()
+        };
+        rows.push(format!(
+            "INSERT INTO cards.cash_order VALUES ('{id}', '{person}', '{}', 'XAF', 1000, 1010, \
+             '{quote}', {coded}, {}, {began}, {asked}, '{state}', NULL, 'open', {}, \
+             gen_random_uuid());",
+            crate::world::WALLET,
+            now + 3_600_000,
+            now + 3_600_000,
+        ));
+        let hold = if n == 6 {
+            CashHold::Waiting
+        } else {
+            CashHold::Held(movement)
+        };
+        world.outside.get().cash_holds.insert(quote, hold);
+    }
+    rows.push(format!(
+        "INSERT INTO cards.cash_question VALUES ('sample', 'cash-0', repeat('0', 64), \
+         '01920000-0000-7000-8000-00000000c005', {}, gen_random_uuid());",
+        crate::world::NOW
+    ));
+    world.by_the_owner(&rows.join("\n"));
 }
 
 struct Stage;
@@ -149,6 +204,8 @@ impl Bench for Stage {
                  '{}', NULL, 'seed', 'w', 'XAF', 5, 5, 'open', 1, gen_random_uuid());",
                 crate::world::PERSON
             )),
+            "cash is switched off" => world.outside.get().no_cash = true,
+            "orders of cash are open" => cash_orders(&world),
             other => panic!("no situation {other}"),
         }
         // A completed payment to dispute, on a card of the person.
@@ -188,7 +245,10 @@ fn stored(world: &World) -> usize {
                     + (SELECT count(*) + coalesce(sum(jsonb_array_length(evidence)), 0) \
                        + coalesce(sum(position), 0) FROM cards.dispute) \
                     + (SELECT count(*) FILTER (WHERE state = 'withdrawn') FROM cards.dispute) \
-                    + (SELECT count(*) FROM cards.topup)";
+                    + (SELECT count(*) FROM cards.topup) \
+                    + (SELECT count(*) + count(number) + count(asked_ms) \
+                       + count(*) FILTER (WHERE money <> 'open') FROM cards.cash_order) \
+                    + (SELECT count(*) FROM cards.cash_question)";
     let provisioned = world.outside.get().provisioned.len();
     world.db.ask(question).parse::<usize>().unwrap() + provisioned
 }

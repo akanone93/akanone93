@@ -696,6 +696,8 @@ message MovementMandateUse {
   string mandate_id = 1;
   // Number of the execution, from 1.
   uint32 execution = 2;
+  // For the mandate of a program: what the program has signed for this payment.
+  optional MovementProgramOrder order = 3;
 }
 
 // One input of a rule.
@@ -1054,9 +1056,35 @@ message MovementContainer {
   repeated MovementItemSum items = 6;
 }
 
+// A program of a person that pays merchants with a mandate. It signs each payment itself.
+message MovementProgram {
+  // Name by which the person knows it. Type: personal.
+  string name = 1;
+  // Its public key: the uncompressed point on P-256. Type: base64.
+  string public_key = 2;
+  // How long a period is: a day, a week or a month, counted back from each payment.
+  MovementRhythm period = 3;
+  // Largest sum of a period, charges included.
+  Money period_most = 4;
+  // Above this amount the person decides and the mandate does not pay.
+  optional Money ask_above = 5;
+  // The merchants that it may pay. Type: mer_.
+  repeated string shops = 6;
+}
+
+// What a program has signed for one payment.
+message MovementProgramOrder {
+  // Number that the program has given the payment; used once. Type: uuid.
+  string order_id = 1;
+  // After it the signature is void. Type: instant.
+  string until = 2;
+  // Signature over the statement, 64 bytes. Type: base64.
+  string signature = 3;
+}
+
 // What a person has allowed.
 message MovementMandateTerms {
-  // Who gets the money.
+  // Who gets the money; for a program the kind merchant without a reference, since its list names them.
   MovementEndpoint destination = 1;
   // Largest amount of one execution.
   Money most = 2;
@@ -1066,6 +1094,8 @@ message MovementMandateTerms {
   optional uint32 executions = 4;
   // Last day. Type: business date.
   optional string last_day = 5;
+  // The program that pays with it.
+  optional MovementProgram program = 6;
 }
 
 // A mandate as the engine keeps it.

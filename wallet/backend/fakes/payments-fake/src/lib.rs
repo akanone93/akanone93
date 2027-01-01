@@ -36,4 +36,10 @@ kit_contract::fake! {
         acts ReclaimDebit fn reclaim_debit(ReclaimDebitRequest) -> ReclaimDebitResponse;
         writes SetBillerState fn set_biller_state(SetBillerStateRequest) -> SetBillerStateResponse;
         reads GetBillerStatistics fn get_biller_statistics(GetBillerStatisticsRequest) -> GetBillerStatisticsResponse;
+        acts AllowProgram fn allow_program(AllowProgramRequest) -> AllowProgramResponse;
+        reads ListPrograms fn list_programs(ListProgramsRequest) -> ListProgramsResponse;
+        reads ListProgramPayments fn list_program_payments(ListProgramPaymentsRequest) -> ListProgramPaymentsResponse;
+        acts AnswerProgramPayment fn answer_program_payment(AnswerProgramPaymentRequest) -> AnswerProgramPaymentResponse;
+        writes EndProgram fn end_program(EndProgramRequest) -> EndProgramResponse;
+        acts PayByProgram fn pay_by_program(PayByProgramRequest) -> PayByProgramResponse;
 }

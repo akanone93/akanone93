@@ -139,6 +139,49 @@ kit_contract::message! {
         /// Reason.
         reason: Option<kit_contract::Code>,
     }
+    /// `payment.programAsked`: a program asks for a payment on which the person decides.
+    pub struct PaymentProgramAsked {
+        /// Payment ID.
+        payment_id: kit_contract::UuidText,
+        /// Mandate of the program.
+        mandate_id: kit_ids::MandateId,
+        /// Party ID.
+        party_id: kit_ids::PartyId,
+        /// Merchant ID.
+        merchant_id: kit_ids::MerchantId,
+        /// Amount.
+        amount: kit_money::Money,
+        /// Until when the person can decide.
+        answer_until: kit_ids::Instant,
+    }
+    /// `payment.programPaid`: a program has paid.
+    pub struct PaymentProgramPaid {
+        /// Payment ID.
+        payment_id: kit_contract::UuidText,
+        /// Mandate of the program.
+        mandate_id: kit_ids::MandateId,
+        /// Party ID.
+        party_id: kit_ids::PartyId,
+        /// Merchant ID.
+        merchant_id: kit_ids::MerchantId,
+        /// Amount.
+        amount: kit_money::Money,
+    }
+    /// `payment.programRefused`: a payment of a program was refused.
+    pub struct PaymentProgramRefused {
+        /// Payment ID.
+        payment_id: kit_contract::UuidText,
+        /// Mandate of the program.
+        mandate_id: kit_ids::MandateId,
+        /// Party ID.
+        party_id: kit_ids::PartyId,
+        /// Merchant ID.
+        merchant_id: kit_ids::MerchantId,
+        /// Amount.
+        amount: kit_money::Money,
+        /// Reason.
+        reason: kit_contract::Code,
+    }
 }
 
 kit_contract::events! {
@@ -166,5 +209,11 @@ kit_contract::events! {
         DebitExecuted(PaymentDebitExecuted) = "payment.debitExecuted.v1";
         /// `payment.debitRefused`.
         DebitRefused(PaymentDebitRefused) = "payment.debitRefused.v1";
+        /// `payment.programAsked`.
+        ProgramAsked(PaymentProgramAsked) = "payment.programAsked.v1";
+        /// `payment.programPaid`.
+        ProgramPaid(PaymentProgramPaid) = "payment.programPaid.v1";
+        /// `payment.programRefused`.
+        ProgramRefused(PaymentProgramRefused) = "payment.programRefused.v1";
     }
 }

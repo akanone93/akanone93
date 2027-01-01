@@ -83,5 +83,17 @@ kit_contract::interface! {
         acts HandleTokenChange(operations::HANDLE_TOKEN_CHANGE) fn handle_token_change(HandleTokenChangeRequest) -> HandleTokenChangeResponse;
         /// The processor reports a dispute.
         acts HandleDisputeChange(operations::HANDLE_DISPUTE_CHANGE) fn handle_dispute_change(HandleDisputeChangeRequest) -> HandleDisputeChangeResponse;
+        /// Quotes an order of cash that a machine gives for a code.
+        acts PrepareCash(operations::PREPARE_CASH) fn prepare_cash(PrepareCashRequest) -> PrepareCashResponse;
+        /// Shows the code of a confirmed order, once.
+        acts ShowCashCode(operations::SHOW_CASH_CODE) fn show_cash_code(ShowCashCodeRequest) -> ShowCashCodeResponse;
+        /// The orders of cash of the person, without their codes.
+        reads ListCashOrders(operations::LIST_CASH_ORDERS) fn list_cash_orders(ListCashOrdersRequest) -> ListCashOrdersResponse;
+        /// Cancels an order until a machine has asked for it.
+        writes CancelCash(operations::CANCEL_CASH) fn cancel_cash(CancelCashRequest) -> CancelCashResponse;
+        /// The processor asks whether a machine may give cash for a code.
+        writes HandleCashRequest(operations::HANDLE_CASH_REQUEST) fn handle_cash_request(HandleCashRequestRequest) -> HandleCashRequestResponse;
+        /// The processor reports whether the cash was given.
+        writes HandleCashReport(operations::HANDLE_CASH_REPORT) fn handle_cash_report(HandleCashReportRequest) -> HandleCashReportResponse;
     }
 }

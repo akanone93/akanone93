@@ -69,5 +69,17 @@ kit_contract::interface! {
         writes SetBillerState(operations::SET_BILLER_STATE) fn set_biller_state(SetBillerStateRequest) -> SetBillerStateResponse;
         /// Service level of a biller.
         reads GetBillerStatistics(operations::GET_BILLER_STATISTICS) fn get_biller_statistics(GetBillerStatisticsRequest) -> GetBillerStatisticsResponse;
+        /// Lets a program pay by itself within bounds that the person confirms.
+        acts AllowProgram(operations::ALLOW_PROGRAM) fn allow_program(AllowProgramRequest) -> AllowProgramResponse;
+        /// The programs of the person that may pay.
+        reads ListPrograms(operations::LIST_PROGRAMS) fn list_programs(ListProgramsRequest) -> ListProgramsResponse;
+        /// What programs have paid or asked to pay.
+        reads ListProgramPayments(operations::LIST_PROGRAM_PAYMENTS) fn list_program_payments(ListProgramPaymentsRequest) -> ListProgramPaymentsResponse;
+        /// Decides on a payment above the amount from which the person decides. To accept it gives the quote that the person then approves.
+        acts AnswerProgramPayment(operations::ANSWER_PROGRAM_PAYMENT) fn answer_program_payment(AnswerProgramPaymentRequest) -> AnswerProgramPaymentResponse;
+        /// Ends the mandate of a program at once.
+        writes EndProgram(operations::END_PROGRAM) fn end_program(EndProgramRequest) -> EndProgramResponse;
+        /// A payment that a program has signed with the key of its mandate. The same order again tells how it stands.
+        acts PayByProgram(operations::PAY_BY_PROGRAM) fn pay_by_program(PayByProgramRequest) -> PayByProgramResponse;
     }
 }

@@ -7,6 +7,9 @@ message wallet.v1.PaymentBillerFlagged
 message wallet.v1.PaymentDebitAnnounced
 message wallet.v1.PaymentDebitExecuted
 message wallet.v1.PaymentDebitRefused
+message wallet.v1.PaymentProgramAsked
+message wallet.v1.PaymentProgramPaid
+message wallet.v1.PaymentProgramRefused
 message wallet.v1.PaymentTokenMissing
 message wallet.v1.PaymentTokenReady
 wallet.v1.PaymentAutoPayFailed.party_id 4 string
@@ -52,6 +55,23 @@ wallet.v1.PaymentDebitRefused.mandate_id 6 optional string
 wallet.v1.PaymentDebitRefused.party_id 2 string
 wallet.v1.PaymentDebitRefused.payee_name_hash 3 string
 wallet.v1.PaymentDebitRefused.reason 7 optional string
+wallet.v1.PaymentProgramAsked.amount 5 Money
+wallet.v1.PaymentProgramAsked.answer_until 6 string
+wallet.v1.PaymentProgramAsked.mandate_id 2 string
+wallet.v1.PaymentProgramAsked.merchant_id 4 string
+wallet.v1.PaymentProgramAsked.party_id 3 string
+wallet.v1.PaymentProgramAsked.payment_id 1 string
+wallet.v1.PaymentProgramPaid.amount 5 Money
+wallet.v1.PaymentProgramPaid.mandate_id 2 string
+wallet.v1.PaymentProgramPaid.merchant_id 4 string
+wallet.v1.PaymentProgramPaid.party_id 3 string
+wallet.v1.PaymentProgramPaid.payment_id 1 string
+wallet.v1.PaymentProgramRefused.amount 5 Money
+wallet.v1.PaymentProgramRefused.mandate_id 2 string
+wallet.v1.PaymentProgramRefused.merchant_id 4 string
+wallet.v1.PaymentProgramRefused.party_id 3 string
+wallet.v1.PaymentProgramRefused.payment_id 1 string
+wallet.v1.PaymentProgramRefused.reason 6 string
 wallet.v1.PaymentTokenMissing.biller_id 2 string
 wallet.v1.PaymentTokenMissing.movement_id 3 string
 wallet.v1.PaymentTokenMissing.party_id 4 string

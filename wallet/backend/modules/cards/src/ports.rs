@@ -174,6 +174,8 @@ pub trait CardProcessor: Send + Sync {
     ) -> Later<'a, Said<()>>;
     /// Withdraws a filed dispute.
     fn withdraw_dispute<'a>(&'a self, reference: &'a str) -> Later<'a, Said<()>>;
+    /// Asks what a machine gave after a yes to this question; nothing means no cash.
+    fn cash_outcome<'a>(&'a self, request_ref: &'a str) -> Later<'a, Said<Option<Money>>>;
     /// Starts a session for the card details, or with `pin` for the PIN.
     fn start_session<'a>(
         &'a self,
@@ -338,7 +340,57 @@ pub trait Alerts: Send + Sync {
     fn raise(&self, code: &'static str, card: &str);
 }
 
-pub use crate::settings::{Configuration, Settings};
+/// An order of cash for which an offer is asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CashAsk {
+    /// The unique key: the same key gives the same offer.
+    pub key: String,
+    /// Who pays.
+    pub wallet: String,
+    /// The processor of the machines.
+    pub partner: String,
+    /// The cash.
+    pub amount: Money,
+}
+
+/// The offer of `movement`, which the person submits with their approval.
+#[derive(Clone)]
+pub struct CashOffer {
+    /// The quote as the interface shows it, with what the person confirms.
+    pub quote: crate::CardCashQuote,
+    /// The end of the order that stands in the content.
+    pub ends: Instant,
+}
+
+/// How the money of an order stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CashHold {
+    /// Not submitted, or not reserved yet.
+    Waiting,
+    /// Reserved by this movement.
+    Held(String),
+    /// Nothing is reserved and nothing can follow.
+    Over,
+}
+
+/// The part of `movement` in cash with a code.
+pub trait CashMoney: Send + Sync {
+    /// Quotes `card_withdrawal` for the person whose call is served.
+    fn quote_cash<'a>(&'a self, ask: &'a CashAsk) -> Later<'a, Said<CashOffer>>;
+    /// What became of a quote; nothing where nobody knows.
+    fn cash_hold<'a>(&'a self, quote: &'a str) -> Later<'a, Option<CashHold>>;
+    /// Reports the cash that was given, which books it and frees the rest, or with nothing
+    /// that none was given, which frees all. `true` says that it is taken; a repeat has no
+    /// further effect.
+    fn report_cash<'a>(
+        &'a self,
+        movement: &'a str,
+        amount: Money,
+        given: Option<Money>,
+    ) -> Later<'a, bool>;
+}
+
+pub use crate::settings::{CashSettings, Configuration, Settings};
 
 /// An online payment that the holder has approved, with exactly what was shown.
 #[derive(Clone)]

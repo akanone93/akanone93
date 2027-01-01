@@ -489,6 +489,7 @@ dependencies = [
 name = "cards"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
  "cards",
  "kit-class",
  "kit-contract",
@@ -2712,6 +2713,7 @@ dependencies = [
 name = "movement"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
  "kit-class",
  "kit-contract",
  "kit-db",

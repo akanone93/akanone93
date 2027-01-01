@@ -26,6 +26,8 @@ mod once;
 mod outcome;
 mod pay;
 mod ports;
+mod program;
+mod programrun;
 mod queries;
 mod records;
 mod remind;
@@ -59,6 +61,9 @@ kit_events::published!(PaymentEvent: source = "payments", module = Storage, subs
         "payment.autoPayFailed.v1",
         "payment.autoPayUpcoming.v1",
         "payment.billDue.v1",
+        "payment.programAsked.v1",
+        "payment.programPaid.v1",
+        "payment.programRefused.v1",
         "payment.tokenMissing.v1",
         "payment.tokenReady.v1",
     ],
@@ -115,6 +120,11 @@ pub const MIGRATIONS: &[Migration] = &[
         219,
         "0219_payment_debits",
         include_str!("../../../migrations/0219_payment_debits.sql"),
+    ),
+    Migration::new(
+        511,
+        "0511_payment_program",
+        include_str!("../../../migrations/0511_payment_program.sql"),
     ),
 ];
 
@@ -173,6 +183,14 @@ kit_contract::module_errors! {
         TipNotAllowed = TIP_NOT_ALLOWED, FailedPrecondition, No;
         /// The period to take a debit back has passed, or it was given back already.
         DebitNotReclaimable = DEBIT_NOT_RECLAIMABLE, FailedPrecondition, No;
+        /// The program may not pay this.
+        ProgramNotAllowed = PROGRAM_NOT_ALLOWED, FailedPrecondition, No;
+        /// Another payment of the program waits for the person.
+        ProgramWaits = PROGRAM_WAITS, FailedPrecondition, NewIntention;
+        /// Decided, or its time is over.
+        ProgramPaymentClosed = PROGRAM_PAYMENT_CLOSED, FailedPrecondition, No;
+        /// Too many programs, or terms that no program can have.
+        ProgramTerms = PROGRAM_TERMS, FailedPrecondition, No;
     }
 }
 

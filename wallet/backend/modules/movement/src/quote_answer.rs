@@ -4,9 +4,11 @@
 //! The answer to `movement.Quote`, written from what passed every check.
 
 use kit_contract::Code;
+use kit_ids::Instant;
 use pricing_limits::{LineKind, Payer};
 
 use crate::content::Payment;
+use crate::definitions::CASH_BY_CODE;
 use crate::engine::Fault;
 use crate::exchange::act;
 use crate::holders::RULE;
@@ -18,7 +20,29 @@ use crate::{
     MovementSecondPerson, MovementVersion,
 };
 
+/// The end of an order of cash, from the time of its quote: the same when the content is written
+/// again. Nothing for every other type.
+pub(crate) fn order_ends(
+    kind: &str,
+    quoted_ms: i64,
+    lifetime_ms: Option<i64>,
+) -> Result<Option<Instant>, Fault> {
+    let Some(lifetime) = lifetime_ms.filter(|_| kind == CASH_BY_CODE) else {
+        return Ok(None);
+    };
+    let ends = quoted_ms.checked_add(lifetime);
+    let ends = ends.and_then(|ends| Instant::from_unix_millis(ends).ok());
+    ends.ok_or(Fault::Damaged("lifetime")).map(Some)
+}
+
 impl Drawn<'_> {
+    /// The end of an order of cash, which the person confirms with the amounts (CRD-080).
+    fn ends(&self) -> Result<Option<Instant>, Fault> {
+        let lifetime = self.service.map(|(_, lifetime, _)| lifetime);
+        let kind = self.request.movement_type.as_str();
+        order_ends(kind, self.new.now.unix_millis(), lifetime)
+    }
+
     /// The charges of the answer. An exchange shows its margin in money as well (PRL-020); it is
     /// part of the amount and adds nothing to the total.
     fn shown_charges(
@@ -101,6 +125,7 @@ impl Drawn<'_> {
                 .exchange
                 .as_ref()
                 .map(|(given, ..)| (given.received, given.text.clone())),
+            ends: self.ends()?,
         })
     }
 

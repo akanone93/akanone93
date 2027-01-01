@@ -2,6 +2,8 @@ message wallet.v1.CardActivated
 message wallet.v1.CardActivationDue
 message wallet.v1.CardBlocked
 message wallet.v1.CardCancelled
+message wallet.v1.CardCashEnded
+message wallet.v1.CardCashGiven
 message wallet.v1.CardControlsChanged
 message wallet.v1.CardDebtBooked
 message wallet.v1.CardDeliveryChanged
@@ -29,6 +31,13 @@ wallet.v1.CardCancelled.card_id 1 string
 wallet.v1.CardCancelled.new_card_id 2 optional string
 wallet.v1.CardCancelled.party_id 4 string
 wallet.v1.CardCancelled.reason 3 string
+wallet.v1.CardCashEnded.amount 2 Money
+wallet.v1.CardCashEnded.order_id 1 string
+wallet.v1.CardCashEnded.party_id 4 string
+wallet.v1.CardCashEnded.reason 3 string
+wallet.v1.CardCashGiven.amount 2 Money
+wallet.v1.CardCashGiven.order_id 1 string
+wallet.v1.CardCashGiven.party_id 3 string
 wallet.v1.CardControlsChanged.card_id 1 string
 wallet.v1.CardControlsChanged.control_codes 2 repeated string
 wallet.v1.CardControlsChanged.party_id 4 string

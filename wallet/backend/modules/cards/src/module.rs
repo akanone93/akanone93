@@ -11,7 +11,9 @@ use kit_errors::GeneralError;
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{Clock, Instant, PartyId, Random};
 
-use crate::ports::{Alerts, CardProcessor, Configuration, Movements, Parties, Products, Settings};
+use crate::ports::{
+    Alerts, CardProcessor, CashMoney, Configuration, Movements, Parties, Products, Settings,
+};
 use crate::store::Fault;
 use crate::text::holds_card_number;
 use crate::{CardApi, CardError, op};
@@ -26,6 +28,10 @@ pub struct Parts {
     pub products: Arc<dyn Products>,
     /// The port to `movement`.
     pub money: Arc<dyn Movements>,
+    /// The part of `movement` in cash with a code.
+    pub cash: Arc<dyn CashMoney>,
+    /// The key of the codes, which serves for nothing else.
+    pub code_key: [u8; 32],
     /// Where alerts go.
     pub alerts: Arc<dyn Alerts>,
     /// The settings.
@@ -183,6 +189,15 @@ impl CardApi for CardModule {
     built!(acts add_dispute_evidence(AddDisputeEvidence, AddDisputeEvidenceRequest) -> AddDisputeEvidenceResponse = add_evidence_to);
     built!(acts withdraw_dispute(WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse = withdraw);
     built!(acts prepare_top_up(PrepareTopUp, PrepareTopUpRequest) -> PrepareTopUpResponse = prepare_topup);
+    built!(acts prepare_cash(PrepareCash, PrepareCashRequest) -> PrepareCashResponse = order_cash);
+    built!(acts show_cash_code(ShowCashCode, ShowCashCodeRequest) -> ShowCashCodeResponse = cash_code);
+    built!(reads list_cash_orders(ListCashOrders, ListCashOrdersRequest)
+        -> ListCashOrdersResponse = cash_orders);
+    built!(writes cancel_cash(CancelCash, CancelCashRequest) -> CancelCashResponse = cancel_cash_order);
+    built!(writes handle_cash_request(HandleCashRequest, HandleCashRequestRequest)
+        -> HandleCashRequestResponse = cash_question);
+    built!(writes handle_cash_report(HandleCashReport, HandleCashReportRequest)
+        -> HandleCashReportResponse = cash_report);
     built!(acts block(Block, BlockRequest) -> BlockResponse = block_card);
     built!(writes release_activation(ReleaseActivation, ReleaseActivationRequest)
         -> ReleaseActivationResponse = release_activation_of);

@@ -103,6 +103,20 @@ impl World {
         self.person(Channel::App, Some(approved))
     }
 
+    /// The same with the stronger approval.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a test stands in for the program that checks the signatures"
+    )]
+    pub(crate) fn approved_plus<O: Declared>(&self, approval: u32, act: &str) -> Admitted<O> {
+        let approval = format!("apr_01jv000000e0080000000{approval:05}");
+        let approval = ApprovalId::parse(&approval).unwrap();
+        let act = Code::parse(act).unwrap();
+        let digest = Hash::parse(&"0".repeat(64)).unwrap();
+        let approved = Approved::proven(approval, Strength::ApprovePlus, act, digest);
+        self.person(Channel::App, Some(approved))
+    }
+
     /// A call of the customer over this channel.
     #[expect(
         clippy::disallowed_methods,

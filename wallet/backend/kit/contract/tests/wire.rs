@@ -10,7 +10,7 @@ use kit_contract::{
     Rule, Token, UuidText, Value, WebAddress, Wire,
 };
 use kit_errors::{Failure, Value as Shown};
-use kit_ids::WalletId;
+use kit_ids::{Instant, MandateId, MerchantId, WalletId};
 use kit_money::{Currency, Money, Ppm, Rate};
 use proptest::prelude::*;
 use serde_json::json;
@@ -257,5 +257,51 @@ proptest! {
             let _ = Pick::read(value.clone());
             let _ = Rate::read(value);
         }
+    }
+}
+
+// Verifies: PMT-101.
+#[test]
+fn the_bytes_of_a_base64_text_are_read() {
+    let all: Vec<u8> = (0..=255).collect();
+    let text = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BB\
+                QkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKD\
+                hIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TF\
+                xsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==";
+    assert_eq!(Base64::parse(text).unwrap().bytes(), all);
+    for (text, bytes) in [("Zg==", "f"), ("Zm8=", "fo"), ("Zm9v", "foo")] {
+        assert_eq!(Base64::parse(text).unwrap().bytes(), bytes.as_bytes());
+    }
+}
+
+// Verifies: PMT-101.
+#[test]
+fn the_order_of_a_program_has_one_text_and_ends_within_a_day() {
+    let order = UuidText::parse("00000000-0000-4000-8000-000000000001").unwrap();
+    let until = Instant::parse("2026-12-01T09:05:00.000Z").unwrap();
+    let signed = kit_contract::ProgramOrder {
+        mandate: MandateId::parse("mnd_01m8qedc00e008000000000001").unwrap(),
+        merchant: MerchantId::parse("mer_01m8qedc00e008000000000001").unwrap(),
+        amount: Money::new(Currency::parse("ETB").unwrap(), 42_000),
+        order: &order,
+        until,
+    };
+    let text = concat!(
+        r#"{"act":"program_payment","ref":"mnd_01m8qedc00e008000000000001","rows":["#,
+        r#"{"key":"amount","type":"amount","value":"420.00 ETB"},"#,
+        r#"{"key":"merchant","type":"code","value":"mer_01m8qedc00e008000000000001"},"#,
+        r#"{"key":"order","type":"code","value":"00000000-0000-4000-8000-000000000001"}],"#,
+        r#""until":"2026-12-01T09:05:00.000Z","v":"1"}"#
+    );
+    assert_eq!(signed.statement(), text);
+    let times = [
+        ("2026-12-01T09:04:59.999Z", true),
+        ("2026-12-01T09:05:00.000Z", false),
+        ("2026-12-01T09:05:00.001Z", false),
+        ("2026-11-30T09:05:00.000Z", true),
+        ("2026-11-30T09:04:59.999Z", false),
+    ];
+    for (now, counts) in times {
+        assert_eq!(signed.counts(Instant::parse(now).unwrap()), counts, "{now}");
     }
 }

@@ -61,6 +61,7 @@ pub(crate) fn claim_content(
         charges: Money::new(amount.currency(), 0),
         total: amount,
         exchange: None,
+        ends: None,
     };
     Ok((canonical(&payment), object(&payment, until)?))
 }
@@ -257,6 +258,11 @@ impl Engine {
         let payment = Payment {
             whom: payer.as_deref().map(|name| (owner.as_str(), name)),
             exchange: stored.exchange_shown(),
+            ends: crate::quote_answer::order_ends(
+                movement.movement_type.as_str(),
+                found.14,
+                stored.service.as_ref().map(|served| served.lifetime_ms),
+            )?,
             act: act(movement.movement_type.as_str()),
             quote: &quote.to_string(),
             until: &until.to_string(),

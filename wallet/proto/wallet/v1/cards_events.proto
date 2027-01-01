@@ -215,3 +215,25 @@ message CardDisputeChanged {
   // The holder. Type: pty_.
   string party_id = 5;
 }
+
+// card.cashGiven: a machine has given the cash of an order.
+message CardCashGiven {
+  // The order. Type: uuid.
+  string order_id = 1;
+  // What was given.
+  Money amount = 2;
+  // The holder. Type: pty_.
+  string party_id = 3;
+}
+
+// card.cashEnded: an order of cash has ended without cash.
+message CardCashEnded {
+  // The order. Type: uuid.
+  string order_id = 1;
+  // What was ordered.
+  Money amount = 2;
+  // cancelled, expired, wrong_codes or not_given. Type: code.
+  string reason = 3;
+  // The holder. Type: pty_.
+  string party_id = 4;
+}

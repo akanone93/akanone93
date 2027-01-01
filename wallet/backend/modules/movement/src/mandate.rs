@@ -6,7 +6,7 @@
 //! quote and submits it (MOV-053, MOV-055, MOV-057). What one may cost is counted in the
 //! database, under the lock of the mandate.
 
-use kit_contract::{Admitted, Approval, EntityRef, Evidence, Module};
+use kit_contract::{Admitted, Approval, EntityRef, Evidence, Module, Strength};
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
@@ -19,9 +19,10 @@ use crate::debit::destination_of;
 use crate::engine::{Asker, Fault, row};
 use crate::exchange::act;
 use crate::queries::{
-    Activate, Bind, Bound, Confirmed, End, FindMandate, PutMandate, Told, Untold,
+    Activate, Bind, Bound, Confirmed, End, FindMandate, HashOf, PutMandate, Told, Untold,
 };
 use crate::quote::code;
+use crate::stored::hash_of;
 use crate::submit::{Proof, key_of};
 use crate::{
     EndMandateRequest, EndMandateResponse, Engine, MovementError, MovementEvent, MovementMandate,
@@ -45,6 +46,11 @@ pub(crate) struct Held {
 }
 
 impl Held {
+    /// Whether a program of the person pays with it: then it names no receiver but itself.
+    pub(crate) fn of_program(&self, id: MandateId) -> bool {
+        self.destination == row(id.to_bytes())
+    }
+
     pub(crate) fn answer(&self, id: MandateId) -> Result<MovementMandate, Fault> {
         let company = self
             .person
@@ -118,12 +124,18 @@ pub(crate) fn rows(terms: &Shape, number: &str, name: &str) -> [Row; 4] {
     ]
 }
 
+/// The confirmation of a person for a mandate.
+#[derive(Clone, Copy)]
+struct Confirming {
+    id: ApprovalId,
+    hash: [u8; 32],
+    /// Whether it is the stronger one.
+    plus: bool,
+}
+
 /// The confirmation of the person that the module hands on: its ID and the hash of what it
 /// confirmed.
-fn confirmed_by(
-    admitted: &Admitted<op::PutMandate>,
-    party: PartyId,
-) -> Result<(ApprovalId, [u8; 32]), Fault> {
+fn confirmed_by(admitted: &Admitted<op::PutMandate>, party: PartyId) -> Result<Confirming, Fault> {
     admitted
         .demand(&[Approval::Approve])
         .map_err(Fault::General)?;
@@ -133,7 +145,11 @@ fn confirmed_by(
         {
             let hash = crate::submit::bytes(approved.content().as_str());
             let hash = hash.ok_or(MovementError::ApprovalInvalid)?;
-            Ok((approved.id(), hash))
+            Ok(Confirming {
+                id: approved.id(),
+                hash,
+                plus: approved.strength() >= Strength::ApprovePlus,
+            })
         }
         _ => Err(MovementError::ApprovalInvalid.into()),
     }
@@ -201,15 +217,22 @@ impl Engine {
         tx: &mut Tx<'_>,
         owner: &str,
         request: &PutMandateRequest,
-        (approval, approved): (ApprovalId, [u8; 32]),
+        approval: Confirming,
         company: Option<&Asked>,
     ) -> Result<MovementMandateState, Fault> {
         let terms = &request.terms;
         terms.most.require_positive()?;
         let payer = company.map_or(request.party_id, |asked| asked.company);
-        let to = self
-            .receiving_of(tx, owner, payer, &terms.destination)
-            .await?;
+        let program = Self::program_asked(terms, owner, company.is_some())?;
+        // A program pays by itself: the person allows it only with the stronger approval.
+        if program.is_some() && !approval.plus {
+            return Err(Fault::General(GeneralError::ApprovalRequired));
+        }
+        let to = match (&program, &terms.destination) {
+            (Some(program), _) => program.receiving(request.mandate_id, payer),
+            (None, to) => self.receiving_of(tx, owner, payer, to).await?,
+        };
+        let approved = approval.hash;
         let sent = request.confirmation.content.as_str();
         let text = tx
             .optional::<Confirmed>((sent, Digest::new(approved)))
@@ -225,7 +248,11 @@ impl Engine {
         let shape = Shape::of(terms);
         let id = request.mandate_id;
         let named = (to.number.as_str(), to.name.as_str());
-        let written = if let Some(asked) = company {
+        let written = if let Some(program) = &program {
+            let shops = tx.optional::<HashOf>((&program.list(),)).await?;
+            let shops = hash_of(*shops.ok_or(Fault::Damaged("hash"))?.0.as_bytes())?;
+            program.content(id, &shape, until, shops.as_str())
+        } else if let Some(asked) = company {
             written(id, asked.company, &shape, named, until)
         } else {
             let rows = rows(&shape, named.0, named.1);
@@ -237,7 +264,7 @@ impl Engine {
         let ids = [
             Some(row(request.mandate_id.to_bytes())),
             Some(to.destination),
-            Some(row(approval.to_bytes())),
+            Some(row(approval.id.to_bytes())),
             request.replaces.map(|id| row(id.to_bytes())),
         ];
         let texts = [
@@ -266,6 +293,9 @@ impl Engine {
         );
         let outcome = tx.optional::<PutMandate>(asked).await?;
         let outcome = outcome.as_ref().map(|(outcome,)| outcome.as_str());
+        if let (Some("stored" | "known"), Some(program)) = (outcome, &program) {
+            Self::keep_program(tx, id, program).await?;
+        }
         if to.outside && outcome == Some("stored") {
             Self::keep_payee(tx, row(request.mandate_id.to_bytes())).await?;
         }
@@ -303,9 +333,14 @@ impl Engine {
     /// Writes `movement.mandateChanged` (MOV-058).
     pub(crate) async fn changed(&self, tx: &mut Tx<'_>, id: MandateId) -> Result<(), Fault> {
         let mandate = held(tx, id).await?.ok_or(Fault::Damaged("mandate"))?;
-        let shown = self.payee_shown(tx, mandate.party, mandate.destination);
-        let number = shown.await?.map_or_else(String::new, |(number, _)| number);
-        let shown = number.chars().count().saturating_sub(4);
+        let number = if mandate.of_program(id) {
+            "program".to_owned()
+        } else {
+            let shown = self.payee_shown(tx, mandate.party, mandate.destination);
+            shown.await?.map_or_else(String::new, |(number, _)| number)
+        };
+        let open = if mandate.of_program(id) { 7 } else { 4 };
+        let shown = number.chars().count().saturating_sub(open);
         let masked: String = number
             .chars()
             .enumerate()
@@ -414,8 +449,10 @@ impl Engine {
                     found.owner == module && found.state == MovementMandateState::Active
                 });
                 let mandate = mandate.ok_or(MovementError::MandateNotValid)?;
-                let fits = destination_of(request.movement_type.as_str(), &request.destination)?
-                    == mandate.destination
+                let order = self.program_may(tx, (id, &mandate), request).await?;
+                let fits = (order.is_some()
+                    || destination_of(request.movement_type.as_str(), &request.destination)?
+                        == mandate.destination)
                     && request.amount.currency() == mandate.most.currency()
                     && request.amount.minor_units() <= mandate.most.minor_units();
                 if !fits {
@@ -431,6 +468,7 @@ impl Engine {
                     via: Some(module),
                     acting: None,
                     helper: None,
+                    program: order.is_some(),
                 };
                 let answer = self.quote_in(tx, &asker, request, None).await?;
                 // Nobody is there to give the stronger approval.
@@ -440,6 +478,9 @@ impl Engine {
                 let quote = row(answer.quote.quote_id.to_bytes());
                 tx.optional::<Bind>((quote, row(id.to_bytes()), execution))
                     .await?;
+                if let Some(order) = order {
+                    Self::keep_order(tx, quote, id, order).await?;
+                }
                 Self::name_debit(tx, quote, request).await?;
                 Ok(answer)
             })
@@ -491,6 +532,7 @@ impl Engine {
             via: Some(module),
             acting: None,
             helper: None,
+            program: false,
         };
         // The movement has no approval of its own; the ID that stands for it is new.
         let proof = Proof {

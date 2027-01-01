@@ -15,8 +15,8 @@ use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
     DebitSent, DebitTerms, Debits, Down, Holder, ImportedBiller, ImportedProduct, Mandated,
     Mandates, Merchants, Messages, MovementNews, Operator, Parties, PaymentQuote, PaymentSource,
-    Payments, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal, RunSent, Settings, Staff,
-    Standing,
+    Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal, RunSent,
+    Settings, Staff, Standing,
 };
 use serde_json::json;
 
@@ -38,6 +38,10 @@ pub(crate) struct Says {
     /// Mandates that were put, and whether each is in force.
     pub(crate) mandates: BTreeMap<String, bool>,
     pub(crate) ended: Vec<String>,
+    /// The program of each mandate that was put for one.
+    pub(crate) programs: BTreeMap<String, ProgramTerms>,
+    /// What was asked for a program, and what it had signed.
+    pub(crate) orders: Vec<(String, u32)>,
     /// Why a run gets no quote.
     pub(crate) no_quote: Option<RunRefusal>,
     /// What a quote of a run charges on top.
@@ -124,6 +128,8 @@ pub(crate) fn rules() -> Rules {
         favourites_max: 20,
         new_merchant_age_days: 30,
         tip_max_percent: 30,
+        programs_max: 2,
+        program_answer_time: seconds(900),
         auto_pay_notice_days: 2,
         auto_pay_minute: 360,
         auto_pay_retry_minutes: vec![720, 1_080],
@@ -288,6 +294,20 @@ impl Mandates for Stub {
         }))
     }
 
+    async fn put_program<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        terms: &ProgramTerms,
+    ) -> Result<(String, String), Halted> {
+        let session = admitted.evidence().session().unwrap();
+        let mandate = terms.mandate_id.to_string();
+        self.set(|s| {
+            s.mandates.insert(mandate.clone(), true);
+            s.programs.insert(mandate, terms.clone());
+        });
+        Ok((session.party().to_string(), "payments".to_owned()))
+    }
+
     async fn mandate_active(&self, mandate_id: &str) -> Answered<bool> {
         Ok(self.set(|s| s.mandates.get(mandate_id).copied().unwrap_or(false)))
     }
@@ -303,6 +323,10 @@ impl Mandates for Stub {
     async fn quote_run(&self, key: [u8; 16], ask: &RunAsk) -> Result<Quoted, RunRefusal> {
         tokio::task::yield_now().await;
         self.set(|s| {
+            if let Some(order) = &ask.order {
+                let order = order.order_id.as_str().to_owned();
+                s.orders.push((order, ask.execution));
+            }
             if let Some(refusal) = s.no_quote {
                 return Err(refusal);
             }

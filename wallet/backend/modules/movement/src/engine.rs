@@ -310,6 +310,8 @@ pub(crate) struct Asker {
     /// The adult who acts for `party`; before a payment it is asked what this one may do.
     pub(crate) acting: Option<PartyId>,
     pub(crate) helper: Option<crate::help::Helper>,
+    /// Whether a program of the payer pays with its mandate.
+    pub(crate) program: bool,
 }
 
 impl Customer {
@@ -328,6 +330,7 @@ impl Customer {
             via: self.via,
             acting: self.acting,
             helper: None,
+            program: false,
         }
     }
 }

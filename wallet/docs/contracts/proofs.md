@@ -122,7 +122,7 @@ The act of a payment follows from its movement type, never from a field of the r
 | `payment_in` | `bank_transfer_in` and `float_topup` where the wallet system starts the debit |
 | `payment_claim` | `claim_transfer`, when the receiver claims it |
 | `payment_refund` | `refund` |
-| `cash_in`, `cash_out` | `cash_in`; `cash_out`, confirmed by the customer |
+| `cash_in`, `cash_out` | `cash_in`; `cash_out`, confirmed by the customer; `card_withdrawal` with a code, with the row `ends` (`instant`), the end of the order |
 | `cash_hand_over` | `cash_out` with the code of a customer, confirmed by the agent; `for` names the customer |
 | `float_send`, `float_withdraw` | `float_transfer`; `float_withdrawal` |
 | `loan_repay`, `loan_cancel` | `loan_repayment`, `loan_recovery`; `loan_cancellation` |
@@ -559,7 +559,8 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | `loan_disbursement` | `person` for the contract, with `rule` or `staff` for the decision | `bank` or `settlement` where outbound |
 | `bank_transfer_in`, `float_topup` | `person` where the wallet system starts the debit, otherwise `inbound` | `bank` where it starts the debit |
 | `instant_in`, `remit_in`, `debit_collect`, `merchant_payment_in`, `card_topup`, `partner_payout`, `return`, `chargeback` | `inbound` | — |
-| `card_payment`, `card_withdrawal` | `card` | `card` |
+| `card_withdrawal` with a code | `person` over the exact amount, total and end of the order | `card`, for the `approve` to the machine |
+| `card_payment`, `card_withdrawal` with a card | `card` | `card` |
 | `online_approval` (no movement: the holder approves an online card payment) | `person`, with the statement `card` of the request | `card` |
 | `fee`, `interest`, `loan_provision`, `commission_credit`, `commission_payout`, `promotion_credit`, `points_earn`, `dormancy_transfer`, `debt_recovery`, `probe` | `rule` | — |
 | `points_redeem`, `group_payout` | `person`; for a group the members its rule asks for | — |

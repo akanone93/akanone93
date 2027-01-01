@@ -8,7 +8,7 @@ use kit_money::Money;
 use kit_program::ask::NotDone;
 use serde_json::{Map, json};
 
-use super::{END_MANDATE, GET_STATE, Net, PUT_MANDATE, QUOTE, SUBMIT, text, unread};
+use super::{END_MANDATE, GET_STATE, Net, PUT_MANDATE, QUOTE, REPORT_RESULT, SUBMIT, text, unread};
 
 /// One side of a movement: the word of its kind, such as `WALLET`, and its reference.
 pub(crate) type End<'a> = (&'a str, &'a str);
@@ -22,11 +22,15 @@ pub(crate) struct QuoteBody<'a> {
     pub(crate) reference: Option<&'a str>,
     /// The mandate and the number of its execution.
     pub(crate) mandate: Option<(&'a str, u32)>,
+    /// What a program has signed for this payment.
+    pub(crate) order: Option<&'a Value>,
     /// The parent movement and the word of the relation, such as `REFUNDS`.
     pub(crate) parent: Option<(&'a str, &'a str)>,
     /// Whether the money stays with the person who asks: this is never refused for terms that
     /// were not accepted.
     pub(crate) own: bool,
+    /// Whether the money only waits until this module says that the service was given.
+    pub(crate) service_step: bool,
 }
 
 fn end((kind, reference): End<'_>) -> Value {
@@ -138,7 +142,10 @@ pub(crate) struct MandateBody<'a> {
     pub(crate) mandate: &'a str,
     pub(crate) party: &'a str,
     pub(crate) acting_for: Option<&'a str>,
+    /// Who gets the money.
     pub(crate) destination: End<'a>,
+    /// What a program may do, as the engine reads it.
+    pub(crate) program: Option<Value>,
     pub(crate) most: Money,
     /// The word of the rhythm, such as `MONTHLY`.
     pub(crate) rhythm: &'a str,
@@ -159,11 +166,17 @@ impl Net {
             "source": end(asked.source), "destination": end(asked.destination),
             "amountMode": "MOVEMENT_AMOUNT_MODE_SEND", "amount": asked.amount.write()});
         let fields = body.as_object_mut().ok_or(NotDone::NotSent)?;
+        if asked.service_step {
+            fields.insert("serviceStep".to_owned(), true.into());
+        }
         if let Some(reference) = asked.reference {
             fields.insert("structuredReference".to_owned(), reference.into());
         }
         if let Some((mandate, execution)) = asked.mandate {
-            let used = json!({"mandateId": mandate, "execution": execution});
+            let mut used = json!({"mandateId": mandate, "execution": execution});
+            if let (Some(order), Some(used)) = (asked.order, used.as_object_mut()) {
+                used.insert("order".to_owned(), order.clone());
+            }
             fields.insert("mandate".to_owned(), used);
         }
         if let Some((parent, relation)) = asked.parent {
@@ -202,6 +215,27 @@ impl Net {
         movement.ok_or_else(unread)
     }
 
+    /// Reports what became of a service for which money waits: that so much of it was given,
+    /// which frees the rest, or that nothing was. Whether the engine has taken it.
+    pub(crate) async fn report_service(
+        &self,
+        key: &UuidText,
+        movement: &str,
+        (whole, given): (Money, Option<Money>),
+    ) -> Result<bool, NotDone> {
+        let (result, amount) = match given {
+            Some(given) => ("CAPTURED", given),
+            None => ("RELEASED", whole),
+        };
+        let body = json!({"movementId": movement, "last": true, "amount": amount.write(),
+            "result": format!("MOVEMENT_RESULT_{result}")});
+        let answer = self.act(REPORT_RESULT, key, body).await?;
+        let found = answer.get("standing").and_then(Standing::of);
+        let found = found.filter(|found| found.movement == movement);
+        // A standing that says something else is not taken for this word.
+        Ok(found.ok_or_else(unread)?.ended() == Some(given.is_some()))
+    }
+
     /// The movement, or nothing if there is none and none can follow any more.
     pub(crate) async fn standing(&self, look: Look<'_>) -> Result<Option<Standing>, NotDone> {
         let lookup = match look {
@@ -225,10 +259,18 @@ impl Net {
         asked: MandateBody<'_>,
     ) -> Result<Mandate, NotDone> {
         self.may_begin().await?;
-        let mut terms = json!({"destination": end(asked.destination),
-            "most": asked.most.write(),
+        // The list of a program names its merchants, and the destination none of them.
+        let destination = if asked.program.is_some() {
+            json!({"kind": "MOVEMENT_ENDPOINT_KIND_MERCHANT"})
+        } else {
+            end(asked.destination)
+        };
+        let mut terms = json!({"destination": destination, "most": asked.most.write(),
             "rhythm": format!("MOVEMENT_RHYTHM_{}", asked.rhythm)});
         let inner = terms.as_object_mut().ok_or(NotDone::NotSent)?;
+        if let Some(program) = asked.program {
+            inner.insert("program".to_owned(), program);
+        }
         if let Some(executions) = asked.executions {
             inner.insert("executions".to_owned(), executions.into());
         }

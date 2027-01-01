@@ -158,6 +158,7 @@ impl Engine {
             // A PIN approval of an exchange is not built: without the rows of the rate it
             // never matches, and is refused.
             exchange: None,
+            ends: None,
             act: act(&found.0),
             quote: &reference,
             until: &until_text,

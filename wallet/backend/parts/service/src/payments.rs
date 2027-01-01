@@ -24,10 +24,10 @@ use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
     DebitSent, DebitTerms, Debits, Down, Holder, ImportedBiller, ImportedProduct, Mandated,
     Mandates, Merchants, Messages, MovementNews, Operator, Parties, PaymentModule, PaymentQuote,
-    PaymentSource, Payments, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal, RunSent,
-    Settings, Shop, ShopRef, Staff, Standing,
+    PaymentSource, Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal,
+    RunSent, Settings, Shop, ShopRef, Staff, Standing,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::around::Around;
 use crate::billers::Outdoors;
@@ -104,6 +104,8 @@ fn rules(chosen: &Chosen, house: &House) -> Result<Rules, StartFault> {
         minute_of_day: 0,
         new_merchant_age_days: days(chosen.span("payment.newMerchantAge")?),
         tip_max_percent: chosen.count("payment.tipMax")?,
+        programs_max: chosen.count("payment.programsMax")?,
+        program_answer_time: chosen.span("payment.programAnswerTime")?,
         today: String::new(),
         languages: vec![house.language.clone()],
     })
@@ -123,7 +125,7 @@ fn source(source: &PaymentSource) -> (&'static str, String) {
 
 /// The destination: the merchant for a shop, otherwise the biller.
 fn target(ask: &QuoteAsk) -> net::End<'_> {
-    let kind = if ask.shop.is_some() {
+    let kind = if ask.movement_type == "merchant_payment" {
         "merchant"
     } else {
         "biller"
@@ -148,6 +150,7 @@ impl Peers {
         key: [u8; 16],
         ask: &QuoteAsk,
         mandate: Option<(&str, u32)>,
+        order: Option<&Value>,
     ) -> Result<Quoted, NotDone> {
         // The interface of the engine has no place that says how much of an amount is a tip.
         if ask.tip.is_some_and(|tip| tip.minor_units() != 0) {
@@ -155,6 +158,7 @@ impl Peers {
         }
         let (kind, reference) = source(&ask.source);
         let body = QuoteBody {
+            order,
             movement_type: ask.movement_type,
             source: (kind, &reference),
             destination: target(ask),
@@ -163,6 +167,7 @@ impl Peers {
             mandate,
             parent: None,
             own: false,
+            service_step: false,
         };
         let found = self.net.quote(&keyed(key)?, &body).await?;
         let quote = found
@@ -266,7 +271,7 @@ impl Payments for Peers {
         key: [u8; 16],
         ask: &QuoteAsk,
     ) -> Result<Quoted, Halted> {
-        self.offer(key, ask, None).await.map_err(halted)
+        self.offer(key, ask, None, None).await.map_err(halted)
     }
 
     async fn standing(&self, quote_id: &str) -> Answered<Standing> {
@@ -304,6 +309,7 @@ impl Mandates for Peers {
             party: &party,
             acting_for: None,
             destination: ("biller", &terms.biller_id),
+            program: None,
             most: terms.most,
             // A bill comes when it comes; the largest amount is what bounds it.
             rhythm: "ANY",
@@ -323,6 +329,46 @@ impl Mandates for Peers {
         })
     }
 
+    async fn put_program<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        terms: &ProgramTerms,
+    ) -> Result<(String, String), Halted> {
+        let session = admitted.evidence().session();
+        let party = session.ok_or(GeneralError::NotAuthenticated)?.party();
+        let party = party.to_string();
+        let given = confirmation().ok_or(GeneralError::ApprovalRequired)?;
+        let key = admitted.key().ok_or(GeneralError::NotAllowed)?;
+        let (id, last) = (terms.mandate_id.to_string(), terms.last_day.to_string());
+        let shops: Vec<String> = terms.merchants.iter().map(ToString::to_string).collect();
+        let period = terms.period.to_uppercase();
+        let mut program = json!({
+            "name": terms.name.write(), "publicKey": terms.public_key.as_str(),
+            "period": format!("MOVEMENT_RHYTHM_{period}"),
+            "periodMost": terms.period_most.write(), "shops": shops,
+        });
+        if let (Some(above), Some(fields)) = (terms.ask_above, program.as_object_mut()) {
+            fields.insert("askAbove".to_owned(), above.write());
+        }
+        let body = MandateBody {
+            mandate: &id,
+            party: &party,
+            acting_for: None,
+            destination: ("merchant", ""),
+            program: Some(program),
+            most: terms.most,
+            rhythm: "ANY",
+            executions: None,
+            last_day: Some(&last),
+            confirmation: given,
+            replaces: None,
+        };
+        let step = step(&["put_program", key.as_str()]).map_err(halted)?;
+        let kept = self.net.put_mandate(&step, body).await;
+        let kept = kept.map_err(|fault| unsettled(fault, &id))?;
+        Ok((kept.party, kept.owner))
+    }
+
     // `movement` has no reading of a mandate.
     absent! { Err(Down) => mandate_active(&str) -> Answered<bool>; }
 
@@ -333,7 +379,11 @@ impl Mandates for Peers {
 
     async fn quote_run(&self, key: [u8; 16], ask: &RunAsk) -> Result<Quoted, RunRefusal> {
         let mandate = Some((ask.mandate_id.as_str(), ask.execution));
-        let found = self.offer(key, &ask.quote, mandate).await;
+        let order = ask.order.as_ref().map(|order| {
+            json!({"orderId": order.order_id.as_str(), "until": order.until.to_string(),
+                "signature": order.signature.as_str()})
+        });
+        let found = self.offer(key, &ask.quote, mandate, order.as_ref()).await;
         found.map_err(|fault| match fault {
             fault if fault.is(NO_MONEY) => RunRefusal::Unfunded,
             NotDone::Refused(_) => RunRefusal::Refused,
@@ -599,6 +649,7 @@ pub(crate) async fn serve(
         notice_bills => |ctx| done(Box::pin(module.now().0.notice_bills(&mut ctx, PAGE)).await);
         remind => |ctx| done(Box::pin(module.now().0.remind(&mut ctx, PAGE)).await);
         measure_billers => |ctx| done(module.now().0.measure_billers(&mut ctx).await);
+        run_programs => |ctx| done(Box::pin(module.now().0.run_programs(&mut ctx, PAGE)).await);
         end_mandates => |ctx| done(module.now().0.end_mandates(&mut ctx, PAGE).await);
         collect_payments => |ctx| done(module.now().0.collect_payments(&mut ctx, PAGE).await);
         settle_purchases => |ctx| done(module.now().0.settle_purchases(&mut ctx, PAGE).await);

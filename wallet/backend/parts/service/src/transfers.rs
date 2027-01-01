@@ -158,6 +158,7 @@ impl Peers {
     async fn quote_for(&self, key: [u8; 16], ask: &QuoteAsk) -> Result<Quoted, Halted> {
         let work = async {
             let body = QuoteBody {
+                order: None,
                 movement_type: &ask.movement_type,
                 source: side(&ask.source)?,
                 destination: side(&ask.destination)?,
@@ -166,6 +167,7 @@ impl Peers {
                 mandate: None,
                 parent: None,
                 own: ask.own,
+                service_step: false,
             };
             let found = self.net.quote(&keyed(key)?, &body).await?;
             quoted(ask, &found).ok_or_else(net::unread)
@@ -191,6 +193,7 @@ impl Peers {
             party: &party,
             acting_for: None,
             destination: side(&terms.destination).map_err(halted)?,
+            program: None,
             most: terms.most,
             rhythm: rhythm(terms.rhythm),
             executions: terms.executions,
@@ -504,6 +507,7 @@ impl Mandates for Peers {
     ) -> Result<RunQuote, Result<Standing, Halted>> {
         let work = async {
             let body = QuoteBody {
+                order: None,
                 movement_type: &ask.movement_type,
                 source: side(&ask.source)?,
                 destination: side(&ask.destination)?,
@@ -512,6 +516,7 @@ impl Mandates for Peers {
                 mandate: Some((&ask.mandate_id, ask.execution)),
                 parent: None,
                 own: false,
+                service_step: false,
             };
             let found = self.net.quote(&keyed(key)?, &body).await?;
             found.id().ok_or_else(net::unread)

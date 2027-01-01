@@ -40,7 +40,11 @@ fn holds_no_text(error: &PaymentError) {
         | E::CodeNotPayable
         | E::CodeNotSupported
         | E::TipNotAllowed
-        | E::DebitNotReclaimable => {}
+        | E::DebitNotReclaimable
+        | E::ProgramNotAllowed
+        | E::ProgramWaits
+        | E::ProgramPaymentClosed
+        | E::ProgramTerms => {}
     }
 }
 

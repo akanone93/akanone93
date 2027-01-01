@@ -194,6 +194,26 @@ kit_contract::message! {
         /// The holder.
         party_id: kit_ids::PartyId,
     }
+    /// `card.cashGiven`: a machine has given the cash of an order.
+    pub struct CardCashGiven {
+        /// The order.
+        order_id: kit_contract::UuidText,
+        /// What was given.
+        amount: kit_money::Money,
+        /// The holder.
+        party_id: kit_ids::PartyId,
+    }
+    /// `card.cashEnded`: an order of cash has ended without cash.
+    pub struct CardCashEnded {
+        /// The order.
+        order_id: kit_contract::UuidText,
+        /// What was ordered.
+        amount: kit_money::Money,
+        /// cancelled, expired, `wrong_codes` or `not_given`.
+        reason: kit_contract::Code,
+        /// The holder.
+        party_id: kit_ids::PartyId,
+    }
 }
 
 kit_contract::events! {
@@ -231,6 +251,10 @@ kit_contract::events! {
         OnlineApprovalRequested(CardOnlineApprovalRequested) = "card.onlineApprovalRequested.v1";
         /// `card.fraudSuspected`.
         FraudSuspected(CardFraudSuspected) = "card.fraudSuspected.v1";
+        /// `card.cashGiven`.
+        CashGiven(CardCashGiven) = "card.cashGiven.v1";
+        /// `card.cashEnded`.
+        CashEnded(CardCashEnded) = "card.cashEnded.v1";
         /// `card.disputeRaised`.
         DisputeRaised(CardDisputeRaised) = "card.disputeRaised.v1";
         /// `card.disputeChanged`.

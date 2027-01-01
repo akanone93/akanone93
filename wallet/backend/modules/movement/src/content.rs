@@ -29,6 +29,8 @@ pub(crate) struct Payment<'a> {
     pub(crate) total: Money,
     /// With an exchange: what arrives in the other currency, and the rate.
     pub(crate) exchange: Option<(Money, String)>,
+    /// Until when what is paid for can be had: cash with a code (CRD-080).
+    pub(crate) ends: Option<Instant>,
 }
 
 /// One row: key, type and value.
@@ -71,6 +73,9 @@ pub(crate) fn rows(payment: &Payment<'_>) -> Vec<Row> {
     if let Some((received, rate)) = &payment.exchange {
         rows.push(("received", "amount", value(*received)));
         rows.push(("rate", "text", rate.clone()));
+    }
+    if let Some(ends) = payment.ends {
+        rows.push(("ends", "instant", ends.to_string()));
     }
     if let Some((_, name)) = payment.whom {
         rows.push(("from", "text", name.to_owned()));

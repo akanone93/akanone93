@@ -78,6 +78,7 @@ impl<O: Outside> PaymentModule<O> {
                 tx.run::<RemoveAllSaved>((party,)).await?;
                 tx.run::<PutMode>((party, "off", None)).await?;
                 tx.run::<BlockAllPayees>((party,)).await?;
+                crate::program::end_programs(tx, party, None).await?;
                 Ok::<_, Fault>(())
             })
         })

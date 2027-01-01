@@ -485,7 +485,7 @@ impl Chosen {
     #[must_use]
     pub fn words(&self, key: &str) -> Vec<String> {
         let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
-        let word = |part: &&String| !part.starts_with("delivered ");
+        let word = |part: &&String| !part.starts_with("delivered ") && *part != "none";
         let snake = |part: &String| part.replace(' ', "_");
         all.iter().filter(word).map(snake).collect()
     }
@@ -720,6 +720,10 @@ mod tests {
         assert_eq!(payments.minor_at("payment.debitMax", 0, 2), Some(100_000));
         assert_eq!(payments.minor_at("payment.debitMax", 0, 0), Some(1_000));
         assert_eq!(payments.count("payment.debitNotice").unwrap(), 1);
+        // No program pays for anybody until an institution says so.
+        assert_eq!(payments.count("payment.programsMax").unwrap(), 0);
+        let answer = payments.span("payment.programAnswerTime").unwrap();
+        assert_eq!(answer.as_secs(), 900);
         let own = r#"{"settings": [{"keys": ["a.most"], "default": "2 500"},
             {"keys": ["a.odd"], "default": "5 crates"}]}"#;
         assert_eq!(of(own).minor_at("a.most", 0, 2), Some(2_500));
@@ -764,6 +768,22 @@ mod tests {
         assert!(cards.words("card.branches").is_empty(), "a branch");
         let long = cards.words("card.longHoldCategories");
         assert_eq!(long, ["hotels", "car_hire"]);
+        // Without a partner there is no cash with a code.
+        assert!(cards.words("card.cashPartner").is_empty(), "a partner");
+        assert_eq!(cards.minor_at("card.cashStep", 0, 2), Some(5_000));
+        for (key, minutes) in [
+            ("card.cashLifetime", 24 * 60),
+            ("card.cashAttemptWindow", 60),
+            ("card.cashReportTime", 5),
+        ] {
+            assert_eq!(
+                cards.span(key).unwrap(),
+                Duration::from_mins(minutes),
+                "{key}"
+            );
+        }
+        assert_eq!(cards.count("card.cashAttempts").unwrap(), 3);
+        assert_eq!(cards.count("card.cashMachineAttempts").unwrap(), 10);
     }
 
     #[test]

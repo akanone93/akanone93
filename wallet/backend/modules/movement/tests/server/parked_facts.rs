@@ -76,6 +76,7 @@ async fn debit(
         proofs: vec![MovementProof::Mandate(MovementMandateUse {
             mandate_id: of,
             execution: 1,
+            order: None,
         })],
         confirm_duplicate: true,
         note_ref: None,

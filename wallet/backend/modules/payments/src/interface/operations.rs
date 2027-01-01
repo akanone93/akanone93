@@ -562,3 +562,117 @@ pub(super) const GET_BILLER_STATISTICS: Operation = Operation {
     part: "",
     takes_id: true,
 };
+
+/// `payment.AllowProgram`.
+#[rustfmt::skip]
+pub(super) const ALLOW_PROGRAM: Operation = Operation {
+    name: "AllowProgram",
+    full_name: "payment.AllowProgram",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::ApprovePlus]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["put_mandate", "store_program"],
+    acts: &["mandate"],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `payment.ListPrograms`.
+#[rustfmt::skip]
+pub(super) const LIST_PROGRAMS: Operation = Operation {
+    name: "ListPrograms",
+    full_name: "payment.ListPrograms",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `payment.ListProgramPayments`.
+#[rustfmt::skip]
+pub(super) const LIST_PROGRAM_PAYMENTS: Operation = Operation {
+    name: "ListProgramPayments",
+    full_name: "payment.ListProgramPayments",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `payment.AnswerProgramPayment`.
+#[rustfmt::skip]
+pub(super) const ANSWER_PROGRAM_PAYMENT: Operation = Operation {
+    name: "AnswerProgramPayment",
+    full_name: "payment.AnswerProgramPayment",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["quote", "store_answer"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `payment.EndProgram`.
+#[rustfmt::skip]
+pub(super) const END_PROGRAM: Operation = Operation {
+    name: "EndProgram",
+    full_name: "payment.EndProgram",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["end_program"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `payment.PayByProgram`.
+#[rustfmt::skip]
+pub(super) const PAY_BY_PROGRAM: Operation = Operation {
+    name: "PayByProgram",
+    full_name: "payment.PayByProgram",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Public, &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["store_order", "quote", "submit"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};

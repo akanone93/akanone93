@@ -141,6 +141,25 @@ kit_contract::codes! {
         /// Expired.
         Expired = "CARD_PROCESSOR_STATE_EXPIRED", "expired";
     }
+    /// `CardCashState` of an order of cash.
+    pub enum CardCashState {
+        /// Quoted; the person has not seen a code.
+        Quoted = "CARD_CASH_STATE_QUOTED", "quoted";
+        /// The money is reserved and the code counts.
+        Ready = "CARD_CASH_STATE_READY", "ready";
+        /// A machine may give the cash; its report is awaited.
+        Asked = "CARD_CASH_STATE_ASKED", "asked";
+        /// Given.
+        Given = "CARD_CASH_STATE_GIVEN", "given";
+        /// The machine did not give it.
+        NotGiven = "CARD_CASH_STATE_NOT_GIVEN", "not_given";
+        /// Cancelled by the person.
+        Cancelled = "CARD_CASH_STATE_CANCELLED", "cancelled";
+        /// Not used in time.
+        Expired = "CARD_CASH_STATE_EXPIRED", "expired";
+        /// Ended after wrong codes.
+        Locked = "CARD_CASH_STATE_LOCKED", "locked";
+    }
 }
 
 kit_contract::message! {
@@ -883,6 +902,146 @@ kit_contract::message! {
     }
     /// Answer of `card.HandleDisputeChange`.
     pub struct HandleDisputeChangeResponse {
+        /// The report is taken.
+        accepted: bool,
+    }
+    /// One line of what the person confirms.
+    pub struct CardContentRow {
+        /// Key.
+        key: kit_contract::Code,
+        /// Type of the value.
+        r#type: kit_contract::Code,
+        /// Value.
+        value: kit_contract::PersonalText,
+    }
+    /// What the person confirms.
+    pub struct CardContent {
+        /// Version.
+        v: kit_contract::Code,
+        /// Act.
+        act: kit_contract::Code,
+        /// Lines.
+        rows: Vec<super::CardContentRow>,
+        /// Quote.
+        r#ref: kit_ids::QuoteId,
+        /// Hash.
+        hash: Option<kit_contract::Hash>,
+        /// Valid until.
+        until: kit_ids::Instant,
+    }
+    /// The quote of movement for an order of cash. The person submits it with their approval.
+    pub struct CardCashQuote {
+        /// The quote.
+        quote_id: kit_ids::QuoteId,
+        /// The cash.
+        amount: kit_money::Money,
+        /// Fees and taxes.
+        charges: kit_money::Money,
+        /// What leaves the wallet.
+        total: kit_money::Money,
+        /// The approval it needs.
+        approval_level: kit_contract::Code,
+        /// What the person confirms.
+        content: super::CardContent,
+        /// When the quote ends.
+        expires_at: kit_ids::Instant,
+    }
+    /// An order of cash, without its code.
+    pub struct CardCashOrder {
+        /// The order.
+        order_id: kit_contract::UuidText,
+        /// The cash.
+        amount: kit_money::Money,
+        /// What leaves the wallet.
+        total: kit_money::Money,
+        /// State.
+        state: super::CardCashState,
+        /// The number that is typed at the machine, while the code counts.
+        number: Option<kit_contract::Token>,
+        /// What was given, if it was given.
+        given: Option<kit_money::Money>,
+        /// When the code ends.
+        ends_at: kit_ids::Instant,
+        /// When it was ordered.
+        created_at: kit_ids::Instant,
+    }
+    /// Request of `card.PrepareCash`.
+    pub struct PrepareCashRequest {
+        /// Wallet.
+        wallet_id: kit_ids::WalletId,
+        /// The cash.
+        amount: kit_money::Money,
+    }
+    /// Answer of `card.PrepareCash`.
+    pub struct PrepareCashResponse {
+        /// The order.
+        order: super::CardCashOrder,
+        /// Its quote.
+        quote: super::CardCashQuote,
+    }
+    /// Request of `card.ShowCashCode`.
+    pub struct ShowCashCodeRequest {
+        /// The order.
+        order_id: kit_contract::UuidText,
+    }
+    /// Answer of `card.ShowCashCode`.
+    pub struct ShowCashCodeResponse {
+        /// The order.
+        order: super::CardCashOrder,
+        /// The code, six digits. It is shown to nobody again.
+        code: kit_contract::PersonalText,
+    }
+    /// Request of `card.ListCashOrders`.
+    pub struct ListCashOrdersRequest {
+    }
+    /// Answer of `card.ListCashOrders`.
+    pub struct ListCashOrdersResponse {
+        /// The newest orders, at most 50.
+        orders: Vec<super::CardCashOrder>,
+    }
+    /// Request of `card.CancelCash`.
+    pub struct CancelCashRequest {
+        /// The order.
+        order_id: kit_contract::UuidText,
+    }
+    /// Answer of `card.CancelCash`.
+    pub struct CancelCashResponse {
+        /// The order.
+        order: super::CardCashOrder,
+    }
+    /// Request of `card.HandleCashRequest`.
+    pub struct HandleCashRequestRequest {
+        /// Reference of the question at the processor.
+        request_ref: kit_contract::Token,
+        /// The number of the order as it was typed.
+        number: kit_contract::Token,
+        /// The code as it was typed.
+        code: kit_contract::PersonalText,
+        /// The cash that was asked for.
+        amount: kit_money::Money,
+        /// The machine.
+        machine_ref: kit_contract::Token,
+        /// Signed statement of the card connector for this question.
+        statement: kit_contract::Base64,
+    }
+    /// Answer of `card.HandleCashRequest`. A no has one reason only.
+    pub struct HandleCashRequestResponse {
+        /// Decision.
+        decision: super::CardDecision,
+        /// What may be given.
+        approved_amount: Option<kit_money::Money>,
+    }
+    /// Request of `card.HandleCashReport`.
+    pub struct HandleCashReportRequest {
+        /// Reference of the question.
+        request_ref: kit_contract::Token,
+        /// What was given; absent if nothing was.
+        given: Option<kit_money::Money>,
+        /// Signed statement of the card connector for this report.
+        statement: kit_contract::Base64,
+    }
+    /// Answer of `card.HandleCashReport`.
+    pub struct HandleCashReportResponse {
         /// The report is taken.
         accepted: bool,
     }

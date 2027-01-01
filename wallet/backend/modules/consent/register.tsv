@@ -37,8 +37,11 @@ agents.agent_service_request_outlet_move_request.address_text	cases	service	cont
 agents.agent_service_update_outlet_request.public_name	cases	service	contract
 agents.agent_wished_outlet.address_text	cases	service	contract
 agents.agent_wished_outlet.public_name	cases	service	contract
+cards.card_content_row.value	movements	cards	contract
 cards.card_merchant.name	movements	cards	contract
 cards.card_name_form.name	movements	cards	contract
+cards.card_service_handle_cash_request_request.code	movements	cards	contract
+cards.card_service_show_cash_code_response.code	movements	cards	contract
 configuration.config_feature.reason	logs	administration	legitimate_interest
 configuration.config_institution.legal_name	logs	administration	legitimate_interest
 configuration.config_release.reason	logs	administration	legitimate_interest
@@ -183,6 +186,7 @@ messages.message_value.text	messages	service	contract
 movement.movement_content_row.value	movements	payments	contract
 movement.movement_evidence.to_name	movements	payments	contract
 movement.movement_item.to_name	movements	payments	contract
+movement.movement_program.name	movements	payments	contract
 onboarding.onboarding_address.region	identity_documents	identity_check	law
 onboarding.onboarding_address.street	identity_documents	identity_check	law
 onboarding.onboarding_address.town	identity_documents	identity_check	law
@@ -323,7 +327,10 @@ payments.payment_debit.payee_name	movements	payments	contract
 payments.payment_debit_payee.name	movements	payments	contract
 payments.payment_favourite.nickname	movements	payments	contract
 payments.payment_field_value.value	movements	payments	contract
+payments.payment_program.name	movements	payments	contract
+payments.payment_program_payment.program_name	movements	payments	contract
 payments.payment_saved_biller.nickname	movements	payments	contract
+payments.payment_service_allow_program_request.name	movements	payments	contract
 payments.payment_service_list_billers_request.query	movements	payments	contract
 payments.payment_service_prepare_airtime_request.number	movements	payments	contract
 payments.payment_service_prepare_merchant_request.code	movements	payments	contract

@@ -577,6 +577,12 @@
       "acts": [
         "mandate"
       ],
+      "operation": "payment.AllowProgram"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
       "operation": "payment.AnswerDebitMandate"
     },
     {

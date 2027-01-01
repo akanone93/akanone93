@@ -57,6 +57,9 @@ An alert that needs no action is removed, not muted.
 | Alert | Effect on customers | First step | More |
 |---|---|---|---|
 | `card.bookingAnswer` | A purchase stays reserved | Read the answer of the engine by its key; the booking is repeated | [cards](modules/cards.md) |
+| `card.cashUnclear` | A machine was allowed to give cash and nobody says whether it did | Ask the processor for the outcome; the money stays reserved until then | [cards](modules/cards.md) |
+| `card.cashContradiction` | The processor or the engine says something else about cash than before, or more than was reserved | Compare the journal of the machine with the movement; correct with a movement of its own | [cards](modules/cards.md) |
+| `card.cashUnordered` | A machine reports cash without a yes | Ask the processor whose order it was; nothing was taken for it | [cards](modules/cards.md) |
 | `card.reversalAfterBooking` | A purchase was booked and the shop took it back | Open a case; the money goes back as a movement of its own | [cards](modules/cards.md) |
 | `card.authorisationChanged` | A purchase can count twice or not at all | Ask the processor which message is right | [cards](modules/cards.md) |
 | `card.clearingChanged` | The same, in the file of the day | Compare both files with the processor | [cards](modules/cards.md) |

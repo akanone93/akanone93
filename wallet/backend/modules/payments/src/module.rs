@@ -16,20 +16,24 @@ use crate::fault::{Fault, not_found};
 use crate::once::{Keys, Once};
 use crate::ports::{Outside, Rules};
 use crate::{
-    AllowDebitsRequest, AllowDebitsResponse, AnswerDebitMandateRequest, AnswerDebitMandateResponse,
-    BlockDebitsRequest, BlockDebitsResponse, CancelAutoPayRequest, CancelAutoPayResponse,
-    GetBillRequest, GetBillResponse, GetBillerStatisticsRequest, GetBillerStatisticsResponse,
-    GetTokenRequest, GetTokenResponse, ListBillersRequest, ListBillersResponse, ListDebitsRequest,
-    ListDebitsResponse, ListProductsRequest, ListProductsResponse, ListPurchasesRequest,
+    AllowDebitsRequest, AllowDebitsResponse, AllowProgramRequest, AllowProgramResponse,
+    AnswerDebitMandateRequest, AnswerDebitMandateResponse, AnswerProgramPaymentRequest,
+    AnswerProgramPaymentResponse, BlockDebitsRequest, BlockDebitsResponse, CancelAutoPayRequest,
+    CancelAutoPayResponse, EndProgramRequest, EndProgramResponse, GetBillRequest, GetBillResponse,
+    GetBillerStatisticsRequest, GetBillerStatisticsResponse, GetTokenRequest, GetTokenResponse,
+    ListBillersRequest, ListBillersResponse, ListDebitsRequest, ListDebitsResponse,
+    ListProductsRequest, ListProductsResponse, ListProgramPaymentsRequest,
+    ListProgramPaymentsResponse, ListProgramsRequest, ListProgramsResponse, ListPurchasesRequest,
     ListPurchasesResponse, ListSavedBillersRequest, ListSavedBillersResponse, PauseAutoPayRequest,
-    PauseAutoPayResponse, PaymentApi, PaymentError, PrepareAirtimeRequest, PrepareAirtimeResponse,
-    PrepareBillRequest, PrepareBillResponse, PrepareMerchantRequest, PrepareMerchantResponse,
-    ReclaimDebitRequest, ReclaimDebitResponse, RemoveBillerRequest, RemoveBillerResponse,
-    RemoveFavouriteRequest, RemoveFavouriteResponse, ReportBillMismatchRequest,
-    ReportBillMismatchResponse, ResumeAutoPayRequest, ResumeAutoPayResponse, SaveBillerRequest,
-    SaveBillerResponse, SaveFavouriteRequest, SaveFavouriteResponse, SendTokenRequest,
-    SendTokenResponse, SetAutoPayRequest, SetAutoPayResponse, SetBillerStateRequest,
-    SetBillerStateResponse, SkipAutoPayRequest, SkipAutoPayResponse, op,
+    PauseAutoPayResponse, PayByProgramRequest, PayByProgramResponse, PaymentApi, PaymentError,
+    PrepareAirtimeRequest, PrepareAirtimeResponse, PrepareBillRequest, PrepareBillResponse,
+    PrepareMerchantRequest, PrepareMerchantResponse, ReclaimDebitRequest, ReclaimDebitResponse,
+    RemoveBillerRequest, RemoveBillerResponse, RemoveFavouriteRequest, RemoveFavouriteResponse,
+    ReportBillMismatchRequest, ReportBillMismatchResponse, ResumeAutoPayRequest,
+    ResumeAutoPayResponse, SaveBillerRequest, SaveBillerResponse, SaveFavouriteRequest,
+    SaveFavouriteResponse, SendTokenRequest, SendTokenResponse, SetAutoPayRequest,
+    SetAutoPayResponse, SetBillerStateRequest, SetBillerStateResponse, SkipAutoPayRequest,
+    SkipAutoPayResponse, op,
 };
 
 /// The module over its database and the parts around it.
@@ -346,6 +350,60 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         request: AllowDebitsRequest,
     ) -> Result<AllowDebitsResponse, Refusal<PaymentError>> {
         Ok(Box::pin(self.allow(tx, admitted, request)).await?)
+    }
+
+    async fn allow_program(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AllowProgram>,
+        request: AllowProgramRequest,
+    ) -> Result<AllowProgramResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.allow_the_program(ctx, admitted, request)).await?)
+    }
+
+    async fn list_programs(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListPrograms>,
+        _: ListProgramsRequest,
+    ) -> Result<ListProgramsResponse, Refusal<PaymentError>> {
+        Ok(self.programs_of(ctx, admitted).await?)
+    }
+
+    async fn list_program_payments(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListProgramPayments>,
+        request: ListProgramPaymentsRequest,
+    ) -> Result<ListProgramPaymentsResponse, Refusal<PaymentError>> {
+        Ok(self.program_payments(ctx, admitted, request).await?)
+    }
+
+    async fn answer_program_payment(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerProgramPayment>,
+        request: AnswerProgramPaymentRequest,
+    ) -> Result<AnswerProgramPaymentResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.answer_the_program(ctx, admitted, request)).await?)
+    }
+
+    async fn end_program(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndProgram>,
+        request: EndProgramRequest,
+    ) -> Result<EndProgramResponse, Refusal<PaymentError>> {
+        Ok(self.end_the_program(tx, admitted, request).await?)
+    }
+
+    async fn pay_by_program(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PayByProgram>,
+        request: PayByProgramRequest,
+    ) -> Result<PayByProgramResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.pay_as_program(ctx, admitted, request)).await?)
     }
 
     async fn reclaim_debit(

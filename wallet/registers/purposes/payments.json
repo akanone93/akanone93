@@ -106,6 +106,12 @@
     "payment.BlockDebits",
     "payment.AllowDebits",
     "payment.ReclaimDebit",
+    "payment.AllowProgram",
+    "payment.ListPrograms",
+    "payment.ListProgramPayments",
+    "payment.AnswerProgramPayment",
+    "payment.EndProgram",
+    "payment.PayByProgram",
     "payment.SetBillerState",
     "payment.GetBillerStatistics"
   ]

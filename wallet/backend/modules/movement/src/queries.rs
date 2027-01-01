@@ -68,6 +68,13 @@ kit_db::queries! {
     write Told = "queries/told_mandate.sql": (RowId) -> ();
     /// Binds a quote to a mandate and an execution.
     write Bind = "queries/bind_mandate.sql": (RowId, RowId, i32) -> ();
+    /// Keeps what a program may do with a mandate; false if the mandate has another form.
+    write PutProgram = "queries/put_program.sql":
+        (RowId, &'a [u8], &'a str, i64, Option<i64>, &'a [RowId]) -> (bool);
+    /// Keeps the order of a program for which a quote was made.
+    write PutProgramOrder = "queries/put_program_order.sql": (RowId, RowId, RowId) -> ();
+    /// Key, amount and shops of the program of a mandate.
+    read ProgramOf = "queries/program_of.sql": (RowId) -> (Vec<u8>, Option<i64>, Vec<RowId>);
     /// Counts the execution of a movement.
     write Use = "queries/use_mandate.sql": (RowId, i64) -> (bool);
     /// Marks a mandate whose payee is an account outside.
@@ -130,7 +137,7 @@ kit_db::queries! {
     /// The mandate for which a quote was made.
     read Bound = "queries/bound.sql": (RowId) -> (RowId, i32, Digest, Digest, String);
     /// The mandates of these movements.
-    read Uses = "queries/uses.sql": (&'a [RowId]) -> (RowId, RowId, i32, Digest);
+    read Uses = "queries/uses.sql": (&'a [RowId]) -> (RowId, RowId, i32, Digest, bool);
     /// Who asked for a quote, when it ends and its movement.
     read Asked = "queries/asked.sql": (RowId) -> (String, i64, Option<RowId>);
     /// The quote of a movement.
@@ -156,7 +163,8 @@ kit_db::queries! {
     read KnownPayee = "queries/known_payee.sql": (RowId, RowId) -> (bool);
     /// A quote by its ID.
     read FindQuote = "queries/find_quote.sql": (RowId) -> (
-        String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String
+        String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String,
+        i64
     );
     /// A movement by its ID: what it is.
     read Find = "queries/find.sql": (&'a [RowId]) -> (

@@ -234,6 +234,46 @@
       "described": false,
       "values": [],
       "alarm": false
+    },
+    {
+      "code": "WLT-1873",
+      "reason": "PROGRAM_NOT_ALLOWED",
+      "when": "The mandate is unknown or ended, the signature is wrong or void, or the payment is outside of what the person has allowed; always the same answer",
+      "customer": "This payment is not allowed",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1874",
+      "reason": "PROGRAM_WAITS",
+      "when": "Another payment of the program still waits for the person",
+      "customer": "Please answer the open question first",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1875",
+      "reason": "PROGRAM_PAYMENT_CLOSED",
+      "when": "Decided or its time is over",
+      "customer": "This payment is closed",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1876",
+      "reason": "PROGRAM_TERMS",
+      "when": "Too many programs, or terms that no program can have",
+      "customer": "The bounds that are possible",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

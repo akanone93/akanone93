@@ -12,6 +12,7 @@
 )]
 
 mod authorise;
+mod cash;
 mod clearing;
 mod controls;
 mod disputes;

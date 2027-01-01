@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use kit_contract::{Admitted, Call, EntityRef, Module, Principal};
 use kit_db::{Cause, Work};
 use kit_errors::GeneralError;
-use kit_ids::{CellId, Instant, MovementId};
+use kit_ids::{CellId, Clock as _, Instant, MovementId};
 use movement::{
     Asked, Fault, Movement, MovementAmountMode, MovementEndpoint, MovementEndpointKind,
     MovementError, MovementQuote, MovementResult, MovementState, NoAnswer, QuoteRequest,
@@ -481,4 +481,69 @@ async fn a_capture_is_booked_after_the_payer_has_ended() {
     world.work().await;
     assert_eq!(world.state_of(&waits), "completed");
     assert_eq!(shop.credited(&waits, "2420"), 30_000);
+}
+
+// Verifies: CRD-080, CRD-084, CRD-085, MOV-105. Cash with a code: only `cards` asks for it, the
+// person confirms its end, and its report books the cash at the processor or frees the money.
+#[tokio::test(flavor = "multi_thread")]
+async fn cash_with_a_code_is_reserved_and_booked_on_the_word_of_the_cards_alone() {
+    use MovementResult::{Captured, Released};
+    let shop = shop().await;
+    let world = &shop.world;
+    let alice = world.person(100_000).await;
+    let cards = world
+        .engine
+        .service(Module::Cards, shop.desk.clone())
+        .unwrap();
+    let asked = || request(&alice, "card_withdrawal", 30_000, true);
+    for handle in [None, Some(&shop.savings)] {
+        let of_key = key(world.next());
+        let admitted = world.admitted::<op::Quote>(&alice, None, of_key).unwrap();
+        let mut context = world.context();
+        let refused = match handle {
+            Some(handle) => handle.quote(&mut context, &admitted, asked()).await,
+            None => world.engine.quote(&mut context, &admitted, asked()).await,
+        };
+        let none = MovementError::TypeNotAvailable;
+        assert!(matches!(refused, Err(Fault::Refused(why)) if why == none));
+    }
+    let mut waiting = Vec::new();
+    for _ in 0..2 {
+        let of_key = key(world.next());
+        let admitted = world.admitted::<op::Quote>(&alice, None, of_key).unwrap();
+        let mut context = world.context();
+        let quote = cards.quote(&mut context, &admitted, asked()).await.unwrap();
+        let quote = quote.quote;
+        let shown = quote.content.as_ref().unwrap();
+        assert_eq!(shown.act.as_str(), "cash_out");
+        let ends = shown.rows.iter().find(|row| row.key.as_str() == "ends");
+        let ends = ends.unwrap();
+        let end = world.clock.now().unix_millis() + 4_000 * 24 * 3_600_000;
+        assert_eq!(ends.r#type.as_str(), "instant");
+        let ends = Instant::parse(ends.value.reveal_for(&Shown)).unwrap();
+        assert!((end - 60_000..=end).contains(&ends.unix_millis()), "{ends}");
+        let of_key = key(world.next());
+        let waits = world.submit(&alice, &quote, of_key, true).await.unwrap();
+        assert_eq!(waits.state, MovementState::Authorised);
+        waiting.push((waits, quote.total.minor_units()));
+    }
+    let [(given, total), (kept, _)] = waiting.as_slice() else {
+        unreachable!("two orders")
+    };
+    assert_eq!(world.available(alice.wallet).await, 100_000 - 2 * total);
+    for (of, result, of_key) in [(given, Captured, 950), (kept, Released, 951)] {
+        let what = (result, 30_000, true);
+        for _ in 0..2 {
+            shop.says(&cards, (Module::Cards, of), what, of_key)
+                .await
+                .unwrap();
+        }
+    }
+    world.work().await;
+    world.work().await;
+    assert_eq!(world.state_of(given), "completed");
+    assert_eq!(world.state_of(kept), "cancelled");
+    assert_eq!(shop.credited(given, "1110"), 30_000);
+    assert_eq!(shop.credited(kept, "1110"), 0);
+    assert_eq!(world.available(alice.wallet).await, 100_000 - total);
 }

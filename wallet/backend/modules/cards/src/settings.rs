@@ -70,6 +70,27 @@ pub struct Settings {
     pub hold_lifetime_long: Duration,
     /// `card.longHoldCategories`.
     pub long_hold_categories: Vec<String>,
+    /// Cash from a machine with a code; off without it.
+    pub cash: Option<CashSettings>,
+}
+
+/// The settings of cash with a code, where an institution offers it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CashSettings {
+    /// `card.cashPartner`: the processor of the machines, as `movement` knows it.
+    pub partner: String,
+    /// `card.cashLifetime`.
+    pub lifetime: Duration,
+    /// `card.cashStep`, in minor units.
+    pub step: i64,
+    /// `card.cashAttempts`.
+    pub attempts: u32,
+    /// `card.cashMachineAttempts`.
+    pub machine_attempts: u32,
+    /// `card.cashAttemptWindow`.
+    pub attempt_window: Duration,
+    /// `card.cashReportTime`.
+    pub report_time: Duration,
 }
 
 const HOUR: u64 = 3_600;
@@ -111,6 +132,7 @@ impl Settings {
             hold_lifetime: Duration::from_secs(7 * DAY),
             hold_lifetime_long: Duration::from_secs(30 * DAY),
             long_hold_categories: vec!["hotels".to_owned(), "car_hire".to_owned()],
+            cash: None,
         }
     }
 }

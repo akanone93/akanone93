@@ -366,6 +366,65 @@ service CardService {
       steps: ["handle_dispute_change"]
     };
   }
+  // Quotes an order of cash that a machine gives for a code.
+  rpc PrepareCash(CardServicePrepareCashRequest) returns (CardServicePrepareCashResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_cash"]
+    };
+  }
+  // Shows the code of a confirmed order, once.
+  rpc ShowCashCode(CardServiceShowCashCodeRequest) returns (CardServiceShowCashCodeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["show_cash_code"]
+    };
+  }
+  // The orders of cash of the person, without their codes.
+  rpc ListCashOrders(CardServiceListCashOrdersRequest) returns (CardServiceListCashOrdersResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Cancels an order until a machine has asked for it.
+  rpc CancelCash(CardServiceCancelCashRequest) returns (CardServiceCancelCashResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["cancel_cash"]
+    };
+  }
+  // The processor asks whether a machine may give cash for a code.
+  rpc HandleCashRequest(CardServiceHandleCashRequestRequest) returns (CardServiceHandleCashRequestResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["handle_cash_request"]
+    };
+  }
+  // The processor reports whether the cash was given.
+  rpc HandleCashReport(CardServiceHandleCashReportRequest) returns (CardServiceHandleCashReportResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["handle_cash_report"]
+    };
+  }
 }
 
 // CardKind of a card.
@@ -1354,6 +1413,183 @@ message CardServiceHandleDisputeChangeRequest {
 
 // Answer of card.HandleDisputeChange.
 message CardServiceHandleDisputeChangeResponse {
+  // The report is taken.
+  bool accepted = 1;
+}
+
+// CardCashState of an order of cash.
+enum CardCashState {
+  // Not named; refused.
+  CARD_CASH_STATE_UNSPECIFIED = 0;
+  // Quoted; the person has not seen a code.
+  CARD_CASH_STATE_QUOTED = 1;
+  // The money is reserved and the code counts.
+  CARD_CASH_STATE_READY = 2;
+  // A machine may give the cash; its report is awaited.
+  CARD_CASH_STATE_ASKED = 3;
+  // Given.
+  CARD_CASH_STATE_GIVEN = 4;
+  // The machine did not give it.
+  CARD_CASH_STATE_NOT_GIVEN = 5;
+  // Cancelled by the person.
+  CARD_CASH_STATE_CANCELLED = 6;
+  // Not used in time.
+  CARD_CASH_STATE_EXPIRED = 7;
+  // Ended after wrong codes.
+  CARD_CASH_STATE_LOCKED = 8;
+}
+
+// One line of what the person confirms.
+message CardContentRow {
+  // Key. Type: code.
+  string key = 1;
+  // Type of the value. Type: code.
+  string type = 2;
+  // Value. Type: personal.
+  string value = 3;
+}
+
+// What the person confirms.
+message CardContent {
+  // Version. Type: code.
+  string v = 1;
+  // Act. Type: code.
+  string act = 2;
+  // Lines.
+  repeated CardContentRow rows = 3;
+  // Quote. Type: qte_.
+  string ref = 4;
+  // Hash. Type: hash.
+  optional string hash = 5;
+  // Valid until. Type: instant.
+  string until = 6;
+}
+
+// The quote of movement for an order of cash. The person submits it with their approval.
+message CardCashQuote {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // The cash.
+  Money amount = 2;
+  // Fees and taxes.
+  Money charges = 3;
+  // What leaves the wallet.
+  Money total = 4;
+  // The approval it needs. Type: code.
+  string approval_level = 5;
+  // What the person confirms.
+  CardContent content = 6;
+  // When the quote ends. Type: instant.
+  string expires_at = 7;
+}
+
+// An order of cash, without its code.
+message CardCashOrder {
+  // The order. Type: uuid.
+  string order_id = 1;
+  // The cash.
+  Money amount = 2;
+  // What leaves the wallet.
+  Money total = 3;
+  // State.
+  CardCashState state = 4;
+  // The number that is typed at the machine, while the code counts. Type: token.
+  optional string number = 5;
+  // What was given, if it was given.
+  optional Money given = 6;
+  // When the code ends. Type: instant.
+  string ends_at = 7;
+  // When it was ordered. Type: instant.
+  string created_at = 8;
+}
+
+// Request of card.PrepareCash.
+message CardServicePrepareCashRequest {
+  // Wallet. Type: wal_.
+  string wallet_id = 1;
+  // The cash.
+  Money amount = 2;
+}
+
+// Answer of card.PrepareCash.
+message CardServicePrepareCashResponse {
+  // The order.
+  CardCashOrder order = 1;
+  // Its quote.
+  CardCashQuote quote = 2;
+}
+
+// Request of card.ShowCashCode.
+message CardServiceShowCashCodeRequest {
+  // The order. Type: uuid.
+  string order_id = 1;
+}
+
+// Answer of card.ShowCashCode.
+message CardServiceShowCashCodeResponse {
+  // The order.
+  CardCashOrder order = 1;
+  // The code, six digits. It is shown to nobody again. Type: personal.
+  string code = 2;
+}
+
+// Request of card.ListCashOrders.
+message CardServiceListCashOrdersRequest {}
+
+// Answer of card.ListCashOrders.
+message CardServiceListCashOrdersResponse {
+  // The newest orders, at most 50.
+  repeated CardCashOrder orders = 1;
+}
+
+// Request of card.CancelCash.
+message CardServiceCancelCashRequest {
+  // The order. Type: uuid.
+  string order_id = 1;
+}
+
+// Answer of card.CancelCash.
+message CardServiceCancelCashResponse {
+  // The order.
+  CardCashOrder order = 1;
+}
+
+// Request of card.HandleCashRequest.
+message CardServiceHandleCashRequestRequest {
+  // Reference of the question at the processor. Type: token.
+  string request_ref = 1;
+  // The number of the order as it was typed. Type: token.
+  string number = 2;
+  // The code as it was typed. Type: personal.
+  string code = 3;
+  // The cash that was asked for.
+  Money amount = 4;
+  // The machine. Type: token.
+  string machine_ref = 5;
+  // Signed statement of the card connector for this question. Type: base64.
+  string statement = 6;
+}
+
+// Answer of card.HandleCashRequest. A no has one reason only.
+message CardServiceHandleCashRequestResponse {
+  // Decision.
+  CardDecision decision = 1;
+  // What may be given.
+  optional Money approved_amount = 2;
+}
+
+// Request of card.HandleCashReport.
+message CardServiceHandleCashReportRequest {
+  // Reference of the question. Type: token.
+  string request_ref = 1;
+  // What was given; absent if nothing was.
+  optional Money given = 2;
+  // Signed statement of the card connector for this report. Type: base64.
+  string statement = 3;
+}
+
+// Answer of card.HandleCashReport.
+message CardServiceHandleCashReportResponse {
   // The report is taken.
   bool accepted = 1;
 }

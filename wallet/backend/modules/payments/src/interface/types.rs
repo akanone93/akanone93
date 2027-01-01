@@ -168,6 +168,35 @@ kit_contract::codes! {
         /// Off.
         Off = "PAYMENT_DEBIT_MODE_OFF", "off";
     }
+    /// How long a period of a program is.
+    pub enum PaymentProgramPeriod {
+        /// A day.
+        Daily = "PAYMENT_PROGRAM_PERIOD_DAILY", "daily";
+        /// A week.
+        Weekly = "PAYMENT_PROGRAM_PERIOD_WEEKLY", "weekly";
+        /// A month.
+        Monthly = "PAYMENT_PROGRAM_PERIOD_MONTHLY", "monthly";
+    }
+    /// Whether a program may pay.
+    pub enum PaymentProgramState {
+        /// It may pay until its last day.
+        Active = "PAYMENT_PROGRAM_STATE_ACTIVE", "active";
+        /// It may not pay any more.
+        Ended = "PAYMENT_PROGRAM_STATE_ENDED", "ended";
+    }
+    /// Where a payment of a program stands.
+    pub enum PaymentProgramPaymentState {
+        /// It waits for the decision of the person.
+        Waiting = "PAYMENT_PROGRAM_PAYMENT_STATE_WAITING", "waiting";
+        /// The person has accepted and has the quote to approve.
+        Accepted = "PAYMENT_PROGRAM_PAYMENT_STATE_ACCEPTED", "accepted";
+        /// It is on its way.
+        Sending = "PAYMENT_PROGRAM_PAYMENT_STATE_SENDING", "sending";
+        /// Paid.
+        Paid = "PAYMENT_PROGRAM_PAYMENT_STATE_PAID", "paid";
+        /// Refused; no money moved.
+        Refused = "PAYMENT_PROGRAM_PAYMENT_STATE_REFUSED", "refused";
+    }
 }
 
 kit_contract::message! {
@@ -458,6 +487,50 @@ kit_contract::message! {
         state: super::PaymentDebitState,
         /// Last day to take it back.
         reclaim_until: Option<kit_ids::CalendarDate>,
+    }
+    /// A program that may pay for the person.
+    pub struct PaymentProgram {
+        /// Mandate, which the program names in each payment.
+        mandate_id: kit_ids::MandateId,
+        /// Name by which the person knows it.
+        name: kit_contract::PersonalText,
+        /// From.
+        source: super::PaymentSource,
+        /// Largest amount of one payment, charges included.
+        most: kit_money::Money,
+        /// How long a period is, counted back from each payment.
+        period: super::PaymentProgramPeriod,
+        /// Largest sum of a period.
+        period_most: kit_money::Money,
+        /// Above this amount the person decides.
+        ask_above: Option<kit_money::Money>,
+        /// The merchants that it may pay.
+        merchants: Vec<kit_ids::MerchantId>,
+        /// Last day.
+        last_day: kit_ids::CalendarDate,
+        /// State.
+        state: super::PaymentProgramState,
+    }
+    /// One payment of a program.
+    pub struct PaymentProgramPayment {
+        /// Payment.
+        payment_id: kit_contract::UuidText,
+        /// Mandate of the program.
+        mandate_id: kit_ids::MandateId,
+        /// Name of the program.
+        program_name: kit_contract::PersonalText,
+        /// Who is paid.
+        merchant_id: kit_ids::MerchantId,
+        /// Amount.
+        amount: kit_money::Money,
+        /// State.
+        state: super::PaymentProgramPaymentState,
+        /// Why it was refused.
+        reason: Option<kit_contract::Code>,
+        /// Until then the person can decide.
+        answer_until: Option<kit_ids::Instant>,
+        /// When the program asked.
+        asked_at: kit_ids::Instant,
     }
     /// Request of `ListBillers`.
     pub struct ListBillersRequest {
@@ -852,6 +925,106 @@ kit_contract::message! {
         missing_tokens: u32,
         /// Time to confirm.
         median_seconds: u32,
+    }
+    /// Request of `AllowProgram`.
+    pub struct AllowProgramRequest {
+        /// Mandate, as the person has confirmed it.
+        mandate_id: kit_ids::MandateId,
+        /// Name by which the person knows the program.
+        name: kit_contract::PersonalText,
+        /// Public key of the program: the uncompressed point on P-256.
+        public_key: kit_contract::Base64,
+        /// From.
+        source: super::PaymentSource,
+        /// Largest amount of one payment, charges included.
+        most: kit_money::Money,
+        /// How long a period is.
+        period: super::PaymentProgramPeriod,
+        /// Largest sum of a period.
+        period_most: kit_money::Money,
+        /// Above this amount the person decides; at most the largest amount.
+        ask_above: Option<kit_money::Money>,
+        /// The merchants that it may pay, 1 to 20.
+        merchants: Vec<kit_ids::MerchantId>,
+        /// Last day.
+        last_day: kit_ids::CalendarDate,
+    }
+    /// Answer of `AllowProgram`.
+    pub struct AllowProgramResponse {
+        /// The program.
+        program: super::PaymentProgram,
+    }
+    /// Request of `ListPrograms`.
+    pub struct ListProgramsRequest {
+    }
+    /// Answer of `ListPrograms`.
+    pub struct ListProgramsResponse {
+        /// The active ones first, then the last that ended.
+        programs: Vec<super::PaymentProgram>,
+    }
+    /// Request of `ListProgramPayments`.
+    pub struct ListProgramPaymentsRequest {
+        /// Of one program only.
+        mandate_id: Option<kit_ids::MandateId>,
+        /// 1 to 100 entries; 20 if absent.
+        page_size: Option<u32>,
+        /// Token of the answer before.
+        page_token: Option<kit_contract::Token>,
+    }
+    /// Answer of `ListProgramPayments`.
+    pub struct ListProgramPaymentsResponse {
+        /// The newest first.
+        payments: Vec<super::PaymentProgramPayment>,
+        /// For the next page.
+        next_page_token: Option<kit_contract::Token>,
+    }
+    /// Request of `AnswerProgramPayment`.
+    pub struct AnswerProgramPaymentRequest {
+        /// Payment.
+        payment_id: kit_contract::UuidText,
+        /// Accept or decline.
+        accept: bool,
+    }
+    /// Answer of `AnswerProgramPayment`.
+    pub struct AnswerProgramPaymentResponse {
+        /// The payment.
+        payment: super::PaymentProgramPayment,
+        /// What the person approves to pay; absent for one that is declined.
+        quote: Option<super::PaymentQuote>,
+    }
+    /// Request of `EndProgram`.
+    pub struct EndProgramRequest {
+        /// Mandate.
+        mandate_id: kit_ids::MandateId,
+    }
+    /// Answer of `EndProgram`.
+    pub struct EndProgramResponse {
+        /// The program.
+        program: super::PaymentProgram,
+    }
+    /// Request of `PayByProgram`.
+    pub struct PayByProgramRequest {
+        /// Mandate of the program.
+        mandate_id: kit_ids::MandateId,
+        /// Who is paid.
+        merchant_id: kit_ids::MerchantId,
+        /// Amount.
+        amount: kit_money::Money,
+        /// Number that the program gives the payment; the same number is the same payment.
+        order_id: kit_contract::UuidText,
+        /// After it the signature is void; at most a day ahead.
+        until: kit_ids::Instant,
+        /// Signature of the program over the statement of this payment, 64 bytes.
+        signature: kit_contract::Base64,
+    }
+    /// Answer of `PayByProgram`.
+    pub struct PayByProgramResponse {
+        /// Payment.
+        payment_id: kit_contract::UuidText,
+        /// State.
+        state: super::PaymentProgramPaymentState,
+        /// Why it was refused.
+        reason: Option<kit_contract::Code>,
     }
 }
 

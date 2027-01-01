@@ -51,6 +51,7 @@ mod persons;
 mod ports;
 mod price;
 mod process;
+mod program;
 mod queries;
 mod quote;
 mod quote_answer;
@@ -244,6 +245,16 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         509,
         "0509_movement_helper",
         include_str!("../../../migrations/0509_movement_helper.sql"),
+    ),
+    kit_db::Migration::new(
+        510,
+        "0510_movement_program",
+        include_str!("../../../migrations/0510_movement_program.sql"),
+    ),
+    kit_db::Migration::new(
+        513,
+        "0513_movement_service_kinds",
+        include_str!("../../../migrations/0513_movement_service_kinds.sql"),
     ),
 ];
 

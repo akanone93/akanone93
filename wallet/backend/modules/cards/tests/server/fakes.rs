@@ -7,13 +7,17 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use cards::CardCashQuote;
 use cards::ports::{
-    Alerts, Booked, Booking, CardProcessor, Configuration, Filed, Filing, Funding, Issue, Issued,
-    Later, Movements, NoMoney, OnlineOrder, Parties, Payment, Person, ProcessorControls, Product,
-    Products, Proof, Reserved, Said, Session, Settings,
+    Alerts, Booked, Booking, CardProcessor, CashAsk, CashHold, CashMoney, CashOffer, CashSettings,
+    Configuration, Filed, Filing, Funding, Issue, Issued, Later, Movements, NoMoney, OnlineOrder,
+    Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said, Session,
+    Settings,
 };
+use kit_contract::Wire as _;
 use kit_ids::{CardId, Instant, PartyId};
 use kit_money::{Currency, Money};
+use serde_json::json;
 
 use crate::world::{FINE_WALLET, MOVEMENT, NOW, OTHER, PERSON, WALLET};
 
@@ -64,6 +68,17 @@ pub(crate) struct Outside {
     pub(crate) credit_used: i64,
     pub(crate) provisioned: std::collections::BTreeSet<String>,
     pub(crate) fallback: Option<String>,
+    pub(crate) no_cash: bool,
+    /// How long an offer of cash counts longer than it was asked for.
+    pub(crate) cash_longer: Duration,
+    /// Key of an offer of cash to its quote.
+    pub(crate) cash_offers: BTreeMap<String, String>,
+    /// How the money of a quote stands; no entry means that nobody knows.
+    pub(crate) cash_holds: BTreeMap<String, CashHold>,
+    /// What was reported to movement: the movement, the reserved cash and what was given.
+    pub(crate) cash_told: Vec<(String, i64, Option<i64>)>,
+    /// What was given by the answer to an enquiry, 0 for nothing; no value means no answer.
+    pub(crate) cash_outcome: Option<i64>,
 }
 
 #[derive(Clone, Default)]
@@ -104,6 +119,14 @@ impl CardProcessor for Fakes {
             last_four: "0001".to_owned(),
             expiry_month: "2029-12".to_owned(),
             scheme: "sample".to_owned(),
+        }))
+    }
+
+    fn cash_outcome<'a>(&'a self, _: &'a str) -> Later<'a, Said<Option<Money>>> {
+        let currency = Currency::parse("XAF").unwrap();
+        let known = self.get().cash_outcome;
+        ready(known.map_or(Said::Unconfirmed, |given| {
+            Said::Done((given > 0).then(|| Money::new(currency, given)))
         }))
     }
 
@@ -418,6 +441,48 @@ impl Movements for Fakes {
     }
 }
 
+impl CashMoney for Fakes {
+    fn quote_cash<'a>(&'a self, ask: &'a CashAsk) -> Later<'a, Said<CashOffer>> {
+        let mut out = self.get();
+        let next = out.cash_offers.len() + 1;
+        let id = out.cash_offers.entry(ask.key.clone());
+        let id = id.or_insert_with(|| format!("qte_01m8qedc00e0080000000000{next:02}"));
+        let id = id.clone();
+        let entry = out.cash_holds.entry(id.clone());
+        entry.or_insert(CashHold::Waiting);
+        let ends = NOW + 24 * 3_600_000 + i64::try_from(out.cash_longer.as_millis()).unwrap();
+        drop(out);
+        let ends = Instant::from_unix_millis(ends).unwrap();
+        let of = |extra: i64| Money::new(ask.amount.currency(), extra).write();
+        let quote = json!({"quoteId": id, "amount": ask.amount.write(), "charges": of(10),
+            "total": of(ask.amount.minor_units() + 10), "approvalLevel": "approve",
+            "expiresAt": "2026-12-01T09:20:04.120Z", "content": {"v": "1",
+            "act": "cash_out", "ref": id, "until": "2026-12-01T09:20:04.120Z"}});
+        let quote = CardCashQuote::accept(quote).unwrap();
+        ready(self.said(CashOffer { quote, ends }))
+    }
+
+    fn cash_hold<'a>(&'a self, quote: &'a str) -> Later<'a, Option<CashHold>> {
+        ready(self.get().cash_holds.get(quote).cloned())
+    }
+
+    fn report_cash<'a>(
+        &'a self,
+        movement: &'a str,
+        amount: Money,
+        given: Option<Money>,
+    ) -> Later<'a, bool> {
+        let told = (
+            movement.to_owned(),
+            amount.minor_units(),
+            given.map(Money::minor_units),
+        );
+        let mut out = self.get();
+        out.cash_told.push(told);
+        ready(!out.silent_money)
+    }
+}
+
 impl Alerts for Fakes {
     fn raise(&self, code: &'static str, _: &str) {
         self.get().alerts.push(code.to_owned());
@@ -435,6 +500,17 @@ impl Configuration for Fakes {
         }
         if let Some(method) = &self.get().fallback {
             settings.online_fallback.clone_from(method);
+        }
+        if !self.get().no_cash {
+            settings.cash = Some(CashSettings {
+                partner: "ptn_01m8qedc00e008000000000001".to_owned(),
+                lifetime: Duration::from_hours(24),
+                step: 500,
+                attempts: 3,
+                machine_attempts: 10,
+                attempt_window: Duration::from_hours(1),
+                report_time: Duration::from_mins(5),
+            });
         }
         settings.topup_day_max = 2_000_000;
         settings.topup_card_max = 1_000_000;

@@ -59,6 +59,8 @@ pub(crate) struct Outside {
     /// 0 clear, 1 refused, 2 no answer.
     pub(crate) screen: AtomicU8,
     pub(crate) screened: AtomicU32,
+    /// How many of these were started by a program.
+    pub(crate) by_program: AtomicU32,
     /// 0 today, 1 the next day, 2 no answer, 3 a day that has passed.
     pub(crate) calendar: AtomicU8,
     /// The network that the calendar was asked about last.
@@ -124,10 +126,19 @@ impl Configuration for Outside {
     fn service(
         &self,
         module: &str,
-        _: &str,
+        kind: &str,
         partner: &str,
         _: Currency,
     ) -> Option<movement::ServiceRules> {
+        if (module, kind) == ("cards", "card_withdrawal") && partner == crate::fixtures::PARTNER {
+            return Some(movement::ServiceRules {
+                name: "Cash Machine".to_owned(),
+                account: "PN-0002".to_owned(),
+                // Past the real clock of the database, as the deadline of money sent out.
+                lifetime_ms: 4_000 * 24 * 3_600_000,
+                most_captures: 1,
+            });
+        }
         (module == "savings" && partner == crate::fixtures::PARTNER).then(|| {
             movement::ServiceRules {
                 name: "Insurer One Cooperative Society".to_owned(),
@@ -226,6 +237,17 @@ impl Ends for Outside {
 }
 
 impl Screening for Outside {
+    fn screen_program<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        _: kit_ids::MovementId,
+        (source, destination): (PartyId, PartyId),
+        amount: Money,
+    ) -> Work<'t, Screened, DbError> {
+        self.by_program.fetch_add(1, Ordering::SeqCst);
+        self.screen(tx, source, destination, amount)
+    }
+
     fn screen<'t>(
         &'t self,
         _: &'t mut Tx<'_>,
@@ -325,6 +347,7 @@ pub(crate) fn rules_giving(
         "prepaid_purchase",
         "airtime_purchase",
         "partner_payment",
+        "card_withdrawal",
         "claim_transfer",
         "merchant_payment",
         "refund",
@@ -374,6 +397,7 @@ pub(crate) fn rules_giving(
                     pcode("bill_payment"),
                     pcode("prepaid_purchase"),
                     pcode("partner_payment"),
+                    pcode("card_withdrawal"),
                     pcode("claim_transfer"),
                     pcode("remit_out"),
                 ]

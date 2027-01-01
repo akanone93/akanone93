@@ -4,7 +4,7 @@
 //! `movement.Quote`: price and checks of a planned movement (MOV-001 to MOV-005). Nothing is
 //! reserved and no counter changes.
 
-use kit_contract::{Admitted, Code};
+use kit_contract::{Admitted, Code, Module};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, QuoteId, WalletId};
@@ -13,6 +13,7 @@ use pricing_limits::{Effect, GiveBack, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
 use crate::content::{canonical, object};
+use crate::definitions::CASH_BY_CODE;
 use crate::engine::{Asker, CLAIM, Customer, CutOff, Fault, Receiver, outbound, row, wallet_of};
 use crate::exchange::{EXCHANGE, Exchanged};
 use crate::expected::Expected;
@@ -166,8 +167,13 @@ impl Engine {
         };
         let known = crate::definitions::definition(name).filter(|d| d.permits(class));
         known.filter(|d| {
-            if service.is_some() {
-                return d.name == "partner_payment" && customer.key.is_some();
+            if customer.program {
+                return d.name == PAYMENT && self.merchants.is_some();
+            }
+            if let Some(module) = service {
+                let own = d.name == "partner_payment"
+                    || (d.name == CASH_BY_CODE && module == Module::Cards.name());
+                return own && customer.key.is_some();
             }
             if d.name == CLAIM {
                 return self.claims.is_some() && self.outbound.is_some() && customer.key.is_some();

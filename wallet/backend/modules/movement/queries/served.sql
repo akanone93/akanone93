@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
 SELECT m.id, m.created_ms FROM movement.movement AS m
-WHERE m.state = 'authorised' AND m.movement_type = 'partner_payment'
+WHERE m.state = 'authorised' AND m.movement_type IN ('partner_payment', 'card_withdrawal')
     AND (m.created_ms, m.id) > ($3, $4)
     AND (EXISTS (SELECT FROM movement.deadline AS d
             WHERE d.movement_id = m.id AND d.deadline_ms <= $1)

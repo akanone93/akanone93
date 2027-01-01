@@ -7,7 +7,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Register of errors
 
-586 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
+594 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
 
 The tables state no class, advice or next step. Each module states all three for each of its errors, and there is no default. As JSON, `retry_after` is a number of whole seconds, a count a number, an amount an object with `currency_code` and `minor_units` as text, an instant text in UTC with milliseconds, names an array of at most 20 texts.
 
@@ -388,6 +388,10 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1870` | `CODE_NOT_SUPPORTED` | Other scheme or web address | This code cannot be used here |  |  |
 | `WLT-1871` | `TIP_NOT_ALLOWED` | Not accepted or too high | *The largest tip, or that tips are not accepted* |  |  |
 | `WLT-1872` | `DEBIT_NOT_RECLAIMABLE` | The period to take a debit back has passed, or it was given back already | The last day on which it was possible, and the way to a dispute |  |  |
+| `WLT-1873` | `PROGRAM_NOT_ALLOWED` | The mandate is unknown or ended, the signature is wrong or void, or the payment is outside of what the person has allowed; always the same answer | This payment is not allowed |  |  |
+| `WLT-1874` | `PROGRAM_WAITS` | Another payment of the program still waits for the person | Please answer the open question first |  |  |
+| `WLT-1875` | `PROGRAM_PAYMENT_CLOSED` | Decided or its time is over | This payment is closed |  |  |
+| `WLT-1876` | `PROGRAM_TERMS` | Too many programs, or terms that no program can have | The bounds that are possible |  |  |
 
 ## cards (`WLT-1900` to `WLT-1949`)
 
@@ -414,6 +418,10 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1918` | `TOPUP_LIMIT` | A top-up limit would be exceeded | *What is still possible, and from when more* |  |  |
 | `WLT-1919` | `CARD_DEBT` | A new card or widening while a debt is open | *The amount owed, with pay action* |  |  |
 | `WLT-1920` | `GUARDIAN_ONLY` | A child widens a control | A parent or guardian must change this |  |  |
+| `WLT-1921` | `CASH_NOT_OFFERED` | Cash with a code is switched off | This is not available |  |  |
+| `WLT-1922` | `CASH_AMOUNT` | The amount is no multiple of the smallest note | The machine cannot give this amount. Choose another one |  |  |
+| `WLT-1923` | `CASH_ORDER_CLOSED` | The order has ended, its code was shown, a machine has asked for it, or another order is open | This order has ended or its code was shown |  |  |
+| `WLT-1924` | `CASH_NOT_RESERVED` | The code is asked for before the money is reserved | Confirm the order first |  |  |
 
 ## lending (`WLT-1950` to `WLT-1999`)
 

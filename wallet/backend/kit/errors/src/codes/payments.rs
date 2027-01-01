@@ -65,6 +65,14 @@ impl Payments {
     pub const TIP_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1871, "TIP_NOT_ALLOWED")));
     /// `WLT-1872` `DEBIT_NOT_RECLAIMABLE`.
     pub const DEBIT_NOT_RECLAIMABLE: Self = Self(Registered::plain(Code::registered(1872, "DEBIT_NOT_RECLAIMABLE")));
+    /// `WLT-1873` `PROGRAM_NOT_ALLOWED`.
+    pub const PROGRAM_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1873, "PROGRAM_NOT_ALLOWED")));
+    /// `WLT-1874` `PROGRAM_WAITS`.
+    pub const PROGRAM_WAITS: Self = Self(Registered::plain(Code::registered(1874, "PROGRAM_WAITS")));
+    /// `WLT-1875` `PROGRAM_PAYMENT_CLOSED`.
+    pub const PROGRAM_PAYMENT_CLOSED: Self = Self(Registered::plain(Code::registered(1875, "PROGRAM_PAYMENT_CLOSED")));
+    /// `WLT-1876` `PROGRAM_TERMS`.
+    pub const PROGRAM_TERMS: Self = Self(Registered::plain(Code::registered(1876, "PROGRAM_TERMS")));
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -91,6 +99,10 @@ impl Payments {
         Code::registered(1870, "CODE_NOT_SUPPORTED"),
         Code::registered(1871, "TIP_NOT_ALLOWED"),
         Code::registered(1872, "DEBIT_NOT_RECLAIMABLE"),
+        Code::registered(1873, "PROGRAM_NOT_ALLOWED"),
+        Code::registered(1874, "PROGRAM_WAITS"),
+        Code::registered(1875, "PROGRAM_PAYMENT_CLOSED"),
+        Code::registered(1876, "PROGRAM_TERMS"),
     ];
 
     /// The code without its values.

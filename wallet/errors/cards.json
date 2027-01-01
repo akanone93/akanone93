@@ -214,6 +214,46 @@
       "described": false,
       "values": [],
       "alarm": false
+    },
+    {
+      "code": "WLT-1921",
+      "reason": "CASH_NOT_OFFERED",
+      "when": "Cash with a code is switched off",
+      "customer": "This is not available",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1922",
+      "reason": "CASH_AMOUNT",
+      "when": "The amount is no multiple of the smallest note",
+      "customer": "The machine cannot give this amount. Choose another one",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1923",
+      "reason": "CASH_ORDER_CLOSED",
+      "when": "The order has ended, its code was shown, a machine has asked for it, or another order is open",
+      "customer": "This order has ended or its code was shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1924",
+      "reason": "CASH_NOT_RESERVED",
+      "when": "The code is asked for before the money is reserved",
+      "customer": "Confirm the order first",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

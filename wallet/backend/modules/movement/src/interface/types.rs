@@ -332,6 +332,8 @@ kit_contract::message! {
         mandate_id: kit_ids::MandateId,
         /// Number of the execution, from 1.
         execution: u32,
+        /// For the mandate of a program: what the program has signed for this payment.
+        order: Option<super::MovementProgramOrder>,
     }
     /// One input of a rule.
     pub struct MovementRuleInput {
@@ -627,9 +629,33 @@ kit_contract::message! {
         /// Items for each state.
         items: Vec<super::MovementItemSum>,
     }
+    /// A program of a person that pays merchants with a mandate. It signs each payment itself.
+    pub struct MovementProgram {
+        /// Name by which the person knows it.
+        name: kit_contract::PersonalText,
+        /// Its public key: the uncompressed point on P-256.
+        public_key: kit_contract::Base64,
+        /// How long a period is: a day, a week or a month, counted back from each payment.
+        period: super::MovementRhythm,
+        /// Largest sum of a period, charges included.
+        period_most: kit_money::Money,
+        /// Above this amount the person decides and the mandate does not pay.
+        ask_above: Option<kit_money::Money>,
+        /// The merchants that it may pay.
+        shops: Vec<kit_ids::MerchantId>,
+    }
+    /// What a program has signed for one payment.
+    pub struct MovementProgramOrder {
+        /// Number that the program has given the payment; used once.
+        order_id: kit_contract::UuidText,
+        /// After it the signature is void.
+        until: kit_ids::Instant,
+        /// Signature over the statement, 64 bytes.
+        signature: kit_contract::Base64,
+    }
     /// What a person has allowed.
     pub struct MovementMandateTerms {
-        /// Who gets the money.
+        /// Who gets the money; for a program the kind merchant without a reference, since its list names them.
         destination: super::MovementEndpoint,
         /// Largest amount of one execution.
         most: kit_money::Money,
@@ -639,6 +665,8 @@ kit_contract::message! {
         executions: Option<u32>,
         /// Last day.
         last_day: Option<kit_ids::BusinessDate>,
+        /// The program that pays with it.
+        program: Option<super::MovementProgram>,
     }
     /// A mandate as the engine keeps it.
     pub struct MovementMandate {

@@ -251,6 +251,10 @@ pub const SERVICES: &[Service] = &[
             cards::BLOCK,
             cards::RELEASE_ACTIVATION,
             cards::UNBLOCK,
+            cards::PREPARE_CASH,
+            cards::SHOW_CASH_CODE,
+            cards::LIST_CASH_ORDERS,
+            cards::CANCEL_CASH,
         ],
     },
     Service {
@@ -809,6 +813,12 @@ pub const SERVICES: &[Service] = &[
             payments::RECLAIM_DEBIT,
             payments::SET_BILLER_STATE,
             payments::GET_BILLER_STATISTICS,
+            payments::ALLOW_PROGRAM,
+            payments::LIST_PROGRAMS,
+            payments::LIST_PROGRAM_PAYMENTS,
+            payments::ANSWER_PROGRAM_PAYMENT,
+            payments::END_PROGRAM,
+            payments::PAY_BY_PROGRAM,
         ],
     },
     Service {

@@ -72,5 +72,17 @@ queries! {
     write InsertReversal = "queries/insert_reversal.sql": (&'a str, &'a str, &'a str, i64, bool) -> ();
     read UnsentReversals = "queries/unsent_reversals.sql": () -> (String, String, Option<String>, i64, String);
     write ReversalSent = "queries/reversal_sent.sql": (&'a str, &'a str) -> ();
+    lock(20) LockCash = "queries/lock_cash.sql": (&'a [RowId]) -> (String,);
+    read CashByNumber = "queries/cash_by_number.sql": (&'a str,) -> (String,);
+    read OpenCash = "queries/open_cash.sql": (&'a str,) -> (String,);
+    read CashOrders = "queries/cash_orders.sql": (&'a str,) -> (String,);
+    write InsertCash = "queries/insert_cash.sql": (&'a str,) -> ();
+    write SaveCash = "queries/save_cash.sql": (&'a str, &'a str) -> ();
+    read DueCash = "queries/due_cash.sql": (i64,) -> (String,);
+    read FindCashQuestion = "queries/find_cash_question.sql": (&'a str, &'a str, &'a str) -> (bool, Option<String>);
+    write InsertCashQuestion = "queries/insert_cash_question.sql": (&'a str, &'a str, &'a str, Option<&'a str>, i64) -> ();
+    read CashQuestionOf = "queries/cash_question_of.sql": (&'a str,) -> (String, String);
+    write CashTries = "queries/cash_tries.sql": (&'a str, &'a str, i64, i64) -> (i32,);
+    write CashWrong = "queries/cash_wrong.sql": (&'a str, &'a str) -> ();
     read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }
