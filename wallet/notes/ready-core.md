@@ -353,6 +353,7 @@ running program used it.
 | `movement.linked`, `movement.failed`, `support.dispute…`, `party.statusChanged` | `agents`, `lending`, `marketplace`, `merchants`, `savings`, `support` did not take them | Taken; what an event means for money is asked of its owner, and without an answer the event comes again |
 | Comparison of all parties with a new list (`RSK-064`) | No time was watched | `risk.rescreenTime`, alert `risk.rescreenLate`, migration `0502` |
 
+| A number or email address, or a change of number, that nobody proves (parties.md §3.3, §3.5) | Waited for ever, and a waiting main address refused its own proof | Ends after `party.contactProofLifetime`; an address stays; a proof takes the place of what waited (migration 0503) |
 | A child that comes of age (`SAV-067`) | Its goals stayed with the guardian for ever | Handed over after the event, once `parties` names no guardian |
 | Consent to compare an address book (`PTY-080`) | `parties` never heard of it: refused for everybody | `consent` tells `parties`, inside the program `people` without a connection to itself |
 | Figures for operational reports (`RPT-005` to `RPT-007`) | No event reached `reporting`: every operational report was empty | `parties`, `support`, `trust`, `risk`, `operations`, `marketplace` fill eleven data sets and say each minute up to when they are whole |
@@ -378,6 +379,13 @@ the behaviour stand with a reason in `backend/.cargo/mutants.toml`.
 | `kit-money` | 102 | 100 | One equal by nature (listed); one real gap: a time with a zone behind it, `…Z[UTC]`. It has a test now |
 | `pin` (the interface) | 35 | about 15 | Codes that come back from the service had no strict test; they have one. Not run again yet |
 | `ledger` | 368 | not finished | 16 tried in the first hour: a crate with a database takes a night |
+
+`kit-request` (709 changes) runs; its first 90 showed no mistake in the code but five things that no test held: a letter
+too many in base64, the count of calls over a whole window, a full counter that forgets a key, an end of a session that
+later lists must not lift, and the exact edges of the times of a list. They have tests now.
+
+`make -C wallet wallet-alone` runs each test alone, the last one first (`VER-003`): `kit-money`, `kit-ids`, `kit-flow`,
+`kit-request`, `kit-db` and `kit-events` passed.
 
 `pricing-limits` (1528 changes) and `movement` (1839) need the machine of the weekly run.
 

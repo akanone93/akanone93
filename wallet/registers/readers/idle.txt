@@ -142,7 +142,6 @@ networks.qrStandard
 networks.switch
 onboarding.journeys
 ops.auditRetention
-party.contactProofLifetime
 party.contactRate
 party.exportMaxRecords
 party.findableDefault

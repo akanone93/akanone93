@@ -85,12 +85,32 @@ mod tests {
 
     // Verifies: SCR-050.
     #[test]
+    fn base64_of_an_interface_is_read_padded_or_not() {
+        for text in ["+/8=", "+/8"] {
+            assert_eq!(from_base64(text), Some(vec![0xfb, 0xff]), "{text}");
+        }
+        for wrong in ["-_8=", "-_8", "+/9=", "+/8 "] {
+            assert_eq!(from_base64(wrong), None, "{wrong}");
+        }
+        assert_eq!(to_base64url(&[0xfb, 0xff]), "-_8");
+    }
+
+    // Verifies: SCR-050.
+    #[test]
     fn only_the_one_form_is_read() {
         assert_eq!(decode::<2>("AQI"), Some([1, 2]));
         for wrong in ["AQ", "AQID", "AQJ", "AQI=", "AQ+", ""] {
             assert_eq!(decode::<2>(wrong), None, "{wrong}");
         }
+        // A letter too many carries no byte; its zero bits do not make it harmless.
+        assert_eq!(decode::<3>("AQID"), Some([1, 2, 3]));
+        assert_eq!(decode::<3>("AQIDA"), None);
+        assert_eq!(decode_all("AQI"), Some(vec![1, 2]));
+        for wrong in ["A", "AQIDA", "AQJ", "AQI=", "AQ+"] {
+            assert_eq!(decode_all(wrong), None, "{wrong}");
+        }
         assert_eq!(encode(&[1, 2]), "AQI");
+        assert_eq!(encode(&[1, 2, 3]), "AQID");
         for bytes in [[0xff; 32], [0x5a; 32]] {
             assert_eq!(decode::<32>(&encode(&bytes)), Some(bytes));
         }

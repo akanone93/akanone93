@@ -43,6 +43,7 @@ pub(crate) fn persons(
         key_timeout: chosen.span("party.keyTimeout")?,
         search_max_results: small(chosen, "party.searchMaxResults")?,
         claim_holder_period: chosen.span("party.claimHolderPeriod")?,
+        contact_proof_lifetime: chosen.span("party.contactProofLifetime")?,
         claim_check_lifetime: chosen.span("party.claimCheckLifetime")?,
         staff_reveal_daily_max: chosen.count("party.staffRevealDailyMax")?,
         time_zone: Arc::from(place.zone_name.as_str()),
@@ -328,6 +329,8 @@ mod tests {
         let contacts: Vec<&str> = contacts.iter().map(Code::as_str).collect();
         assert_eq!(contacts, ["app", "call", "branch"]);
         assert_eq!(small::<u16>(&chosen, "party.careMaxDays").unwrap(), 365);
+        let proof = chosen.span("party.contactProofLifetime").unwrap();
+        assert_eq!(proof, core::time::Duration::from_hours(24));
         assert!(codes(&chosen, "party.unknown").is_err());
     }
 }

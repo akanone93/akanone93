@@ -57,6 +57,8 @@ kit_db::queries! {
     write ConfirmClaim = "queries/confirm_claim.sql": (RowId, RowId, bool, i64) -> (String);
     /// Moves claims whose time or check has come.
     write AdvanceClaims = "queries/advance_claims.sql": (i64) -> (Option<String>);
+    /// Ends contacts and changes of number that nobody has proven in time.
+    write EndUnproven = "queries/end_unproven.sql": (i64) -> (RowId, String);
     /// Gives or keeps a claimed number.
     write DecideClaim = "queries/decide_claim.sql":
         (RowId, RowId, bool, RowId, &'a [u8], &'a str, &'a str) -> (String);

@@ -705,7 +705,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 |---|---|---|---|---|
 | `VER-001` | Every requirement **MUST** be verified by each of its codes with the method of §1.1. The code of a test **MUST** follow from its file name or its marked step, so that one test counts for one code only. | U | Medium | WIP |
 | `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | WIP |
-| `VER-003` | Every test **MUST** create its own persons and data and **MUST** pass alone, beside all others and in any order. | U, I | Medium | SPEC |
+| `VER-003` | Every test **MUST** create its own persons and data and **MUST** pass alone, beside all others and in any order. | U, I | Medium | WIP |
 | `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | WIP |
 | `VER-005` | Every error code that an operation can return **MUST** be caused by at least one test. A code that no test causes **MUST** fail the check. | U, C | Medium | WIP |
 

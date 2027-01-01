@@ -125,3 +125,73 @@ impl<K: Ord + Clone> Counter<K> {
         taken
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::arithmetic_side_effects,
+        reason = "a test may stop"
+    )]
+
+    use super::*;
+
+    const TEN: Window = Window {
+        limit: 10,
+        span: Duration::from_secs(10),
+    };
+
+    fn at(millis: i64) -> Instant {
+        Instant::from_unix_millis(1_790_000_000_000 + millis).unwrap()
+    }
+
+    // Verifies: SCR-004. Calls spread over the whole window count as much as calls at once, and
+    // the wait that is told is the true one.
+    #[test]
+    fn calls_in_every_part_of_the_window_count_until_they_leave_it() {
+        for start in 0..11 {
+            let counter = Counter::new(1);
+            let begin = start * 1000;
+            for second in 0..10 {
+                assert_eq!(counter.take(&1, TEN, 1, at(begin + second * 1000)), Ok(()));
+            }
+            let wait = counter.take(&1, TEN, 1, at(begin + 10_000)).unwrap_err();
+            assert_eq!(wait, Duration::from_secs(1));
+            assert!(counter.take(&1, TEN, 1, at(begin + 10_999)).is_err());
+            assert_eq!(counter.take(&1, TEN, 1, at(begin + 11_000)), Ok(()));
+            assert!(counter.take(&1, TEN, 1, at(begin + 11_000)).is_err());
+        }
+    }
+
+    // Verifies: SCR-004. Two calls of one second add up in it.
+    #[test]
+    fn an_amount_is_counted_whole_and_never_past_the_limit() {
+        let counter = Counter::new(1);
+        assert_eq!(counter.take(&1, TEN, 4, at(0)), Ok(()));
+        assert_eq!(counter.take(&1, TEN, 6, at(1)), Ok(()));
+        assert!(counter.take(&1, TEN, 1, at(2)).is_err());
+        assert!(Counter::new(1).take(&1, TEN, 11, at(0)).is_err());
+    }
+
+    // Verifies: SCR-004. Without room a new key shares one count with every other new key; one
+    // that counts is never forgotten for it, and one that no longer counts makes room.
+    #[test]
+    fn a_full_counter_forgets_only_what_counts_no_more() {
+        let counter = Counter::new(2);
+        counter.take(&1, TEN, 10, at(0)).unwrap();
+        counter.take(&2, TEN, 10, at(9_000)).unwrap();
+        counter.take(&3, TEN, 6, at(9_000)).unwrap();
+        assert!(
+            counter.take(&4, TEN, 6, at(9_000)).is_err(),
+            "shared with 3"
+        );
+        assert!(counter.take(&1, TEN, 1, at(9_000)).is_err());
+        // The first has left the window, the second has not.
+        counter.take(&5, TEN, 10, at(12_000)).unwrap();
+        assert!(
+            counter.take(&5, TEN, 1, at(12_000)).is_err(),
+            "an own count"
+        );
+        assert!(counter.take(&2, TEN, 1, at(12_000)).is_err());
+    }
+}

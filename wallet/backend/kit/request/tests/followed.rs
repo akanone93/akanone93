@@ -163,3 +163,45 @@ fn a_key_of_tokens_that_has_ended_never_returns() {
     assert_eq!(stage.copy.token_names(), ["second"]);
     assert!(stage.copy.token_keys().is_some());
 }
+
+// Verifies: IDN-054. An end holds over every later list for as long as a token of the session can
+// live, and not a moment less.
+#[test]
+fn what_has_ended_stays_ended_while_a_token_of_it_can_live() {
+    let stage = Stage::new();
+    let print = Hash::of(b"key");
+    let ended = [ListItem::Session(session(1)), ListItem::Thumbprint(print)];
+    stage.take(1, NOW, &ended).unwrap();
+    for (n, later) in [(2, 1_000), (3, 5 * MINUTE), (4, 10 * MINUTE)] {
+        stage.clock.set(at(NOW + later));
+        stage.take(n, NOW + later, &[]).unwrap();
+        assert_eq!(stage.copy.session(session(1)), SessionState::Ended, "{n}");
+        assert!(stage.copy.key_ended(&print), "{n}");
+        assert_eq!(stage.copy.session(session(2)), SessionState::Live, "{n}");
+    }
+    stage.clock.set(at(NOW + 10 * MINUTE + 1));
+    stage.take(5, NOW + 10 * MINUTE + 1, &[]).unwrap();
+    assert_eq!(stage.copy.session(session(1)), SessionState::Live);
+    assert!(!stage.copy.key_ended(&print));
+}
+
+// Verifies: IDN-054. The edges of the times: how old a first list must be, how far ahead the
+// clock of the owner may be, and when silence begins to count.
+#[test]
+fn a_list_counts_to_the_edge_of_its_time_and_not_past_it() {
+    let stage = Stage::new();
+    assert_eq!(
+        stage.take(41, NOW - 10 * MINUTE, &[]),
+        Err(ListFault::Number)
+    );
+    stage.take(41, NOW - 10 * MINUTE - 1, &[]).unwrap();
+    // The same list once more is no news, as old as it is.
+    let again = stage.take(41, NOW - 10 * MINUTE - 1, &[]);
+    assert_eq!(again, Err(ListFault::Number));
+    assert_eq!(stage.take(42, NOW + 1_001, &[]), Err(ListFault::Number));
+    stage.take(42, NOW + 1_000, &[]).unwrap();
+    stage.clock.set(at(NOW + 5_999));
+    assert_eq!(stage.copy.session(session(1)), SessionState::Live);
+    stage.clock.set(at(NOW + 6_000));
+    assert_eq!(stage.copy.session(session(1)), SessionState::Unknown);
+}

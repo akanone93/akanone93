@@ -13,7 +13,7 @@ use crate::keys::KeyKind;
 use crate::module::{party_of, row};
 use crate::queries::{
     AdvanceClaims, CancelChange, ClaimValue, CompleteChange, ConfirmClaim, DecideClaim, DueChange,
-    OpenClaim, RequestChange,
+    EndUnproven, OpenClaim, RequestChange,
 };
 use crate::register::clear;
 use crate::seal::{seal, unseal};
@@ -278,8 +278,13 @@ impl Parties {
             Box::pin(async move {
                 let check = seconds(self.settings.claim_check_lifetime);
                 tx.optional::<AdvanceClaims>((check,)).await?;
+                let lifetime = seconds(self.settings.contact_proof_lifetime);
+                let ended = tx.all::<EndUnproven>((lifetime,)).await?;
+                for (party, kind) in &ended {
+                    self.changed(tx, party_of(*party)?, kind).await?;
+                }
                 let Some((change, party, value)) = tx.optional::<DueChange>(()).await? else {
-                    return Ok(false);
+                    return Ok(!ended.is_empty());
                 };
                 let party = party_of(party)?;
                 let key = self.locked_key(tx, party, KeyKind::Contact).await?;

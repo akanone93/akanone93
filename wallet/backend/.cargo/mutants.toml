@@ -7,4 +7,6 @@
 exclude_re = [
     # Nothing is shared out: the parts are 0, and 0 with the other sign is 0.
     'replace < with <= in by_weights',
+    # The lower six bits are free after the shift: both signs give the same number.
+    'b64\.rs.*replace \| with \^ in (decode|decode_all|encode)',
 ]

@@ -74,6 +74,7 @@ Fields marked `personal` are encrypted with a data key of the party (§4): names
 | `value` | phone in E.164, email, or address parts | `personal` |
 | `value_hash` | bytes | `secret`; phone and email only |
 | `state` | `pending`, `verified`, `replaced`, `removed` | §3.3 |
+| `added_at` | instant | From it `party.contactProofLifetime` counts |
 | `verified_at`, `method` | instant, `otp`, `link`, `staff_document`, `register`, `import` | |
 | `primary` | boolean | At most one primary per type |
 
@@ -630,6 +631,7 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | The level is lowered by `onboarding` after `party.documentExpired` | Only `onboarding` sets levels | — |
 | A person who returns after erasure becomes a new party | The erased data cannot be matched any more | — |
 | A wrong merge is not undone by an operation | Later movements and relations depend on the surviving ID | ADR |
+| An address without a proof stays `pending` and does not end by time; only a phone number and an email address do. A value that is proven takes the place of the same value that waited | Most addresses are never proven, and a service needs them | §3.3, `party.contactProofLifetime` |
 | Persons are not findable by phone contacts until they allow it | Nothing is switched on for a person without a choice | `party.findableDefault` |
 | `party.SetStatus` with `active` on a restricted party lifts the open reasons of the named source only | A lift by one source must not end the block of another | ADR |
 | A legal hold is kept in this module from what `consent` tells | The module may not call other modules | Module map |

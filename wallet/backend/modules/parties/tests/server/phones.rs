@@ -16,6 +16,9 @@ use crate::world::{World, admitted, system, write};
 
 const FIRST: &str = "+251900000001";
 const SECOND: &str = "+251900000002";
+/// Changes of the database by hand need a cause.
+const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
+    '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 
 struct Good;
 
@@ -135,6 +138,73 @@ fn age(world: &World, table: &str, column: &str) {
     ];
     let all = [&*off, &guard, &set, &on[0], &on[1]];
     world.db.psql("postgres", &all).unwrap();
+}
+
+// Verifies: PTY-024. What nobody proves ends, an address stays, and a proof in time wins over
+// the same value that waited for it.
+#[tokio::test]
+async fn what_nobody_proves_in_time_ends() {
+    let world = world().await;
+    let party = person(&world, "Abel").await;
+    let contact = |kind: &str, value: Value, method: Option<&str>| {
+        let mut body = json!({"partyId": party, "type": kind, "primary": true});
+        let place = if kind.ends_with("ADDRESS") {
+            "address"
+        } else {
+            "value"
+        };
+        body[place] = value;
+        if let Some(method) = method {
+            body["method"] = method.into();
+        }
+        body
+    };
+    let email = "PARTY_CONTACT_TYPE_EMAIL";
+    let waiting = contact(email, json!("abel@example.com"), None);
+    let street = json!({"parts": [{"part": "street", "value": "Road 1"}]});
+    let street = contact("PARTY_CONTACT_TYPE_ADDRESS", street, None);
+    for body in [&waiting, &street] {
+        write!(world, add_contact, system::<op::AddContact>(), body.clone()).unwrap();
+    }
+    let states = "SELECT string_agg(type || ' ' || state, ',' ORDER BY type, state)
+        FROM party.contact";
+    let old = |hours: u8| {
+        let back = format!("UPDATE party.contact SET added_at = now() - interval '{hours} hours'");
+        world
+            .db
+            .psql("postgres", &["BEGIN", CAUSE, &back, "COMMIT"])
+            .unwrap();
+    };
+    old(23);
+    upkeep(&world).await;
+    assert_eq!(world.db.ask(states), "address pending,email pending");
+    old(25);
+    upkeep(&world).await;
+    assert_eq!(world.db.ask(states), "address pending,email removed");
+
+    // Asked for again and proven: the proof does not fail at the value that waited.
+    write!(
+        world,
+        add_contact,
+        system::<op::AddContact>(),
+        waiting.clone()
+    )
+    .unwrap();
+    let proven = contact(
+        email,
+        json!("abel@example.com"),
+        Some("PARTY_CONTACT_METHOD_LINK"),
+    );
+    write!(world, add_contact, system::<op::AddContact>(), proven).unwrap();
+    let now = "address pending,email removed,email removed,email verified";
+    assert_eq!(world.db.ask(states), now);
+    old(200);
+    upkeep(&world).await;
+    assert_eq!(
+        world.db.ask(states),
+        now,
+        "a proven contact never ends by time"
+    );
 }
 
 // Verifies: PTY-024, PTY-025.

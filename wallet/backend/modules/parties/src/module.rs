@@ -29,6 +29,8 @@ pub struct Settings {
     pub search_max_results: u8,
     /// `identity.coolingOff`: the waiting time of a change of number.
     pub cooling_off: Duration,
+    /// `party.contactProofLifetime`: how long a contact or a change of number waits for a proof.
+    pub contact_proof_lifetime: Duration,
     /// `party.claimHolderPeriod`.
     pub claim_holder_period: Duration,
     /// `party.claimCheckLifetime`.
@@ -76,6 +78,7 @@ impl Default for Settings {
             cooling_off: Duration::from_hours(24),
             claim_holder_period: Duration::from_hours(14 * 24),
             claim_check_lifetime: Duration::from_hours(30 * 24),
+            contact_proof_lifetime: Duration::from_hours(24),
             staff_reveal_daily_max: 200,
             time_zone: "Etc/UTC".into(),
             institution: "ins_01jv000000e00800000000000a".into(),
