@@ -33,7 +33,7 @@
   ],
   "wallet/registers/calls/movement.tsv": [
     "8c94084db0970b79",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/calls/onboarding.tsv": [
     "69d59b5e2fbd143f",
@@ -57,7 +57,7 @@
   ],
   "wallet/registers/calls/settlement.tsv": [
     "fee141f7df06db8c",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/calls/transfers.tsv": [
     "b910b0db54b07153",
@@ -69,7 +69,7 @@
   ],
   "wallet/registers/calls/wallets.tsv": [
     "df7f07ea50352549",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/api.crates": [
     "664480d1f8927621",
@@ -85,11 +85,19 @@
   ],
   "wallet/registers/parts/connector-sample.crates": [
     "f5f3993f2c5f7f58",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
+  ],
+  "wallet/registers/parts/connector-screening-http.crates": [
+    "e1b8d77bcde1a630",
+    "6adf8f6b8264fe2b"
+  ],
+  "wallet/registers/parts/connector-sms-http.crates": [
+    "e14c49a8929a251f",
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/connector.crates": [
     "5bc8a49bda33a3ed",
-    "f7485245e3c461b6"
+    "4920c030f8e122f9"
   ],
   "wallet/registers/parts/engine.crates": [
     "a2834a679083e127",
@@ -97,7 +105,7 @@
   ],
   "wallet/registers/parts/events.tsv": [
     "95ccdee49300df67",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/guard.crates": [
     "e6e7ddf28fd282da",
@@ -109,7 +117,7 @@
   ],
   "wallet/registers/parts/jobs.tsv": [
     "fbe553a018f2f70c",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/people.crates": [
     "b31e63988abbd87e",
@@ -125,7 +133,7 @@
   ],
   "wallet/registers/parts/ports.tsv": [
     "e2be577c1d5aedf6",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/risk.crates": [
     "b0a0f697b6b6a5b0",
@@ -133,11 +141,11 @@
   ],
   "wallet/registers/parts/service.crates": [
     "52e708e6dd59cb8c",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/silent.tsv": [
     "84e5b65617eb4fa5",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/staff-access.crates": [
     "2ce0e7387d612d29",
@@ -149,11 +157,11 @@
   ],
   "wallet/registers/parts/unanswered.tsv": [
     "55aaeb676d992c9e",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/unstarted.tsv": [
     "9c1b61c14ef6b7cf",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/parts/worker.crates": [
     "168a892ddf7b2f75",
@@ -181,11 +189,11 @@
   ],
   "wallet/registers/rights/connectors.json": [
     "b91e046a23f19771",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/consent.json": [
     "eb3af0f1318c3843",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/guard.json": [
     "d5a21b62996f254c",
@@ -201,7 +209,7 @@
   ],
   "wallet/registers/rights/ledger.json": [
     "7f06049af24653f9",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/lending.json": [
     "a50c1f426ba9f634",
@@ -225,7 +233,7 @@
   ],
   "wallet/registers/rights/movement.json": [
     "f27e368c583f1542",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/onboarding.json": [
     "a2f172ff0eb9413c",
@@ -237,7 +245,7 @@
   ],
   "wallet/registers/rights/parties.json": [
     "cc43c4f68c1abfe7",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/payments.json": [
     "03a9f04178859a03",
@@ -249,7 +257,7 @@
   ],
   "wallet/registers/rights/pricing-limits.json": [
     "2893591bc86b9a3f",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/reach.json": [
     "7f506cd5a5af1a3f",
@@ -269,7 +277,7 @@
   ],
   "wallet/registers/rights/settlement.json": [
     "e00c26c926928b9d",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ],
   "wallet/registers/rights/staff.json": [
     "1b775f2a961a16fe",
@@ -289,6 +297,6 @@
   ],
   "wallet/registers/rights/wallets.json": [
     "09cfe13a4175a9c8",
-    "0d0b100075e3b33f"
+    "6adf8f6b8264fe2b"
   ]
 }

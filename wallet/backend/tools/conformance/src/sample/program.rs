@@ -162,7 +162,7 @@ impl Subject for Sample {
         macro_rules! run {
             ($operation:ty) => {
                 self.program
-                    .enquire::<$operation>(envelope, &asked, earlier, now_ms, gate)
+                    .enquire::<$operation>(envelope, Some(&asked), earlier, now_ms, gate)
             };
         }
         let outcome = of_operation!(request.operation, run);

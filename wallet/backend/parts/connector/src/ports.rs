@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! What stands around the module in this program. What nobody gives yet is absent: no key
-//! proves a statement, and only the connector of the release file is reached.
+//! proves a statement, and only the connectors of the release file are reached.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -28,8 +28,8 @@ pub(crate) struct Absent {
     pub(crate) principal: Principal,
     pub(crate) signers: Arc<KeyList>,
     pub(crate) trust: Arc<Trust>,
-    /// The connector of the release file and its program.
-    pub(crate) reached: Option<Remote>,
+    /// The connectors of the release file with their programs.
+    pub(crate) reached: Vec<Remote>,
     pub(crate) orders: Arc<Orders>,
 }
 
@@ -52,9 +52,11 @@ impl Ports for Absent {
         false
     }
 
-    // What cannot be told apart from a simulator counts as one, which `live` refuses.
-    fn simulated(&self, _: &str, _: &[&str]) -> bool {
-        true
+    // The program of the simulator has a name of its own; a program without a place counts as
+    // one too. What the manifest says of itself is read beside this.
+    fn simulated(&self, program: &str, _: &[&str]) -> bool {
+        let mut known = self.reached.iter();
+        !known.any(|r| r.expected() == program && !r.is_sample())
     }
 
     fn processing(&self, _: &str, _: &str, _: &str) -> Processing {
@@ -68,10 +70,7 @@ impl Ports for Absent {
     // A stop order of the connector closes the way at once, and so does not knowing whether
     // there is one (`CNX-038`).
     fn program(&self, connector_id: &str) -> Option<Arc<dyn Program>> {
-        let remote = self
-            .reached
-            .as_ref()
-            .filter(|r| r.connector == connector_id)?;
+        let remote = self.reached.iter().find(|r| r.connector == connector_id)?;
         let scope = Scope::Connector(proofs::Text::read(connector_id).ok()?);
         if self.orders.stopped(&scope) != Some(false) {
             return None;

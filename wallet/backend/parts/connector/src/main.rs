@@ -3,8 +3,8 @@
 
 //! The program `wallet-connector`: the module `connectors` behind the usual door.
 //!
-//! It holds at most one connector, that of its signed release file, and reaches its program
-//! over `connector.v1`. No owner of calls reaches it yet.
+//! It holds the connectors of its signed release file and reaches the program of each over
+//! `connector.v1`. No owner of calls reaches it yet.
 
 mod bytes;
 mod ports;

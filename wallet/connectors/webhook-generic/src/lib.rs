@@ -208,7 +208,9 @@ impl Operation for Deliver {
         let receipt = value.as_ref().and_then(|v| v.get("receipt")?.as_str());
         let receipt = receipt.filter(|receipt| word(receipt, LONGEST_RECEIPT));
         Reading::Done {
-            external_ref: receipt.unwrap_or_default().to_owned(),
+            // Without a receipt the delivery has the name that it was given: an empty one would
+            // count as an answer that nobody can read.
+            external_ref: receipt.unwrap_or(&cx.reference).chars().take(64).collect(),
             answer: Delivered {
                 receipt: receipt.map(str::to_owned),
             },

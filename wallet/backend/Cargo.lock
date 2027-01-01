@@ -740,16 +740,32 @@ dependencies = [
 name = "connector-screening-http"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
+ "bytes",
  "kit-connector",
+ "kit-ids",
+ "kit-partner",
+ "kit-request",
+ "kit-wire",
+ "proofs",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
 name = "connector-sms-http"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
+ "bytes",
  "kit-connector",
+ "kit-ids",
+ "kit-partner",
+ "kit-request",
+ "kit-wire",
+ "proofs",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -2193,6 +2209,28 @@ version = "0.0.0"
 dependencies = [
  "jiff",
  "proptest",
+]
+
+[[package]]
+name = "kit-partner"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "kit-connector",
+ "kit-ids",
+ "kit-request",
+ "kit-sandbox",
+ "kit-wire",
+ "proofs",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "x509-parser",
 ]
 
 [[package]]
@@ -3934,6 +3972,7 @@ name = "signin"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "bytes",
  "configuration",
  "connectors",
  "identity",
@@ -3941,10 +3980,12 @@ dependencies = [
  "kit-contract",
  "kit-flow",
  "kit-ids",
+ "kit-partner",
  "kit-program",
  "kit-record",
  "kit-request",
  "kit-testdb",
+ "kit-wire",
  "proofs",
  "serde_json",
  "tokio",

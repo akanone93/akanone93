@@ -311,6 +311,22 @@ with `WLT-1262`, what is authorised before still leaves. **Open:** the engine fi
 document (`WLT-1570`). Without a list nobody is served. Shops of a merchant and agents state no place yet, so they ask
 nothing.
 
+## Connectors as programs (FWA-17, 2027-01-01)
+
+`kit/partner` is the frame: a connector crate implements `Partner` and has a program. It takes calls of `wallet-connector`
+alone over mutual TLS, checks the envelope, writes the message, hands it to `gate-<id>` and reads the answer; many calls at
+once. `connector-sms-http` (`Send`, `GetStatus`) and `connector-screening-http` (`ScreenParty`, `ScreenPayment`,
+`GetListEntry`) are such programs. `wallet-connector` holds several connectors of one release and asks with `GetOutcome`
+after an unclear answer. Each was tested as a real process against a partner and a gate in the test, and the whole way
+from `identity` over `wallet-connector` to the gate.
+
+**Repaired on the way:** a connector was locked during every external answer; its memory of answered requests had no end;
+an answer of the screening and a delivery without a receipt could never count as done, because their reference was empty.
+
+**Open:** connectors with money (the keys of the instructions are not handed over: FWA-06), the gate itself (CR-0019),
+files (`webhook-generic`: the contract gives the gate no target and no stream), callbacks, reading foreign messages in a
+process of their own (`CNX-057`).
+
 ## Tests that end with the calendar
 
 The ledger compares a hold with the clock of its server. `movement` tests place holds until 2027-04-14 and one until

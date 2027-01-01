@@ -25,14 +25,14 @@ impl Program {
     /// nothing.
     pub fn health(&self, deep: bool, now_ms: u64, gate: &mut dyn Gate) -> Health {
         let mut health = Health {
-            state: if self.configs.is_empty() {
+            state: if self.configured().is_none() {
                 "limited"
             } else {
                 "ok"
             },
             version: self.manifest.version,
             build_id: self.manifest.build_id,
-            config_version: self.configs.last().cloned(),
+            config_version: self.configured(),
             external_checked_at_ms: None,
         };
         if deep {

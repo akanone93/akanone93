@@ -31,6 +31,9 @@
 mod authority;
 #[path = "../../../parts/people/tests/harness/mod.rs"]
 mod harness;
+#[expect(clippy::duplicate_mod, reason = "it writes certificates of its own")]
+#[path = "../../../kit/partner/tests/rig/mod.rs"]
+mod rig;
 #[path = "../../../parts/identity/src/sim.rs"]
 mod sim;
 #[path = "../../../parts/people/tests/harness/watch.rs"]
@@ -215,16 +218,18 @@ fn document(build: &[u8]) -> Value {
 
 /// The release file as `config.WatchSnapshots` answers, signed by the two persons of
 /// `signers`.
-fn release(document: &Value, signers: [(&str, u8); 2]) -> Vec<u8> {
-    let content = configuration::json::canonical(document).into_bytes();
+fn release(documents: &[(&str, &Value)], signers: [(&str, u8); 2]) -> Vec<u8> {
     let at = Instant::from_unix_millis(SystemClock.now().unix_millis() - 10_000).unwrap();
-    let members = [Member {
-        kind: "connectors".to_owned(),
-        name: "sample".to_owned(),
-        number: 1,
-        content: content.clone(),
-        author: AUTHOR.to_owned(),
-    }];
+    let members: Vec<Member> = documents
+        .iter()
+        .map(|(name, document)| Member {
+            kind: "connectors".to_owned(),
+            name: (*name).to_owned(),
+            number: 1,
+            content: configuration::json::canonical(document).into_bytes(),
+            author: AUTHOR.to_owned(),
+        })
+        .collect();
     let signed = Content {
         release: RELEASE.to_owned(),
         digest: digest_of(&members),
@@ -245,38 +250,39 @@ fn release(document: &Value, signers: [(&str, u8); 2]) -> Vec<u8> {
         .unwrap(),
         signed_at: at,
     });
-    let sum = Hash::parse(&hex(digest(&SHA256, &content).as_ref())).unwrap();
+    let sum = |m: &Member| Hash::parse(&hex(digest(&SHA256, &m.content).as_ref())).unwrap();
     let kind = Code::parse("connectors").unwrap();
-    let name = Code::parse("sample").unwrap();
+    let document = |m: &Member| ConfigDocument {
+        version_id: RELEASE.parse().unwrap(),
+        kind: kind.clone(),
+        name: Code::parse(&m.name).unwrap(),
+        number: 1,
+        schema_version: 1,
+        content: Base64::parse(&base64(&m.content)).unwrap(),
+        content_hash: sum(m),
+    };
+    let member = |m: &Member| ConfigReleaseMember {
+        kind: kind.clone(),
+        name: Code::parse(&m.name).unwrap(),
+        number: 1,
+        author_id: AUTHOR.parse().unwrap(),
+    };
     let answer = WatchSnapshotsResponse {
         snapshots: vec![ConfigSnapshot {
             number: 1,
             created_at: at,
-            documents: vec![ConfigDocument {
-                version_id: RELEASE.parse().unwrap(),
-                kind: kind.clone(),
-                name: name.clone(),
-                number: 1,
-                schema_version: 1,
-                content: Base64::parse(&base64(&content)).unwrap(),
-                content_hash: sum.clone(),
-            }],
+            documents: members.iter().map(document).collect(),
             evidence: vec![ConfigReleaseEvidence {
                 release_id: RELEASE.parse().unwrap(),
                 cell_id: CELL.parse().unwrap(),
                 change_id: "chg_01jv000000e00800000000000d".parse().unwrap(),
                 signatures: signatures.to_vec(),
-                content_hashes: vec![sum],
+                content_hashes: members.iter().map(sum).collect(),
                 effective_at: at,
                 effect: ConfigEffect::Loosens,
                 not_before: at,
                 preparer_id: AUTHOR.parse().unwrap(),
-                members: vec![ConfigReleaseMember {
-                    kind,
-                    name,
-                    number: 1,
-                    author_id: AUTHOR.parse().unwrap(),
-                }],
+                members: members.iter().map(member).collect(),
             }],
         }],
         switches: Vec::new(),
@@ -302,7 +308,7 @@ fn files(installation: &Installation, release: &[u8], line: u8) {
 }
 
 /// The settings and keys of `wallet-connector`.
-fn connector(db: &TestDb, program: SocketAddr) -> Installation {
+fn connector(db: &TestDb, programs: &str) -> Installation {
     let binary = built("connector-part", "wallet-connector");
     let installation = Installation::new(db, Module::Connectors, binary);
     let folder = &installation.folder;
@@ -315,7 +321,7 @@ fn connector(db: &TestDb, program: SocketAddr) -> Installation {
         .map(|line| format!("{line}\n"))
         .chain([format!(
             "cell.institution = {INSTITUTION}\nrelease.file = {at}/release.json\n\
-             program.address = {program}\n"
+             programs = {programs}\n"
         )])
         .collect();
     std::fs::write(&file, settings).unwrap();
@@ -381,6 +387,19 @@ impl Identity {
         (answer.status == 200).then_some(answer.body)
     }
 
+    /// Hands an SMS to a connector.
+    async fn send(&self, connector: &str, key: &str, content: &Value) -> Option<Value> {
+        let content = content.to_string();
+        let tag = hmac::sign(
+            &hmac::Key::new(hmac::HMAC_SHA256, &[7; 32]),
+            content.as_bytes(),
+        );
+        let body = json!({"connectorId": connector, "operation": "Send", "requestKey": key,
+            "contentHash": hex(tag.as_ref()), "purpose": "sign_in", "contentParts": [content]});
+        let answer = self.call(body.to_string().as_bytes(), key).await?;
+        serde_json::from_slice(&answer).ok()
+    }
+
     /// Whether a code may leave for this number: the rule of `identity` with its settings.
     async fn may_send(&self, number: &str) -> bool {
         let (body, key) = self
@@ -426,7 +445,7 @@ fn build_of(binary: &str) -> Vec<u8> {
 async fn the_answer_of_a_connector_program_decides_whether_a_code_may_leave() {
     let db = database().await;
     let listen = free_port();
-    let installation = connector(&db, listen);
+    let installation = connector(&db, &format!("sample={listen}"));
     let name = home(SAMPLE).identity(SAMPLE);
     let folder = installation.folder.join("sample");
     let own = installation.authority.issue(&[&name], NOW);
@@ -436,7 +455,11 @@ async fn the_answer_of_a_connector_program_decides_whether_a_code_may_leave() {
     // The folder outlives a run; the outbox of this one starts empty.
     drop(std::fs::remove_file(folder.join("outbox")));
     let document = document(&build_of(sample.binary));
-    files(&installation, &release(&document, SIGNERS), LINE);
+    files(
+        &installation,
+        &release(&[("sample", &document)], SIGNERS),
+        LINE,
+    );
     let simulator = sample.start();
     let _watch = watch::start(&db, &installation);
     let running = installation.start();
@@ -454,18 +477,10 @@ async fn the_answer_of_a_connector_program_decides_whether_a_code_may_leave() {
     assert!(identity.may_send(UNCHANGED).await);
 
     // An SMS goes the same way and reaches the outbox of the simulator alone.
-    let content = json!({"message_id": "msg_1", "to": UNCHANGED, "text": "424242"}).to_string();
+    let content = json!({"message_id": "msg_1", "to": UNCHANGED, "text": "424242"});
     let key = "00000000-0000-7000-8000-000000000001";
-    let tag = hmac::sign(
-        &hmac::Key::new(hmac::HMAC_SHA256, &[7; 32]),
-        content.as_bytes(),
-    );
-    let body = json!({"connectorId": "sample", "operation": "Send", "requestKey": key,
-        "contentHash": hex(tag.as_ref()), "purpose": "sign_in", "contentParts": [content]})
-    .to_string();
     for _ in 0..2 {
-        let answer = identity.call(body.as_bytes(), key).await.unwrap();
-        let answer: Value = serde_json::from_slice(&answer).unwrap();
+        let answer = identity.send("sample", key, &content).await.unwrap();
         assert_eq!(answer["class"], "CONNECTOR_ANSWER_CLASS_DONE");
     }
     let outbox = std::fs::read_to_string(folder.join("outbox")).unwrap();
@@ -510,6 +525,144 @@ async fn the_answer_of_a_connector_program_decides_whether_a_code_may_leave() {
     assert!(!identity.may_send(UNCHANGED).await);
 }
 
+/// The signed document of a gateway for SMS: no simulator, with a program and a gate of its own.
+fn sms_document(build: &[u8]) -> Value {
+    // The packages of the workspace share one version.
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+    let build = hex(build);
+    let operation = |name: &str| {
+        json!({"name": name, "way": "call", "value": false, "purposes": ["sign_in"],
+            "largest_amounts": [], "per_minute": {"number": 1000, "amounts": []},
+            "timeout": "3 s", "not_found_after": "1 min", "kept_for": "30 d",
+            "expected_duration": "1 s", "enquiry": "supported", "messages": [{}]})
+    };
+    json!({
+        "connector_id": "sms", "types": ["message_delivery"], "use": "active",
+        "program": rig::home("connector-sms").identity(Part::Shared("connector-sms")),
+        "gate": rig::home("connector-sms").identity(Part::Shared("gate-sms")),
+        "version": VERSION, "build_id": build,
+        "manifest": {
+            "name": "connector-sms-http", "version": VERSION, "build_id": build,
+            "contract_version": "1.0", "simulator": false,
+            "settings_schema": {"type": "object", "properties": {}},
+            "addresses": [{"name": "main", "host": "sms.example.org", "port": 443,
+                "transport": "https", "private": false}],
+            "credentials": [{"name": "token", "format": "bearer"}],
+            "types": [{"type": "message_delivery",
+                "operations": [operation("Send"), operation("GetStatus")],
+                "callbacks": [], "files": []}],
+        },
+        "settings": {}, "files": [], "translations": [], "hours": [],
+    })
+}
+
+// Verifies: CNX-001, CNX-002, CNX-013, CNX-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_connectors_work_beside_each_other_and_an_unclear_answer_is_asked_about() {
+    let db = database().await;
+    let (here, there) = (free_port(), free_port());
+    let installation = connector(&db, &format!("sample={here} sms={there}"));
+    let name = home(SAMPLE).identity(SAMPLE);
+    let certified = |folder: &Path, name: &str| {
+        let own = installation.authority.issue(&[name], NOW);
+        installation.authority.folder(folder, &own)
+    };
+    let folder = installation.folder.join("sample");
+    certified(&folder.join("certificates"), &name);
+    let sample = Sample::new(folder.clone(), here);
+    drop(std::fs::remove_file(folder.join("outbox")));
+
+    // The gateway takes the message `lost` and its answer never arrives.
+    let outside: rig::Outside = Box::new(|operation, body| {
+        let asked: Value = serde_json::from_slice(body).unwrap();
+        if operation == "Send" && asked["text"] == "lost" {
+            return Err(json!({"written": true}));
+        }
+        let said = json!({"id": asked["id"], "state": "queued", "message": "G-1", "parts": 1});
+        Ok((200, said.to_string().into_bytes()))
+    });
+    let sms = installation.folder.join("sms");
+    let names = ["gate-sms", "connector-sms"];
+    let [gate, program] = names.map(|name| {
+        certified(
+            &sms.join(name),
+            &rig::home(name).identity(Part::Shared(name)),
+        )
+    });
+    let (gate, address) = rig::Gate::open(gate, names, outside).await;
+    let binary = built("connector-sms-http", "connector-sms-http");
+    let settings = format!(
+        "cell.id = {CELL}\ncell.environment = test\nconnector.id = sms\nserver.listen = {there}\n\
+         gate.address = {address}\ncertificates.folder = {}\n",
+        program.display()
+    );
+    std::fs::write(sms.join("conf"), settings).unwrap();
+    let log = std::fs::File::create(sms.join("log")).unwrap();
+    let mut command = Command::new(binary);
+    command
+        .arg(sms.join("conf"))
+        .env_clear()
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(log));
+    let _program = command.spawn().map(Running).unwrap();
+
+    let first = document(&build_of(sample.binary));
+    let second = sms_document(&build_of(binary));
+    let content = configuration::json::canonical(&second);
+    let sum = digest(&SHA256, content.as_bytes());
+    let now = SystemClock.now().to_string();
+    *gate.state.lock().unwrap() = json!({"registrationDigest": base64(sum.as_ref()),
+        "version": "1.0.0", "connectionsOpen": 1, "connectionsExpected": 1,
+        "credentials": [{"name": "token", "format": "bearer", "fingerprint": "none",
+            "state": "GATE_CREDENTIAL_STATE_CURRENT", "testedAt": now}]});
+    let release = release(&[("sample", &first), ("sms", &second)], SIGNERS);
+    files(&installation, &release, LINE);
+    let _watch = watch::start(&db, &installation);
+    let _running = installation.start();
+    let identity = Identity::new(&installation);
+
+    // The simulator is away: the other connector opens all the same.
+    let until = Instant::from_unix_millis(SystemClock.now().unix_millis() + 60_000).unwrap();
+    let content = |text: &str| {
+        json!({"message_id": "msg_1", "channel": "sms", "to": "+12025550123", "text": text,
+            "data": [], "priority": "high", "valid_until": until.to_string(),
+            "contains_code": true})
+    };
+    let key = |number: u32| format!("00000000-0000-7000-8000-0000000001{number:02}");
+    let started = Timer::now();
+    let mut number = 0;
+    loop {
+        let answer = identity.send("sms", &key(number), &content("first")).await;
+        if answer.is_some_and(|a| a["class"] == "CONNECTOR_ANSWER_CLASS_DONE") {
+            break;
+        }
+        number += 1;
+        let log = || std::fs::read_to_string(installation.folder.join("log")).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(20), "{}", log());
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    let heard = gate.heard();
+    assert_eq!(heard.len(), 1, "one message for one request: {heard:?}");
+
+    let answer = identity.send("sms", &key(90), &content("lost")).await;
+    assert!(
+        answer.is_none_or(|a| a["class"] != "CONNECTOR_ANSWER_CLASS_DONE"),
+        "nobody knows"
+    );
+    let sent = gate.heard();
+    let again = sent.iter().filter(|one| one["operation"] == "Send");
+    assert_eq!(again.count(), 1, "never sent again: {sent:?}");
+
+    let _simulator = sample.start();
+    identity.open().await;
+    assert!(
+        !folder.join("outbox").exists() || {
+            let outbox = std::fs::read_to_string(folder.join("outbox")).unwrap();
+            outbox.is_empty()
+        }
+    );
+}
+
 /// The end of a start that must not succeed, with what the program said.
 fn refused(installation: &Installation) -> String {
     let log = installation.folder.join("log");
@@ -532,20 +685,40 @@ fn refused(installation: &Installation) -> String {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_that_is_not_signed_or_a_simulator_in_live_starts_nothing() {
     let db = database().await;
-    let installation = connector(&db, free_port());
-    let good = release(&document(&[1; 32]), SIGNERS);
+    let installation = connector(&db, &format!("sample={}", free_port()));
+    let good = release(&[("sample", &document(&[1; 32]))], SIGNERS);
     let stranger = [SIGNERS[0], (SIGNERS[1].0, 99)];
-    let unsigned = "keys: the release of the connector";
+    let unsigned = "keys: the release of the connectors";
 
     files(&installation, &good, 99);
     assert!(refused(&installation).contains(unsigned), "another line");
-    files(&installation, &release(&document(&[1; 32]), stranger), LINE);
+    files(
+        &installation,
+        &release(&[("sample", &document(&[1; 32]))], stranger),
+        LINE,
+    );
     assert!(refused(&installation).contains(unsigned), "another person");
     files(&installation, &good, LINE);
     let file = installation.folder.join("release.json");
     let changed = String::from_utf8(good.clone()).unwrap() + " ";
     std::fs::write(&file, changed).unwrap();
     assert!(refused(&installation).contains(unsigned), "changed after");
+    // A connector without an address, and a program under the name of another.
+    let mut other = document(&[1; 32]);
+    other["program"] = "spiffe://x/y".into();
+    files(
+        &installation,
+        &release(&[("sample", &other)], SIGNERS),
+        LINE,
+    );
+    assert!(refused(&installation).contains("the names of a program"));
+    let second = sms_document(&[1; 32]);
+    let two = release(
+        &[("sample", &document(&[1; 32])), ("sms", &second)],
+        SIGNERS,
+    );
+    files(&installation, &two, LINE);
+    assert!(refused(&installation).contains("an address for each connector"));
     std::fs::remove_file(installation.folder.join("release.json.sig")).unwrap();
     // The sandbox may refuse before the release is read: it is no start either way.
     refused(&installation);

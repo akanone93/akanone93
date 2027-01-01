@@ -245,6 +245,12 @@ pub trait Operation {
     fn read(request: &Self::Request, answer: &RawAnswer, cx: &ReadContext)
     -> Reading<Self::Answer>;
 
+    /// Says what stands in the answer to an enquiry whose request is no longer known here.
+    #[must_use]
+    fn read_outcome(_: &RawAnswer, _: &ReadContext) -> Reading<Self::Answer> {
+        Reading::Unknown
+    }
+
     /// Writes the question about an earlier request. It never executes anything.
     fn enquiry(cx: &WriteContext) -> Message;
 }

@@ -84,6 +84,10 @@ impl Operation for SendPayment {
     /// The network repeats only the reference. An answer about another payment, about several,
     /// or about a whole group says nothing that is certain of this one.
     fn read(_: &Payment, answer: &RawAnswer, cx: &ReadContext) -> Reading<Settled> {
+        Self::read_outcome(answer, cx)
+    }
+
+    fn read_outcome(answer: &RawAnswer, cx: &ReadContext) -> Reading<Settled> {
         let Ok((found, _)) = statuses(&answer.raw) else {
             return Reading::Unknown;
         };

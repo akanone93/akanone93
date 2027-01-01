@@ -12,8 +12,8 @@ use std::time::Duration;
 use connectors::{
     ConnectorAnswerClass, ConnectorCredentialAction, ConnectorCredentialState, ConnectorDetail,
     ConnectorInboundAnswer, CredentialReport, Description, Exchange, FileRead, GateAnswer,
-    HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later, ListedFile, NewTarget, Program, Raw,
-    Reading, Reply,
+    HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later, ListedFile, Masking, Message, NewTarget,
+    Program, Raw, Reading, Reply,
 };
 use kit_contract::{PersonalText, Value};
 use kit_flow::{Boundaries, Boundary, Moment};
@@ -30,6 +30,23 @@ pub(crate) const SAMPLE: Part = Part::Shared("connector-sample");
 /// The name under which the simulator stands for its gate.
 const SAMPLE_GATE: Part = Part::Shared("connector-sample-gate");
 const CONNECTOR_SERVICE: &str = "connector.v1.ConnectorService";
+
+/// The names of the program and of the gate of a connector, if these are their identities: the
+/// simulator, or the two that carry the ID of the connector.
+pub(crate) fn pair(home: Home, connector: &str, program: &str, gate: &str) -> Option<(Part, Part)> {
+    let same = |(a, b): (Part, Part)| home.identity(a) == program && home.identity(b) == gate;
+    if same((SAMPLE, SAMPLE_GATE)) {
+        return Some((SAMPLE, SAMPLE_GATE));
+    }
+    // A name that is made at the start, once for each connector, lives as long as the program.
+    let named = |before: &str| {
+        let name = format!("{before}-{connector}").into_boxed_str();
+        Part::Shared(Box::leak(name))
+    };
+    (connector != "sample" && program.ends_with(connector))
+        .then(|| (named("connector"), named("gate")))
+        .filter(|both| same(*both))
+}
 /// The longest time of a question about the program itself.
 const ASKING: Duration = Duration::from_secs(2);
 
@@ -39,17 +56,21 @@ pub(crate) struct Remote {
     pub(crate) source: Arc<dyn CertificateSource>,
     pub(crate) home: Home,
     pub(crate) address: SocketAddr,
+    /// The program and its gate.
+    pub(crate) part: Part,
+    pub(crate) gate: Part,
     pub(crate) connector: String,
     /// The release whose configuration the program holds.
     pub(crate) version: String,
     pub(crate) boundaries: Boundaries,
 }
 
-/// The service and the name of an operation of a type that this transport carries.
+/// The service of an operation that this transport carries.
 fn service(operation: &str) -> Option<&'static str> {
     match operation {
         "GetSimStatus" => Some("connector.v1.SimStatusService"),
-        "Send" => Some("connector.v1.MessageDeliveryService"),
+        "GetStatus" | "Send" => Some("connector.v1.MessageDeliveryService"),
+        "GetListEntry" | "ScreenParty" | "ScreenPayment" => Some("connector.v1.ScreeningService"),
         _ => None,
     }
 }
@@ -66,6 +87,39 @@ fn accepted<T: kit_contract::Wire>(text: String) -> Option<T> {
     T::accept(Value::String(text)).ok()
 }
 
+fn hex_of(bytes: &[u8]) -> String {
+    let digit = |four: u8| char::from_digit(u32::from(four), 16);
+    let both = bytes.iter().flat_map(|byte| [byte >> 4, byte & 15]);
+    both.filter_map(digit).collect()
+}
+
+/// What the program recorded about the messages; nothing where it is not whole.
+fn record(messages: &Json) -> Option<Masking> {
+    let one = |message: &Json| {
+        Some(Message {
+            sent: match text(message, "direction")? {
+                "MESSAGE_DIRECTION_SENT" => true,
+                "MESSAGE_DIRECTION_RECEIVED" => false,
+                _ => return None,
+            },
+            at: text(message, "at")?.to_owned(),
+            sha256: hex_of(&digest_of(message, "sha256")?),
+            body_parts: vec![text(message, "maskedBody").unwrap_or_default().to_owned()],
+        })
+    };
+    let masked = messages.as_array()?.iter().map(one);
+    let masked: Vec<Message> = masked.collect::<Option<_>>()?;
+    let hash = |sent: bool| {
+        let found = masked.iter().find(|m| m.sent == sent);
+        found.map_or_else(String::new, |m| m.sha256.clone())
+    };
+    Some(Masking {
+        request_hash: hash(true),
+        answer_hash: hash(false),
+        masked,
+    })
+}
+
 /// What the envelope of an answer says.
 fn reply(outcome: &Json, content: Vec<PersonalText>) -> Option<Reply> {
     let class = text(outcome, "class")?;
@@ -78,13 +132,16 @@ fn reply(outcome: &Json, content: Vec<PersonalText>) -> Option<Reply> {
         class,
         detail,
         repeat_useful: outcome.get("repeatUseful") == Some(&Json::Bool(true)),
-        retry_after: None,
+        retry_after: match text(outcome, "retryAfter") {
+            Some(at) => Some(accepted::<Instant>(at.to_owned())?),
+            None => None,
+        },
         expected_by: None,
         external_ref: text(outcome, "externalRef").map(str::to_owned),
         external_code: text(outcome, "externalCode").map(str::to_owned),
-        statement: None,
+        statement: text(outcome, "statement").map(str::to_owned),
         content,
-        record: None,
+        record: outcome.get("messages").and_then(record).map(Box::new),
     })
 }
 
@@ -136,7 +193,11 @@ fn credential(value: &Json) -> Option<CredentialReport> {
 impl Remote {
     /// The identity that the handshake demands of the program.
     pub(crate) fn expected(&self) -> String {
-        self.home.identity(SAMPLE)
+        self.home.identity(self.part)
+    }
+
+    pub(crate) fn is_sample(&self) -> bool {
+        self.part == SAMPLE
     }
 
     async fn call(
@@ -147,7 +208,7 @@ impl Remote {
         time: Duration,
     ) -> Option<Json> {
         let target = Target {
-            part: SAMPLE,
+            part: self.part,
             address: self.address,
             service,
             boundaries: self.boundaries.clone(),
@@ -226,9 +287,9 @@ impl Remote {
         Some(HealthAnswer {
             state,
             said: Description {
-                // The simulator has no gate of its own: it plays it, under this name, which
-                // no certificate proves (the database demands a name beside the program).
-                gate: self.home.identity(SAMPLE_GATE),
+                // The program proves the certificate of its gate at every call and names this
+                // one only; the simulator plays its gate itself.
+                gate: self.home.identity(self.gate),
                 types,
                 version: text(&health, "version")?.to_owned(),
                 build_id: digest_of(&health, "buildId")?,
@@ -262,6 +323,30 @@ impl Remote {
         let body = request_of(envelope, &content)?;
         let answer = self.call(service, &request.operation, &body, left).await?;
         answered(&answer, &request.request_key)
+    }
+
+    /// Asks the program what became of an earlier request.
+    async fn inquired(&self, inquiry: Inquiry) -> Option<Reply> {
+        let left = inquiry.deadline.unix_millis();
+        let left = left.saturating_sub(SystemClock.now().unix_millis());
+        let left = Duration::from_millis(u64::try_from(left).ok()?);
+        let (key, number) = (&inquiry.request_key, inquiry.request_number);
+        let mut enquiry = json!({
+            "enquiredKey": key, "enquiredNumber": number.to_string(),
+            "firstSentAt": inquiry.first_sent_at.to_string(),
+            "lastSentAt": inquiry.last_sent_at.to_string(),
+            "wasAccepted": inquiry.was_accepted,
+        });
+        if let Some(at) = inquiry.not_after {
+            let fields = enquiry.as_object_mut()?;
+            fields.insert("notAfter".to_owned(), at.to_string().into());
+        }
+        let body = json!({
+            "context": self.context(key, number, 1, inquiry.deadline),
+            "enquiredOperation": inquiry.operation, "enquiry": enquiry,
+        });
+        let answer = self.call(CONNECTOR_SERVICE, "GetOutcome", &body, left);
+        answered(&answer.await?, key)
     }
 
     async fn held(&self) -> Option<Vec<CredentialReport>> {
@@ -298,8 +383,8 @@ impl Program for Remote {
         Box::pin(self.sent(request))
     }
 
-    fn enquire(&self, _: Inquiry) -> Later<'_, Option<Reply>> {
-        none()
+    fn enquire(&self, inquiry: Inquiry) -> Later<'_, Option<Reply>> {
+        Box::pin(self.inquired(inquiry))
     }
 
     fn read_callback(&self, _: Raw) -> Later<'_, Option<Reading>> {

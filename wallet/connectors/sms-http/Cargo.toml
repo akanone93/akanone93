@@ -13,6 +13,20 @@ workspace = "../../backend"
 [lints]
 workspace = true
 
+[[bin]]
+name = "connector-sms-http"
+path = "src/main.rs"
+
 [dependencies]
 kit-connector = { path = "../../backend/kit/connector" }
+kit-ids = { path = "../../backend/kit/ids" }
+kit-partner = { path = "../../backend/kit/partner" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+bytes = { version = "1.12", default-features = false }
+kit-request = { path = "../../backend/kit/request", default-features = false }
+kit-wire = { path = "../../backend/kit/wire" }
+proofs = { path = "../../proofs" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "net", "rt-multi-thread", "time"] }

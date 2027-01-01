@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The one connector of this program: a signed release of `configuration` in a file, in the
-//! form of the answer of `config.WatchSnapshots`, with the signature of the release line
-//! beside it. The document of the connector in it is the registration.
+//! The connectors of this program: a signed release of `configuration` in a file, in the form of
+//! the answer of `config.WatchSnapshots`, with the signature of the release line beside it. Each
+//! document of a connector in it is a registration.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -24,11 +24,34 @@ use crate::bytes::unbase64;
 /// Longer releases are not read.
 const MAX_BYTES: usize = 256 * 1024;
 /// The operations that change nothing; every other one is recorded as an effect.
-const READINGS: [&str; 1] = ["GetSimStatus"];
+const READINGS: [&str; 16] = [
+    "CheckPayee",
+    "GetListEntry",
+    "GetPayment",
+    "GetRates",
+    "GetSimStatus",
+    "GetStatement",
+    "GetStatus",
+    "ListBillers",
+    "ListParticipants",
+    "LookUpBusiness",
+    "LookUpPerson",
+    "LookUpReported",
+    "ResolveAlias",
+    "ScreenParty",
+    "ScreenPayment",
+    "ValidateReference",
+];
 
 /// A release that two persons and the release line have signed for this cell.
-pub(crate) struct Loaded {
+pub(crate) struct Release {
     pub(crate) signed: Signed,
+    /// Its connectors, each with another ID.
+    pub(crate) connectors: Vec<Loaded>,
+}
+
+/// One connector of a release.
+pub(crate) struct Loaded {
     pub(crate) registration: Registration,
     pub(crate) r#use: ConnectorUse,
     /// The signed document, as the program gets it as its configuration.
@@ -77,7 +100,7 @@ pub(crate) fn trust(folder: &Path, cell: Cell) -> Option<KeyList> {
 
 /// The release in this file; nothing if a signature is missing or foreign, or if the file
 /// holds anything that this program cannot serve.
-pub(crate) fn load(file: &Path, trust: &KeyList) -> Option<Loaded> {
+pub(crate) fn load(file: &Path, trust: &KeyList) -> Option<Release> {
     let bytes = std::fs::read(file).ok().filter(|b| b.len() <= MAX_BYTES)?;
     let line = std::fs::read_to_string(signature(file)).ok()?;
     let line = hex(line.strip_suffix('\n').unwrap_or(&line))?;
@@ -93,7 +116,12 @@ pub(crate) fn load(file: &Path, trust: &KeyList) -> Option<Loaded> {
         return None;
     };
     let signed = proven(snapshot, evidence, trust)?;
-    registered(signed)
+    let connectors = signed.members.iter().filter(|m| m.kind == "connectors");
+    let connectors = connectors.map(|member| registered(&signed, member));
+    let connectors: Vec<Loaded> = connectors.collect::<Option<_>>()?;
+    let names = connectors.iter().map(|one| &one.registration.connector_id);
+    let different = names.collect::<BTreeSet<_>>().len() == connectors.len();
+    (different && !connectors.is_empty()).then_some(Release { signed, connectors })
 }
 
 fn proven(
@@ -201,12 +229,8 @@ fn operation(said: &Json) -> Option<OperationSpec> {
     })
 }
 
-/// The registration of the one connector of the release.
-fn registered(signed: Signed) -> Option<Loaded> {
-    let mut found = signed.members.iter().filter(|m| m.kind == "connectors");
-    let (Some(member), None) = (found.next(), found.next()) else {
-        return None;
-    };
+/// The registration of one connector of the release.
+fn registered(signed: &Signed, member: &Member) -> Option<Loaded> {
     let document = configuration::json::parse(&member.content)?;
     let manifest = document.get("manifest")?;
     // Callbacks, files, translations and hours have no owner or transport here.
@@ -253,6 +277,5 @@ fn registered(signed: Signed) -> Option<Loaded> {
         document: String::from_utf8(member.content.clone()).ok()?,
         simulator: manifest.get("simulator") != Some(&Json::Bool(false)),
         registration,
-        signed,
     })
 }

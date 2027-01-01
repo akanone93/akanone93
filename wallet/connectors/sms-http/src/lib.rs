@@ -11,6 +11,10 @@ use kit_connector::{
 };
 use serde_json::{Value, json};
 
+/// After this time a message that the gateway does not know never reached it.
+pub const NOT_FOUND_AFTER_MS: u64 = 60_000;
+const NOT_KNOWN: &str = "not_known";
+
 /// What this program says about itself (contract §7).
 pub const MANIFEST: Manifest = Manifest {
     name: "sms-http",
@@ -19,22 +23,40 @@ pub const MANIFEST: Manifest = Manifest {
     contract_version: "1.0",
     types: &["message_delivery"],
     simulator: false,
-    operations: &[OperationDecl {
-        name: "Send",
-        value: false,
-        effect: true,
-        timeout_ms: 5_000,
-        not_found_after_ms: 60_000,
-        kept_for_ms: 86_400_000,
-        enquiry: Enquiry::Supported,
-        per_minute: 6_000,
-        minute_amounts: &[],
-        largest_amounts: &[],
-        places: None,
-        fixed: &[],
-        absent: &[],
-    }],
+    operations: &[
+        OperationDecl {
+            name: "Send",
+            value: false,
+            effect: true,
+            timeout_ms: 5_000,
+            not_found_after_ms: NOT_FOUND_AFTER_MS,
+            kept_for_ms: 86_400_000,
+            enquiry: Enquiry::Supported,
+            per_minute: 6_000,
+            minute_amounts: &[],
+            largest_amounts: &[],
+            places: None,
+            fixed: &[],
+            absent: &[],
+        },
+        OperationDecl {
+            name: "GetStatus",
+            value: false,
+            effect: false,
+            timeout_ms: 5_000,
+            not_found_after_ms: NOT_FOUND_AFTER_MS,
+            kept_for_ms: 86_400_000,
+            enquiry: Enquiry::StatementOnly,
+            per_minute: 6_000,
+            minute_amounts: &[],
+            largest_amounts: &[],
+            places: None,
+            fixed: &[],
+            absent: &[],
+        },
+    ],
     refusals: &[
+        (NOT_KNOWN, "NOT_KNOWN"),
         ("address_unknown", "ADDRESS_UNKNOWN"),
         ("address_blocked", "ADDRESS_BLOCKED"),
         ("rejected", "REJECTED"),
@@ -79,6 +101,96 @@ pub struct Taken {
 /// The operation.
 pub struct Send;
 
+/// The question what became of a message.
+#[derive(Clone, Debug)]
+pub struct Asked {
+    /// The key under which it was sent.
+    pub key: String,
+    /// Whether it was sent so long ago that it can no longer be on its way.
+    pub late: bool,
+}
+
+impl Intended for Asked {
+    fn intended(&self) -> Option<(u64, &str, &str)> {
+        None
+    }
+}
+
+/// Where a message is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Status {
+    /// `queued`, `sent`, `delivered`, `failed` or `expired`.
+    pub state: &'static str,
+    /// Why it was not delivered.
+    pub reason: Option<&'static str>,
+}
+
+/// The question for the state.
+pub struct GetStatus;
+
+impl Operation for GetStatus {
+    type Request = Asked;
+    type Answer = Status;
+    const NAME: &'static str = "GetStatus";
+
+    fn write(request: &Asked, _: &WriteContext) -> Result<Message, RequestFault> {
+        let length = request.key.len();
+        if !(1..=64).contains(&length) {
+            return Err(RequestFault);
+        }
+        Ok(asking(&request.key))
+    }
+
+    fn read(request: &Asked, answer: &RawAnswer, cx: &ReadContext) -> Reading<Status> {
+        let text = |name: &str| answer.body.get(name).and_then(Value::as_str);
+        // An answer about another message says nothing about this one.
+        if text("id").is_some_and(|id| id != request.key) {
+            return Reading::Unknown;
+        }
+        let state = match text("state") {
+            Some("queued") => "queued",
+            Some("sent") => "sent",
+            Some("delivered") => "delivered",
+            Some("failed") => "failed",
+            Some("expired") => "expired",
+            Some("unknown") if request.late => {
+                return Reading::Refused {
+                    code: NOT_KNOWN.to_owned(),
+                };
+            }
+            _ => return Reading::Unknown,
+        };
+        let known = [
+            "address_unknown",
+            "address_blocked",
+            "rejected",
+            "phone_off",
+        ];
+        let reason = text("reason").map(|r| known.into_iter().find(|k| *k == r));
+        Reading::Done {
+            answer: Status {
+                state,
+                reason: reason.map(|known| known.unwrap_or("other")),
+            },
+            external_ref: text("message").unwrap_or(&cx.reference).to_owned(),
+            seen: Seen::default(),
+        }
+    }
+
+    /// There is nothing to ask about a question: it is asked anew.
+    fn enquiry(_: &WriteContext) -> Message {
+        Message::default()
+    }
+}
+
+/// The question for the message with this key.
+fn asking(key: &str) -> Message {
+    let mut message = Message::default();
+    message.body.insert("id".to_owned(), key.into());
+    message.open = &["id"];
+    message
+}
+
 fn is_phone(text: &str) -> bool {
     let digits = text.strip_prefix('+').unwrap_or("");
     (8..=15).contains(&digits.len())
@@ -117,7 +229,11 @@ impl Operation for Send {
         })
     }
 
-    fn read(_: &Sms, answer: &RawAnswer, _: &ReadContext) -> Reading<Taken> {
+    fn read(_: &Sms, answer: &RawAnswer, cx: &ReadContext) -> Reading<Taken> {
+        Self::read_outcome(answer, cx)
+    }
+
+    fn read_outcome(answer: &RawAnswer, _: &ReadContext) -> Reading<Taken> {
         let text = |name: &str| answer.body.get(name).and_then(Value::as_str);
         let owned = |name: &str| text(name).map(str::to_owned);
         match text("state") {
@@ -146,11 +262,7 @@ impl Operation for Send {
     }
 
     fn enquiry(cx: &WriteContext) -> Message {
-        let mut message = Message::default();
-        let id = cx.reference.clone().into();
-        message.body.insert("id".to_owned(), id);
-        message.open = &["id"];
-        message
+        asking(&cx.reference)
     }
 }
 

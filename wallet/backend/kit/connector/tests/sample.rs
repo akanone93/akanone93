@@ -184,7 +184,7 @@ fn program() -> Program {
         ])
         .unwrap(),
     };
-    let mut program = Program::new(MANIFEST, "net-a", trust);
+    let program = Program::new(MANIFEST, "net-a", trust);
     program.configure("v1", &serde_json::Map::new());
     program
 }
@@ -261,7 +261,7 @@ fn payment() -> Payment {
     }
 }
 
-fn pay(program: &mut Program, far: &mut Far, envelope: &Envelope) -> (Class, Option<Detail>) {
+fn pay(program: &Program, far: &mut Far, envelope: &Envelope) -> (Class, Option<Detail>) {
     let n: u8 = envelope.request_key.get(34..).unwrap().parse().unwrap();
     let (instruction, permit) = statements(n, 2);
     let both = Some((instruction.as_str(), permit.as_str()));
@@ -272,7 +272,7 @@ fn pay(program: &mut Program, far: &mut Far, envelope: &Envelope) -> (Class, Opt
 // Verifies: CNX-092, CNX-022, CNX-030.
 #[test]
 fn nothing_leaves_for_another_place_time_or_without_its_permit() {
-    let (mut program, mut far) = (program(), Far::default());
+    let (program, mut far) = (program(), Far::default());
     let not_sent = |detail| (Class::NotSent, Some(detail));
     let changed = |change: fn(&mut Envelope)| {
         let mut envelope = envelope(1);
@@ -292,7 +292,7 @@ fn nothing_leaves_for_another_place_time_or_without_its_permit() {
         ),
         (changed(|e| e.deadline_ms = NOW), Detail::Expired),
     ] {
-        assert_eq!(pay(&mut program, &mut far, &envelope), not_sent(detail));
+        assert_eq!(pay(&program, &mut far, &envelope), not_sent(detail));
     }
     let good = statements(1, 2);
     let other = statements(2, 2);
@@ -327,17 +327,14 @@ fn nothing_leaves_for_another_place_time_or_without_its_permit() {
 // Verifies: CNX-010, CNX-013.
 #[test]
 fn a_repeat_pays_once_and_a_lost_answer_is_unknown() {
-    let (mut program, mut far) = (program(), Far::default());
-    assert_eq!(
-        pay(&mut program, &mut far, &envelope(1)),
-        (Class::Done, None)
-    );
-    let again = pay(&mut program, &mut far, &envelope(1));
+    let (program, mut far) = (program(), Far::default());
+    assert_eq!(pay(&program, &mut far, &envelope(1)), (Class::Done, None));
+    let again = pay(&program, &mut far, &envelope(1));
     assert_eq!(again, (Class::NotSent, Some(Detail::PermitInvalid)));
     far.drop_answer = true;
-    let lost = pay(&mut program, &mut far, &envelope(2));
+    let lost = pay(&program, &mut far, &envelope(2));
     assert_eq!(lost, (Class::Unknown, Some(Detail::ConnectionLost)));
-    let again = pay(&mut program, &mut far, &envelope(2));
+    let again = pay(&program, &mut far, &envelope(2));
     assert_eq!(again.0, Class::NotSent);
     assert_eq!(far.received.len(), 2);
 }
@@ -386,7 +383,7 @@ fn only_a_certain_answer_about_this_request_ends_it() {
             answer: Some(answer),
             ..Far::default()
         };
-        assert_eq!(pay(&mut program(), &mut far, &envelope(1)), expected);
+        assert_eq!(pay(&program(), &mut far, &envelope(1)), expected);
     }
 }
 
@@ -405,8 +402,13 @@ fn not_known_is_a_proof_only_late_enough_and_while_results_are_kept() {
         was_accepted: false,
     };
     let mut ask = |earlier| {
-        let out =
-            program().enquire::<SendPayment>(&envelope(1), &payment(), earlier, NOW, &mut far);
+        let out = program().enquire::<SendPayment>(
+            &envelope(1),
+            Some(&payment()),
+            earlier,
+            NOW,
+            &mut far,
+        );
         out.class
     };
     assert_eq!(ask(earlier), Class::NotSent);

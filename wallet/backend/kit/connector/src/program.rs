@@ -3,7 +3,8 @@
 
 //! The run of a request and of an enquiry (§4, §6). One attempt, never a repeat by itself.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use aws_lc_rs::digest::{SHA256, digest};
 use proofs::{Hash, SeenResult, Word};
@@ -22,17 +23,45 @@ const OWN_MS: u64 = 300;
 
 /// A connector program: what it is and what it remembers while it runs. Nothing it holds is
 /// needed after a restart (§6.9); without its memory an answer of an enquiry about money has no
-/// statement and counts as unknown.
+/// statement and counts as unknown. Many requests run at a time; no lock is held while the
+/// external system answers.
 pub struct Program {
     pub(crate) manifest: Manifest,
     pub(crate) connector_id: String,
     pub(crate) trust: Trust,
-    pub(crate) configs: Vec<String>,
-    /// Permits under which something was written.
-    used: BTreeSet<[u8; 32]>,
-    /// Instruction and permit of each request with money, by request key.
-    issued: BTreeMap<String, (Hash, Hash)>,
+    configs: Mutex<Vec<String>>,
+    /// Permits under which something was written or is being written, until they expire.
+    used: Mutex<BTreeMap<[u8; 32], u64>>,
+    issued: Mutex<Issued>,
     pub(crate) signing: Option<Signing>,
+}
+
+/// Instruction and permit of the latest requests with money, by request key.
+#[derive(Default)]
+struct Issued {
+    of: BTreeMap<String, (Hash, Hash)>,
+    order: VecDeque<String>,
+}
+
+/// The most requests with money that are remembered for an enquiry.
+const REMEMBERED: usize = 100_000;
+
+impl Issued {
+    fn keep(&mut self, key: &str, both: (Hash, Hash)) {
+        if self.of.insert(key.to_owned(), both).is_none() {
+            self.order.push_back(key.to_owned());
+        }
+        if self.order.len() > REMEMBERED
+            && let Some(oldest) = self.order.pop_front()
+        {
+            self.of.remove(&oldest);
+        }
+    }
+}
+
+/// What is held stays whole when a thread ended with a fault: each change is one step.
+fn held<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
+    of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// An earlier request that is asked about.
@@ -71,14 +100,19 @@ fn record(message: &Message, answer: Option<&[u8]>) -> Record {
     }
 }
 
-/// Whether the answer names something else than was asked.
-fn differs(seen: &Seen, request: &impl Intended, reference: &str) -> bool {
+/// Whether the answer names something else than was asked. Money in an answer to a request that
+/// this program no longer holds cannot be compared.
+fn differs(seen: &Seen, request: Option<&impl Intended>, reference: &str) -> bool {
     let other = |named: &Option<String>, asked: &str| named.as_ref().is_some_and(|n| n != asked);
-    let money = request.intended().is_some_and(|(amount, currency, to)| {
-        seen.amount.is_some_and(|a| a != amount)
-            || other(&seen.currency, currency)
-            || other(&seen.destination, to)
-    });
+    let money = match request.map(Intended::intended) {
+        Some(Some((amount, currency, to))) => {
+            seen.amount.is_some_and(|a| a != amount)
+                || other(&seen.currency, currency)
+                || other(&seen.destination, to)
+        }
+        Some(None) => false,
+        None => seen.amount.is_some() || seen.currency.is_some() || seen.destination.is_some(),
+    };
     money || other(&seen.reference, reference)
 }
 
@@ -120,9 +154,9 @@ impl Program {
             manifest,
             connector_id: connector_id.to_owned(),
             trust,
-            configs: Vec::new(),
-            used: BTreeSet::new(),
-            issued: BTreeMap::new(),
+            configs: Mutex::default(),
+            used: Mutex::default(),
+            issued: Mutex::default(),
             signing: None,
         }
     }
@@ -142,16 +176,23 @@ impl Program {
 
     /// `Configure`: a document without a fault is taken, and the two latest versions are held.
     /// With a fault the former one stays in use.
-    pub fn configure(&mut self, version: &str, document: &Map<String, Value>) -> Vec<Finding> {
+    pub fn configure(&self, version: &str, document: &Map<String, Value>) -> Vec<Finding> {
         let found = findings(self.manifest.settings, document);
         if found.is_empty() {
-            self.configs.retain(|v| v != version);
-            self.configs.push(version.to_owned());
-            if self.configs.len() > 2 {
-                self.configs.remove(0);
+            let mut configs = held(&self.configs);
+            configs.retain(|v| v != version);
+            configs.push(version.to_owned());
+            if configs.len() > 2 {
+                configs.remove(0);
             }
         }
         found
+    }
+
+    /// The version of the configuration in use.
+    #[must_use]
+    pub fn configured(&self) -> Option<String> {
+        held(&self.configs).last().cloned()
     }
 
     fn admitted(&self, envelope: &Envelope, now_ms: u64) -> Result<(), Detail> {
@@ -162,7 +203,7 @@ impl Program {
         if other || self.manifest.simulator && envelope.env == proofs::Env::Live {
             return Err(Detail::WrongConnector);
         }
-        if !self.configs.contains(&envelope.config_version) {
+        if !held(&self.configs).contains(&envelope.config_version) {
             return Err(Detail::ConfigUnknown);
         }
         if envelope.deadline_ms <= now_ms {
@@ -171,7 +212,8 @@ impl Program {
         Ok(())
     }
 
-    /// Money leaves only with a permit for exactly this request, once.
+    /// Money leaves only with a permit for exactly this request, once. The permit counts as used
+    /// from here on, so that of two requests at a time only one goes on.
     fn permitted<R: Intended>(
         &self,
         declared: &OperationDecl,
@@ -194,7 +236,12 @@ impl Program {
                 self.trust.order(call, money, both, now_ms)
             });
         let order = order.ok_or(Detail::PermitInvalid)?;
-        if order.not_after_ms <= now_ms || self.used.contains(&order.permit_hash) {
+        let mut used = held(&self.used);
+        // An expired permit is refused by its time and need not be remembered.
+        used.retain(|_, until| *until > now_ms);
+        if order.not_after_ms <= now_ms
+            || used.insert(order.permit_hash, order.not_after_ms).is_some()
+        {
             return Err(Detail::PermitInvalid);
         }
         Ok(Some(order.permit_hash))
@@ -202,7 +249,7 @@ impl Program {
 
     /// Makes one attempt.
     pub fn execute<O: Operation>(
-        &mut self,
+        &self,
         envelope: &Envelope,
         request: &O::Request,
         statements: Option<(&str, &str)>,
@@ -225,6 +272,7 @@ impl Program {
             now_ms,
         };
         let Ok(message) = O::write(request, &cx) else {
+            self.unused(permit_hash);
             return refused(Detail::RequestInvalid);
         };
         let left = envelope.deadline_ms.saturating_sub(now_ms);
@@ -236,19 +284,19 @@ impl Program {
             deadline_ms: envelope.deadline_ms.saturating_sub((left / 10).min(OWN_MS)),
         };
         let sent = gate.exchange(&call, &message);
-        if let (Some(hash), Some(both), false) =
-            (permit_hash, statements, matches!(sent, Sent::NotWritten(_)))
-        {
-            self.used.insert(hash);
+        if matches!(sent, Sent::NotWritten(_)) {
+            self.unused(permit_hash);
+        } else if let (Some(_), Some(both)) = (permit_hash, statements) {
             let both = (Hash::of(both.0.as_bytes()), Hash::of(both.1.as_bytes()));
-            self.issued.insert(envelope.request_key.clone(), both);
+            held(&self.issued).keep(&envelope.request_key, both);
         }
+        let request = Some(request);
         let mut outcome = self.judged::<O>(declared, &sent, request, &cx.reference, now_ms);
         // "Duplicate" is never a refusal: the program asks for the first result, and the
         // statement then names the message that holds it.
         let mut said = None;
         if let Some(Reading::Duplicate) = read::<O>(&sent, request, &cx.reference) {
-            let asked = Self::ask::<O>(envelope, request, declared, now_ms, gate);
+            let asked = Self::ask::<O>(envelope, declared, now_ms, gate);
             outcome = self.judged::<O>(declared, &asked, request, &cx.reference, now_ms);
             outcome.written = true;
             said = Some(asked);
@@ -262,9 +310,15 @@ impl Program {
         outcome
     }
 
+    /// Nothing left under this permit, so it still serves.
+    fn unused(&self, permit: Option<[u8; 32]>) {
+        if let Some(permit) = permit {
+            held(&self.used).remove(&permit);
+        }
+    }
+
     fn ask<O: Operation>(
         envelope: &Envelope,
-        _: &O::Request,
         declared: &OperationDecl,
         now_ms: u64,
         gate: &mut dyn Gate,
@@ -303,7 +357,7 @@ impl Program {
             (Class::Accepted | Class::Unknown, _) => SeenResult::Unknown,
             (Class::NotSent, _) => return,
         };
-        let seen = self.issued.get(&envelope.request_key);
+        let seen = held(&self.issued).of.get(&envelope.request_key).copied();
         let answer = outcome.record.as_ref().and_then(|r| r.answer_hash);
         if let (true, Some(both), Some(signing)) = (declared.value, seen, &self.signing) {
             // Without a message of the external system there is nothing to state.
@@ -313,8 +367,7 @@ impl Program {
                 &*self.connector_id,
                 reference.unwrap_or(&envelope.request_key),
             );
-            outcome.statement =
-                signing.outcome(&self.trust, names, raw_hash, *both, result, now_ms);
+            outcome.statement = signing.outcome(&self.trust, names, raw_hash, both, result, now_ms);
         }
     }
 
@@ -322,7 +375,7 @@ impl Program {
         &self,
         declared: &OperationDecl,
         sent: &Sent,
-        request: &O::Request,
+        request: Option<&O::Request>,
         reference: &str,
         now_ms: u64,
     ) -> Outcome<O::Answer> {
@@ -395,13 +448,14 @@ impl Program {
         out
     }
 
-    /// Asks about an earlier request and never executes it (§6). "Not known" is proof only
+    /// Asks about an earlier request and never executes it (§6). The request itself is given
+    /// where it is still known: an enquiry names only its key. "Not known" is proof only
     /// late enough, while the external system still keeps results, and for a request that it
     /// had not accepted.
     pub fn enquire<O: Operation>(
-        &mut self,
+        &self,
         envelope: &Envelope,
-        request: &O::Request,
+        request: Option<&O::Request>,
         earlier: Earlier,
         now_ms: u64,
         gate: &mut dyn Gate,
@@ -415,7 +469,7 @@ impl Program {
         if declared.enquiry == Enquiry::StatementOnly {
             return Outcome::of(Class::Unknown, Some(Detail::NotKnownYet), false);
         }
-        let sent = Self::ask::<O>(envelope, request, declared, now_ms, gate);
+        let sent = Self::ask::<O>(envelope, declared, now_ms, gate);
         let reference = &envelope.request_key;
         let absent = matches!(read::<O>(&sent, request, reference), Some(Reading::Absent))
             && matches!(sent, Sent::Answered { status: 200, .. });
@@ -453,7 +507,7 @@ impl Program {
 /// What the connector reads in an answer that is within the limits.
 fn read<O: Operation>(
     sent: &Sent,
-    request: &O::Request,
+    request: Option<&O::Request>,
     reference: &str,
 ) -> Option<Reading<O::Answer>> {
     let Sent::Answered { body, status } = sent else {
@@ -471,5 +525,8 @@ fn read<O: Operation>(
     let cx = ReadContext {
         reference: reference.to_owned(),
     };
-    Some(O::read(request, &answer, &cx))
+    Some(match request {
+        Some(request) => O::read(request, &answer, &cx),
+        None => O::read_outcome(&answer, &cx),
+    })
 }

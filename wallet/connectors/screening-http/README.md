@@ -5,8 +5,8 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Connector `screening-http`
 
-Type of the [contract](../../docs/contracts/connector-types.md): `screening`. It compares a person with lists of sanctions and of exposed persons over HTTPS with JSON.
+Type of the [contract](../../docs/contracts/connector-types.md): `screening`. It compares persons and payments with lists of sanctions and of exposed persons over HTTPS with JSON.
 
-It offers only `ScreenParty`. Payments, single entries and the callbacks are not offered yet.
+It offers `ScreenParty`, `ScreenPayment` and `GetListEntry`. Its callbacks are not offered yet.
 
-It is a library of pure functions so far. The program around it, with certificates, configuration and the way to its gate, follows with the gate of the safety zone. Nothing here was tested against a real partner.
+The library is made of pure functions. The program `connector-screening-http` around it takes calls of `wallet-connector` alone, holds no key and no address, and hands every message to its gate. The gate itself is part of the safety zone and does not exist yet; the tests play it. Nothing here was tested against a real partner.

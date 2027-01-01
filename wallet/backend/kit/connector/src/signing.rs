@@ -14,7 +14,7 @@ use crate::Trust;
 const LIFE_MS: u64 = 86_400_000;
 
 /// Signs bytes with Ed25519.
-pub type Signer = Box<dyn Fn(&[u8]) -> Vec<u8> + Send>;
+pub type Signer = Box<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>;
 
 /// The key with which the program signs; the private part stays with whoever signs.
 pub struct Signing {
