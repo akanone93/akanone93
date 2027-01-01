@@ -497,6 +497,61 @@ fn two_staff_signatures_are_of_two_keys_over_one_content() {
     assert!(read(&good, &BLOCK).is_err());
 }
 
+/// The header member at this place, replaced.
+fn with_member(signature: &str, place: usize, value: &str) -> String {
+    let mut members: Vec<&str> = signature.split(';').collect();
+    members[place] = value;
+    members.join(";")
+}
+
+// Verifies: PRF-008, ARC-087. One key under two nonces, and one nonce under two keys, are each
+// refused by themselves.
+#[test]
+fn a_key_or_a_nonce_that_comes_twice_is_refused() {
+    let one =
+        |credential| staff_signature("identity.ConfirmPerson", b"all", credential, NOW + 60_000);
+    let (first, second) = (one(1), one(2));
+    let read = |second: &str| {
+        staff_signatures(&format!("{first},{second}"), &CONFIRM_PERSON, at(NOW)).err()
+    };
+    assert_eq!(read(&second), None);
+    let same_key = with_member(&second, 2, first.split(';').nth(2).unwrap());
+    assert_eq!(read(&same_key), Some(PassFault::Signatures), "one key");
+    let same_nonce = with_member(&first, 2, second.split(';').nth(2).unwrap());
+    assert_eq!(read(&same_nonce), Some(PassFault::Signatures), "one nonce");
+}
+
+// Verifies: PRF-008. The signed times hold to the millisecond, and a header has a longest size.
+#[test]
+fn staff_signatures_hold_in_their_time_and_size_alone() {
+    let end = NOW + 60_000;
+    let one = |credential| staff_signature("identity.ConfirmPerson", b"all", credential, end);
+    let header = format!("{},{}", one(1), one(2));
+    for (when, holds) in [
+        (end - 61_001, false),
+        (end - 61_000, true),
+        (end - 1, true),
+        (end, false),
+    ] {
+        let found = staff_signatures(&header, &CONFIRM_PERSON, at(when));
+        assert_eq!(found.is_ok(), holds, "{when}");
+    }
+    let sized = |size: usize| {
+        let bare = format!("{},{}", one(1), with_member(&one(2), 5, ""));
+        // So many letters carry whole bytes only if one more than a multiple of four is avoided.
+        let first = (2..5).find(|n| (size - bare.len() + 94 - n) % 4 == 2 + size % 2);
+        let first = with_member(&one(1), 5, &"A".repeat(first.unwrap()));
+        let bare = format!("{first},{}", with_member(&one(2), 5, ""));
+        format!("{bare}{}", "A".repeat(size - bare.len()))
+    };
+    for (size, holds) in [(48 * 1024, true), (48 * 1024 + 1, false)] {
+        let header = sized(size);
+        assert_eq!(header.len(), size);
+        let found = staff_signatures(&header, &CONFIRM_PERSON, at(NOW));
+        assert_eq!(found.is_ok(), holds, "{size}");
+    }
+}
+
 struct Submit;
 
 impl Declared for Submit {
