@@ -630,6 +630,8 @@ kit_contract::message! {
         page_size: Option<u32>,
         /// Token of the answer before.
         page_token: Option<kit_contract::Token>,
+        /// Only the wallet with this number, alone and for another module only.
+        number: Option<kit_contract::Token>,
     }
     /// Answer of List.
     pub struct ListResponse {

@@ -116,6 +116,7 @@ impl<O: Outside> TransferModule<O> {
         if movement_type != "instant_out" {
             return Err(invalid("amount"));
         }
+        let looked_up = self.looked_up(&target).await?;
         let destination = target.payee.external_ref.clone();
         let check = self.check_without_name(ctx, party, once, &target).await?;
         self.complete(party, (movement_type, amount), &check)
@@ -137,6 +138,7 @@ impl<O: Outside> TransferModule<O> {
             next_batch: None,
             claim: None,
             remit: None,
+            looked_up,
         })
     }
 

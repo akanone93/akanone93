@@ -145,11 +145,7 @@ movement.quoteLifetime
 movement.sendWindow
 movement.submitWait
 movement.unknownAlertAge
-networks.batchTimes
-networks.fraudRegister
-networks.holidays
 networks.identityLookup
-networks.instant
 networks.qrStandard
 networks.switch
 onboarding.journeys

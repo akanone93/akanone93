@@ -577,6 +577,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | A change at the provider is found by reading the balance | No callback exists | §4.2 |
 | A restriction that the provider states is taken over at every reading as one of source `provider`; only a statement of the connector for this wallet and this reading ends it | A missing value must lift nothing | §15.2 |
 | Gap: in connected mode `WalletProvider` refuses with `WLT-0013` opening, closing, entries, reversal by posting ID, a partial release and a wallet of the other mode | Stricter than guessing | §4.1 |
+| `wallet.List` finds a wallet by its number only for another module, and the number stands alone in the request | `transfers` needs it (`TRF-005`); a person could try numbers one after the other | — |
 
 ## 15. Reference tables
 

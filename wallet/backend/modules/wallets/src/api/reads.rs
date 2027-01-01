@@ -4,13 +4,13 @@
 //! The reads of the interface. A person sees only what this person holds; for everything else
 //! the answer is that of a wallet that does not exist (WAL-011).
 
-use kit_contract::{Admitted, Declared, Token};
+use kit_contract::{Admitted, Caller, Declared, Token};
 use kit_db::{RowId, Tx};
 use kit_ids::{PartyId, WalletId};
 
 use super::views::quiet;
 use crate::provider::ProviderEntriesRequest;
-use crate::queries::{ByHolder, ByOwner, IsHolder};
+use crate::queries::{ByHolder, ByNumber, ByOwner, IsHolder};
 use crate::{
     Fault, GetBalanceRequest, GetBalanceResponse, GetRequest, GetResponse, ListEntriesRequest,
     ListEntriesResponse, ListRequest, ListResponse, WalletKind, WalletState, Wallets,
@@ -114,6 +114,21 @@ impl Wallets {
             if named.into_iter().any(|other| *other != own) {
                 return Err(Fault::not_found());
             }
+        }
+        if let Some(number) = &request.number {
+            // Who only holds a number may not learn from it whose it is: people do not search so.
+            let others = party.is_some() || owner.is_some() || kind.is_some();
+            let others = others || currency.is_some() || state.is_some() || after.is_some();
+            if others || admitted.principal().caller() != Caller::System {
+                return Err(Fault::invalid("number"));
+            }
+            let found = tx.optional::<ByNumber>((number.as_str(),)).await?;
+            let ids: Vec<RowId> = found.into_iter().map(|(id,)| id).collect();
+            return Ok(ListResponse {
+                wallets: self.views(tx, &ids).await?,
+                next_page_token: None,
+                as_of: self.clock.now(),
+            });
         }
         let filter = (kind, currency.as_deref(), state, after, limit);
         let found = match (party, owner) {

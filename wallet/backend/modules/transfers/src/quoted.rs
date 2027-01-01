@@ -7,7 +7,6 @@ use kit_contract::Code;
 use serde_json::json;
 
 use crate::TransferNameResult;
-use crate::check::Stored;
 use crate::fault::Fault;
 use crate::ports::Quoted;
 use crate::prepare::Plan;
@@ -52,15 +51,21 @@ pub(crate) fn verify(quoted: &Quoted, plan: &Plan) -> Result<(), Fault> {
     }
 }
 
-pub(crate) fn warnings(check: Option<&Stored>, batch: bool) -> Result<Vec<Code>, Fault> {
-    let named = check.and_then(|check| match check.result {
+pub(crate) fn warnings(plan: &Plan) -> Result<Vec<Code>, Fault> {
+    let named = plan.check.as_ref().and_then(|check| match check.result {
         TransferNameResult::Match => None,
         TransferNameResult::NotPossible => Some("name_not_checked"),
         TransferNameResult::Timeout => Some("name_check_timeout"),
         TransferNameResult::CloseMatch | TransferNameResult::NoMatch => Some("name_differs"),
     });
-    let batch = batch.then_some("next_batch");
-    named.into_iter().chain(batch).map(code).collect()
+    let batch = plan.next_batch.is_some().then_some("next_batch");
+    let unknown = (!plan.looked_up).then_some("account_not_looked_up");
+    named
+        .into_iter()
+        .chain(batch)
+        .chain(unknown)
+        .map(code)
+        .collect()
 }
 
 /// What is kept with the key: enough to ask movement for the same quote again, and no name.
@@ -78,6 +83,7 @@ pub(crate) fn marker(plan: &Plan, quote: &str) -> String {
         "payee": plan.payee,
         "check": plan.check.as_ref().map(|c| c.id.clone()),
         "batch": plan.next_batch,
+        "looked_up": plan.looked_up,
     })
     .to_string()
 }

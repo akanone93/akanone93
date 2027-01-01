@@ -258,7 +258,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 |---|---|---|---|---|
 | `MOV-034` | An incoming payment **MUST** be booked only with a signed statement `inbound` of the connector that belongs to the account it arrives at. A payment without one **MUST NOT** be booked, whoever reports it. | S, C | High | WIP |
 | `MOV-030` | An incoming payment **MUST** create one movement per network reference, however often it is reported. | P, C | High | WIP |
-| `MOV-031` | If the receiver exists and may receive the amount, then the wallet **MUST** be credited and the receiver informed within the time the network prescribes. | E, C | High | SPEC |
+| `MOV-031` | If the receiver exists and may receive the amount, then the wallet **MUST** be credited and the receiver informed within the time the network prescribes. | E, C | High | WIP |
 | `MOV-032` | If the receiver is unknown, closed or blocked, or would exceed a limit, then the engine **MUST** reject the payment towards the network where its rules allow, and otherwise book it to `2900` and open an exception. | C, I | High | WIP |
 | `MOV-033` | An incoming payment that screening holds **MUST** be booked to a held state in which neither the receiver nor staff can use the money until a decision. | I | High | WIP |
 
@@ -269,7 +269,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-040` | The initiator **MUST** be able to cancel while the movement is `awaiting_approval` or `authorised`, in connected mode only before the first posting that uses the hold (`WAL-029`). If it was already sent, then the answer is `WLT-1108`, with the option of a recall where the network offers one. | I, E, F | Medium | WIP |
 | `MOV-041` | If cancelling and sending happen at the same time, then exactly one **MUST** win. | P, F | High | WIP |
 | `MOV-042` | A reversal by the institution **MUST** be a new movement of the type `reversal`, linked to the original, signed by two people, and posted from the journals of the original. | I, S | High | WIP |
-| `MOV-043` | If the receiver no longer has enough money for a reversal, then the engine **MUST NOT** create a negative balance. It offers a partial reversal, a block of the rest, or a claim, and staff choose. | I, E | High | SPEC |
+| `MOV-043` | If the receiver no longer has enough money for a reversal, then the engine **MUST NOT** create a negative balance. It offers a partial reversal, a block of the rest, or a claim, and staff choose. | I, E | High | WIP |
 | `MOV-044` | The sum of refunds, returns and reversals of a movement **MUST NOT** exceed what the receiver got; charges are given back as the fee rule says. | P, I | High | WIP |
 | `MOV-045` | A return from a network **MUST** be linked to the original by the network reference and credited to the original source. If that wallet is closed, the money goes to `2600`. | C, I | High | WIP |
 
@@ -335,7 +335,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | WIP |
-| `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | SPEC |
+| `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | WIP |
 | `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | WIP |
 | `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID where the movement has one (an incoming payment and a reversal have none), the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | WIP |
 | `MOV-094` | As a `ClosureParticipant`, the module **MUST** list as obligations every movement of the party that is not final and every debt on a shortfall account. | I | High | WIP |

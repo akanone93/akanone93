@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The module `onboarding` and what it asks of `parties`, `risk`, `wallets` and `messages`.
-//! No register and no supplier of identity checks is joined yet, so that no application gets
-//! past its proof of identity: it waits, and nothing is taken for passed.
+//! The register of organisations is asked. None of persons and no supplier of identity checks is
+//! joined yet, so that no application gets past its proof of identity: it waits, and nothing is
+//! taken for passed.
 
 use core::future::Future;
 use std::sync::Arc;
 
 use kit_contract::shared::closure::Obligation;
-use kit_contract::{Module, Refused, UuidText};
+use kit_contract::{Module, Refused, UuidText, Value};
 use kit_db::Database;
 use kit_ids::{
     ApplicationId, BusinessDate, CaseId, Clock as _, Instant, OutletId, PartyId, Random, StaffId,
@@ -25,11 +26,12 @@ use onboarding::{
     Relations, ReviewRating, Rules, ScreenResult, Screening, Secrets, Silent, Staff, Vault,
     Wallets,
 };
+use serde_json::json;
 use standing::{House, Live, Served, absent};
 
 use crate::around::Around;
 use crate::journeys::Country;
-use crate::net::{Net, Opening, step};
+use crate::net::{Kind, Net, Opening, step, text};
 
 /// What the release says: the country and the institution.
 struct Known {
@@ -307,16 +309,62 @@ impl BankLink for Peers {
 }
 
 impl Agents for Peers {
+    /// Who runs an outlet or assists there stands in a relation that `agents` keeps.
+    async fn works_at(&self, agent: PartyId, outlet: OutletId) -> Option<bool> {
+        let (agent, outlet) = (agent.to_string(), outlet.to_string());
+        let held = self.net.relations(&agent).await.ok()?;
+        Some(held.iter().any(|held| {
+            let role = matches!(held.kind.as_str(), "OPERATES_OUTLET" | "ASSISTANT_OF");
+            role && held.from == agent && held.to == outlet
+        }))
+    }
+
     absent! { None =>
-        works_at(PartyId, OutletId) -> Option<bool>;
         own_number(&str, Option<OutletId>, &str) -> Option<bool>;
     }
 }
 
+/// An organisation as its register gives it. One without a number of each of its people, or
+/// one that no longer works, is not one that can be registered.
+fn business(answer: &Value) -> Result<Option<Business>, ()> {
+    if !answer.get("found").and_then(Value::as_bool).ok_or(())? {
+        return Ok(None);
+    }
+    if text(answer, "state").ok_or(())? != "active" {
+        return Ok(None);
+    }
+    let numbers = |name: &str| {
+        let people = answer.get(name)?.as_array()?.iter();
+        let number = |person: &Value| text(person.get("document")?, "number");
+        people.map(number).collect::<Option<Vec<_>>>()
+    };
+    Ok(Some(Business {
+        name: text(answer, "legal_name").ok_or(())?,
+        owners: numbers("owners").ok_or(())?,
+        representatives: numbers("directors").ok_or(())?,
+    }))
+}
+
 impl Relations for Peers {
+    async fn look_up_business(&self, number: &str, country: &str) -> Option<Option<Business>> {
+        let content = json!({"country": country, "registration_number": number});
+        let found = self
+            .net
+            .enquire(Kind::Registry, "LookUpBusiness", "registration", &content);
+        match found.await.ok()? {
+            None => Some(None),
+            Some(answer) => business(&answer).ok(),
+        }
+    }
+
+    /// The key holds the name: the register can give another one when it is asked again.
+    async fn organisation(&self, application: ApplicationId, name: &str) -> Option<PartyId> {
+        let key = step(&["organisation", &application.to_string(), name]).ok()?;
+        let made = self.net.organisation(&key, name).await.ok()?;
+        PartyId::parse(&made).ok()
+    }
+
     absent! { None =>
-        look_up_business(&str, &str) -> Option<Option<Business>>;
-        organisation(ApplicationId, &str) -> Option<PartyId>;
         guardian_proven(PartyId, Option<PartyId>) -> Option<bool>;
         add_guardian(PartyId, PartyId) -> Option<()>;
     }
@@ -366,4 +414,33 @@ pub(crate) async fn serve(
         door: move |host| onboarding::DbDoor(module.clone(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+
+    use super::*;
+
+    // Verifies: ONB-063 (C).
+    #[test]
+    fn a_business_is_known_only_while_it_works_and_with_the_numbers_of_its_people() {
+        let person = |number: &str| json!({"document": {"number": number}});
+        let whole = json!({"found": true, "legal_name": "Ana Trading", "state": "active",
+            "directors": [person("7")], "owners": [person("7"), person("8")]});
+        let read = business(&whole).unwrap().unwrap();
+        assert_eq!(read.name, "Ana Trading");
+        assert_eq!(read.owners, ["7", "8"]);
+        assert_eq!(read.representatives, ["7"]);
+        for state in ["suspended", "dissolved"] {
+            let mut ended = whole.clone();
+            *ended.pointer_mut("/state").unwrap() = json!(state);
+            assert!(business(&ended).unwrap().is_none(), "{state}");
+        }
+        assert!(business(&json!({"found": false})).unwrap().is_none());
+        // An owner without a number is not left out: the whole answer cannot be used.
+        let mut partial = whole;
+        *partial.pointer_mut("/owners/1").unwrap() = json!({"name": {"display": "B"}});
+        assert!(business(&partial).is_err());
+    }
 }

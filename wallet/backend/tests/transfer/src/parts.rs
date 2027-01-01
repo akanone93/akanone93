@@ -279,6 +279,10 @@ impl<H: Host, F: Network> Network for Real<H, F> {
         self.parts.foreign.account_fits(account).await
     }
 
+    async fn reported(&self, account: &BankAccount) -> Answered<transfers::Reported> {
+        self.parts.foreign.reported(account).await
+    }
+
     async fn check_payee(&self, account: &BankAccount, name: Option<&str>) -> Answered<Checked> {
         self.parts.foreign.check_payee(account, name).await
     }

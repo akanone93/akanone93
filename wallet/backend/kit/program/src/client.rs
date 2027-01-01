@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_request::{Home, Part};
-use kit_wire::call::{self as wire, Place, exchange};
+use kit_wire::call::{self as wire, Place, Steps, exchange};
 
 use crate::inside::Inside;
 use crate::tls::{CertificateSource, Time};
@@ -58,7 +58,8 @@ pub async fn call_inside(
         target.reach("connect");
         inside.connect().ok_or(CallFault::NotSent)
     };
-    exchange(connect, target.place(), request, &|step| target.reach(step)).await
+    let reached = |step| target.reach(step);
+    exchange(connect, target.place(), request, Steps(&reached)).await
 }
 
 /// Sends one request.
@@ -73,5 +74,5 @@ pub async fn call(
     time: Time,
 ) -> Result<Answer, CallFault> {
     let steps = |step| target.reach(step);
-    wire::call(source, home, target.place(), request, time, &steps).await
+    wire::call(source, home, target.place(), request, time, Steps(&steps)).await
 }

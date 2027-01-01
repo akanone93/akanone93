@@ -132,6 +132,22 @@ async fn a_changed_name_account_or_mandate_sends_nothing_and_pauses() {
         (0, "paused payee_not_usable")
     );
 
+    // The account was reported after the schedule was made; while nobody knows, nothing goes.
+    let (world, payee) = saved("BANKB", Names::Offers).await;
+    made(&world, 1, daily(&payee, AFTER)).await;
+    world.around.state().reported = None;
+    at(&world, "2026-12-01", 400);
+    run_into_trouble(&world).await;
+    assert_eq!(submits(&world), 0);
+    assert!(!state_of(&world).starts_with("paused"));
+    world.around.state().reported = Some(transfers::Reported::Confirmed);
+    at(&world, "2026-12-02", 400);
+    run(&world).await;
+    assert_eq!(
+        (submits(&world), state_of(&world).as_str()),
+        (0, "paused payee_not_usable")
+    );
+
     // The law asks for data that the payer does not have.
     let (world, payee) = saved("BANKB", Names::Offers).await;
     made(&world, 1, daily(&payee, AFTER)).await;

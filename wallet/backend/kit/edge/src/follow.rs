@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use kit_ids::SystemClock;
 use kit_request::{Followed, Home, ListOwner, list_of_text};
-use kit_wire::call::{Place, Request, call};
+use kit_wire::call::{Place, Request, Steps, call};
 use kit_wire::tls::CertificateSource;
 use serde_json::Value;
 
@@ -54,7 +54,15 @@ impl Owner {
             headers: &[],
         };
         let (source, clock) = (self.source.clone(), Arc::new(SystemClock));
-        let answer = call(source, self.home, self.place, request, clock, &|_| {}).await;
+        let answer = call(
+            source,
+            self.home,
+            self.place,
+            request,
+            clock,
+            Steps(&|_| {}),
+        )
+        .await;
         lists(&answer.ok().filter(|answer| answer.status == 200)?.body)
     }
 

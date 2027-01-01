@@ -23,11 +23,13 @@ use transfers::{
     AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
     CodeTarget, Corridor, Credited, Down, Endpoint, LinkedAccount, LocalNow, MandateStanding,
     MandateTerms, Mandated, Mandates, Network, Parties, PartyData, Payments, Person, QuoteAsk,
-    Quoted, RemitReport, Remittances, ReturnCredit, Rules, RunAsk, RunQuote, Settings, Standing,
-    TransferFindable, TransferFrequency, TransferModule, TransferQuote, Wallet, Wallets, Wish, op,
+    Quoted, RemitReport, Remittances, Reported, ReturnCredit, Rules, RunAsk, RunQuote, Settings,
+    Standing, TransferFindable, TransferFrequency, TransferModule, TransferQuote, Wallet, Wallets,
+    Wish, op,
 };
 
 use crate::around::Around;
+use crate::banks::{self, Banks, Timetable};
 use crate::net::{
     self, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, Text, halted, keyed, minted,
     step, text, unsettled,
@@ -41,6 +43,10 @@ struct Peers {
     house: House,
     rules: Rules,
     party_data: Vec<PartyData>,
+    times: Timetable,
+    banks: Banks,
+    /// Whether the pack names a register of reported accounts.
+    register: bool,
 }
 
 fn rules(chosen: &Chosen) -> Result<Rules, StartFault> {
@@ -317,8 +323,12 @@ impl Parties for Peers {
 }
 
 impl Wallets for Peers {
+    async fn by_number(&self, number: &str) -> Answered<Option<Wallet>> {
+        let found = self.net.wallets(json!({"number": number})).await;
+        Ok(found.map_err(down)?.into_iter().next().and_then(wallet_of))
+    }
+
     absent! { Err(Down) =>
-        by_number(&str) -> Answered<Option<Wallet>>;
         linked_account(&str, &str) -> Answered<Option<LinkedAccount>>;
     }
 
@@ -343,12 +353,46 @@ fn checked(content: &Value) -> Checked {
     }
 }
 
+/// What the register says. A refusal and a word that nobody knows are no answer.
+fn reported(content: Option<&Value>) -> Option<Reported> {
+    match text(content?, "state")?.as_str() {
+        "none" => Some(Reported::NoEntry),
+        "suspected" => Some(Reported::Suspected),
+        "confirmed" => Some(Reported::Confirmed),
+        _ => None,
+    }
+}
+
 impl Network for Peers {
     absent! { Err(Down) =>
         request_return(&str, &str, &str) -> Answered<bool>;
-        bank(&str) -> Answered<Option<Bank>>;
-        account_fits(&BankAccount) -> Answered<bool>;
-        read_code(&str) -> Answered<Option<CodeTarget>>;
+    }
+
+    // No document names the institution as a receive code does, so none is known to be its own.
+    absent! { Ok(None) => read_code(&str) -> Answered<Option<CodeTarget>>; }
+
+    async fn bank(&self, code: &str) -> Answered<Option<Bank>> {
+        let around = (&self.times, &self.house);
+        let now = SystemClock.now();
+        self.banks
+            .bank(&self.net, around, code, now)
+            .await
+            .map_err(down)
+    }
+
+    fn account_fits(&self, account: &BankAccount) -> impl Future<Output = Answered<bool>> + Send {
+        core::future::ready(Ok(banks::fits(account)))
+    }
+
+    async fn reported(&self, account: &BankAccount) -> Answered<Reported> {
+        if !self.register {
+            return Ok(Reported::NoRegister);
+        }
+        let content = json!({"institution": account.bank_code, "number": account.number});
+        let found = self
+            .net
+            .enquire(Kind::Registry, "LookUpReported", "enquiry", &content);
+        reported(found.await.map_err(down)?.as_ref()).ok_or(Down)
     }
 
     async fn resolve_alias(&self, phone: &str) -> Answered<Option<BankAccount>> {
@@ -563,6 +607,10 @@ pub(crate) async fn serve(
             house,
             rules: rules(chosen)?,
             party_data: party_data(chosen)?,
+            times: Timetable::of(chosen)
+                .ok_or(ConfigFault::Invalid("networks", "times and days"))?,
+            banks: Banks::default(),
+            register: registers(chosen),
         });
         let module =
             TransferModule::new(Arc::new(SystemClock), random_of.clone(), peers, &keys.mark);
@@ -603,4 +651,43 @@ pub(crate) async fn serve(
         door: move |host| transfers::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
+}
+
+/// Whether the country keeps a register of reported accounts.
+fn registers(chosen: &Chosen) -> bool {
+    let named = chosen.law_words("networks.fraudRegister");
+    named.iter().any(|name| name != "none")
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken pack")]
+
+    use super::*;
+
+    // Verifies: TRF-084, CFG-113 (U).
+    #[test]
+    fn a_register_is_asked_only_where_the_country_names_one() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let register = include_str!("../../../../registers/settings/transfers.json");
+        for (named, asked) in [("none", false), ("reported_accounts", true)] {
+            let pack = Chosen::pack_with(own, &[("networks.fraudRegister", json!(named))]);
+            let chosen = Chosen::of_pack(register, &pack.unwrap(), Some(base));
+            assert_eq!(registers(&chosen.unwrap()), asked, "{named}");
+        }
+    }
+
+    // Verifies: TRF-084 (C).
+    #[test]
+    fn only_a_clear_word_of_the_register_counts() {
+        let said = |state: &str| reported(Some(&json!({"state": state})));
+        assert_eq!(said("none"), Some(Reported::NoEntry));
+        assert_eq!(said("suspected"), Some(Reported::Suspected));
+        assert_eq!(said("confirmed"), Some(Reported::Confirmed));
+        for unknown in [None, said("clean"), said(""), reported(Some(&json!({})))] {
+            assert_eq!(unknown, None);
+        }
+        assert_eq!(reported(None), None);
+    }
 }

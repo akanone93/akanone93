@@ -37,7 +37,18 @@ pub struct Place<'a> {
 
 /// Told before the connection (`connect`) and before the request (`send`), where a test stops
 /// the caller.
-pub type Steps<'a> = &'a (dyn Fn(&'static str) + Sync);
+#[derive(Clone, Copy)]
+#[expect(
+    missing_debug_implementations,
+    reason = "a function says nothing about itself"
+)]
+pub struct Steps<'a>(pub &'a (dyn Fn(&'static str) + Sync));
+
+impl Steps<'_> {
+    fn step_boundary(self, step: &'static str) {
+        (self.0)(step);
+    }
+}
 
 /// One request.
 #[derive(Clone, Copy, Debug)]
@@ -92,7 +103,7 @@ pub async fn call(
     let config =
         crate::tls::client(source, home, place.part, time).map_err(|_| CallFault::NotSent)?;
     let connect = async {
-        steps("connect");
+        steps.step_boundary("connect");
         let socket = TcpStream::connect(place.address).await.map_err(not_sent)?;
         // The name is that of the certificate, checked by the verifier; this one is not sent.
         let name = ServerName::from(place.address.ip());
@@ -137,7 +148,7 @@ where
             .body(Full::new(Bytes::copy_from_slice(request.body)))
             .map_err(|_| CallFault::NotSent)?;
         let answered = async {
-            steps("send");
+            steps.step_boundary("send");
             let answer = sender.send_request(wire).await.ok()?;
             let status = answer.status().as_u16();
             let body = Limited::new(answer.into_body(), MOST_REQUEST);

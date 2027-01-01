@@ -257,7 +257,8 @@ impl World {
         let file = format!(
             "cell.id = {CELL}\ncell.environment = test\nserver.listen = {listen}\n\
              server.health = {health}\nserver.shutdownGrace = 5s\ndatabase.address = {}\n\
-             database.name = {name}\ncertificates.folder = {}\nkeys.folder = {at}/keys\n{more}",
+             database.name = {name}\ncertificates.folder = {}\nkeys.folder = {at}/keys\n\
+             institution = {INSTITUTION}\n{more}",
             self.database,
             certificates.display(),
         );

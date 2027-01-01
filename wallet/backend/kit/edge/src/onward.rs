@@ -13,7 +13,7 @@ use kit_contract::{Caller, Operation};
 use kit_errors::{Class, Failure, GeneralError, Outward};
 use kit_ids::SystemClock;
 use kit_request::{Home, Reply};
-use kit_wire::call::{CallFault, Request, call};
+use kit_wire::call::{CallFault, Request, Steps, call};
 use kit_wire::tls::CertificateSource;
 use serde_json::Value;
 
@@ -117,7 +117,7 @@ impl Onward {
             headers: &headers,
         };
         let (source, clock) = (self.source.clone(), Arc::new(SystemClock));
-        match call(source, self.home, place, request, clock, &|_| {}).await {
+        match call(source, self.home, place, request, clock, Steps(&|_| {})).await {
             Ok(answer) if answer.status == 200 => Reply {
                 class: None,
                 body: answer.body,

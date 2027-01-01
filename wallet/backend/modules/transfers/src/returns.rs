@@ -169,6 +169,7 @@ impl<O: Outside> TransferModule<O> {
             next_batch: None,
             claim: None,
             remit: None,
+            looked_up: true,
         })
     }
 

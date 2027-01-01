@@ -168,6 +168,7 @@ impl<O: Outside> TransferModule<O> {
                 relation,
                 funds,
             }),
+            looked_up: true,
         })
     }
 

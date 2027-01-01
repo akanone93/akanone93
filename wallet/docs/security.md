@@ -781,8 +781,8 @@ Customers lose more money through deception than through a break-in, and program
 |---|---|---|---|---|
 | `SCR-160` | Every field of a table, interface, event, record, log entry and file **MUST** have one class of §6.1. A field without a class, or stored or sent against §6.2, **MUST** fail the build. | U, S | High | WIP |
 | `SCR-161` | A value of the class personal, sensitive or secret **MUST** have a type that cannot be turned into text for a log, metric, trace, event, record or error. | U, S | High | WIP |
-| `SCR-162` | Before a part writes, copies or sends data, it **MUST** find a row of the residency table (§6.4) for class, use and the place proven by the machine or registered for the receiver. Without a row it **MUST** refuse and raise a signal. | S, U | High | SPEC |
-| `SCR-163` | The compliance officer **MUST** be told 90 d and 30 d before a permit of the table ends. When it has ended, sending **MUST** stop, new copies at this place **MUST** stop, and a task **MUST** list what still lies there. | I, F | High | SPEC |
+| `SCR-162` | Before a part writes, copies or sends data, it **MUST** find a row of the residency table (§6.4) for class, use and the place proven by the machine or registered for the receiver. Without a row it **MUST** refuse and raise a signal. | S, U | High | WIP |
+| `SCR-163` | The compliance officer **MUST** be told 90 d and 30 d before a permit of the table ends. When it has ended, sending **MUST** stop, new copies at this place **MUST** stop, and a task **MUST** list what still lies there. | I, F | High | WIP |
 
 ### 10.17 Copies and end of use
 

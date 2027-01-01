@@ -14,7 +14,7 @@ use kit_ids::{CellId, SystemClock};
 use kit_request::{EdgePart, Home, Part};
 use kit_sandbox::{Network, Rules};
 use kit_wire::base64;
-use kit_wire::call::{Place, Request, call};
+use kit_wire::call::{Place, Request, Steps, call};
 use kit_wire::config::{ConfigFault, Settings};
 use kit_wire::health::{self, Health};
 use kit_wire::public::{Bounds, PublicCertificate, Reply, serve};
@@ -105,7 +105,7 @@ impl Onward for ToConnector {
         let (source, time) = (self.source.clone(), self.time.clone());
         // Whether a message that got no answer was stored is not known: the sender repeats it,
         // and the part knows it again.
-        let answer = call(source, self.home, place, request, time, &|_| {}).await;
+        let answer = call(source, self.home, place, request, time, Steps(&|_| {})).await;
         let answer = answer.ok().filter(|answer| answer.status == 200)?;
         reply(&answer.body)
     }

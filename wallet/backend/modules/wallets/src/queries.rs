@@ -106,6 +106,8 @@ kit_db::queries! {
     read ByHolder = "queries/by_holder.sql": (
         &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
     ) -> (RowId);
+    /// The wallet with a number.
+    read ByNumber = "queries/by_number.sql": (&'a str) -> (RowId);
     /// The wallets of an owner.
     read ByOwner = "queries/by_owner.sql": (
         &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64

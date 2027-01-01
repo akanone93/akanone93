@@ -63,7 +63,7 @@ Every request begins with `context` of the type `RequestContext`. The tables of 
 | `purpose` | code? | Required for every other operation: one of the purposes registered for it |
 | `movement_reference` | text(13)? | `K7QM-4T2X-9PW`; goes into the text that people read in the external system |
 | `subject` | entity ID? | Where there is no movement, for example `crd_…` |
-| `business_date`, `language`, `traceparent` | date, BCP 47?, text(55) | Business date of the institution; language for texts shown to a person; W3C trace context |
+| `business_date`, `language`, `traceparent` | date, BCP 47?, text(55) | Business date of the institution; language for texts shown to a person; a call for nobody in particular, such as a list for the catalogue, carries the main language of the institution, and a call without one is answered in it; W3C trace context |
 
 The program keeps a tenth of the time left, at most 300 ms, for its own work and answers by `deadline` in every case. For an operation with an effect outside, the part `connector` waits 500 ms longer for a late answer and then assigns the class itself.
 

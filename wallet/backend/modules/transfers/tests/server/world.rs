@@ -108,6 +108,8 @@ pub(crate) struct State {
     pub(crate) quotes: BTreeMap<[u8; 16], u32>,
     references: BTreeMap<[u8; 16], String>,
     pub(crate) names: Names,
+    /// What the register of reported accounts says; nothing where it does not answer.
+    pub(crate) reported: Option<Reported>,
     /// Every bank has left the network.
     pub(crate) banks_gone: bool,
     pub(crate) engine: Engine,
@@ -175,6 +177,7 @@ impl State {
             quotes: BTreeMap::new(),
             references: BTreeMap::new(),
             names: Names::Compares,
+            reported: Some(Reported::NoRegister),
             banks_gone: false,
             engine: Engine::Carries,
             rules: Rules {

@@ -22,7 +22,7 @@ pub use incoming::{Incoming, returned, settled};
 pub use mt940::mt940;
 pub use statement::{Entry, Side, Statement, camt053};
 pub use status::{State, Status, statuses};
-pub use transfer::{Form, Party, Transfer, enquire, write, write_file};
+pub use transfer::{Form, Party, Transfer, enquire, is_iban, write, write_file};
 
 /// Why foreign bytes give no facts. It says nothing of their content.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

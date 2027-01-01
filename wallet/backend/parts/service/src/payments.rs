@@ -27,6 +27,7 @@ use payments::{
 use serde_json::json;
 
 use crate::around::Around;
+use crate::billers::Outdoors;
 use crate::net::{
     self, Filled, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text,
     halted, keyed, minted, step, text, unsettled,
@@ -42,6 +43,7 @@ struct Peers {
     rules: Rules,
     /// The billers of the institution itself.
     billers: Vec<ImportedBiller>,
+    outdoors: Outdoors,
 }
 
 const DAY: u64 = 86_400;
@@ -172,33 +174,40 @@ impl Peers {
     }
 }
 
-impl Peers {
-    /// An institution that names no connector of billers has none outside. The list of a
-    /// connector has names in one language of an order that the call cannot give yet, so it is
-    /// not read, and the catalogue stays as it is.
-    fn none_outside<T>(&self) -> Answered<Vec<T>> {
-        match self.net.connector(Kind::Biller) {
-            None => Ok(Vec::new()),
-            Some(_) => Err(Down),
-        }
-    }
-}
-
 impl Billers for Peers {
-    // A reading outside names each field of a reference by its key, and this port has one text.
-    absent! { Err(Down) =>
-        validate_reference(&str, &str) -> Answered<Option<Holder>>;
-        get_bill(&str, &str) -> Answered<BillFound>;
-        operator_of(&str) -> Answered<Option<Operator>>;
-        get_payment(&str) -> Answered<Option<BillerPayment>>;
-    }
+    // A payment is asked for by the key of its order, which only the engine knows.
+    absent! { Err(Down) => get_payment(&str) -> Answered<Option<BillerPayment>>; }
 
+    /// An institution that names no connector of billers has none outside.
     async fn list_billers(&self) -> Answered<Vec<ImportedBiller>> {
-        core::future::ready(self.none_outside()).await
+        if self.net.connector(Kind::Biller).is_none() {
+            return Ok(Vec::new());
+        }
+        let speaks = (self.house.language.as_str(), self.house.currency);
+        Outdoors::list(&self.net, speaks).await.map_err(down)
     }
 
     async fn list_products(&self) -> Answered<Vec<ImportedProduct>> {
-        core::future::ready(self.none_outside()).await
+        if self.net.connector(Kind::Biller).is_none() {
+            return Ok(Vec::new());
+        }
+        let found = Outdoors::products(&self.net, &self.house.language);
+        found.await.map_err(down)
+    }
+
+    async fn validate_reference(&self, biller: &str, reference: &str) -> Answered<Option<Holder>> {
+        let found = Outdoors::holder(&self.net, biller, reference);
+        found.await.map_err(down)
+    }
+
+    async fn get_bill(&self, biller: &str, reference: &str) -> Answered<BillFound> {
+        let found = Outdoors::bill(&self.net, biller, reference);
+        found.await.map_err(down)
+    }
+
+    async fn operator_of(&self, number: &str) -> Answered<Option<Operator>> {
+        let found = self.outdoors.operator(&self.net, number, SystemClock.now());
+        found.await.map_err(down)
     }
 }
 
@@ -559,6 +568,7 @@ pub(crate) async fn serve(
         let sells = !billers.is_empty() || around.net.connector(Kind::Biller).is_some();
         let peers = Arc::new(Peers {
             billers,
+            outdoors: Outdoors::default(),
             rules,
             net: around.net.clone(),
             house,
@@ -583,7 +593,7 @@ pub(crate) async fn serve(
         run_auto_pays => |ctx| done(module.now().0.run_auto_pays(&mut ctx, PAGE).await);
         run_debits => |ctx| done(module.now().0.run_debits(&mut ctx, PAGE).await);
         notice_bills => |ctx| done(Box::pin(module.now().0.notice_bills(&mut ctx, PAGE)).await);
-        remind => |ctx| done(module.now().0.remind(&mut ctx, PAGE).await);
+        remind => |ctx| done(Box::pin(module.now().0.remind(&mut ctx, PAGE)).await);
         measure_billers => |ctx| done(module.now().0.measure_billers(&mut ctx).await);
         end_mandates => |ctx| done(module.now().0.end_mandates(&mut ctx, PAGE).await);
         collect_payments => |ctx| done(module.now().0.collect_payments(&mut ctx, PAGE).await);

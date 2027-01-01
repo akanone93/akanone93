@@ -81,6 +81,7 @@ kit_document
 kit_errors
 kit_events
 kit_flow
+kit_formats
 kit_ids
 kit_jobs
 kit_money

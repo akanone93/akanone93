@@ -181,3 +181,27 @@ async fn a_bank_that_offers_no_check_is_named_as_such() {
     );
     assert_eq!(warned(&paid), ["name_not_checked"]);
 }
+
+// Verifies: TRF-084 (C, F).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reported_account_gets_nothing_and_a_silent_register_is_never_clean() {
+    let world = World::new().await;
+    world.around.state().names = Names::Offers;
+    for (key, said) in [(1, Reported::Confirmed), (2, Reported::Suspected)] {
+        world.around.state().reported = Some(said);
+        let refused = world.prepare(key, payment(account("100200301"), 500)).await;
+        assert_eq!(code(refused), "WLT-1806");
+    }
+    assert_eq!(world.count("prepared"), 0);
+    world.around.state().reported = None;
+    let unknown = payment(account("100200301"), 500);
+    let paid = world.prepare(3, unknown.clone()).await.unwrap();
+    let warning = ["name_not_checked", "account_not_looked_up"];
+    assert_eq!(warned(&paid), warning);
+    // The repeat says the same, although the register answers by now.
+    world.around.state().reported = Some(Reported::NoEntry);
+    let again = world.prepare(3, unknown.clone()).await.unwrap();
+    assert_eq!(warned(&again), warning);
+    let clean = world.prepare(4, unknown).await.unwrap();
+    assert_eq!(warned(&clean), ["name_not_checked"]);
+}

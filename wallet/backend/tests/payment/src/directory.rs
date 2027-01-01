@@ -100,6 +100,7 @@ impl Receivers {
     /// The first wallet of a person, as `wallet.List` shows it to the engine.
     pub async fn wallet_of(&self, party: PartyId) -> Option<WalletId> {
         let request = ListRequest {
+            number: None,
             party_id: Some(party),
             owner_ref: None,
             kind: Some(WalletKind::Customer),

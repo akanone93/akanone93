@@ -58,7 +58,8 @@ pub struct Transfer {
 const LONGEST_NAME: usize = 140;
 
 /// Whether this is an IBAN whose check digits are right.
-fn is_iban(account: &str) -> bool {
+#[must_use]
+pub fn is_iban(account: &str) -> bool {
     let plain = |b: u8| b.is_ascii_uppercase() || b.is_ascii_digit();
     let shape = (15..=34).contains(&account.len()) && account.bytes().all(plain);
     let Some((front, back)) = account.split_at_checked(4).filter(|_| shape) else {

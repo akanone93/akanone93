@@ -31,6 +31,8 @@ pub(crate) enum Kind {
     SmsSecond,
     Push,
     Email,
+    /// The register of persons, companies and reported accounts.
+    Registry,
 }
 
 /// The setting that names the connector of each type.
@@ -49,6 +51,7 @@ pub(super) const TYPES: &[(Kind, &str)] = &[
     (Kind::SmsSecond, "connector.sms_second"),
     (Kind::Push, "connector.push"),
     (Kind::Email, "connector.email"),
+    (Kind::Registry, "connector.registry"),
 ];
 
 /// The class of a complete answer from outside.

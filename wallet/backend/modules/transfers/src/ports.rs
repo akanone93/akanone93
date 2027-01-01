@@ -70,8 +70,8 @@ pub struct LinkedAccount {
 pub struct Bank {
     /// The smallest and largest amount of the instant network, where the bank is on it.
     pub instant: Option<(Money, Money)>,
-    /// The day of the next batch, `YYYY-MM-DD`.
-    pub next_batch: String,
+    /// The day of the next batch, `YYYY-MM-DD`; nothing where no batch goes.
+    pub next_batch: Option<String>,
 }
 
 /// The answer of a name comparison.
@@ -86,6 +86,19 @@ pub enum Checked {
     NotOffered,
     /// No answer in time.
     NoAnswer,
+}
+
+/// What the register of reported accounts says (TRF-084).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reported {
+    /// The country has no such register.
+    NoRegister,
+    /// The register has no entry, which says no more than that.
+    NoEntry,
+    /// Somebody has reported the account, and nobody has decided yet.
+    Suspected,
+    /// The account was used for fraud.
+    Confirmed,
 }
 
 /// What a scanned code stands for.
@@ -182,6 +195,8 @@ pub trait Network: Send + Sync {
         account: &BankAccount,
         name: Option<&str>,
     ) -> impl Future<Output = Answered<Checked>> + Send;
+    /// `registry.LookUpReported`, where `networks.fraudRegister` names a register.
+    fn reported(&self, account: &BankAccount) -> impl Future<Output = Answered<Reported>> + Send;
     /// Reads an own receive code or the national format; nothing else.
     fn read_code(&self, code: &str) -> impl Future<Output = Answered<Option<CodeTarget>>> + Send;
 }

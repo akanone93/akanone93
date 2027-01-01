@@ -10,7 +10,7 @@ use kit_money::{Currency, Money};
 use crate::fault::{Fault, invalid};
 use crate::module::TransferModule;
 use crate::once::Once;
-use crate::ports::{Endpoint, Outside};
+use crate::ports::{Down, Endpoint, Outside};
 use crate::receiver::Details;
 use crate::row::Row;
 use crate::run::NAME;
@@ -67,6 +67,8 @@ impl<O: Outside> TransferModule<O> {
             }
             (None, Details::Person(_)) => return Err(Fault::Damaged("wallet")),
         };
+        // Each run looks the account up again, so a register that is silent today delays nothing.
+        self.looked_up(&target).await?;
         let check = self.name_check(ctx, party, once, &target, None).await?;
         match check.result {
             TransferNameResult::Match | TransferNameResult::NotPossible => {
@@ -124,6 +126,13 @@ impl<O: Outside> TransferModule<O> {
         let attempt = row.number("attempt")?.to_be_bytes();
         let identity = [row.text("schedule_id")?.as_bytes(), &number, &attempt];
         let once = Once::job(&self.keys, NAME, &identity);
+        match self.looked_up(&target).await {
+            Ok(true) => {}
+            // Nobody is there to be warned, so the run waits for an answer.
+            Ok(false) => return Err(Down.into()),
+            Err(Fault::Own(TransferError::PayeeNotUsable)) => return Ok(Err("payee_not_usable")),
+            Err(fault) => return Err(fault),
+        }
         let check = self.name_check(ctx, party, &once, &target, None).await?;
         let same = matches!(
             check.result,

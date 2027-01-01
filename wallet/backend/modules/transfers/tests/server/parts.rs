@@ -149,7 +149,7 @@ impl Network for Around {
     }
 
     async fn bank(&self, code: &str) -> Answered<Option<Bank>> {
-        let next_batch = "2026-12-02".to_owned();
+        let next_batch = Some("2026-12-02".to_owned());
         if self.state().banks_gone {
             return Ok(None);
         }
@@ -180,6 +180,11 @@ impl Network for Around {
             Names::Offers => Ok(Checked::NotOffered),
             Names::Compares => Ok(name.map_or(Checked::NotOffered, |n| compared(&expected, n))),
         }
+    }
+
+    async fn reported(&self, _: &BankAccount) -> Answered<Reported> {
+        self.called("reported");
+        self.state().reported.ok_or(Down)
     }
 
     async fn read_code(&self, code: &str) -> Answered<Option<CodeTarget>> {

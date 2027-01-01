@@ -192,8 +192,8 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-036` | A sent report and its receipt **MUST** be kept for `report.retention` and **MUST NOT** be removed earlier. | S | High | WIP |
 | `RPT-059` | Where `taxes.residenceReports` names a report, the module **MUST** make it from the confirmed declarations of tax residence and the balances of the period, and **MUST** list customers whose declaration is missing or contradicts their place. | U, I | High | WIP |
 | `RPT-060` | What arrives after the extract of its day was made **MUST** go into the next extract, marked with its own day. The sum over all extracts **MUST** equal the ledger. | P, F | Medium | WIP |
-| `RPT-061` | The module **MUST** offer the definitions `cash_transactions`, `risk_assessment`, `rating_changes`, `alert_service`, `tricked_refunds` and `suppliers`. The report of cash above the threshold of the pack **MUST** be prepared by itself in time for `aml.cashReportDays`. | I, U | High | SPEC |
-| `RPT-062` | Where `fees.yearlyStatement` is on, each customer **MUST** get once a year a statement of all fees, taxes and interest by service. Its sums **MUST** equal the ledger. | P, E | Medium | SPEC |
+| `RPT-061` | The module **MUST** offer the definitions `cash_transactions`, `risk_assessment`, `rating_changes`, `alert_service`, `tricked_refunds` and `suppliers`. The report of cash above the threshold of the pack **MUST** be prepared by itself in time for `aml.cashReportDays`. | I, U | High | WIP |
+| `RPT-062` | Where `fees.yearlyStatement` is on, each customer **MUST** get once a year a statement of all fees, taxes and interest by service. Its sums **MUST** equal the ledger. | P, E | Medium | WIP |
 
 ### 5.5 Suspicious-activity reports
 

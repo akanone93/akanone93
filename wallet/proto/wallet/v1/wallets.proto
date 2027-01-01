@@ -947,6 +947,8 @@ message WalletServiceListRequest {
   optional uint32 page_size = 6;
   // Token of the answer before. Type: token.
   optional string page_token = 7;
+  // Only the wallet with this number, alone and for another module only. Type: token.
+  optional string number = 8;
 }
 
 // Answer of List.

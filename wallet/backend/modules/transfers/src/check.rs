@@ -12,7 +12,7 @@ use kit_ids::{PartyId, PayeeId};
 use crate::fault::{Fault, invalid};
 use crate::module::TransferModule;
 use crate::once::Once;
-use crate::ports::{Checked, Outside};
+use crate::ports::{Checked, Down, Outside, Reported};
 use crate::queries::{CheckById, InsertCheck, SetLastCheck};
 use crate::receiver::{Details, Target};
 use crate::records::{bytes, instant, result, uuid};
@@ -156,6 +156,24 @@ impl<O: Outside> TransferModule<O> {
             Checked::NoAnswer => (TransferNameResult::Timeout, None),
         };
         Ok(Outcome { result, returned })
+    }
+
+    /// Whether the register of reported accounts was asked and knows nothing of this account.
+    /// A reported account stops the payment; no answer is unknown and never clean (TRF-084).
+    pub(crate) async fn looked_up(&self, target: &Target) -> Result<bool, Fault> {
+        let Details::Account(account) = &target.details else {
+            return Ok(true);
+        };
+        let asked = self.outside.reported(account);
+        let limit = self.rules().check_timeout;
+        match tokio::time::timeout(limit, asked).await {
+            Ok(Ok(Reported::NoRegister | Reported::NoEntry)) => Ok(true),
+            // Until `risk` knows the fact, a suspicion is no less than a certainty.
+            Ok(Ok(Reported::Suspected | Reported::Confirmed)) => {
+                Err(TransferError::PayeeNotUsable.into())
+            }
+            Ok(Err(Down)) | Err(_) => Ok(false),
+        }
     }
 
     fn target_hash(&self, target: &Target) -> Digest {

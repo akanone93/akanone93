@@ -32,6 +32,7 @@ kit-db = { path = "../../kit/db" }
 kit-declared = { path = "../../kit/declared" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
+kit-formats = { path = "../../kit/formats" }
 kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-jobs = { path = "../../kit/jobs" }

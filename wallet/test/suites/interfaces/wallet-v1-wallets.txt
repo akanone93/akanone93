@@ -315,6 +315,7 @@ wallet.v1.WalletServiceListEntriesResponse.entries 1 repeated WalletEntry
 wallet.v1.WalletServiceListEntriesResponse.next_page_token 2 optional string
 wallet.v1.WalletServiceListRequest.currency 4 optional string
 wallet.v1.WalletServiceListRequest.kind 3 optional WalletKind
+wallet.v1.WalletServiceListRequest.number 8 optional string
 wallet.v1.WalletServiceListRequest.owner_ref 2 optional string
 wallet.v1.WalletServiceListRequest.page_size 6 optional uint32
 wallet.v1.WalletServiceListRequest.page_token 7 optional string

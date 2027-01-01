@@ -20,6 +20,10 @@ pub(crate) struct Foreign(
 );
 
 impl Network for Foreign {
+    async fn reported(&self, _: &BankAccount) -> Answered<transfers::Reported> {
+        Ok(transfers::Reported::NoRegister)
+    }
+
     async fn request_return(&self, _: &str, _: &str, _: &str) -> Answered<bool> {
         Err(Down)
     }

@@ -31,8 +31,8 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 D-11 | L | doing | ARC-061 ARC-106–108 MOV-031 MOV-091 |
 | FWA-12 | The missing programs at the edge | W-CORE | FWA-10 D-11 | XL | doing | ARC-062 ARC-073 ARC-075 ARC-080 MKT-125 SCR-004 SCR-061 SCR-070 SCR-071 |
 | FWA-13 | Every setting has an effect | W-CORE | FWA-10 D-11 | L | doing | BUS-016 CFG-113–115 QLT-053 |
-| FWA-14 | Refund after a deception, and claims between institutions | W-CORE | FWA-10 | L | open | MOV-026 MOV-043 PTY-110 SUP-093 SUP-095–099 |
-| FWA-15 | Payments through networks: data of the parties, registers, reports | W-CORE | FWA-06 FWA-10 | L | open | CNX-114 CNX-115 RPT-061 RPT-062 RSK-111 TRF-024 TRF-083–086 |
+| FWA-14 | Refund after a deception, and claims between institutions | W-CORE | FWA-10 | L | doing | MOV-026 MOV-043 PTY-110 SUP-093 SUP-095–099 |
+| FWA-15 | Payments through networks: data of the parties, registers, reports | W-CORE | FWA-06 FWA-10 | L | doing | CNX-114 CNX-115 RPT-061 RPT-062 RSK-111 TRF-024 TRF-083–086 |
 | FWA-16 | Open points of single products | W-CORE | FWA-10 D-10 D-11 | L | open | AGT-081 AGT-082 BUS-102 CRD-066 MER-100 |
 | FWA-17 | Connector programs that speak the real formats | W-CORE | FWA-06 FWA-07 | XL | doing | ACC-015 |
 | FWA-18 | Papers with seal, fonts and words; the pack for a failed institution | W-CORE | FWA-11 | M | doing | WAL-093 WAL-095 |

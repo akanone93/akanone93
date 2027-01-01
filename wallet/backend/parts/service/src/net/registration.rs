@@ -36,6 +36,13 @@ fn prospect(name: &str, born: &str) -> Value {
         "names": [{"script": script(name), "display": name, "verified": false}]})
 }
 
+/// An organisation under the name that its register gives.
+fn organisation(name: &str) -> Value {
+    json!({"kind": "PARTY_KIND_ORGANISATION",
+        "names": [{"script": script(name), "display": name, "verified": false}],
+        "organisation": {"legalName": name, "verified": false}})
+}
+
 fn identity(register: &str, number: &str) -> Value {
     json!({"kind": "PARTY_VALUE_KIND_IDENTITY_NUMBER", "value": number, "register": register,
         "reasonCode": REASON})
@@ -88,6 +95,12 @@ impl Net {
         born: &str,
     ) -> Result<String, NotDone> {
         let answer = self.act(CREATE_PARTY, key, prospect(name, born)).await?;
+        text(&answer, "partyId").ok_or_else(unread)
+    }
+
+    /// The record of an organisation that has proven nothing yet, once for its key.
+    pub(crate) async fn organisation(&self, key: &UuidText, name: &str) -> Result<String, NotDone> {
+        let answer = self.act(CREATE_PARTY, key, organisation(name)).await?;
         text(&answer, "partyId").ok_or_else(unread)
     }
 
@@ -162,6 +175,8 @@ mod tests {
         let party = "pty_01jv000000e00800000000000a";
         let made = parties::CreateRequest::accept(prospect("Ana P", "1990-02-28")).unwrap();
         assert!(made.names.iter().all(|name| !name.verified));
+        let firm = parties::CreateRequest::accept(organisation("Ana Trading")).unwrap();
+        assert!(firm.organisation.is_some_and(|firm| !firm.verified));
         parties::FindByValueRequest::accept(identity("register_7", "12-3")).unwrap();
         parties::SetStatusRequest::accept(active(party)).unwrap();
         let level = parties::SetLevelRequest::accept(leveled(party, "level2")).unwrap();

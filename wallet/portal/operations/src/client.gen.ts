@@ -1852,7 +1852,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   "WalletServiceLiftRestrictionResponse": "restriction WalletRestriction -|wallet Wallet -",
   "WalletServiceListEntriesRequest": "walletId string - wal_|fromDate string o business date|toDate string o business date|pageSize uint32 o|pageToken string o token",
   "WalletServiceListEntriesResponse": "entries WalletEntry r|nextPageToken string o token|asOf string - instant",
-  "WalletServiceListRequest": "partyId string o pty_|ownerRef string o entity|kind WalletKind o|currency string o currency|state WalletState o|pageSize uint32 o|pageToken string o token",
+  "WalletServiceListRequest": "partyId string o pty_|ownerRef string o entity|kind WalletKind o|currency string o currency|state WalletState o|pageSize uint32 o|pageToken string o token|number string o token",
   "WalletServiceListResponse": "wallets Wallet r|nextPageToken string o token|asOf string - instant",
   "WalletServiceListUnclaimedRequest": "partyId string o pty_|walletId string o wal_|state WalletUnclaimedState o|pageSize uint32 o|pageToken string o token",
   "WalletServiceListUnclaimedResponse": "items WalletUnclaimedItem r|nextPageToken string o token|asOf string - instant",

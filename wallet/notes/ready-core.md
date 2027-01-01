@@ -26,6 +26,12 @@ them. A gateway names the purpose `delivery` in its document.
 What the engine has to do (`W-ENGINE`): read `Books` from its settings, hand over the modules it has composed, and
 serve them beside its own interface. The request is in the letter box.
 
+Connectors that `parts/service` asks itself, each named by a setting: `connector.payment_network` (list of banks, accounts,
+receive codes), `connector.registry` (reported accounts, organisations) and `connector.biller` (catalogue, references,
+bills, operators). Without the setting the other side counts as absent. What is left in the list below waits for the
+engine, for an answer on the sheet (A-09, A-11, A-16) or for an operation that no module has; a card at the till is not
+started either, because nobody books the charged card yet.
+
 The ports that nobody answers stand in `registers/parts/ports.tsv`, and a test compares it with the source. It is the
 measure of this task: it may only become shorter.
 

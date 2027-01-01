@@ -707,7 +707,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | WIP |
 | `VER-003` | Every test **MUST** create its own persons and data and **MUST** pass alone, beside all others and in any order. | U, I | Medium | SPEC |
 | `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | WIP |
-| `VER-005` | Every error code that an operation can return **MUST** be caused by at least one test. A code that no test causes **MUST** fail the check. | U, C | Medium | SPEC |
+| `VER-005` | Every error code that an operation can return **MUST** be caused by at least one test. A code that no test causes **MUST** fail the check. | U, C | Medium | WIP |
 
 ### 16.2 `reqcheck`
 
@@ -734,7 +734,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 |---|---|---|---|---|
 | `VER-030` | Clock, random values and IDs **MUST** be given into every crate that uses them. A direct call outside the start of a program **MUST** fail the build. | U | Medium | WIP |
 | `VER-031` | All programs, simulators and databases of a test installation **MUST** follow one simulated clock. When it is set forward, everything that falls due in between **MUST** happen in its order. | I, E | Medium | WIP |
-| `VER-032` | A failed test **MUST** print its seed and simulated time, and **MUST** fail again when both are given to it. | U | Medium | SPEC |
+| `VER-032` | A failed test **MUST** print its seed and simulated time, and **MUST** fail again when both are given to it. | U | Medium | WIP |
 
 ### 16.5 Money model
 
@@ -830,9 +830,9 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `VER-130` | A failed test **MUST NOT** be repeated automatically. The first result counts. | U | Medium | WIP |
-| `VER-131` | A test whose result changes without a change of the code **MUST** be repaired or put into quarantine with an issue on the day it is found. After 7 d in quarantine it **MUST** fail the suite. | U | Medium | SPEC |
-| `VER-132` | A test that proves a requirement on money, identity or access **MUST NOT** be put into quarantine. Until it is repaired, changes to its module **MUST NOT** be merged, except the repair. | U | High | SPEC |
-| `VER-133` | A suite **MUST** end within the limit of §2; one that exceeds it **MUST** fail. A test **MUST NOT** be removed or shortened for that reason. | U, R | Medium | SPEC |
+| `VER-131` | A test whose result changes without a change of the code **MUST** be repaired or put into quarantine with an issue on the day it is found. After 7 d in quarantine it **MUST** fail the suite. | U | Medium | WIP |
+| `VER-132` | A test that proves a requirement on money, identity or access **MUST NOT** be put into quarantine. Until it is repaired, changes to its module **MUST NOT** be merged, except the repair. | U | High | WIP |
+| `VER-133` | A suite **MUST** end within the limit of §2; one that exceeds it **MUST** fail. A test **MUST NOT** be removed or shortened for that reason. | U, R | Medium | WIP |
 
 ### 16.15 Mutation test
 

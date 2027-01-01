@@ -47,6 +47,8 @@ pub(crate) struct Plan {
     pub(crate) claim: Option<(String, [u8; 32])>,
     /// For a transfer abroad: what was asked for.
     pub(crate) remit: Option<RemitTerms>,
+    /// Whether the register of reported accounts answered, where the account has to be looked up.
+    pub(crate) looked_up: bool,
 }
 
 pub(crate) fn wallet_end(wallet: &str) -> Endpoint {
@@ -83,6 +85,7 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
         next_batch: None,
         claim: None,
         remit: None,
+        looked_up: true,
     })
 }
 
@@ -237,6 +240,7 @@ impl<O: Outside> TransferModule<O> {
             return Err(TransferError::PayeeNotUsable.into());
         }
         let mut plan = self.route(ctx, party, source, &target, request).await?;
+        plan.looked_up = self.looked_up(&target).await?;
         let check = self
             .name_check(ctx, party, once, &target, name.as_deref())
             .await?;
@@ -313,6 +317,7 @@ impl<O: Outside> TransferModule<O> {
             next_batch,
             claim: None,
             remit: None,
+            looked_up: true,
         })
     }
 
@@ -345,9 +350,9 @@ impl<O: Outside> TransferModule<O> {
         if on && in_range && route != Some(TransferRoute::Batch) {
             return Ok(("instant_out", None));
         }
-        Instant::parse(&format!("{}T00:00:00.000Z", bank.next_batch))
-            .map_err(|_| Fault::Damaged("date"))?;
-        Ok(("bank_transfer_out", Some(bank.next_batch)))
+        let day = bank.next_batch.ok_or_else(unbuilt)?;
+        Instant::parse(&format!("{day}T00:00:00.000Z")).map_err(|_| Fault::Damaged("date"))?;
+        Ok(("bank_transfer_out", Some(day)))
     }
 
     async fn ask_movement(
@@ -429,7 +434,7 @@ impl<O: Outside> TransferModule<O> {
             warnings: if matches!(&*plan.ask.movement_type, "claim_transfer" | "remit_out") {
                 vec![code("name_not_checked")?]
             } else {
-                warnings(plan.check.as_ref(), plan.next_batch.is_some())?
+                warnings(plan)?
             },
             payee_id: payee_id.transpose().map_err(|_| Fault::Damaged("payee"))?,
             check,
@@ -488,6 +493,7 @@ impl<O: Outside> TransferModule<O> {
             next_batch: text("batch").map(str::to_owned),
             claim: None,
             remit: None,
+            looked_up: first.get("looked_up").and_then(Value::as_bool) == Some(true),
         };
         let quoted = self.ask_movement(admitted, once, &plan).await?;
         if quoted.quote.quote_id

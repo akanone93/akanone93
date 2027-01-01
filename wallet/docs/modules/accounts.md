@@ -170,7 +170,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `ACC-012` | If the account is not of that customer, is unknown or closed, then the module **MUST** refuse with `WLT-1752`, giving the same answer and duration for each case (`ARC-062`). | S | High | WIP |
 | `ACC-013` | When the same account is linked again, also at the same time, the module **MUST** return the existing link. | P, I | Medium | WIP |
 | `ACC-014` | A bank account that is blocked, dormant or closed **MUST** be shown with that status, the reason class and what to do, and **MUST NOT** be offered as source of a payment. | C, E | High | WIP |
-| `ACC-015` | Entries and reason codes of the core **MUST** be translated by tables of the connector; an unknown code **MUST** be shown as the general text and reported to staff. | C | Medium | SPEC |
+| `ACC-015` | Entries and reason codes of the core **MUST** be translated by tables of the connector; an unknown code **MUST** be shown as the general text and reported to staff. | C | Medium | WIP |
 | `ACC-016` | When the customer unlinks a bank account, the module **MUST** remove the link and its index, keep receipts and statements already produced, and **MUST NOT** change the account at the core. | I | Medium | WIP |
 
 ### 5.3 Rights and privacy of view
