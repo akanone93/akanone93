@@ -147,6 +147,7 @@ pub(crate) fn settings(
         sim_max_age_seconds: chosen.span("risk.simStatusMaxAge")?.as_secs(),
         signal_sample: small(chosen, "risk.signalSample")?,
         upkeep_batch: small(chosen, "risk.upkeepBatch")?,
+        rescreen_seconds: chosen.seconds("risk.rescreenTime")?,
         rule_review_seconds: chosen.seconds("risk.ruleReviewAge")?,
         silent_period_seconds: chosen.seconds("risk.silentPeriod")?,
         urgent_life_seconds: chosen.seconds("risk.urgentRuleLife")?,

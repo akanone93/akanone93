@@ -11,6 +11,7 @@
   "data": {
     "disputeId": "dsp_01m8qedc00e008000000000001",
     "partyId": "pty_01jv000000e00800000000000a",
+    "movementId": "mov_01m8qedc00e008000000000001",
     "result": "SUPPORT_RESULT_REVERSAL",
     "amount": {
       "currencyCode": "XAF",

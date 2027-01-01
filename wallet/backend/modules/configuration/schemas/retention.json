@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "properties": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "identity_documents",
+              "movements",
+              "messages",
+              "call_notes",
+              "logs",
+              "cases",
+              "marketing",
+              "location"
+            ]
+          },
+          "periodDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36525
+          },
+          "startEvent": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete",
+              "anonymise",
+              "erase_party"
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "periodDays",
+          "startEvent",
+          "action"
+        ]
+      },
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "rules"
+  ]
+}

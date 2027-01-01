@@ -69,6 +69,13 @@ kit_db::module!(
 kit_events::published!(RiskEvent: source = "risk", module = crate::Storage, subscribers = [
     "movement" => ["risk.movementReleased.v1", "risk.movementRejected.v1"],
     "onboarding" => ["risk.partyRatingChanged.v1"],
+    "reporting" => [
+        "risk.decisionTaken.v1",
+        "risk.caseOpened.v1",
+        "risk.caseClosed.v1",
+        "risk.partyRatingChanged.v1",
+        "risk.alertRaised.v1",
+    ],
     "trust" => ["risk.caseClosed.v1"],
     "messages" => ["risk.informationRequested.v1"],
 ]);
@@ -139,6 +146,11 @@ pub const MIGRATIONS: &[Migration] = &[
         467,
         "0467_risk_joined_parties",
         include_str!("../../../migrations/0467_risk_joined_parties.sql"),
+    ),
+    Migration::new(
+        502,
+        "0502_risk_rescreen_time",
+        include_str!("../../../migrations/0502_risk_rescreen_time.sql"),
     ),
 ];
 

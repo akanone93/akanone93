@@ -73,6 +73,8 @@ kit_contract::message! {
         dispute_id: kit_ids::DisputeId,
         /// The party.
         party_id: kit_ids::PartyId,
+        /// The movement in question.
+        movement_id: Option<kit_ids::MovementId>,
         /// Result.
         result: super::SupportResult,
         /// Amount.

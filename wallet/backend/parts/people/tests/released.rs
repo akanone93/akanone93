@@ -60,6 +60,9 @@ async fn database() -> TestDb {
     db
 }
 
+const RETENTION: &str = r#"{"rules":[{"category":"marketing","periodDays":30,
+    "startEvent":"consent_withdrawn","action":"delete"}]}"#;
+
 /// The document of one text of terms, with a version for each day.
 fn terms(versions: &[(&str, &str, &str)]) -> String {
     let texts = format!(
@@ -116,19 +119,32 @@ async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
     };
     configured.release_with("", &[("terms", "general", &terms(&[first, coming]))]);
     until("general 1 notice").await;
+    // Without a rule in the release nothing may ever be deleted (`CNS-061`).
+    let kept = "SELECT count(*) FROM consent.retention_rule WHERE period_days IS NOT NULL";
+    assert_eq!(db.ask(kept), "0");
     let second = ("2", "2026-06-01", must);
     let newer = terms(&[first, second, coming]);
     let insights = newer.replace(r#""purpose":"terms""#, r#""purpose":"insights""#);
     let insights = insights.replace(r#""mode":"notice","#, "");
     let insights = insights.replace(&format!("{must},"), "");
+    let matching = insights.replace(
+        r#""purpose":"insights""#,
+        r#""purpose":"contacts_matching""#,
+    );
     configured.release_with(
         "",
         &[
             ("terms", "general", &newer),
             ("terms", "insights", &insights),
+            ("terms", "matching", &matching),
+            ("retention", "main", RETENTION),
         ],
     );
     until("general 1 notice,general 2 must_accept").await;
+    let marketing = "SELECT period_days || ' ' || action FROM consent.retention_rule \
+        WHERE category = 'marketing'";
+    assert_eq!(db.ask(marketing), "30 delete");
+    assert_eq!(db.ask(kept), "1");
     // The last day counts to its end, and each version is announced once.
     let until_when = "SELECT accept_by > '2099-01-01T12:00Z' FROM consent.terms \
         WHERE text_version = '2'";
@@ -138,9 +154,9 @@ async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
 
     // Who is of age consents alone; a child without a guardian and a stranger do not.
     let onboarding = Part::home(Module::Onboarding).unwrap();
-    let give = async |key: u8, party: &str| {
+    let give_to = async |key: u8, party: &str, (purpose, text): (&str, &str)| {
         let body = format!(
-            r#"{{"partyId":"{party}","purpose":"CONSENT_PURPOSE_INSIGHTS","textId":"insights",
+            r#"{{"partyId":"{party}","purpose":"CONSENT_PURPOSE_{purpose}","textId":"{text}",
             "textVersion":"2","language":"en","method":"CONSENT_METHOD_TICK","proofRef":"screen",
             "scope":[]}}"#
         );
@@ -152,6 +168,7 @@ async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
         let answer = answer.await.unwrap();
         (answer.status, String::from_utf8(answer.body).unwrap())
     };
+    let give = async |key, party| give_to(key, party, ("INSIGHTS", "insights")).await;
     let done = give(1, &grown).await;
     let log = || std::fs::read_to_string(at.0.join("log")).unwrap();
     assert_eq!(done.0, 200, "{done:?}\n{}", log());
@@ -164,6 +181,20 @@ async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
     let looks = "SELECT count(*) >= 3 FROM party.kit_records WHERE entry LIKE '%party.Get%'";
     assert_eq!(db.ask(looks), "t");
 
+    // Verifies: PTY-080. `parties` hears of the consent for which it compares address books.
+    let compared =
+        "SELECT coalesce(string_agg(in_force::text, ','), '') FROM party.matching_consent";
+    assert_eq!(db.ask(compared), "", "the other consent is none for it");
+    let done = give_to(4, &grown, ("CONTACTS_MATCHING", "matching")).await;
+    assert_eq!(done.0, 200, "{done:?}\n{}", log());
+    for _ in 0..300 {
+        if db.ask(compared) == "true" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(db.ask(compared), "true", "{}", log());
+
     // Verifies: CNS-074. A guardian had given it for a person who is of age now: the first round
     // after a start ends it with the grace of the setting.
     drop(child_process);
@@ -174,7 +205,8 @@ async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
     );
     db.psql("postgres", &["BEGIN", CAUSE, still, &by_guardian, "COMMIT"])
         .unwrap();
-    let ending = "SELECT expires_at < clock_timestamp() + interval '100 days' FROM consent.record";
+    let ending = "SELECT expires_at < clock_timestamp() + interval '100 days' FROM consent.record \
+        WHERE purpose = 'insights'";
     assert_eq!(db.ask(ending), "f");
     let _again = installation.start();
     for _ in 0..900 {

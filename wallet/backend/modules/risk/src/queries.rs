@@ -61,6 +61,7 @@ kit_db::queries! {
     read ListOf = "queries/list_of.sql": (&'a str) -> (String, At);
     write AddRescreen = "queries/add_rescreen.sql": (&'a str, &'a str) -> ();
     read OpenRescreen = "queries/open_rescreen.sql": () -> (String, String, String);
+    read LateRescreen = "queries/late_rescreen.sql": (i64) -> (bool);
     write AdvanceRescreen = "queries/advance_rescreen.sql": (&'a str, &'a str, &'a str, bool) -> ();
     write AddDue = "queries/add_due.sql": (&'a str, &'a str) -> ();
     read DueParties = "queries/due_parties.sql": (i64) -> (String, String);

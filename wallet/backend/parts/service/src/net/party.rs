@@ -199,6 +199,14 @@ impl Net {
         }))
     }
 
+    /// Whether anybody is the guardian of this person now.
+    pub(crate) async fn guarded(&self, child: &str) -> Result<bool, NotDone> {
+        let held = self.relations(child).await?;
+        Ok(held
+            .iter()
+            .any(|relation| relation.kind == "GUARDIAN_OF" && relation.to == child))
+    }
+
     /// Whether any relation stands between the two parties.
     pub(crate) async fn related(&self, one: &str, other: &str) -> Result<bool, NotDone> {
         let held = self.relations(one).await?;

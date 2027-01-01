@@ -30,6 +30,7 @@ mod customer;
 mod faults;
 mod join;
 mod load;
+mod names;
 mod outside;
 mod phone;
 mod pinside;

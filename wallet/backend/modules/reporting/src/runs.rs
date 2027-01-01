@@ -123,6 +123,20 @@ pub(crate) fn data_set(code: &str) -> Result<&'static DataSet, Fault> {
     found.ok_or(Fault::Damaged("data set"))
 }
 
+/// What a run shares with every newer one about the same: its report, period and form.
+pub(crate) fn family_of(spec: &Spec) -> Result<Vec<u8>, Fault> {
+    let family = (
+        &spec.definition_code,
+        &spec.period_from,
+        &spec.period_to,
+        &spec.format,
+        &spec.category,
+        &spec.party_id,
+    );
+    let family = serde_json::to_string(&family).map_err(|_| Fault::Damaged("spec"))?;
+    Ok(sha256(family.as_bytes()))
+}
+
 impl ReportModule {
     /// The run as an answer shows it.
     pub(crate) fn shown(&self, run: &RunRow, totals: Vec<ReportTotal>) -> Result<ReportRun, Fault> {
@@ -293,16 +307,7 @@ impl ReportModule {
             _ => requested_by,
         };
         let digest = sha256(format!("{owner}|{as_of}|{text}").as_bytes());
-        let family = (
-            &spec.definition_code,
-            &spec.period_from,
-            &spec.period_to,
-            &spec.format,
-            &spec.category,
-            &spec.party_id,
-        );
-        let family = serde_json::to_string(&family).map_err(|_| Fault::Damaged("spec"))?;
-        let family = sha256(family.as_bytes());
+        let family = family_of(spec)?;
         let id = RowId::new(ReportId::new(self.clock(), self.random()).to_bytes());
         let params = (id, &*text, &digest, &family, requested_by, self.now());
         let id = if tx.run::<q::InsertRun>(params).await? == 1 {

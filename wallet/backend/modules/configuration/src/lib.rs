@@ -35,6 +35,7 @@ mod prices;
 mod queries;
 mod reader;
 mod released;
+pub mod retention;
 mod schema;
 mod sealed;
 mod secret;

@@ -247,6 +247,9 @@ impl Lender for Peers {
     }
 }
 
+/// The module of a release, with the calendar and the hours of the debits.
+pub(crate) type Held = (Arc<LendingModule>, House, Vec<u32>);
+
 /// Which of these times of the day has passed last; nothing before the first.
 fn slot(hours: &[u32], minute: u16) -> Option<u8> {
     let passed = hours
@@ -315,6 +318,8 @@ pub(crate) async fn serve(
         Ok((Arc::new(module), days, hours))
     })?;
     let module = Arc::new(module);
+    let inbox = crate::news::to_lending(module.clone());
+    common.receives(Module::Lending, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         day_end => |ctx| {
             let held = module.now();

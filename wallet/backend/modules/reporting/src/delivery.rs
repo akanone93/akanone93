@@ -215,6 +215,11 @@ impl ReportModule {
         if spec.personal || spec.kind == "suspicious" {
             return Err(ReportError::ReportNotPermitted.into());
         }
+        // One run for each period: newer data would else make another at every pass.
+        let family = crate::runs::family_of(&spec)?;
+        if tx.optional::<q::ScheduledBefore>((&family,)).await? == Some((true,)) {
+            return Ok(());
+        }
         self.queue(tx, &spec, &self.schedule_id()).await?;
         Ok(())
     }

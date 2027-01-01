@@ -6,9 +6,11 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use kit_events::{Delivery, Dispatcher, Settings, Subscriber};
+use kit_db::{Cause, DbError};
+use kit_events::{Delivery, Dispatcher, Settings, Subscriber, repeat_all};
 
 use crate::harness::{context, migrated};
+use crate::modules::Sample;
 use crate::sample::SampleEvent::{Closed, Moved};
 use crate::sample::{
     EFFECTS, OtherModule, SampleEvent, cell, clock, deliver_all, set, subject, write_events,
@@ -162,4 +164,45 @@ async fn events_go_when_their_time_is_over_and_everybody_has_them() {
     assert_eq!(database.ask("SELECT count(*) FROM sample.kit_outbox"), "2");
     let next = write_events(&mut ctx, subject(1), &[Moved(1)]).await;
     assert_eq!(next, Ok(vec![5]), "the numbers go on");
+}
+
+// Verifies: RPT-005, ARC-021.
+#[tokio::test]
+async fn a_subscriber_hears_up_to_when_it_has_every_event() {
+    let database = migrated().await;
+    let kept = database.open("part_one");
+    let (clock, other) = (clock(), OtherModule::default());
+    let subscribers: [(_, &dyn Subscriber); 1] = [("other", &other)];
+    let settings = Settings::new(3, Duration::from_hours(24 * 7)).unwrap();
+    let dispatcher = Dispatcher::<SampleEvent>::new(&kept, &clock, cell(1), settings, &subscribers);
+    let empty = dispatcher.delivered_up_to("other").await.unwrap();
+
+    write_events(&mut context(&kept), subject(1), &[Moved(5)])
+        .await
+        .unwrap();
+    let written: i64 = database
+        .ask("SELECT floor(extract(epoch FROM max(at)) * 1000)::bigint FROM sample.kit_outbox")
+        .parse()
+        .unwrap();
+    let waiting = dispatcher.delivered_up_to("other").await.unwrap();
+    assert!(waiting >= empty);
+    assert!(waiting.unix_millis() < written, "its own event is missing");
+
+    // One that failed for good is missing just as well.
+    other.refuses.store(3, Ordering::Relaxed);
+    for second in [1_i64, 60, 3600] {
+        set(&clock, second);
+        deliver_all(&kept, &clock, "other", &other).await;
+    }
+    let failed = dispatcher.delivered_up_to("other").await.unwrap();
+    assert!(failed.unix_millis() < written, "a failed event is missing");
+
+    let repeat = Cause::operation("sample.Repeat");
+    let again = context(&kept)
+        .transaction(repeat, async |tx| repeat_all(tx, Sample, "other").await)
+        .await;
+    assert_eq!(again, Ok::<_, DbError>(1));
+    deliver_all(&kept, &clock, "other", &other).await;
+    let all = dispatcher.delivered_up_to("other").await.unwrap();
+    assert!(all.unix_millis() > written, "nothing is missing any more");
 }

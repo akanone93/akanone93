@@ -711,6 +711,7 @@ dependencies = [
  "kit-testdb",
  "proofs",
  "serde_json",
+ "standing",
  "tokio",
 ]
 
@@ -3035,6 +3036,7 @@ dependencies = [
  "pricing-limits",
  "proofs",
  "rustls",
+ "testdata",
  "tokio",
  "wallet-pin",
  "wallets",
@@ -3106,6 +3108,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-flow",
  "kit-ids",
  "kit-program",

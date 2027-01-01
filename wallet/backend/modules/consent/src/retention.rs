@@ -127,6 +127,33 @@ impl ConsentModule {
         Ok(())
     }
 
+    /// Takes the rules of the release in a transaction of its own. The same rules change nothing.
+    ///
+    /// # Errors
+    ///
+    /// As [`ConsentModule::publish_retention`].
+    pub async fn keep(
+        &self,
+        ctx: &mut Context,
+        rules: &[RetentionRule],
+    ) -> Result<(), GeneralError> {
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.jobs",
+            "retention rules",
+            Moment::BeforeChange,
+        ));
+        let done = ctx.transaction_boxed(cause("consent.PublishRetention"), |tx| {
+            Box::pin(async move {
+                let done = self.publish_retention(tx, rules).await;
+                done.map_err(Fault::General)
+            })
+        });
+        done.await.map_err(|fault| match fault {
+            Fault::General(error) => error,
+            _ => later(),
+        })
+    }
+
     fn lease_ms(&self) -> i64 {
         i64::try_from(self.ports.settings().retention_lease.as_millis()).unwrap_or(i64::MAX)
     }

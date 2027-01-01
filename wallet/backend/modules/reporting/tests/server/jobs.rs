@@ -66,7 +66,10 @@ async fn two_instances_at_once_do_each_thing_once() {
     for pass in [first.unwrap(), second.unwrap()] {
         assert!(pass.faults.is_empty(), "{:?}", pass.faults);
     }
-    // A later pass repeats nothing.
+    // A later pass repeats nothing, also when the data was read again meanwhile.
+    world
+        .fill("ledger_balances", "2026-11-30", &[("a", "cash", 7)])
+        .await;
     let later = world.module.run_due(&mut one).await.unwrap();
     assert!(later.ran && later.faults.is_empty(), "{:?}", later.faults);
     assert_eq!(world.count("SELECT count(*) FROM report.run"), 1);

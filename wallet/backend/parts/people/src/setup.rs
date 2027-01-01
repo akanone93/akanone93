@@ -28,6 +28,7 @@ use crate::absent::Absent;
 use crate::ages::{Ages, Knowing};
 use crate::chosen::{Known, PARTIES, persons};
 use crate::keys::masters;
+use crate::news::ToParties;
 
 /// The settings of this program alone: where `consent` serves.
 const OWN: [&str; 2] = ["consent.listen", "consent.health"];
@@ -155,6 +156,12 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     let module = served.live(Module::Parties, told, without, told_of).await?;
     let mut common = served.common;
     common.delivers::<parties::PartyEvent>(&database, &alerts)?;
+    let inbox = Arc::new(ToParties(module.clone()));
+    common.receives(Module::Parties, &database, inbox);
+    let jobs = common.jobs(Module::Parties, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        upkeep => |ctx| done(Box::pin(module.now().upkeep(&mut ctx)).await);
+    );
     let offer = Offer {
         database,
         module: parties::Storage,
@@ -162,10 +169,11 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
         operations: parties::OPERATIONS,
         door: move |host| parties::DbDoor(module.now(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }
 
-/// The job of `consent`: who has come of age, the terms of the release, and what has passed.
+/// The job of `consent`: who has come of age, how long data is kept, the terms of the release,
+/// and what has passed.
 async fn tend(
     ctx: &mut Context,
     module: &consent::ConsentModule,
@@ -173,6 +181,9 @@ async fn tend(
     ages: &Ages,
 ) -> Result<(), GeneralError> {
     ages.wards(ctx, module, &absent.found).await?;
+    if let Some(rules) = absent.kept() {
+        module.keep(ctx, &rules).await?;
+    }
     module.tend(ctx, &absent.accepted(), absent).await
 }
 
@@ -211,6 +222,7 @@ async fn consent(
     ));
     let (source, time) = (common.source()?, Arc::new(SystemClock));
     let asking = Asking::new(Module::Consent, common.home, source, time);
+    common.hands(Module::Parties, persons.clone());
     let asking = asking.beside(Module::Parties, persons, "wallet.v1.PartyService");
     let round = std::sync::Mutex::default();
     let ages = Arc::new(Ages {

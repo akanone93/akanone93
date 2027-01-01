@@ -11,6 +11,7 @@ use crate::fault::Fault;
 
 kit_events::published!(TrustEvent: source = "trust", module = crate::Storage, subscribers = [
     "risk" => ["trust.fraudReported.v1", "trust.fraudReportDecided.v1"],
+    "reporting" => ["trust.fraudReported.v1"],
     "messages" => [
         "trust.emergencyStopSet.v1",
         "trust.stopLiftRequested.v1",

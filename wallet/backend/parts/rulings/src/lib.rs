@@ -10,6 +10,7 @@
 mod billers;
 mod help;
 mod loans;
+mod queues;
 mod reports;
 
 use std::collections::BTreeSet;
@@ -19,7 +20,7 @@ use ::cards::ports::Product;
 use ::merchants::{Category, RiskValues};
 use ::savings::{DayCount, ProductTerms, Protection, Tier};
 use configuration::checks::Documents;
-use configuration::terms;
+use configuration::{retention, terms};
 use jiff::civil::Date;
 use kit_ids::Instant;
 use kit_money::{Currency, Money};
@@ -32,7 +33,8 @@ use serde_json::Value;
 pub use billers::{billers, languages};
 pub use help::help;
 pub use loans::{Loans, loans};
-pub use reports::reports;
+pub use queues::{Checklist, checklists};
+pub use reports::{DueRule, Plan, plans, reports};
 
 /// The value of a code that the interface knows.
 macro_rules! known {
@@ -483,8 +485,11 @@ pub fn unusable(all: &Documents) -> Vec<&'static str> {
         ("message_rules", rules(all).is_ok()),
         ("releases", approved(all).is_ok()),
         (terms::KIND, terms::Terms::of(all).is_some()),
-        ("reports", reports(all).is_ok()),
+        ("reports", reports(all).is_ok() && plans(all).is_ok()),
         ("help", help(all).is_ok()),
+        ("staff_queues", checklists(all).is_ok()),
+        // The program `people` compares the periods with the law of the country pack.
+        (retention::KIND, retention::rules(all, |_| None).is_some()),
         (
             "connectors",
             documents(all, "connectors").all(|(name, one)| connectors::usable(one, name)),

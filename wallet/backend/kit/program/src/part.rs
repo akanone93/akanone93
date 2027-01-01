@@ -33,7 +33,7 @@ use crate::approved::{Approvals, Marked};
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, Held, PerCall};
 use crate::health::{self, Health, Probe};
-use crate::inside::{Opened, way};
+use crate::inside::{Inside, Opened, way};
 use crate::jobs::Jobs;
 use crate::lists::{Source, keep_if};
 use crate::news::{Courier, Inbox, Intake, deliver};
@@ -106,6 +106,8 @@ pub struct Common {
     /// Where the receivers of its events listen, as `risk 127.0.0.1:9001, movement …` says.
     pub receivers: Vec<(Module, SocketAddr)>,
     intake: Option<Intake>,
+    /// The receivers of events that run in this same program, with the way to each (W-0036).
+    within: Vec<(Module, Inside)>,
     /// Where the other modules of this program call this one; nothing if none does.
     pub inside: Option<Opened>,
     current: Option<Current>,
@@ -146,6 +148,10 @@ fn owners(settings: &Settings) -> Result<Vec<(ListOwner, SocketAddr)>, ConfigFau
     set.map(|(owner, name)| Ok((owner, settings.address(name)?)))
         .collect()
 }
+
+/// The longest check of the queries before a program serves. One answer of the database is
+/// bounded by itself.
+const CHECKING: Duration = Duration::from_mins(2);
 
 /// A context for work of the program itself.
 #[must_use]
@@ -316,6 +322,7 @@ impl Common {
             },
             receivers: receivers(settings)?,
             intake: None,
+            within: Vec::new(),
             inside: None,
             current: None,
             relay: None,
@@ -426,9 +433,20 @@ impl Common {
                 return Err(StartFault::Database("a change would count without a copy"));
             }
         }
-        let found = check_queries(&mut ctx, queries)
-            .await
-            .map_err(|_| unavailable())?;
+        // Four at a time: over a bad network each question takes long (F-19).
+        let (front, back) = queries.split_at(queries.len() / 2);
+        let (first, second) = front.split_at(front.len() / 2);
+        let (third, fourth) = back.split_at(back.len() / 2);
+        let look = |queries| {
+            Box::pin(async move {
+                let ctx = context_for(database, random, "program", CHECKING);
+                let mut ctx = ctx.ok_or_else(unavailable)?;
+                let found = check_queries(&mut ctx, queries).await;
+                found.map_err(|_| unavailable())
+            })
+        };
+        let found = tokio::try_join!(look(first), look(second), look(third), look(fourth))?;
+        let found = [found.0, found.1, found.2, found.3].concat();
         if !found.is_empty() {
             return Err(StartFault::Queries(found.join("; ")));
         }
@@ -573,6 +591,12 @@ impl Common {
         self.intake = Some(Intake::new(module, database.clone(), inbox));
     }
 
+    /// Events for this module go by this way, because it runs in the same program: no program
+    /// takes a connection from itself. To be said before [`Common::delivers`].
+    pub fn hands(&mut self, module: Module, way: Inside) {
+        self.within.push((module, way));
+    }
+
     /// Hands the calls of persons for the modules behind this one on (module map §4).
     pub fn relays(&mut self, relay: Relay) {
         self.relay = Some(Arc::new(relay));
@@ -602,10 +626,18 @@ impl Common {
         let source = self.source()?;
         let mut couriers = Vec::new();
         for entry in E::SUBSCRIPTIONS {
-            let mut known = self.receivers.iter();
-            let to = known.find(|(module, _)| module.name() == entry.subscriber);
-            let courier = to
-                .and_then(|to| Courier::new(source.clone(), self.home, *to, Arc::new(SystemClock)));
+            let named = |module: &Module| module.name() == entry.subscriber;
+            let within = self.within.iter().find(|(module, _)| named(module));
+            let nowhere = SocketAddr::from(([127, 0, 0, 1], 0));
+            let to = match within {
+                Some((module, _)) => Some((*module, nowhere)),
+                None => self.receivers.iter().find(|(m, _)| named(m)).copied(),
+            };
+            let way = within.map(|(_, way)| way.clone());
+            let courier = to.and_then(|to| {
+                let clock = Arc::new(SystemClock);
+                Courier::new(source.clone(), self.home, to, (way, clock))
+            });
             match courier {
                 Some(courier) => couriers.push((entry.subscriber, courier)),
                 None => alerts.raise("events.noReceiver"),

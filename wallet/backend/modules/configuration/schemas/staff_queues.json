@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "properties": {
+    "checklists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "due": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 5
+          }
+        },
+        "required": [
+          "role",
+          "points"
+        ]
+      },
+      "maxItems": 40
+    }
+  },
+  "required": [
+    "checklists"
+  ]
+}

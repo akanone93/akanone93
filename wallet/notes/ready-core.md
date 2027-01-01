@@ -281,16 +281,19 @@ answer. An approval of a person reaches the module only after the same answer.
 
 | Fault | Test |
 |---|---|
+| F-03 a machine gone in the middle of a step | `parts/service/tests/faults.rs`: the other instance ends it within 30 s, once |
+| F-05 the database process dies; without the change to a second copy | `parts/service/tests/database_gone.rs` |
 | F-06 second copy gone | `kit/program/tests/copies.rs` |
 | F-08 full disk, of the tables and of the log | `modules/ledger/tests/full_disk.rs`; the alert at 80% belongs to the machine and is open |
 | F-12 databases of one institution refuse connections | `kit/db/tests/server/faults.rs`; latency under load belongs to G1 |
+| F-19 300 ms and lost pieces on the way to the database | `parts/service/tests/faults.rs`; a program did not even start there before, because its check had 10 s for all queries |
 | F-23 callback before the answer, F-53 guard away or refusing | `modules/movement/tests/server/sending_window.rs` |
 | F-34 clock that jumps, F-47 certificate not renewed | `kit/wire/src/sound.rs`, `kit/edge` |
 | F-37 migration interrupted | `kit/db/tests/server/migrations.rs` |
 | F-38 message provider silent | `modules/messages/tests/server/delivery.rs` |
 | F-49 file cut off | `modules/business/tests/server/files.rs` |
 
-**Without a test:** F-03 F-04 F-05 F-17 F-19 F-30 F-32 F-33 F-36 F-42 F-48 F-52 F-54 to F-60. Most need several
+**Without a test:** F-04 F-17 F-30 F-32 F-33 F-36 F-42 F-48 F-52 F-54 to F-60. Most need several
 machines (G1) or the programs of other sessions.
 
 ## Money that may not leave (MOV-112 to MOV-114, 2027-01-01)
@@ -323,9 +326,60 @@ from `identity` over `wallet-connector` to the gate.
 **Repaired on the way:** a connector was locked during every external answer; its memory of answered requests had no end;
 an answer of the screening and a delivery without a receipt could never count as done, because their reference was empty.
 
+`wallet-connector` follows the releases of `configuration`: breaker, retries, plan of enquiries, sizes, warnings and the
+check of health are settings with their bounds (`parts/connector/src/chosen.rs`). Seven jobs run now: send what is stored,
+settle attempts without an answer, enquire, hand callbacks over, probe a blocked operation, watch credentials, and tell of
+results that no module has stored. Before, none of them ran: a breaker that had opened stayed open for ever. Its alarms
+reach staff. Files (`fetch_due`, `process_files`, `send_files`) wait for the gate; `restored` and `stop` for their callers.
+
 **Open:** connectors with money (the keys of the instructions are not handed over: FWA-06), the gate itself (CR-0019),
 files (`webhook-generic`: the contract gives the gate no target and no stream), callbacks, reading foreign messages in a
 process of their own (`CNX-057`).
+
+## Settings and events that had no effect (2027-01-01)
+
+**Found by comparing the registers with the programs.** Each was written and tested inside its module, and nothing in a
+running program used it.
+
+| What | Before | Now |
+|---|---|---|
+| Work of the connector program (send, ask again, probe, hand over) | Started never: a stored call was never sent, an open breaker stayed open | Seven jobs, each a line in `registers/parts/jobs.tsv` |
+| Upkeep of `parties` | Started never: a change of number never ended, keys of erased persons stayed in memory | Job `upkeep` |
+| Links to closed accounts, contents of old migration files | Never removed | Jobs `remove_closed`, `purge` |
+| Alerts of operations and reporting | Only in a log, or refused | `Alerts`, each with a runbook |
+| Retention of personal data (`CFG-115`) | No document could state it | Kind `retention`; `consent` takes the rules of the release |
+| Calendar of returns, scheduled reports | No report was made or owed by itself | `scheduled` and `due` of a document `reports`; a duty of the pack without a report raises `reporting.CalendarOpen` |
+| End of a movement | A failed or expired transfer left its request taken for ever | Free again at once |
+| `movement.linked`, `movement.failed`, `support.dispute…`, `party.statusChanged` | `agents`, `lending`, `marketplace`, `merchants`, `savings`, `support` did not take them | Taken; what an event means for money is asked of its owner, and without an answer the event comes again |
+| Comparison of all parties with a new list (`RSK-064`) | No time was watched | `risk.rescreenTime`, alert `risk.rescreenLate`, migration `0502` |
+
+| A child that comes of age (`SAV-067`) | Its goals stayed with the guardian for ever | Handed over after the event, once `parties` names no guardian |
+| Consent to compare an address book (`PTY-080`) | `parties` never heard of it: refused for everybody | `consent` tells `parties`, inside the program `people` without a connection to itself |
+| Figures for operational reports (`RPT-005` to `RPT-007`) | No event reached `reporting`: every operational report was empty | `parties`, `support`, `trust`, `risk`, `operations`, `marketplace` fill eleven data sets and say each minute up to when they are whole |
+
+**Still without a source:** `movements`, `payments`, `cash`, `agent_cash`, `merchant_payments` (W-ENGINE, as below);
+`commissions`, `outlets`, `agent_quality`, `campaigns` and `tricked_refunds` lack an event that carries what the
+data set needs.
+
+**Waits for others.** `movement` names no receiver yet (`modules/movement/src/events_out.rs`, W-ENGINE): the pairs
+`movement` to `lending`, `marketplace`, `merchants` and `savings` are now in `registers/parts/events.tsv`, where they were
+missing. `card.disputeRaised` does not say the kind of the dispute, so that `support` cannot open one from it (`SUP-074`).
+`business` cannot read the application of a company (A-09). `support` has no operation that tells it about a payment
+(A-11): until then no dispute is opened by `movement.failed` or `payment.tokenMissing` (`SUP-071`, `SUP-072`), and its work on
+an event needs a purpose once it may ask.
+
+## Mutation test (HRD-17, 2027-01-01)
+
+`make -C wallet wallet-mutation CRATE=<crate>` changes a crate in one place at a time, in a copy. Changes that cannot alter
+the behaviour stand with a reason in `backend/.cargo/mutants.toml`.
+
+| Crate | Changes | Found | Left |
+|---|---|---|---|
+| `kit-money` | 102 | 100 | One equal by nature (listed); one real gap: a time with a zone behind it, `…Z[UTC]`. It has a test now |
+| `pin` (the interface) | 35 | about 15 | Codes that come back from the service had no strict test; they have one. Not run again yet |
+| `ledger` | 368 | not finished | 16 tried in the first hour: a crate with a database takes a night |
+
+`pricing-limits` (1528 changes) and `movement` (1839) need the machine of the weekly run.
 
 ## Tests that end with the calendar
 

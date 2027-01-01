@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The module `operations`. Of the other modules it asks `risk` alone, about an action of a
-//! member of staff, and follows the releases of `configuration`; every other port, the watch and
-//! the alarms answer that they are down, and whatever needs a second person or a person present
+//! member of staff, and follows the releases of `configuration`; every other port and the watch
+//! answer that they are down, and whatever needs a second person or a person present
 //! still does.
 
+use std::collections::BTreeSet;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +22,7 @@ use kit_ids::{
     SystemClock,
 };
 use kit_money::Currency;
+use kit_program::alerts::Alerts;
 use kit_program::ask::Asking;
 use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
@@ -31,7 +33,8 @@ use operations::{
     Down, Files, Help, HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers,
     Record, Root, Sheet, StaffAct, StaffOutcome, System, SystemValue, Visibility, Watch,
 };
-use standing::{Chosen, House, Live, Standing};
+use rulings::Checklist;
+use standing::{Chosen, House, Live, Release, Standing};
 
 use crate::around::Around;
 
@@ -118,17 +121,80 @@ fn adjustment_limit(chosen: &Chosen, home: Currency) -> Option<i64> {
     limit.filter(|limit| *limit >= 0)
 }
 
+/// The permitted pairs of debit and credit (operations.md §16), before both directions are
+/// written out.
+const PAIRS: [(&[&str], &[&str], bool); 9] = [
+    (&["5400"], &["2000", "2100", "2200", "2300"], false),
+    (&["2000", "2100", "2200", "2300"], &["5400"], false),
+    (&["1900", "2900"], &["2000", "2100", "2200"], true),
+    (&["1200"], &["2000"], true),
+    (&["1000"], &["1200"], true),
+    (&["2000", "2100", "2200"], &["1320"], false),
+    (&["5400"], &["1320"], false),
+    (&["2600"], &["2000"], true),
+    (&["1000"], &["3000"], true),
+];
+
+/// `ops.adjustmentPairs`: `§16` for all of them, or some of them as `5400/2000`. A pair that
+/// does not stand in §16 is refused.
+fn adjustment_pairs(chosen: &Chosen) -> Result<Vec<(String, String)>, ConfigFault> {
+    let key = "ops.adjustmentPairs";
+    let all: BTreeSet<(&str, &str)> = PAIRS
+        .iter()
+        .flat_map(|(debits, credits, both)| {
+            let pairs = debits
+                .iter()
+                .flat_map(move |debit| credits.iter().map(move |credit| (*debit, *credit)));
+            pairs.flat_map(move |(debit, credit)| {
+                [Some((debit, credit)), both.then_some((credit, debit))]
+            })
+        })
+        .flatten()
+        .collect();
+    let said = chosen.words(key);
+    let own = |(debit, credit): (&str, &str)| (debit.to_owned(), credit.to_owned());
+    if said == ["§16"] {
+        return Ok(all.into_iter().map(own).collect());
+    }
+    let some = said.iter().map(|pair| {
+        let pair = pair.split_once('/')?;
+        all.contains(&pair).then(|| own(pair))
+    });
+    let some: Option<Vec<_>> = some.collect();
+    some.ok_or(ConfigFault::Invalid(key, "pairs of operations.md §16"))
+}
+
+/// The checklists of the document `staff_queues`, where a role without a time of its own has
+/// that of `ops.checklistDue`.
+fn checklists(chosen: &Chosen, all: Vec<Checklist>) -> Result<Vec<(Checklist, u32)>, ConfigFault> {
+    let key = "ops.checklistDue";
+    let minutes = chosen.minutes(key)?;
+    let usual = match minutes.as_slice() {
+        [one] => *one,
+        _ => return Err(ConfigFault::Invalid(key, "one time of the day")),
+    };
+    let timed = all.into_iter().map(|one| {
+        let due = one.due.unwrap_or(usual);
+        (one, due)
+    });
+    Ok(timed.collect())
+}
+
 /// What the release in force says to this module.
 struct Told {
     limits: Limits,
     deadlines: Vec<(QueueKind, u32)>,
     /// `ops.adjustmentLimit` in minor units; nothing asks for the third signature.
     adjustment_limit: Option<i64>,
+    pairs: Vec<(String, String)>,
+    /// The checklist of each role with the minute of the day at which it must be signed.
+    checklists: Vec<(Checklist, u32)>,
     /// Nothing in a test cell without a release.
     house: Option<House>,
 }
 
 struct Absent {
+    alerts: Alerts,
     mark: hmac::Key,
     seal: RandomizedNonceKey,
     started: BusinessDate,
@@ -198,11 +264,26 @@ impl Files for Absent {
     reason = "a refusing port awaits nothing"
 )]
 impl Daily for Absent {
-    fn checklist(&self, _: &Code) -> Vec<Code> {
-        Vec::new()
+    fn checklist(&self, role: &Code) -> Vec<Code> {
+        let told = self.told.now();
+        let own = told.checklists.iter().find(|(one, _)| one.role == *role);
+        own.map_or_else(Vec::new, |(one, _)| one.points.clone())
     }
     fn due_checklists(&self) -> Vec<(Code, BusinessDate)> {
-        Vec::new()
+        let told = self.told.now();
+        let Some(house) = &told.house else {
+            return Vec::new();
+        };
+        let (day, minute) = house.now(SystemClock.now());
+        let today = self.today();
+        if !house.business(day) {
+            return Vec::new();
+        }
+        let late = told
+            .checklists
+            .iter()
+            .filter(|(_, due)| *due <= u32::from(minute));
+        late.map(|(one, _)| (one.role.clone(), today)).collect()
     }
     fn today(&self) -> BusinessDate {
         // The day of the institution, not that of the world (`CFG-003`).
@@ -335,7 +416,7 @@ impl Books for Absent {
         None
     }
     fn adjustment_pairs(&self) -> Vec<(String, String)> {
-        Vec::new()
+        self.told.now().pairs.clone()
     }
     fn amount_tries(&self) -> u32 {
         self.told.now().limits.amount_tries
@@ -356,13 +437,9 @@ impl Watch for Absent {
 }
 
 impl Alarms for Absent {
-    // No monitoring is connected: the line goes to the log of the machine, without the subject.
+    // The subject stays here: an alert names no person and no record.
     fn raise(&self, code: &'static str, _: &str) {
-        let mut out = std::io::stderr();
-        drop(std::io::Write::write_fmt(
-            &mut out,
-            format_args!("alarm {code}\n"),
-        ));
+        self.alerts.raise(code);
     }
 }
 
@@ -505,16 +582,19 @@ pub(crate) async fn serve(
         }
     };
     let (told, standing) = if let Some(around) = around {
-        let make = |_: &Around, chosen: &Chosen, house: House| {
+        let make = |around: &Around, chosen: &Chosen, release: &Release| {
+            let house = House::of(&around.own, release)?;
             let limits = Limits::read(chosen)?;
             Ok(Told {
                 limits,
                 deadlines: deadlines(chosen)?,
                 adjustment_limit: adjustment_limit(chosen, house.currency),
+                pairs: adjustment_pairs(chosen)?,
+                checklists: checklists(chosen, rulings::checklists(release.all())?)?,
                 house: Some(house),
             })
         };
-        (around.live_alone(REGISTER, make)?, Some(around.standing))
+        (around.live_released(REGISTER, make)?, Some(around.standing))
     } else {
         let chosen = Chosen::delivered(REGISTER)?;
         let (limits, deadlines) = (Limits::read(&chosen)?, deadlines(&chosen)?);
@@ -524,12 +604,16 @@ pub(crate) async fn serve(
                 limits,
                 deadlines,
                 adjustment_limit: None,
+                pairs: adjustment_pairs(&chosen)?,
+                checklists: Vec::new(),
                 house,
             }),
             None,
         )
     };
+    let alerts = common.alerts(Module::Operations, &random)?;
     let peers = Absent {
+        alerts: alerts.clone(),
         told,
         standing,
         asking,
@@ -543,7 +627,6 @@ pub(crate) async fn serve(
         Arc::new(SystemClock),
         random.clone(),
     ));
-    let alerts = common.alerts(Module::Operations, &random)?;
     common.delivers::<operations::OpsEvent>(&database, &alerts)?;
     let jobs = common.jobs(Module::Operations, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;
@@ -589,6 +672,47 @@ mod tests {
         for wrong in ["loan_review soon", "loan_review 0 d"] {
             assert!(deadlines(&own(key, wrong)).is_err(), "{wrong}");
         }
+    }
+
+    // Verifies: OPS-061, CFG-113.
+    // Key: ops.adjustmentPairs.
+    #[test]
+    fn an_institution_can_only_narrow_the_pairs_of_an_adjustment() {
+        let pairs = |text| adjustment_pairs(&own("ops.adjustmentPairs", text));
+        let has = |all: &[(String, String)], debit: &str, credit: &str| {
+            all.iter()
+                .any(|(one, other)| one == debit && other == credit)
+        };
+        let all = pairs("§16").unwrap();
+        // 4 and 4 for compensation, 12, 2, 2, 3, 1, 2 and 2 for the rest.
+        assert_eq!(all.len(), 32);
+        assert!(has(&all, "2000", "1200") && has(&all, "1200", "2000"));
+        assert!(has(&all, "5400", "1320") && !has(&all, "1320", "5400"));
+        let some = pairs("5400/2000, 2000/1200").unwrap();
+        assert!(some.len() == 2 && has(&some, "2000", "1200"));
+        for wrong in ["1320/5400", "5400", "5400/2000, 9999/2000"] {
+            assert!(pairs(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    // Verifies: OPS-090, CFG-113.
+    // Key: ops.checklistDue.
+    #[test]
+    fn a_checklist_without_a_time_of_its_own_has_that_of_the_institution() {
+        let list = |role: &str, due| Checklist {
+            role: Code::parse(role).unwrap(),
+            points: vec![Code::parse("bank_checked").unwrap()],
+            due,
+        };
+        let all = vec![list("treasury", Some(600)), list("support_lead", None)];
+        let timed = |text| checklists(&own("ops.checklistDue", text), all.clone());
+        let found: Vec<u32> = timed("17:30")
+            .unwrap()
+            .iter()
+            .map(|(_, due)| *due)
+            .collect();
+        assert_eq!(found, [600, 1_050]);
+        assert!(timed("25:00").is_err() && timed("08:00, 12:00").is_err());
     }
 
     // Verifies: CFG-113.

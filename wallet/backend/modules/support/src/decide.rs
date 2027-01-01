@@ -350,6 +350,7 @@ impl<P: Ports> SupportModule<P> {
         let event = SupportEvent::DisputeDecided(SupportDisputeDecided {
             dispute_id: row.id()?,
             party_id: row.party()?,
+            movement_id: Some(row.movement()?),
             result: request.result,
             amount: request.amount,
             reason_code: request.reason_code.clone(),

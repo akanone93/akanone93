@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use configuration::retention;
 use configuration::terms::{self, Terms};
 use consent::{ConsentPurpose, ConsentTermsMode, ConsentTermsRequirement, Due, StepRule, Text};
 use kit_contract::Code;
@@ -75,8 +76,33 @@ pub(crate) struct Known {
     locations: Vec<String>,
     residency: Residency,
     terms: Terms,
+    /// How long each category is kept; nothing without a release, which changes no rule.
+    pub(crate) retention: Option<Vec<consent::RetentionRule>>,
     /// `party.majorityAge`; nothing without a release.
     majority: Option<u8>,
+}
+
+/// The rules of the document `retention`, each with the minimum of the law.
+fn kept(chosen: &Chosen, release: &Release) -> Result<Vec<consent::RetentionRule>, ConfigFault> {
+    let wrong = ConfigFault::Invalid(retention::KIND, "periods not below the law");
+    let rules = retention::rules(release.all(), |key| chosen.law_number(key)).ok_or(wrong)?;
+    let rules = rules.into_iter().map(|rule| {
+        Some(consent::RetentionRule {
+            action: Some(match &*rule.action {
+                "delete" => consent::Action::Delete,
+                "anonymise" => consent::Action::Anonymise,
+                "erase_party" => consent::Action::EraseParty,
+                _ => return None,
+            }),
+            category: rule.category,
+            period_days: Some(rule.period_days),
+            start_event: Some(rule.start_event),
+            law: rule.law.map(str::to_owned),
+            minimum_days: rule.minimum_days,
+        })
+    });
+    let rules: Option<Vec<_>> = rules.collect();
+    rules.ok_or(ConfigFault::Invalid(retention::KIND, "an action"))
 }
 
 impl Known {
@@ -89,6 +115,7 @@ impl Known {
             locations: Vec::new(),
             residency: Residency::default(),
             terms: Terms::default(),
+            retention: None,
             majority: None,
         }
     }
@@ -135,6 +162,7 @@ impl Known {
                 "party.majorityAge",
             )?),
             terms: Terms::of(release.all()).ok_or(ConfigFault::Invalid(terms::KIND, "texts"))?,
+            retention: Some(kept(chosen, release)?),
             residency: Residency::of(release)?,
             locations: if locations.is_empty() {
                 vec![place.country.clone()]

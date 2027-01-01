@@ -44,6 +44,7 @@ An alert that needs no action is removed, not muted.
 | `lending.cancellationMismatch` | A borrower who withdrew still sees the loan | Compare what was given back with what was paid out | [lending](modules/lending.md) |
 | `lending.productNotAllowed` | A loan product is not offered; running loans go on | Compare the product of the release with what the country allows (`loans.yearlyCostMax`, `loans.coolingOffDays`); release a corrected version | [lending](modules/lending.md) |
 | `risk.eventsBehind` | Payments that look new or unusual wait for a person or are refused more often, because every signal counts as unknown | Look whether the events of `movement` and the others arrive (`events.notDelivered` of their programs); repeat what is missing and change no rule | [risk](modules/risk.md) |
+| `risk.rescreenLate` | A person who stands on a new list of sanctions may not be found yet; payments are still compared one by one | Look at the screening connector and at the rate of the key service of `people`; the run goes on by itself and misses nobody | [risk](modules/risk.md) |
 | `risk.signalsDiffer` | Decisions may rest on wrong counts | Compare the signals named in the log with the events of these parties; if the store of `risk` was changed by hand, call security | [risk](modules/risk.md) |
 | `risk.decisionsDiffer` | Decisions may have been forged | Call security at once: a decision does not follow from its stored facts | [risk](modules/risk.md) |
 | `risk.surge` | Far more payments than usual are stopped | Open the rules with the most hits in `risk`; return to the release before only with two persons | [risk](modules/risk.md) |
@@ -95,6 +96,7 @@ An alert that needs no action is removed, not muted.
 | `connectors.FileName` | A file of the day is missing | Ask the external system for the file with a valid name; tell security | [connectors](modules/connectors.md) |
 | `connectors.ManifestDiffers` | The connector is closed | Playbook intruder in a part | [security](security.md) §8.2 |
 | `connectors.MessageChanged` | A payment that came in waits | Ask the external system which message is right | [connectors](modules/connectors.md) |
+| `connectors.NotHandedOver` | A result from outside is not seen by the customer | Look at the list of failed hand-overs; repair the module that owns the call, then repeat | [connectors](modules/connectors.md) |
 | `connectors.PermitRefused` | One payment is not sent | Compare instruction and permit; a second one within the hour is an incident | [security](security.md) §8.2 |
 | `connectors.SenderNotProven` | None; the message was refused | Ask the external system whether its certificate changed | [connectors](modules/connectors.md) |
 | `connectors.StatementVoid` | A payment that came in waits | Replace the connector program; the original message lies at the watch | [connectors](modules/connectors.md) |
@@ -129,6 +131,7 @@ An alert that needs no action is removed, not muted.
 | `reporting.DataDiffers` | Reports of this kind are held back | Compare the read model with its owner and build it again | [reporting](modules/reporting.md) |
 | `reporting.EventConflict` | The same | Find the module that sent two contents under one version | [reporting](modules/reporting.md) |
 | `reporting.LedgerDiffers` | A financial report is not released | Finance compares the lines with the ledger | [reporting](modules/reporting.md) |
+| `reporting.CalendarOpen` | None; a duty of the country pack has no report | Give a report of the release a `due` that covers the entry | [reporting](modules/reporting.md) |
 | `reporting.DueSoon` | None yet | Finish the return | [reporting](modules/reporting.md) |
 | `reporting.Overdue` | None; the institution breaks a duty | Send the return, tell the authority why it is late | [reporting](modules/reporting.md) |
 | `reporting.NoReceipt` | None; the authority may not have the return | Ask the authority, send again with the same reference | [reporting](modules/reporting.md) |

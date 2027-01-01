@@ -231,19 +231,7 @@ async fn a_closed_source_is_removed_and_not_brought_back() {
         )
         .unwrap();
     let mut context = world.context();
-    context
-        .transaction_boxed::<_, Failed, _>(kit_db::Cause::job("account.RemoveClosed"), |tx| {
-            let module = &world.module;
-            Box::pin(async move {
-                module
-                    .remove_closed(tx)
-                    .await
-                    .map_err(|r| Failed(refusal(r)))
-            })
-        })
-        .await
-        .map_err(|f| f.0)
-        .unwrap();
+    world.module.remove_closed(&mut context).await.unwrap();
     assert_eq!(world.number(LIVE), 0);
     world.wallet().await;
     assert_eq!(world.number(LIVE), 0);

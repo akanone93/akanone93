@@ -73,16 +73,10 @@ card.singleUseLifetime
 card.temporaryMaxDuration
 complaints.escalationBody
 connector.callRetention
-connector.callbackMaxSize
 connector.clockTolerance
 connector.credentialOverlap
-connector.drainMinimum
-connector.fileLateAfter
-connector.fileMaxSize
-connector.matchWait
 connector.maxConcurrent
 connector.queueLength
-connector.unknownAlertAge
 consent.exportLifetime
 consent.identityConfirmLifetime
 consent.incidentNoticePeriod

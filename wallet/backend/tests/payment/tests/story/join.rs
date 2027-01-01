@@ -7,11 +7,12 @@ use identity::{
     AddProofRequest, CompleteSignInRequest, IdentityFaceCheck, IdentityProof, IdentitySignInStart,
     RegisterDeviceRequest, SendCodeRequest, StartSignInRequest, op as sign,
 };
-use kit_contract::testing::admitted;
-use kit_contract::{Caller, EntityRef, Reading, Token, Value, Wire};
+use kit_class::Purpose;
+use kit_contract::testing::{Ask, admitted};
+use kit_contract::{Admitted, Caller, Declared, EntityRef, Module, Reading, Token, Value, Wire};
 use kit_db::{Cause, DbError};
 use kit_ids::{DeviceId, PartyId, SessionId, WalletId};
-use parties::{PartyApi, PartyState};
+use parties::{PartyApi, PartyNameScript, PartyState};
 use payment::text::decode;
 use proofs::PinPurpose;
 use wallets::{
@@ -45,11 +46,24 @@ macro_rules! party {
 
 /// The person as onboarding leaves them: a party with a number and open access.
 pub(crate) async fn onboard(world: &World, given: &str, number: &str) -> PartyId {
+    onboard_as(world, given, number, None).await
+}
+
+/// The same with a second name in the writing of the person.
+pub(crate) async fn onboard_as(
+    world: &World,
+    given: &str,
+    number: &str,
+    local: Option<&str>,
+) -> PartyId {
     let name = Value::from_iter([
         ("script", "PARTY_NAME_SCRIPT_LATIN"),
         ("given", given),
         ("family", "Customer"),
     ]);
+    let local = local
+        .map(|given| Value::from_iter([("script", "PARTY_NAME_SCRIPT_LOCAL"), ("given", given)]));
+    let names: Vec<Value> = [name].into_iter().chain(local).collect();
     let made = party!(
         world,
         create,
@@ -57,7 +71,7 @@ pub(crate) async fn onboard(world: &World, given: &str, number: &str) -> PartyId
         [
             ("kind", Value::from("PARTY_KIND_PERSON")),
             ("dateOfBirth", Value::from("1990-04-02")),
-            ("names", Value::from(vec![name.clone()])),
+            ("names", Value::from(names.clone())),
         ]
     );
     let party = made.party_id;
@@ -287,4 +301,37 @@ pub(crate) async fn restrict(world: &World, party: PartyId) {
         ]
     );
     assert_eq!(set.state, PartyState::Restricted);
+}
+
+/// What the comparison with the lists receives: the names as they are kept.
+pub(crate) async fn names_of(world: &World, party: PartyId) -> Vec<(PartyNameScript, String)> {
+    let operation = parties::op::Get::OPERATION;
+    let access = operation
+        .access
+        .iter()
+        .find(|a| a.caller == Caller::System)
+        .unwrap();
+    let ask = Ask::by(operation, access).from_module(Module::Risk);
+    let asked = Admitted::<parties::op::Get>::check(&ask.call().unwrap()).unwrap();
+    let wanted = [
+        ("partyId", Value::from(party.to_string())),
+        ("purpose", Value::from("screening")),
+        ("fields", Value::from(vec!["names"])),
+    ];
+    let mut ctx = world.context(&world.people_db, "risk");
+    let read = world.parties.get(&mut ctx, &asked, request(wanted)).await;
+    let given = |name: &parties::PartyName| {
+        let given = name.given.as_ref().unwrap();
+        given.reveal_for(&Compare).clone()
+    };
+    let names = read.unwrap().data.names;
+    names.iter().map(|n| (n.script, given(n))).collect()
+}
+
+struct Compare;
+
+impl Purpose for Compare {
+    fn name(&self) -> &'static str {
+        "test.compare"
+    }
 }

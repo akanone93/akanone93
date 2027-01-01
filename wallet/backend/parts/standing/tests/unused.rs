@@ -183,12 +183,22 @@ fn calls(text: &str, name: &str) -> bool {
 }
 
 /// The work of a module that takes the database and no request, and that no program calls; of
-/// that in the transaction of a caller, what the module does not call either.
+/// that in the transaction of a caller, what the module does not call either. Only a program that
+/// is built with the module can call it: the same name in another one says nothing.
 fn unstarted() -> BTreeSet<String> {
-    let parts = members("parts").into_values().flatten();
-    let parts = parts.collect::<Vec<_>>().join("\n");
+    let programs: Vec<(String, String)> = members("parts")
+        .into_iter()
+        .map(|(name, files)| {
+            let file = format!("{ROOT}/parts/{name}/Cargo.toml");
+            (std::fs::read_to_string(file).unwrap(), files.join("\n"))
+        })
+        .collect();
     let mut found = BTreeSet::new();
     for (module, files) in members("modules") {
+        let line = format!("\n{module} = ");
+        let with = programs.iter().filter(|(built, _)| built.contains(&line));
+        let parts = with.map(|(_, text)| text.as_str());
+        let parts = parts.collect::<Vec<_>>().join("\n");
         for file in &files {
             for rest in after(file, "pub async fn ") {
                 let head = rest.split('{').next().unwrap_or_default();

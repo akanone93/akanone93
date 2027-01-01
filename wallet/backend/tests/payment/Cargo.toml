@@ -38,5 +38,6 @@ kit-testdb = { path = "../../kit/testdb" }
 ledger = { path = "../../modules/ledger" }
 movement = { path = "../../modules/movement", features = ["crash"] }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+testdata = { path = "../../tools/testdata" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
 zeroize = { version = "~1.9", default-features = false, features = ["alloc"] }

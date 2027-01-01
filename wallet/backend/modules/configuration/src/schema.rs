@@ -34,6 +34,8 @@ pub(crate) fn schema(kind: &str) -> Option<Value> {
         "terms" => include_str!("../schemas/terms.json"),
         "connectors" => include_str!("../schemas/connectors.json"),
         "reports" => include_str!("../schemas/reports.json"),
+        "staff_queues" => include_str!("../schemas/staff_queues.json"),
+        "retention" => include_str!("../schemas/retention.json"),
         "help" => include_str!("../schemas/help.json"),
         _ => return None,
     };

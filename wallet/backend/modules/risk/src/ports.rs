@@ -55,6 +55,10 @@ pub trait Ports: Send + Sync {
     /// Staff are to be told that the events are behind (`RSK-015`).
     fn events_behind(&self) {}
 
+    /// Staff are to be told that not all parties were compared with a new list in time
+    /// (`RSK-064`).
+    fn rescreen_late(&self) {}
+
     /// Whether the connector `fraud_monitoring` is to be told of decisions (`RSK-051`).
     fn reports_to_connector(&self) -> bool {
         false

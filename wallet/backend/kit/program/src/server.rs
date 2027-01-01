@@ -386,9 +386,11 @@ where
         }
     }
 
-    /// Takes one event of another program. Whoever may not send it learns nothing but that.
+    /// Takes one event of another program, or the time up to which all have arrived. Whoever may
+    /// not send it learns nothing but that.
     async fn news(
         self: Arc<Self>,
+        up_to: bool,
         ctx: RequestContext,
         body: Bytes,
     ) -> Result<Bytes, ConnectError> {
@@ -396,10 +398,14 @@ where
         let asked = self.asked(None, &body, started);
         let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));
         let intake = self.intake.as_ref();
-        let news = intake
-            .zip(peer)
-            .and_then(|(intake, peer)| intake.read(&peer, &body));
-        let (Some(intake), Some(news)) = (intake, news) else {
+        let said = intake.zip(peer).and_then(|(intake, peer)| {
+            if up_to {
+                intake.heard(&peer, &body).map(Said::UpTo)
+            } else {
+                intake.read(&peer, &body).map(Said::News)
+            }
+        });
+        let (Some(intake), Some(said)) = (intake, said) else {
             let told = Told {
                 operation: None,
                 module: None,
@@ -410,7 +416,14 @@ where
         };
         let given = header(&ctx, "connect-timeout-ms").and_then(|text| text.parse().ok());
         let time = given.map_or(DEFAULT_TIME, Duration::from_millis);
-        if intake.take(&news, asked.hash, time).await {
+        let taken = match said {
+            Said::News(news) => intake.take(&news, asked.hash, time).await,
+            Said::UpTo(said) => {
+                let trace = kit_db::Trace::new(asked.trace);
+                intake.complete(said, (trace, asked.hash), time).await
+            }
+        };
+        if taken {
             return Ok(Bytes::from_static(b"{}"));
         }
         Err(refusal(Class::Unavailable))
@@ -426,6 +439,12 @@ where
     }
 }
 
+/// What another program says about its events.
+enum Said {
+    News(kit_events::News),
+    UpTo((kit_contract::Module, Instant)),
+}
+
 impl<D, F, A> Dispatcher for Rpc<F, A>
 where
     D: Door + 'static,
@@ -433,7 +452,7 @@ where
     A: Audit,
 {
     fn lookup(&self, path: &str) -> Option<MethodDescriptor> {
-        let event = path == news::PATH && self.0.intake.is_some();
+        let event = [news::PATH, news::UP_TO].contains(&path) && self.0.intake.is_some();
         (event || self.0.operation(path).is_some()).then(|| MethodDescriptor::unary(false))
     }
 
@@ -444,10 +463,11 @@ where
         request: Payload,
         format: CodecFormat,
     ) -> UnaryResult {
-        if path == news::PATH && self.0.intake.is_some() && matches!(format, CodecFormat::Json) {
-            let served = self.0.clone();
+        let event = [news::PATH, news::UP_TO].contains(&path) && self.0.intake.is_some();
+        if event && matches!(format, CodecFormat::Json) {
+            let (served, up_to) = (self.0.clone(), path == news::UP_TO);
             return Box::pin(async move {
-                let answer = served.news(ctx, request.encoded()?).await?;
+                let answer = served.news(up_to, ctx, request.encoded()?).await?;
                 Ok(Response::new(EncodedBody::from(answer)))
             });
         }

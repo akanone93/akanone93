@@ -7,6 +7,7 @@
 //! `connector.v1`. No owner of calls reaches it yet.
 
 mod bytes;
+mod chosen;
 mod ports;
 mod release;
 mod remote;

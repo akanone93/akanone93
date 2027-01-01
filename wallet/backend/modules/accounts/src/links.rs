@@ -5,7 +5,7 @@
 
 use kit_class::Personal;
 use kit_contract::{Code, EntityRef, Refusal};
-use kit_db::{RowId, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_events::write;
 use kit_ids::{BankAccountId, Instant, PartyId};
 use kit_money::Currency;
@@ -195,12 +195,16 @@ impl AccountModule {
     ///
     /// # Errors
     /// Those of the database.
-    pub async fn remove_closed(&self, tx: &mut Tx<'_>) -> Result<(), Refusal<AccountError>> {
+    pub async fn remove_closed(&self, ctx: &mut Context) -> Result<(), Refusal<AccountError>> {
         let keep = self.sources.settings().bounded().closed_keep.as_secs();
         let keep = i64::try_from(keep).unwrap_or(i64::MAX);
-        let rows = tx.all::<RemoveClosed>((keep,)).await.map_err(Fault::from)?;
-        removed(tx, &Row::all(rows)?, "closed").await?;
-        Ok(())
+        let done = ctx.transaction_boxed::<_, Fault, _>(Cause::job("account.RemoveClosed"), |tx| {
+            Box::pin(async move {
+                let rows = tx.all::<RemoveClosed>((keep,)).await?;
+                removed(tx, &Row::all(rows)?, "closed").await
+            })
+        });
+        Ok(done.await?)
     }
 
     /// Removes the link of a bank account and its index; the core is not touched. A second

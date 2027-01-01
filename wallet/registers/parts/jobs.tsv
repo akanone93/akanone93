@@ -77,3 +77,13 @@ insights	service	check_forecasts	insight.GetQuality	6 h	26 h	None; wrong forecas
 reach	service	check_access_gaps	reach.GetAccessMeasures	6 h	26 h	None; who is left out is not noticed
 configuration	staff	check_calendar	config.Activate	1 h	6 h	business days of the next year are unknown
 staff	staff	follow_time	staff.EndAssignment	30 s	10 min	None; rights and emergency access that ended go on
+connectors	connector	recover	connector.StoreCall	5 s	10 min	calls without a stored answer stay open
+connectors	connector	send_due	connector.StoreCall	1 s	5 min	messages, checks and payments do not leave
+connectors	connector	enquire_due	connector.StoreCall	5 s	10 min	the outcome of calls stays unknown
+connectors	connector	hand_callbacks	connector.ReceiveCallback	2 s	10 min	payments and answers from outside are not taken in
+connectors	connector	probe	connector.CallDirect	1 s	5 min	an external system that works again is not used
+connectors	connector	watch_credentials	connector.RotateCredential	1 h	26 h	an external system stops when its credential ends
+connectors	connector	not_handed_over	connector.RepeatHandOver	1 h	26 h	nobody is told of results that no module has stored
+parties	people	upkeep	party.ChangePhone	10 s	15 min	changes of a phone number do not end, and the keys of erased persons stay open
+accounts	service	remove_closed	account.RequestStatement	1 h	26 h	closed accounts stay in the list
+migration	staff	purge	migration.ApproveRun	1 h	26 h	files of a move stay longer than agreed

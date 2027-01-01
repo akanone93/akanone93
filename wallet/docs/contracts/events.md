@@ -34,6 +34,7 @@ flowchart LR
 - A subscriber that fails is retried with growing delays. After `events.maxAttempts` the event moves to the list of failed deliveries, an alert is raised, and later events of the same subject wait.
 - Outside receivers get webhooks signed according to the Standard Webhooks convention, only for the types they have been granted. They leave through a connector of the type `file_delivery` and its gate, which holds the signing keys and checks the address of the receiver at every call (`SCR-042`).
 - An event that a subscriber does not know is acknowledged and ignored.
+- A receiver that has to know whether it has everything hears it from the sender: once a minute the part says, for its own module, up to which time all events have arrived (`EventService/DeliveredUpTo`). What waits, has failed or is still being changed holds that time back. Only `reporting` needs it today (`RPT-005`).
 
 ## 3. Requirements
 

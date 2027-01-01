@@ -141,6 +141,7 @@ smallvec
 smoothutf8
 socket2
 stable_deref_trait
+standing
 stringprep
 subtle
 syn

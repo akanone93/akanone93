@@ -81,7 +81,7 @@ pub fn database_address() -> String {
 pub struct Installation {
     binary: &'static str,
     pub folder: PathBuf,
-    listen: SocketAddr,
+    pub listen: SocketAddr,
     health: SocketAddr,
     pub authority: Authority,
     server: Part,

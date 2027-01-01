@@ -12,8 +12,8 @@ use crate::fault::Fault;
 use crate::once::{Once, row, uuid};
 use crate::queries::{
     AddDue, AdvanceRescreen, CaseOf, CloseScreeningCase, DecideSystem, DueDone, DueParties,
-    FindScreening, HeldOnlyScreening, LockCaseOf, MovementOpen, OpenRescreen, Restricted,
-    ScreeningMoved, ScreeningSeen, SetScreening, Unrestricted,
+    FindScreening, HeldOnlyScreening, LateRescreen, LockCaseOf, MovementOpen, OpenRescreen,
+    Restricted, ScreeningMoved, ScreeningSeen, SetScreening, Unrestricted,
 };
 use crate::{
     ReceiveScreeningResultRequest, ReceiveScreeningResultResponse, RiskCaseResult, RiskEvent,
@@ -100,15 +100,20 @@ impl RiskModule {
     /// parties. The position moves only when its page is screened (`RSK-064`).
     pub(crate) async fn screen_due(&self, ctx: &mut Context) -> Result<(), Fault> {
         let most = i64::from(self.ports.settings().upkeep_batch);
-        let (due, run) = ctx
+        let given = i64::from(self.ports.settings().rescreen_seconds);
+        let (due, run, late) = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
                     let due = rx.all::<DueParties>((most,)).await?;
                     let run = rx.optional::<OpenRescreen>(()).await?;
-                    Ok::<_, Fault>((due, run))
+                    let late = rx.optional::<LateRescreen>((given,)).await?;
+                    Ok::<_, Fault>((due, run, late))
                 })
             })
             .await?;
+        if late == Some((true,)) {
+            self.ports.rescreen_late();
+        }
         for (party, cause) in due {
             self.one(ctx, &party, &cause).await?;
             let party = &*party;

@@ -136,6 +136,31 @@
         "maxLength": 64
       },
       "maxItems": 100
+    },
+    "scheduled": {
+      "type": "boolean"
+    },
+    "due": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 366
+        },
+        "business": {
+          "type": "boolean"
+        },
+        "covers": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "days",
+        "business"
+      ]
     }
   },
   "required": [

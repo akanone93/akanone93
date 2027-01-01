@@ -379,7 +379,7 @@ sequenceDiagram
 | `support.complaintAnswered` | Answer released | Complaint ID, party ID, number, outcome |
 | `support.complaintEscalated` | Time passed or raised | Complaint ID, level, reason code, party ID |
 | `support.disputeOpened` | Dispute created | Dispute ID, party ID, movement ID, kind, amount |
-| `support.disputeDecided` | Result approved | Dispute ID, party ID, result, amount, reason code |
+| `support.disputeDecided` | Result approved | Dispute ID, party ID, movement ID, result, amount, reason code |
 | `support.conversationReplied` | Staff or assistant answered | Conversation ID, party ID |
 | `support.callbackMissed` | A call back was not made | Party ID, request ID |
 | `support.noticePublished`, `support.noticeOver` | State page changed | Notice ID, services |

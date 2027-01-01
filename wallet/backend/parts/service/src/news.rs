@@ -23,6 +23,8 @@ use payments::MovementNews;
 use serde_json::Value;
 use standing::Live;
 
+use crate::net::Net;
+
 /// The work on one event; nothing brings it again.
 type Work<'a> = Pin<Box<dyn Future<Output = Option<()>> + Send + 'a>>;
 
@@ -172,6 +174,14 @@ pub(crate) fn to_agents<O: agents::Outside + 'static>(
                 let done = module.service_ended(ctx, quote, movement, completed);
                 return done.await.ok();
             }
+            // What was undone gives no commission; a refund by the customer is another service.
+            if fact.name == "movement.linked" {
+                if fact.word("relation")? != "MOVEMENT_RELATION_REVERSES" {
+                    return Some(());
+                }
+                let done = module.movement_reversed(ctx, fact.id("parentId")?);
+                return done.await.ok();
+            }
             let Some(completed) = completed(fact) else {
                 return Some(());
             };
@@ -180,6 +190,59 @@ pub(crate) fn to_agents<O: agents::Outside + 'static>(
             done.await.ok()
         })
     })
+}
+
+/// Whether a movement undoes another one or gives its money back, in whole or in part; not so a
+/// fee or an item. One that does not say what it is counts here, and is then not taken over.
+fn gives_back(fact: Fact<'_>) -> bool {
+    let back = [
+        "MOVEMENT_RELATION_RETURNS",
+        "MOVEMENT_RELATION_REVERSES",
+        "MOVEMENT_RELATION_REFUNDS",
+        "MOVEMENT_RELATION_CHARGES_BACK",
+    ];
+    let relation = fact.word("relation");
+    fact.name == "movement.linked" && relation.is_none_or(|word| back.contains(&word))
+}
+
+/// What a movement gives back, and of which one.
+fn given_back(fact: Fact<'_>) -> Option<marketplace::Linked> {
+    fact.word("relation")?;
+    Some(marketplace::Linked {
+        source: fact.id("parentId")?,
+        link: fact.id("movementId")?,
+        amount: Money::accept(fact.data.get("amount")?.clone()).ok()?,
+    })
+}
+
+/// What the receiver of a movement paid for it, in minor units.
+fn charged(fact: Fact<'_>) -> Option<i64> {
+    let charges = fact.data.get("charges")?.as_array()?;
+    let paid = charges
+        .iter()
+        .filter(|charge| charge.get("payer").and_then(Value::as_str) == Some(RECEIVER));
+    paid.map(|charge| {
+        Some(
+            Money::accept(charge.get("amount")?.clone())
+                .ok()?
+                .minor_units(),
+        )
+    })
+    .try_fold(0_i64, |sum, one| sum.checked_add(one?))
+}
+
+/// The side of a charge that receives the money.
+const RECEIVER: &str = "MOVEMENT_PAYER_RECEIVER";
+
+/// Whether a movement has ended, and how; nothing for another event. It may have no quote.
+fn ended(fact: Fact<'_>) -> Option<bool> {
+    match fact.name {
+        "movement.completed" => Some(true),
+        "movement.failed" | "movement.refused" | "movement.cancelled" | "movement.expired" => {
+            Some(false)
+        }
+        _ => None,
+    }
 }
 
 /// Whether an application that has ended was completed; nothing for another event. Which module
@@ -264,6 +327,18 @@ pub(crate) fn to_marketplace(module: Arc<Live<marketplace::MarketModule>>) -> Ar
         move |ctx, fact| {
             let module = module.now();
             Box::pin(async move {
+                if let Some(completed) = ended(fact) {
+                    let amount = Money::accept(fact.data.get("amount")?.clone()).ok()?;
+                    let fee = if completed { charged(fact)? } else { 0 };
+                    let fee = Money::new(amount.currency(), fee);
+                    let movement = fact.id("movementId")?;
+                    let done = module.movement_finished(ctx, movement, completed, fee);
+                    return done.await.ok();
+                }
+                if gives_back(fact) {
+                    let linked = given_back(fact)?;
+                    return module.movement_linked(ctx, &linked).await.ok();
+                }
                 match fact.name {
                     "consent.withdrawn" => {
                         if fact.word("purpose")? != "CONSENT_PURPOSE_PARTNER_SHARE" {
@@ -305,6 +380,11 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
                 let application = fact.id("applicationId")?;
                 let done = module.application_ended(ctx, application, completed);
                 return done.await.ok();
+            }
+            // Amount, shop and state are asked at `movement`, never taken from the event.
+            if ended(fact).is_some() {
+                let movement = fact.id("movementId")?;
+                return module.movement_ended(ctx, movement).await.ok();
             }
             match fact.name {
                 "party.relationEnded" => {
@@ -428,18 +508,67 @@ pub(crate) fn to_payments<O: payments::Outside + 'static>(
     })
 }
 
-/// The dues of a member who has died end (`SAV-052`).
+/// A loan is paid back with its movement (`LND-060`), and for a person who has died nothing runs
+/// on (`LND-087`). What was paid, and whether the person has died, is asked of the owner.
+pub(crate) fn to_lending(module: Arc<Live<crate::lending::Held>>) -> Arc<dyn Inbox> {
+    asking(lending::Storage, "lending.RunDayEnd", move |ctx, fact| {
+        let module = module.now().0.clone();
+        Box::pin(async move {
+            match fact.name {
+                "party.statusChanged" => match fact.state()? {
+                    (Some(party), "deceased") => module.follow_party(ctx, party).await.ok(),
+                    _ => Some(()),
+                },
+                "movement.completed" if fact.word("movementType")? == "loan_repayment" => {
+                    let movement = fact.id("movementId")?;
+                    module.follow_repayment(ctx, movement).await.ok()
+                }
+                _ => Some(()),
+            }
+        })
+    })
+}
+
+/// The dues of a member who has died end (`SAV-052`), a payment that came back is left out of
+/// what is still to be collected, and a disputed line shows it.
 pub(crate) fn to_savings<O: savings::Outside + 'static>(
     module: Arc<Live<savings::SavingsModule<O>>>,
+    net: Arc<Net>,
 ) -> Arc<dyn Inbox> {
-    taker(savings::Storage, move |ctx, fact| {
-        let module = module.now();
+    asking(savings::Storage, "savings.CreateGoal", move |ctx, fact| {
+        let (module, net) = (module.now(), net.clone());
         Box::pin(async move {
-            if fact.name != "party.statusChanged" {
-                return Some(());
+            if gives_back(fact) {
+                let source = given_back(fact)?.source;
+                return module.payment_returned(ctx, source).await.ok();
             }
-            match fact.state()? {
-                (Some(party), "deceased") => module.member_deceased(ctx, party).await.ok(),
+            match fact.name {
+                "party.statusChanged" => match fact.state()? {
+                    (Some(party), "deceased") => module.member_deceased(ctx, party).await.ok(),
+                    _ => Some(()),
+                },
+                // `SAV-067`: the child is of age. The event alone gives nobody a right (`ARC-077`):
+                // while `parties` still knows a guardian, it comes again.
+                "party.relationEnded" => {
+                    let guardian = fact.word("kind")? == "PARTY_RELATION_KIND_GUARDIAN_OF";
+                    if !guardian || fact.word("reasonCode") != Some("majority") {
+                        return Some(());
+                    }
+                    let child: PartyId = fact.id("toRef")?;
+                    if net.guarded(&child.to_string()).await.ok()? {
+                        return None;
+                    }
+                    module.holder_of_age(ctx, child).await.ok()
+                }
+                // `SAV-054`: a line of a group shows that it is disputed.
+                "support.disputeOpened" | "support.disputeDecided" => {
+                    if fact.data.get("movementId").is_none_or(Value::is_null) {
+                        return Some(());
+                    }
+                    let open = fact.name == "support.disputeOpened";
+                    let movement = fact.id("movementId")?;
+                    module.group_line_disputed(ctx, movement, open).await.ok()
+                }
                 _ => Some(()),
             }
         })
@@ -480,10 +609,14 @@ pub(crate) fn to_support<P: support::Ports + 'static>(
     taker(support::Storage, move |ctx, fact| {
         let module = module.now();
         Box::pin(async move {
-            if !matches!(fact.name, "movement.completed" | "movement.linked") {
-                return Some(());
-            }
-            let movement = fact.id("movementId")?;
+            let movement = match fact.name {
+                "movement.completed" | "movement.linked" => fact.id("movementId")?,
+                // Whether money left the customer for nothing is asked there (`SUP-071`).
+                "movement.failed" => {
+                    return module.money_taken(ctx, fact.id("movementId")?).await.ok();
+                }
+                _ => return Some(()),
+            };
             module.movement_completed(ctx, movement).await.ok()
         })
     })
@@ -501,10 +634,25 @@ pub(crate) fn to_transfers<O: transfers::Outside + 'static>(
                 Some((quote, movement, MovementNews::Completed)) => {
                     module.movement_completed(ctx, quote, movement).await.ok()
                 }
+                Some((quote, movement, MovementNews::Expired)) => {
+                    module.movement_expired(ctx, quote, movement).await.ok()
+                }
+                // No money moves: what it was to pay is free again.
                 Some((quote, movement, _)) => {
+                    module.movement_failed(ctx, quote, movement).await.ok()
+                }
+                None => {
+                    let began = [
+                        "movement.pending",
+                        "movement.held",
+                        "movement.awaitingApproval",
+                    ];
+                    if !began.contains(&fact.name) || fact.data.get("quoteId").is_none() {
+                        return Some(());
+                    }
+                    let (quote, movement) = (fact.id("quoteId")?, fact.id("movementId")?);
                     module.movement_created(ctx, quote, movement).await.ok()
                 }
-                None => Some(()),
             }
         })
     })

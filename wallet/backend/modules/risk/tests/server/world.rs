@@ -36,6 +36,7 @@ pub(crate) struct Around {
     pub(crate) reports: Mutex<Option<Vec<String>>>,
     pub(crate) accept: Mutex<bool>,
     pub(crate) behind: Mutex<u32>,
+    pub(crate) rescreen_late: Mutex<u32>,
     pub(crate) differ: Mutex<i64>,
     pub(crate) account: Mutex<Option<String>>,
     pub(crate) version: Mutex<Option<RuleVersion>>,
@@ -127,6 +128,10 @@ impl Ports for Around {
 
     fn decisions_differ(&self, decisions: &[String]) {
         self.suspect.lock().unwrap().extend_from_slice(decisions);
+    }
+
+    fn rescreen_late(&self) {
+        *self.rescreen_late.lock().unwrap() += 1;
     }
 
     fn events_behind(&self) {
@@ -337,6 +342,7 @@ impl World {
             reports: Mutex::new(None),
             accept: Mutex::new(false),
             behind: Mutex::new(0),
+            rescreen_late: Mutex::new(0),
             differ: Mutex::new(0),
             account: Mutex::new(None),
             version: Mutex::new(None),

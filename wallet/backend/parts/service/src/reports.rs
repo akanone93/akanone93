@@ -10,15 +10,18 @@ use std::time::Duration;
 
 use kit_contract::Module;
 use kit_db::Database;
-use kit_ids::{BusinessDate, PartyId, Random, ReportId, StaffId, SystemClock};
+use kit_ids::{BusinessDate, Clock as _, PartyId, Random, ReportId, StaffId, SystemClock};
 use kit_jobs::Step;
 use kit_money::{Currency, Money};
+use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use standing::{Chosen, House, Live};
 
 use crate::around::Around;
+use crate::feeds::Feeds;
+use crate::returns;
 use reporting::{
     Alert, Alerts, Answer, Books, Cases, CashReport, Configuration, DayExport, Delivery, Fact,
     FileKey, Files, Outside, PseudonymKey, ReportModule, Residence, Sent, Settings, Staff,
@@ -110,9 +113,27 @@ impl Statements for Absent {
     }
 }
 
-impl Alerts for Absent {
-    fn raise(&self, _: Alert) -> Answer<'_, ()> {
-        no()
+/// Alerts reach the operation of the cell by their kind alone: what a report is about and who
+/// gets it stand in the report.
+struct Staffed(kit_program::alerts::Alerts);
+
+impl Alerts for Staffed {
+    fn raise(&self, alert: Alert) -> Answer<'_, ()> {
+        self.0.raise(match alert {
+            Alert::LedgerDiffers(_) => "reporting.LedgerDiffers",
+            Alert::DueSoon(_) => "reporting.DueSoon",
+            Alert::Overdue(_) => "reporting.Overdue",
+            Alert::NoReceipt(_) => "reporting.NoReceipt",
+            Alert::GroupNoReceipt => "reporting.GroupNoReceipt",
+            Alert::GlRefused(_) => "reporting.GlRefused",
+            Alert::GlNoReceipt(_) => "reporting.GlNoReceipt",
+            Alert::WarehouseNoReceipt(_) => "reporting.WarehouseNoReceipt",
+            Alert::DataDiffers { .. } => "reporting.DataDiffers",
+            Alert::EventConflict(_) => "reporting.EventConflict",
+            Alert::ReportFor(..) => "reporting.ReportFor",
+            Alert::ReceiverRemoved(..) => "reporting.ReceiverRemoved",
+        });
+        Box::pin(async { Ok(()) })
     }
 }
 
@@ -188,12 +209,27 @@ pub(crate) async fn serve(
     let register = include_str!("../../../../registers/settings/reporting.json");
     let told = around.live_released(register, |around, chosen, release| {
         let house = House::of(&around.own, release)?;
+        let plans = rulings::plans(release.all())?;
+        // An entry of the country pack that no report answers is a duty that nobody does.
+        if !returns::uncovered(&chosen.law_words("reporting.calendar"), &plans).is_empty() {
+            around.alerts.raise("reporting.CalendarOpen");
+        }
+        let remind = u16::try_from(chosen.count("report.reminderBefore")?);
+        let remind =
+            remind.map_err(|_| ConfigFault::Invalid("report.reminderBefore", "business days"))?;
+        let today = house.now(SystemClock.now()).0;
         Ok(Settings {
             definitions: rulings::reports(release.all())?,
+            scheduled: returns::scheduled(&plans, today),
+            calendar: returns::owed(&plans, &house, SystemClock.now(), remind),
             ..settings(chosen, house.currency)?
         })
     })?;
     let told = Arc::new(told);
+    let house = around.live_released(register, |around, _, release| {
+        Ok(House::of(&around.own, release)?)
+    })?;
+    let house = Arc::new(house);
     let module = Arc::new(ReportModule::new(Outside {
         clock: Arc::new(SystemClock),
         random: random.clone(),
@@ -207,12 +243,16 @@ pub(crate) async fn serve(
         warehouse: absent.clone(),
         pseudonyms: PseudonymKey::new(&keys.mark).ok_or_else(fault)?,
         statements: absent.clone(),
-        alerts: absent,
+        alerts: Arc::new(Staffed(around.alerts.clone())),
         key: FileKey::new(&keys.seal).ok_or_else(fault)?,
     }));
     let alerts = around.alerts;
     common.delivers::<reporting::ReportEvent>(&database, &alerts)?;
-    let inbox = crate::news::to_reporting(module.clone());
+    let inbox = Arc::new(Feeds {
+        module: module.clone(),
+        house,
+        erased: crate::news::to_reporting(module.clone()),
+    });
     common.receives(Module::Reporting, &database, inbox);
     let jobs = common.jobs(Module::Reporting, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;

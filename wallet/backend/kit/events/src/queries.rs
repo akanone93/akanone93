@@ -16,6 +16,10 @@ kit_db::shared_queries! {
     /// The next events of a subject.
     read FindEvents = "queries/find_events.sql":
         (&'a str, i64, &'a [&'a str]) -> (RowId, String, i64, At, Trace, RowId, String, Digest);
+    /// The begin of the oldest change that is still under way.
+    read RunningSince = "queries/running_since.sql": () -> (At);
+    /// The oldest event that a subscriber has not got.
+    read OldestOpen = "queries/oldest_open.sql": (&'a str) -> (Option<At>);
     /// Notes that a subscriber has an event.
     write PassEvent = "queries/pass_event.sql": (&'a str, &'a str, i64, i64, Option<At>) -> ();
     /// Notes that a subscriber does not have an event.

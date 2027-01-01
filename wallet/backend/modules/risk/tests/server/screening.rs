@@ -109,9 +109,20 @@ async fn an_old_or_stale_update_of_a_list_is_refused() {
     *world.around.parties.lock().unwrap() = vec![PARTY.to_owned(), PAYEE.to_owned()];
     world.answers("Anna Smith", &[]);
     let mut ctx = world.context();
+    world.module.keep_up(&mut ctx).await.unwrap();
+    // One that runs for too long is told to staff, until it has ended.
+    let late = || *world.around.rescreen_late.lock().unwrap();
+    assert_eq!(late(), 0);
+    let old = "UPDATE risk.rescreen SET started_at = now() - interval '25 hours'";
+    world
+        .db
+        .psql("postgres", &["BEGIN", crate::world::CAUSE, old, "COMMIT"])
+        .unwrap();
     for _ in 0..2 {
         world.module.keep_up(&mut ctx).await.unwrap();
     }
+    let key = "risk.rescreenTime";
+    assert_eq!(late(), 1, "{key}");
     let screened = "SELECT count(DISTINCT subject) FROM risk.screening WHERE cause = 'list_update'";
     assert_eq!(world.db.ask(screened), "2");
     assert_eq!(

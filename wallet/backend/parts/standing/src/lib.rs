@@ -17,7 +17,7 @@ mod residency;
 mod served;
 mod source;
 
-pub use chosen::Chosen;
+pub use chosen::{Chosen, Shaped, span};
 pub use house::{House, OWN, Own, Place};
 pub use live::Live;
 pub use residency::{Residency, Use};

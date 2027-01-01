@@ -72,6 +72,7 @@ const PURPOSES: &str = "instances 1\n\
     party.partyId,party.kind,party.state,party.level\n\
     party.SetLevel onboarding onboarding.SubmitStep 6000 partyId,level\n\
     consent.Give onboarding onboarding.SubmitStep 6000 record\n\
+    party.ListRelations savings savings.CreateGoal 6000 relations,nextPageToken\n\
     risk.SetProtection trust trust.ReportFraud 6000 effectiveFrom\n\
     identity.EndSession trust trust.ReportFraud 6000 ended\n";
 

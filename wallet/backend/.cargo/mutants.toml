@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+#
+# Changes of the mutation test that cannot alter the behaviour (VER-140). Each has its reason,
+# and a reviewer reads the list. A change that a test could find is never listed here.
+
+exclude_re = [
+    # Nothing is shared out: the parts are 0, and 0 with the other sign is 0.
+    'replace < with <= in by_weights',
+]

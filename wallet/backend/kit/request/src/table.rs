@@ -348,6 +348,7 @@ const NEWS: &[(Module, &[Module])] = &[
         ],
     ),
     (Module::Movement, &[Module::Risk]),
+    (Module::Parties, &[Module::Consent]),
     (
         Module::Messages,
         &[
@@ -380,8 +381,12 @@ const NEWS: &[(Module, &[Module])] = &[
     (Module::Accounts, &[Module::Parties]),
     (Module::Agents, &[Module::Onboarding, Module::Movement]),
     (Module::Business, &[Module::Parties]),
+    (Module::Lending, &[Module::Parties, Module::Movement]),
     (Module::Insights, &[Module::Consent, Module::Parties]),
-    (Module::Marketplace, &[Module::Consent, Module::Parties]),
+    (
+        Module::Marketplace,
+        &[Module::Consent, Module::Parties, Module::Movement],
+    ),
     (
         Module::Merchants,
         &[
@@ -389,6 +394,7 @@ const NEWS: &[(Module, &[Module])] = &[
             Module::Parties,
             Module::Identity,
             Module::Support,
+            Module::Movement,
         ],
     ),
     (
@@ -398,10 +404,24 @@ const NEWS: &[(Module, &[Module])] = &[
     (Module::Payments, &[Module::Parties, Module::Movement]),
     (Module::Support, &[Module::Movement]),
     (Module::Transfers, &[Module::Movement]),
-    (Module::Savings, &[Module::Parties]),
+    (
+        Module::Savings,
+        &[Module::Parties, Module::Support, Module::Movement],
+    ),
     (Module::Trust, &[Module::Risk]),
     // `RPT-056`: who is erased leaves the reports.
-    (Module::Reporting, &[Module::Consent]),
+    (
+        Module::Reporting,
+        &[
+            Module::Consent,
+            Module::Parties,
+            Module::Support,
+            Module::Trust,
+            Module::Risk,
+            Module::Operations,
+            Module::Marketplace,
+        ],
+    ),
 ];
 
 /// The modules whose events this module gets; none for most.

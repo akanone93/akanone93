@@ -76,6 +76,10 @@ impl risk::Ports for Joined {
         self.bell.raise("risk.eventsBehind");
     }
 
+    fn rescreen_late(&self) {
+        self.bell.raise("risk.rescreenLate");
+    }
+
     fn signals_differ(&self, _: i64) {
         self.bell.raise("risk.signalsDiffer");
     }

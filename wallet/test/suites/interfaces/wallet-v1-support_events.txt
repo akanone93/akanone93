@@ -32,6 +32,7 @@ wallet.v1.SupportConversationReplied.conversation_id 1 string
 wallet.v1.SupportConversationReplied.party_id 2 string
 wallet.v1.SupportDisputeDecided.amount 4 Money
 wallet.v1.SupportDisputeDecided.dispute_id 1 string
+wallet.v1.SupportDisputeDecided.movement_id 6 optional string
 wallet.v1.SupportDisputeDecided.party_id 2 string
 wallet.v1.SupportDisputeDecided.reason_code 5 string
 wallet.v1.SupportDisputeDecided.result 3 SupportResult

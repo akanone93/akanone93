@@ -141,6 +141,11 @@ kit_events::published!(MarketEvent: source = "marketplace", module = crate::Stor
         "market.pointsEarned.v1",
         "market.pointsExpiring.v1",
     ],
+    "reporting" => [
+        "market.pointsEarned.v1",
+        "market.pointsRedeemed.v1",
+        "market.benefitGranted.v1",
+    ],
 ]);
 
 kit_contract::module_errors! {

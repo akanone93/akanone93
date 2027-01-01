@@ -86,6 +86,11 @@ impl Absent {
     pub(crate) fn accepted(&self) -> Vec<consent::ConsentTermsRequirement> {
         self.known.now().accepted(SystemClock.now())
     }
+
+    /// The rules of the release on how long data is kept.
+    pub(crate) fn kept(&self) -> Option<Vec<consent::RetentionRule>> {
+        self.known.now().retention.clone()
+    }
 }
 
 impl Outside for Absent {

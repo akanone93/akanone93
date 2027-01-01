@@ -11,11 +11,13 @@ use kit_db::{
     At, Cause, Context, Database, DbError, Deadline, Digest, Owner, Pace, Principal, Reason,
     Request, RowId, Trace,
 };
-use kit_ids::{CellId, Clock};
+use kit_ids::{CellId, Clock, Instant};
 
 use crate::envelope::{Envelope, EventRow, of_row};
 use crate::publish::Published;
-use crate::queries::{FindEvents, ForgetEvents, PassEvent, RefuseEvent, TakeDelivery};
+use crate::queries::{
+    FindEvents, ForgetEvents, OldestOpen, PassEvent, RefuseEvent, RunningSince, TakeDelivery,
+};
 use crate::settings::Settings;
 
 /// How long a subscriber may take for one event.
@@ -153,6 +155,29 @@ impl<'a, E: Published> Dispatcher<'a, E> {
             }
         }
         Ok(Some(Delivery::Done(events.len())))
+    }
+
+    /// The time up to which this subscriber has every event of the module. What waits for its
+    /// next attempt, or has failed, holds it back.
+    ///
+    /// # Errors
+    /// Every `DbError`; then nothing is known.
+    pub async fn delivered_up_to(&self, subscriber: &str) -> Result<Instant, DbError> {
+        let mut ctx = self.context(Trace::new([0; 16]), Digest::new([0; 32]))?;
+        // Two looks, in this order: a change that ends between them shows its events in the
+        // second one, and a later change has a later time.
+        let running = ctx
+            .read_boxed(|rx| Box::pin(rx.optional::<RunningSince<E::Module>>(())))
+            .await?;
+        let oldest = ctx
+            .read_boxed(|rx| Box::pin(rx.optional::<OldestOpen<E::Module>>((subscriber,))))
+            .await?;
+        let (Some((running,)), Some((oldest,))) = (running, oldest) else {
+            return Err(DbError::Unavailable);
+        };
+        // What began then is missing itself, so the time ends before it.
+        let first = oldest.map_or(running, |oldest| oldest.min(running));
+        Ok(first.earlier(Duration::from_millis(1)).0)
     }
 
     /// Removes events whose retention is over and that every subscriber has. Returns how many;

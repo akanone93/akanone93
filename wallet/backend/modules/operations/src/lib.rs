@@ -60,6 +60,7 @@ kit_db::module!(
 );
 kit_events::published!(OpsEvent: source = "operations", module = crate::Storage, subscribers = [
     "messages" => ["ops.customerOpened.v1"],
+    "reporting" => ["ops.itemDecided.v1", "ops.itemOverdue.v1"],
 ]);
 
 use kit_db::Migration;

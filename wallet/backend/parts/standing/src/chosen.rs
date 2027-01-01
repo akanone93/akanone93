@@ -57,7 +57,9 @@ fn number(text: &str) -> Option<(u32, &str)> {
 
 const DAY: u64 = 86_400;
 
-fn span(text: &str) -> Option<Duration> {
+/// A time as the register writes it, such as `30 s`; nothing for anything else.
+#[must_use]
+pub fn span(text: &str) -> Option<Duration> {
     let (count, unit) = number(text)?;
     // Nothing is nothing in every unit: `0–7 d` allows a bare zero.
     if (count, unit) == (0, "") {
@@ -77,6 +79,38 @@ fn span(text: &str) -> Option<Duration> {
         _ => return None,
     };
     Some(Duration::from_secs(seconds))
+}
+
+/// The pieces of a value that is a sentence; see [`Chosen::shaped`].
+pub struct Shaped {
+    key: &'static str,
+    pieces: Vec<String>,
+}
+
+impl Shaped {
+    /// The number at this place.
+    ///
+    /// # Errors
+    /// If something else stands there.
+    pub fn count(&self, at: usize) -> Result<u32, ConfigFault> {
+        let found = self.pieces.get(at).and_then(|piece| piece.parse().ok());
+        found.ok_or(ConfigFault::Invalid(self.key, "a number"))
+    }
+
+    /// The time at this place.
+    ///
+    /// # Errors
+    /// If something else stands there.
+    pub fn span(&self, at: usize) -> Result<Duration, ConfigFault> {
+        let found = self.pieces.get(at).and_then(|piece| span(piece));
+        found.ok_or(ConfigFault::Invalid(self.key, "a length of time"))
+    }
+
+    /// The words at this place.
+    #[must_use]
+    pub fn text(&self, at: usize) -> Option<&str> {
+        self.pieces.get(at).map(String::as_str)
+    }
 }
 
 impl Chosen {
@@ -256,6 +290,33 @@ impl Chosen {
     #[must_use]
     pub fn text_at(&self, key: &str, at: usize) -> Option<&str> {
         self.part(key, at)
+    }
+
+    /// The pieces of a sentence that stand at the places `{}` of this shape. What follows the
+    /// last place belongs to its piece.
+    ///
+    /// # Errors
+    /// If the value is no such sentence.
+    pub fn shaped(&self, key: &'static str, shape: &str) -> Result<Shaped, ConfigFault> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        let text = all.join(", ");
+        let read = || {
+            let mut words = shape.split("{}");
+            let mut rest = text.strip_prefix(words.next()?)?;
+            let mut pieces = Vec::new();
+            for word in words {
+                let (piece, after) = if word.is_empty() {
+                    (rest, "")
+                } else {
+                    rest.split_once(word)?
+                };
+                pieces.push(piece.to_owned());
+                rest = after;
+            }
+            rest.is_empty().then_some(pieces)
+        };
+        let pieces = read().ok_or(ConfigFault::Invalid(key, "a sentence of its form"))?;
+        Ok(Shaped { key, pieces })
     }
 
     /// The span at this place of a value.
@@ -455,14 +516,14 @@ impl Chosen {
         Ok(found)
     }
 
-    /// A size in bytes, given in `KB` or `MB` of 1,024.
+    /// A size in bytes, given in `KB` or `MB` of 1,024, or in `KiB` or `MiB`.
     ///
     /// # Errors
     /// If the value is not of this kind.
     pub fn bytes(&self, key: &'static str) -> Result<u64, ConfigFault> {
         let read = |text: &str| match number(text)? {
-            (count, "KB") => u64::from(count).checked_mul(1_024),
-            (count, "MB") => u64::from(count).checked_mul(1_024 * 1_024),
+            (count, "KB" | "KiB") => u64::from(count).checked_mul(1_024),
+            (count, "MB" | "MiB") => u64::from(count).checked_mul(1_024 * 1_024),
             _ => None,
         };
         let found = self.part(key, 0).and_then(read);
@@ -587,6 +648,8 @@ mod tests {
         assert_eq!(with.law_amount("tricked.refundMax"), Some(8_500_000));
         assert_eq!(with.law_amount("tricked.excessMax"), Some(10_000));
         assert_eq!(with.law_number("tricked.receiverShare"), Some(50));
+        // The same way for the age of a model that a connector may use (`CNX-072`).
+        assert_eq!(with.law_number("aml.modelReviewMonths"), Some(12));
         let mut reasons = with.law_words("tricked.refusalReasons");
         reasons.sort();
         assert_eq!(reasons, ["gross_negligence", "late_report", "own_fraud"]);

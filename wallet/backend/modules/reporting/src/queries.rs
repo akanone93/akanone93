@@ -40,6 +40,7 @@ kit_db::queries! {
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str) -> ();
     write InsertRun = "queries/insert_run.sql":
         (RowId, &'a str, &'a Vec<u8>, &'a Vec<u8>, &'a str, i64) -> ();
+    read ScheduledBefore = "queries/scheduled_before.sql": (&'a Vec<u8>) -> (bool);
     read LiveRun = "queries/live_run.sql": (&'a Vec<u8>) -> (RowId);
     read GetRun = "queries/get_run.sql": (RowId) -> (String);
     read ListRuns = "queries/list_runs.sql": (Option<RowId>, i64) -> (String);

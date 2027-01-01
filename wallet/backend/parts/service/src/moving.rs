@@ -16,6 +16,7 @@ use kit_jobs::Step;
 use kit_money::{Instant, Money};
 use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
+use kit_program::jobs::done;
 
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -287,6 +288,7 @@ pub(crate) async fn serve(
             tell(&driver.1, &pass);
             Some(Step::Idle)
         };
+        purge => |ctx| done(driver.0.purge(&mut ctx).await);
     );
     let offer = Offer {
         database,

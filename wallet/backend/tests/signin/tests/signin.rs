@@ -613,7 +613,7 @@ async fn two_connectors_work_beside_each_other_and_an_unclear_answer_is_asked_ab
     let now = SystemClock.now().to_string();
     *gate.state.lock().unwrap() = json!({"registrationDigest": base64(sum.as_ref()),
         "version": "1.0.0", "connectionsOpen": 1, "connectionsExpected": 1,
-        "credentials": [{"name": "token", "format": "bearer", "fingerprint": "none",
+        "credentials": [{"name": "token", "format": "bearer", "fingerprint": "ab:cd",
             "state": "GATE_CREDENTIAL_STATE_CURRENT", "testedAt": now}]});
     let release = release(&[("sample", &first), ("sms", &second)], SIGNERS);
     files(&installation, &release, LINE);
@@ -652,6 +652,15 @@ async fn two_connectors_work_beside_each_other_and_an_unclear_answer_is_asked_ab
     let sent = gate.heard();
     let again = sent.iter().filter(|one| one["operation"] == "Send");
     assert_eq!(again.count(), 1, "never sent again: {sent:?}");
+    // The job of the program asks the gateway by itself what became of the message.
+    let settled = "SELECT count(*) FROM connector.call WHERE state = 'done' \
+        AND result_evidence = 'enquiry' AND enquiries > 0 AND attempts = 1";
+    let started = Timer::now();
+    while db.ask(settled) != "1" {
+        let log = || std::fs::read_to_string(installation.folder.join("log")).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(40), "{}", log());
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
 
     let _simulator = sample.start();
     identity.open().await;

@@ -211,6 +211,7 @@ pub(crate) async fn serve(
             };
         begin_monthly => |ctx| done(module.now().begin_monthly(&mut ctx).await);
         expire_papers => |ctx| done(module.now().expire_papers(&mut ctx).await);
+        remove_closed => |ctx| done(module.now().remove_closed(&mut ctx).await);
         prepare_older => |ctx| done(module.now().prepare_older(&mut ctx).await);
     );
     let offer = Offer {

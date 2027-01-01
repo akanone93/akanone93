@@ -23,6 +23,7 @@ const OTHERWISE: &[&str] = &[
 /// What a task begins with that takes the work in hand along.
 const ALONG: &[&str] = &[
     "spawn(P::beside(",
+    "spawn(OnWork::taken_along(",
     "let run = move || handle.block_on(held.during(",
 ];
 

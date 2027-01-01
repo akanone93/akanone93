@@ -539,10 +539,10 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `offers` | Offers and campaigns with audience, condition, benefit, budget | marketplace | High |
 | `islamic` | Products, wording and screening rules of the Islamic range | reach | High |
 | `help` | Help articles, tree of topics, answer templates, questions of a dispute | support | Low |
-| `retention` | Retention periods | consent | High |
+| `retention` | Period, start and action for each category; never shorter than the years of `retention.*` of the country pack, a year counted as 366 days | consent | High |
 | `residency` | For each class of data where it may lie, be processed and be copied, with the permit and its end ([security](../security.md) §6.4) | configuration | High |
-| `reports` | Reports, schedules, receivers | reporting | Medium |
-| `staff_queues` | Queues, deadlines, roles | operations | Medium |
+| `reports` | Reports, their schedule, receivers and the day on which the return is owed | reporting | Medium |
+| `staff_queues` | Daily checklist of each role with its points and time; deadlines stand in `ops.queueDeadlines`, and who works on a queue is a right of its role | operations | Medium |
 
 ## 16. Kinds of values in a country pack
 

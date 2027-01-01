@@ -14,15 +14,21 @@ use connectors::{
 };
 use kit_db::{Context, Database, Deadline, Digest, Principal, Request, Trace};
 use kit_ids::Random;
+use kit_program::alerts::Alerts;
 use kit_program::orders::Orders;
 use proofs::{Scope, Word as _};
+use standing::Live;
 
+use crate::chosen::Told;
 use crate::remote::Remote;
 
 /// The longest a piece of work that goes on by itself may take.
 const WORK: Duration = Duration::from_secs(10);
 
 pub(crate) struct Absent {
+    /// What the release of settings says.
+    pub(crate) told: Live<Told>,
+    pub(crate) alerts: Alerts,
     pub(crate) database: Database,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) principal: Principal,
@@ -64,7 +70,7 @@ impl Ports for Absent {
     }
 
     fn settings(&self) -> Arc<Settings> {
-        Arc::new(Settings::default())
+        self.told.now().settings.clone()
     }
 
     // A stop order of the connector closes the way at once, and so does not knowing whether
@@ -110,7 +116,22 @@ impl Ports for Absent {
     }
 
     // No alert channel yet; the module records what happened.
-    fn alarm(&self, _: &str, _: Alarm) {}
+    fn alarm(&self, _: &str, what: Alarm) {
+        self.alerts.raise(match what {
+            Alarm::SenderNotProven => "connectors.SenderNotProven",
+            Alarm::ManifestDiffers => "connectors.ManifestDiffers",
+            Alarm::PermitRefused => "connectors.PermitRefused",
+            Alarm::ContentChanged => "connectors.ContentChanged",
+            Alarm::StatementVoid => "connectors.StatementVoid",
+            Alarm::Contradiction => "connectors.Contradiction",
+            Alarm::FileName => "connectors.FileName",
+            Alarm::CredentialUnsigned => "connectors.CredentialUnsigned",
+            Alarm::Address => "connectors.Address",
+            Alarm::CredentialRefused => "connectors.CredentialRefused",
+            Alarm::MessageChanged => "connectors.MessageChanged",
+            Alarm::StopNotTold => "connectors.StopNotTold",
+        });
+    }
 
     fn suite(&self) -> Option<Arc<dyn Suite>> {
         None

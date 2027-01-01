@@ -82,6 +82,8 @@ message SupportDisputeDecided {
   string dispute_id = 1;
   // The party. Type: pty_.
   string party_id = 2;
+  // The movement in question. Type: mov_.
+  optional string movement_id = 6;
   // Result.
   SupportResult result = 3;
   // Amount.

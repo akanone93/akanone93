@@ -584,6 +584,7 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | The interface treats every operation of a row "`session`, `approve` to …" as content-dependent; the module demands the approval only for what the words name, never to pause or cancel | Pausing stays as easy as `SAV-002` demands | §6 |
 | A rule names its source wallet; a deposit is opened with the terms version and rate that were shown, and other values are refused (`WLT-2006`) | `SAV-004`, `SAV-005` and `SAV-030` need both | §2.2, §2.4 |
 | Only the guardian changes a child's goal, checked again with `party.CheckRight`; a person who acts for a company has no right on any goal | Nobody else is named | `SAV-067` |
+| Goals go to the child after `party.relationEnded` of a guardian with the reason `majority`, and only once `parties` names no guardian any more; any other end of a guardianship changes nothing | An event alone gives no right (`ARC-077`); a child with a new guardian is still a child | `SAV-067` |
 | A lock until a date is never exchanged for a lock until the target; a target-locked goal opens once the target was reached, and a raised target locks it again | An exchange or a lower target would shorten the lock | `SAV-010` |
 | `UpdateGoal` and both exit operations are declared with steps outside (`ACTS`), so rights and balance are asked before the transaction; the database checks person, state and lock again | No module is asked inside a transaction | proto |
 | Resuming a paused rule needs an approval, as creating does | It lets money move again | `SAV-002` |

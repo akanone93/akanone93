@@ -25,6 +25,9 @@ mod harness;
 #[path = "harness/neighbour.rs"]
 mod neighbour;
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use harness::{CAUSE, CELL, HOUSE, Installation, Running};
 use kit_contract::Module;
 use kit_db::Migration;
@@ -37,6 +40,8 @@ const PERSON: &str = "pty_01jv000000e00800000000000a";
 const RELATION: &str = "rel_01jv000000e00800000000000b";
 const RECORD: &str = "cns_01jv000000e00800000000000c";
 const MOVEMENT: &str = "mov_01jv000000e00800000000000h";
+/// The movement that another one reverses.
+const FIRST: &str = "mov_01jv000000e00800000000000f";
 const QUOTE: &str = "qte_01jv000000e00800000000000j";
 const APPLICATION: &str = "app_01jv000000e00800000000000d";
 
@@ -191,7 +196,10 @@ fn moved(number: u8, kind: &str, amount: &str) -> Value {
     let data = json!({"movementId": MOVEMENT, "quoteId": QUOTE,
         "movementType": "airtime_purchase", "state": "MOVEMENT_STATE_COMPLETED",
         "channel": "app", "amount": {"currencyCode": "ETB", "minorUnits": amount},
-        "sourcePartyId": PERSON, "parentId": MOVEMENT, "reason": "route_down"});
+        "sourcePartyId": PERSON, "parentId": FIRST, "reason": "route_down",
+        "relation": "MOVEMENT_RELATION_REVERSES",
+        "charges": [{"code": "shop_fee", "payer": "MOVEMENT_PAYER_RECEIVER",
+            "amount": {"currencyCode": "ETB", "minorUnits": "5"}}]});
     let kind = format!("movement.{kind}");
     event(Module::Movement, number, &kind, MOVEMENT, &data)
 }
@@ -278,6 +286,179 @@ async fn reporting_forgets_a_person_whose_data_is_erased() {
     }
 }
 
+/// Says that everything up to this time has been delivered, as the program of `from`.
+async fn up_to(own: &Started, from: Module, said: &str, at: &str) -> Option<u16> {
+    let to = ("wallet.v1.EventService", "DeliveredUpTo");
+    let body = json!({"module": said, "upTo": at}).to_string().into_bytes();
+    let part = Part::home(from).unwrap();
+    let sent = own.installation.ask_with(part, None, to, &[], &body).await;
+    sent.ok().map(|answer| answer.status)
+}
+
+// Verifies: RPT-005, RPT-007, ARC-106. The data of a report comes from the events of its owner,
+// and only the owner says up to when it is whole.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_reports_are_filled_by_events_and_know_how_old_they_are() {
+    const CASE: &str = "cas_01jv000000e00800000000000a";
+    let own = start(Module::Reporting, reporting::MIGRATIONS, "report").await;
+    let facts = || {
+        own.db.ask(
+            "SELECT coalesce(string_agg(data_set || ' ' || category, ',' ORDER BY data_set), '')
+             FROM report.fact",
+        )
+    };
+    let opened = json!({"caseId": CASE, "queue": "RISK_QUEUE_SCREENING_HITS",
+        "kind": "RISK_CASE_KIND_SCREENING", "subjectId": PERSON});
+    let opened = event(Module::Risk, 1, "risk.caseOpened", CASE, &opened);
+    // Only the module of the event may send it.
+    assert_eq!(own.send(Module::Support, &opened).await, Some(403));
+    assert_eq!(facts(), "");
+    for _ in 0..2 {
+        assert_eq!(own.send(Module::Risk, &opened).await, Some(200));
+        assert_eq!(facts(), "risk_items open_screening_hits");
+    }
+    let closed = json!({"caseId": CASE, "queue": "RISK_QUEUE_SCREENING_HITS",
+        "kind": "RISK_CASE_KIND_SCREENING", "subjectId": PERSON,
+        "result": "RISK_CASE_RESULT_NO_MATCH"});
+    let closed = event(Module::Risk, 2, "risk.caseClosed", CASE, &closed);
+    assert_eq!(own.send(Module::Risk, &closed).await, Some(200));
+    let all = "risk_items closed_no_match,screening false_hit";
+    assert_eq!(facts(), all);
+    // The older event again takes nothing back.
+    assert_eq!(own.send(Module::Risk, &opened).await, Some(200));
+    assert_eq!(facts(), all);
+    let person = "SELECT count(*) FROM report.fact WHERE fact::text LIKE '%pty_%'";
+    assert_eq!(own.db.ask(person), "0");
+
+    let whole = || {
+        own.db.ask(
+            "SELECT coalesce(string_agg(code || ' ' || to_char(as_of AT TIME ZONE 'UTC',
+                 'HH24:MI'), ',' ORDER BY code), '') FROM report.data_set",
+        )
+    };
+    let (ten, nine) = ("2026-12-01T10:00:00.000Z", "2026-12-01T09:00:00.000Z");
+    // Nobody speaks for another module, and a program whose events no report needs is not even
+    // let in.
+    assert_eq!(up_to(&own, Module::Support, "risk", ten).await, Some(403));
+    assert_eq!(up_to(&own, Module::Savings, "savings", ten).await, None);
+    assert_eq!(up_to(&own, Module::Risk, "risk", "soon").await, Some(403));
+    assert_eq!(whole(), "");
+    let sets = "alerts 10:00,rating_changes 10:00,risk_decisions 10:00,risk_items 10:00,\
+        screening 10:00";
+    for at in [ten, nine] {
+        assert_eq!(up_to(&own, Module::Risk, "risk", at).await, Some(200));
+        assert_eq!(whole(), sets, "the time never goes back");
+    }
+}
+
+// Verifies: SAV-067, ARC-077. A child that comes of age gets its goals, but not on the word of an
+// event while `parties` still names a guardian.
+#[tokio::test(flavor = "multi_thread")]
+async fn goals_go_to_the_child_only_when_no_guardian_is_left() {
+    const WARD: &str = "pty_01jv000000e00800000000000w";
+    let (db, installation) = prepare(Module::Savings, savings::MIGRATIONS, "savings").await;
+    let at = (&*installation.folder, &installation.authority);
+    let parties = (
+        Module::Parties,
+        "wallet.v1.PartyService",
+        parties::OPERATIONS,
+    );
+    let guarded = Arc::new(AtomicBool::new(true));
+    let still = guarded.clone();
+    let parties = Neighbour::new(at, parties, move |_, _| {
+        let held = json!([{"relationId": RELATION, "kind": "PARTY_RELATION_KIND_GUARDIAN_OF",
+            "fromRef": PERSON, "toRef": WARD, "state": "PARTY_RELATION_STATE_ACTIVE"}]);
+        let held = if still.load(Ordering::SeqCst) {
+            held
+        } else {
+            json!([])
+        };
+        json!({"relations": held})
+    })
+    .await;
+    let conf = installation.folder.join("service.conf");
+    let before = std::fs::read_to_string(&conf).unwrap();
+    let address = format!("parties.address = {}\n", parties.address);
+    std::fs::write(&conf, before + &address).unwrap();
+    let child = installation.start();
+    let own = Started {
+        db,
+        installation,
+        schema: "savings",
+        _child: child,
+    };
+    let over = |number: u8, reason: &str| {
+        let data = json!({"relationId": RELATION, "kind": "PARTY_RELATION_KIND_GUARDIAN_OF",
+            "fromRef": PERSON, "toRef": WARD, "reasonCode": reason});
+        event(
+            Module::Parties,
+            number,
+            "party.relationEnded",
+            RELATION,
+            &data,
+        )
+    };
+    // Another end of a guardianship says nothing about the age, and nobody is asked.
+    assert_eq!(
+        own.send(Module::Parties, &over(1, "by_court")).await,
+        Some(200)
+    );
+    assert_eq!(parties.asked("ListRelations"), [] as [Value; 0]);
+    let came = over(2, "majority");
+    assert_eq!(own.send(Module::Parties, &came).await, Some(503));
+    guarded.store(false, Ordering::SeqCst);
+    assert_eq!(own.send(Module::Parties, &came).await, Some(200));
+    let asked = parties.asked("ListRelations");
+    assert_eq!(asked.len(), 2);
+    assert!(asked.iter().all(|one| one["entityRef"] == WARD));
+}
+
+// Verifies: RPT-005, ARC-106. Two real programs: the one that sends says by itself that
+// everything has arrived.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_running_sender_tells_the_reports_up_to_when_they_are_whole() {
+    let reports = start(Module::Reporting, reporting::MIGRATIONS, "report").await;
+    let (_db, sender) = prepare(Module::Operations, operations::MIGRATIONS, "operations").await;
+    let whole = "SELECT count(*) FROM report.data_set WHERE code = 'queues'
+        AND as_of BETWEEN now() - interval '5 minutes' AND now()";
+    assert_eq!(reports.db.ask(whole), "0");
+
+    // Both programs belong to the cell of the first one, with its certificates and its owners
+    // of the lists.
+    let part = Part::home(Module::Operations).unwrap();
+    let authority = &reports.installation.authority;
+    let own = authority.issue(&[&harness::home(part).identity(part)], harness::NOW);
+    let folder = authority.folder(&sender.folder.join("joined"), &own);
+    let read = |folder: &std::path::Path| std::fs::read_to_string(folder.join("service.conf"));
+    let shared =
+        |line: &&str| line.contains(".address = ") && !line.starts_with("database.address");
+    let (first, second) = (
+        read(&reports.installation.folder).unwrap(),
+        read(&sender.folder).unwrap(),
+    );
+    let mut lines: Vec<String> = second
+        .lines()
+        .filter(|line| !shared(line) && !line.starts_with("certificates.folder"))
+        .chain(first.lines().filter(shared))
+        .map(str::to_owned)
+        .collect();
+    lines.push(format!("certificates.folder = {}", folder.display()));
+    lines.push(format!(
+        "events.receivers = reporting {}",
+        reports.installation.listen
+    ));
+    let conf = sender.folder.join("service.conf");
+    std::fs::write(&conf, lines.join("\n") + "\n").unwrap();
+    let _sender = sender.start();
+    for _ in 0..100 {
+        if reports.db.ask(whole) == "1" {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    panic!("the reports never heard how far the events have come");
+}
+
 // Verifies: ARC-106, MKT-036.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_marketplace_asks_consent_while_it_takes_a_withdrawal() {
@@ -312,7 +493,8 @@ async fn the_marketplace_asks_consent_while_it_takes_a_withdrawal() {
     assert!(asked.iter().all(|one| one["partyId"] == PERSON));
 }
 
-// Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077, MER-080, MER-081, MER-084.
+// Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077, MER-080, MER-081, MER-084, MKT-045, MKT-074,
+// AGT-072, SAV-054, LND-087.
 #[tokio::test(flavor = "multi_thread")]
 async fn every_other_module_takes_what_its_document_names() {
     let shop = "shp_01jv000000e00800000000000e";
@@ -343,7 +525,7 @@ async fn every_other_module_takes_what_its_document_names() {
         "cas_01jv000000e00800000000000g",
         &case,
     );
-    let cases: [Case; 8] = [
+    let cases: [Case; 10] = [
         (
             Module::Support,
             support::MIGRATIONS,
@@ -354,7 +536,32 @@ async fn every_other_module_takes_what_its_document_names() {
             Module::Transfers,
             transfers::MIGRATIONS,
             "transfer",
-            vec![(Module::Movement, moved(1, "completed", "500"))],
+            vec![
+                (Module::Movement, moved(1, "completed", "500")),
+                (Module::Movement, moved(2, "failed", "500")),
+                (Module::Movement, moved(3, "expired", "500")),
+                (Module::Movement, moved(4, "held", "500")),
+            ],
+        ),
+        (
+            Module::Marketplace,
+            marketplace::MIGRATIONS,
+            "market",
+            vec![
+                (Module::Movement, moved(1, "completed", "500")),
+                (Module::Movement, moved(2, "linked", "500")),
+                (Module::Movement, moved(3, "cancelled", "500")),
+            ],
+        ),
+        (
+            Module::Lending,
+            lending::MIGRATIONS,
+            "lending",
+            // No repayment, and a person who has not died: nobody is asked anything.
+            vec![
+                (Module::Movement, moved(1, "completed", "500")),
+                (Module::Parties, status(2, "restricted")),
+            ],
         ),
         (
             Module::Accounts,
@@ -369,6 +576,7 @@ async fn every_other_module_takes_what_its_document_names() {
             vec![
                 (Module::Onboarding, refused.clone()),
                 (Module::Movement, moved(3, "completed", "500")),
+                (Module::Movement, moved(4, "linked", "500")),
             ],
         ),
         (
@@ -398,7 +606,12 @@ async fn every_other_module_takes_what_its_document_names() {
             Module::Savings,
             savings::MIGRATIONS,
             "savings",
-            vec![(Module::Parties, status(1, "deceased"))],
+            vec![
+                (Module::Parties, status(1, "deceased")),
+                (Module::Movement, moved(2, "linked", "500")),
+                (Module::Support, dispute(3, "Opened")),
+                (Module::Support, dispute(4, "Decided")),
+            ],
         ),
         (
             Module::Trust,
@@ -439,4 +652,43 @@ async fn the_marketplace_takes_no_withdrawal_over_while_consent_does_not_answer(
         Some(200)
     );
     assert_eq!(own.noted(), "1");
+}
+
+// Verifies: ARC-106, MER-050, SUP-071, LND-087. What an event means for money or for a loan is asked
+// of its owner; while the owner does not answer, nothing is believed and the event comes again.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_event_that_needs_its_owner_is_not_taken_over_without_an_answer() {
+    let mut repaid = moved(1, "completed", "500");
+    repaid["data"]["movementType"] = "loan_repayment".into();
+    let cases: [Case; 3] = [
+        (
+            Module::Merchants,
+            merchants::MIGRATIONS,
+            "merchants",
+            vec![(Module::Movement, moved(1, "completed", "500"))],
+        ),
+        (
+            Module::Support,
+            support::MIGRATIONS,
+            "support",
+            vec![(Module::Movement, moved(1, "failed", "500"))],
+        ),
+        (
+            Module::Lending,
+            lending::MIGRATIONS,
+            "lending",
+            vec![
+                (Module::Movement, repaid),
+                (Module::Parties, status(2, "deceased")),
+            ],
+        ),
+    ];
+    for (module, migrations, schema, events) in cases {
+        let own = start(module, migrations, schema).await;
+        for (from, event) in &events {
+            let answer = own.send(*from, event).await;
+            assert_eq!(answer, Some(503), "{module:?} {event}");
+        }
+        assert_eq!(own.noted(), "0", "{module:?}");
+    }
 }
