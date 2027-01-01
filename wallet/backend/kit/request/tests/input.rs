@@ -46,6 +46,48 @@ fn a_body_that_is_too_large_too_deep_too_wide_or_twice_named_is_refused() {
     assert!(read_body(b"{\"a\":1}", 6).is_err());
 }
 
+// Verifies: SCR-050, SCR-055. A name that comes twice is found behind every way of writing, and
+// equal values are no equal names.
+#[test]
+fn no_way_of_writing_hides_a_name_that_comes_twice() {
+    let read = |text: &str| read_body(text.as_bytes(), 1000).is_ok();
+    for hidden in [
+        r#"{"a":1,"a":2}"#,
+        r#"{"a":1,"\u0061":2}"#,
+        r#"{"a":"\\","a":2}"#,
+        r#"{"a":"\"","a":2}"#,
+        r#"{"a":"\\\"}","a":2}"#,
+        r#"{"a":"{","a" :2}"#,
+        r#"{"b":[{"a":1,"a":2}]}"#,
+        r#"{"a":{"b":1},"a":2}"#,
+    ] {
+        assert!(!read(hidden), "{hidden}");
+    }
+    for plain in [
+        r#"{"a":"x","b":"x"}"#,
+        r#"{"a":"a","b":["a","a"]}"#,
+        r#"{"a":"\"a\":1,\"a\":2"}"#,
+        r#"{"a":{"b":1},"b":{"a":1}}"#,
+    ] {
+        assert!(read(plain), "{plain}");
+    }
+}
+
+// Verifies: SCR-050, SCR-055. Each bound is the last that is accepted.
+#[test]
+fn size_depth_and_number_of_parts_hold_to_the_last_one() {
+    let read = |text: &str, most| read_body(text.as_bytes(), most).is_ok();
+    assert!(read(r#"{"a":1}"#, 7) && !read(r#"{"a":1}"#, 6));
+    let deep = |n: usize| format!(r#"{{"a":{}{}}}"#, "[".repeat(n), "]".repeat(n));
+    assert!(read(&deep(31), 1000) && !read(&deep(32), 1000));
+    // Lists beside each other are not deeper, however many there are.
+    let beside = |n: usize| format!(r#"{{"a":[{}]}}"#, vec!["[]"; n].join(","));
+    assert!(read(&beside(40), 1000));
+    // The object, the list, and for n numbers n - 1 commas.
+    let wide = |n: usize| format!(r#"{{"a":[{}]}}"#, vec!["1"; n].join(","));
+    assert!(read(&wide(9_999), 100_000) && !read(&wide(10_000), 100_000));
+}
+
 // Verifies: ARC-032, ARC-033.
 #[test]
 fn pages_and_deadlines_are_bounded() {
