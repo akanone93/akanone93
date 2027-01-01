@@ -160,7 +160,8 @@ mod tests {
             ("receiverRef", "an account"),
         ] {
             let mut bad = good.clone();
-            *bad.get_mut(name).unwrap() = wrong.into();
+            let fields = bad.as_object_mut().unwrap();
+            fields.insert(name.to_owned(), wrong.into());
             assert!(Facts::of(&bad).is_none(), "{name}");
         }
     }

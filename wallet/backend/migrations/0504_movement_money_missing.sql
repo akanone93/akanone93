@@ -20,4 +20,4 @@ $$;
 COMMENT ON FUNCTION movement.money_missing(uuid) IS
     'Whether a movement without success still holds or has taken money of its payer.';
 REVOKE EXECUTE ON FUNCTION movement.money_missing(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION movement.money_missing(uuid) TO movement_write;
+GRANT EXECUTE ON FUNCTION movement.money_missing(uuid) TO movement_read, movement_write;
