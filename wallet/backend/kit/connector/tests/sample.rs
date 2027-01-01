@@ -54,6 +54,7 @@ impl Operation for SendPayment {
             "to": request.account, "ref": cx.reference, "name": "Jane Example"});
         Ok(Message {
             body: body.as_object().ok_or(RequestFault)?.clone(),
+            raw: None,
             places: Places {
                 amount: "amt",
                 currency: "ccy",

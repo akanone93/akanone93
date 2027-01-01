@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "connector-iso20022-online"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../backend"
+
+[lints]
+workspace = true
+
+[dependencies]
+kit-connector = { path = "../../backend/kit/connector" }
+kit-formats = { path = "../../backend/kit/formats" }
+kit-money = { path = "../../backend/kit/money" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

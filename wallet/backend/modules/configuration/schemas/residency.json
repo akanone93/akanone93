@@ -12,6 +12,57 @@
         },
         "maxItems": 50
       }
+    },
+    "table": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "store",
+              "process",
+              "copy",
+              "send"
+            ]
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "until": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "class",
+          "use",
+          "place",
+          "basis",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

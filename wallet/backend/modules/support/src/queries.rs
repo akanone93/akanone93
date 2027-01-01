@@ -124,7 +124,7 @@ kit_db::queries! {
     read Watching = "queries/watching.sql":
         (RowId, RowId) -> (RowId,);
     read UntoldWatchers = "queries/untold_watchers.sql":
-        () -> (RowId, RowId);
+        () -> (RowId, RowId, String);
     write WatcherTold = "queries/watcher_told.sql":
         (RowId, RowId) -> ();
     read OverdueNotices = "queries/overdue_notices.sql":

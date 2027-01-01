@@ -55,7 +55,12 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "migration"
 );
-kit_events::published!(MigrationEvent: source = "migration", module = crate::Storage, subscribers = []);
+kit_events::published!(MigrationEvent: source = "migration", module = crate::Storage, subscribers = [
+    "messages" => [
+        "migration.customerSwitched.v1",
+        "migration.customerReturned.v1",
+    ],
+]);
 
 use kit_db::Migration;
 use kit_errors::codes::migration::Migration as Codes;

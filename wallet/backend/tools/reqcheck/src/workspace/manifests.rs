@@ -121,19 +121,20 @@ fn folder(path: &str) -> &str {
 
 fn is_member(crate_folder: &str, manifests: &[(&str, Table)]) -> bool {
     WORKSPACES.iter().any(|workspace| {
-        let Some(place) = crate_folder
+        let inside = crate_folder
             .strip_prefix(workspace)
-            .and_then(|rest| rest.strip_prefix('/'))
-        else {
-            return false;
-        };
+            .and_then(|rest| rest.strip_prefix('/'));
         manifests
             .iter()
             .filter(|(folder, _)| folder == workspace)
             .filter_map(|(_, table)| table_at(table, &["workspace"])?.get("members"))
             .flat_map(Value::list)
             .filter_map(Value::text)
-            .any(|pattern| matches(pattern, place))
+            .any(|pattern| match pattern.strip_prefix("../") {
+                // Beside the workspace: the connectors stand outside `backend/`.
+                Some(beside) => inside.is_none() && matches(beside, crate_folder),
+                None => inside.is_some_and(|place| matches(pattern, place)),
+            })
     })
 }
 

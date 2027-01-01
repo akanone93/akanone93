@@ -30,15 +30,15 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | FWA-10 | Give every call between programs its other side | W-CORE | BAS-03 | XL | doing | ARC-102 ARC-105 |
 | FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 D-11 | L | doing | ARC-061 ARC-106–108 MOV-031 MOV-091 |
 | FWA-12 | The missing programs at the edge | W-CORE | FWA-10 D-11 | XL | open | ARC-062 ARC-073 ARC-075 ARC-080 MKT-125 SCR-004 SCR-061 SCR-070 SCR-071 |
-| FWA-13 | Every setting has an effect | W-CORE | FWA-10 D-11 | L | open | BUS-016 CFG-113–115 QLT-053 |
+| FWA-13 | Every setting has an effect | W-CORE | FWA-10 D-11 | L | doing | BUS-016 CFG-113–115 QLT-053 |
 | FWA-14 | Refund after a deception, and claims between institutions | W-CORE | FWA-10 | L | open | MOV-026 MOV-043 PTY-110 SUP-093 SUP-095–099 |
 | FWA-15 | Payments through networks: data of the parties, registers, reports | W-CORE | FWA-06 FWA-10 | L | open | CNX-114 CNX-115 RPT-061 RPT-062 RSK-111 TRF-024 TRF-083–086 |
 | FWA-16 | Open points of single products | W-CORE | FWA-10 D-10 D-11 | L | open | AGT-081 AGT-082 BUS-102 CRD-066 MER-100 |
-| FWA-17 | Connector programs that speak the real formats | W-CORE | FWA-06 FWA-07 | XL | open | ACC-015 |
+| FWA-17 | Connector programs that speak the real formats | W-CORE | FWA-06 FWA-07 | XL | doing | ACC-015 |
 | FWA-18 | Papers with seal, fonts and words; the pack for a failed institution | W-CORE | FWA-11 | M | open | WAL-093 WAL-095 |
-| FWA-19 | Helpers for staff that use a model, and where data may lie | W-CORE | FWA-12 | M | open | SCR-116 SCR-162 SCR-163 STF-051 |
+| FWA-19 | Helpers for staff that use a model, and where data may lie | W-CORE | FWA-12 | M | doing | SCR-116 SCR-162 SCR-163 STF-051 |
 | FWA-20 | The same input gives the same books; code shared with the phone | W-ENGINE | FWA-06 | M | open | ARC-092 ARC-096 |
-| FWA-21 | Procedures: replace, roll back, restore, replay, compare, change of version | W-CORE | FWA-10 D-11 | L | open | ARC-013 RCV-013 |
+| FWA-21 | Procedures: replace, roll back, restore, replay, compare, change of version | W-CORE | FWA-10 D-11 | L | doing | ARC-013 RCV-013 |
 
 ## App, portals and USSD
 
@@ -55,7 +55,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | RUN-01 | The whole cell with one command | W-ENGINE | FWA-05 FWA-07 FWA-08 FWA-11 FWA-12 | L | open | ARC-044 CFG-116 VER-113 |
-| RUN-02 | Persons and data for tests | W-CORE | RUN-01 | L | open | VER-003 VER-021–023 |
+| RUN-02 | Persons and data for tests | W-CORE | RUN-01 | L | doing | VER-003 VER-021–023 |
 | RUN-03 | The 83 journeys by machine | TEST-AI | RUN-02 CAS-08 FWA-02 FWA-13 FWA-14 FWA-15 FWA-16 FWA-18 FWA-24 FWA-25 | XL | open | VER-060–062 |
 | RUN-04 | The test system: wallet, platform, portals and simulators together | P-OPS | RUN-01 FPL-46 | L | open | — |
 | RUN-05 | App builds for the tester | W-APP | FWA-23 RUN-04 | M | open | — |

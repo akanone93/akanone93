@@ -105,6 +105,21 @@ pub async fn create(plan: &Plan) -> Result<Made, Fault> {
     server::alone(plan, new, async || build(plan, new, &release).await).await
 }
 
+/// Brings the database of a finished cell to the migrations of this program, forward only. Each
+/// one holds whole or not at all, and a call after a stop continues. A database whose migrations
+/// this program does not know, or knows with other content, is refused without a change.
+///
+/// # Errors
+/// A database without a finished cell, and the first migration that does not hold.
+pub async fn migrate(plan: &Plan) -> Result<Made, Fault> {
+    if !server::is_finished(plan).await? {
+        return Err(Fault::Server("it holds no finished cell"));
+    }
+    let owner = opened(plan, "wallet_owner", STEP)?;
+    let migrations = working(&owner, STEP)?.migrate(&migrations()).await?;
+    Ok(Made { migrations })
+}
+
 async fn build(plan: &Plan, new: &New, release: &Release) -> Result<Made, Fault> {
     let migrations = {
         let owner = opened(plan, "wallet_owner", STEP)?;

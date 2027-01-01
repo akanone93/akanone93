@@ -43,10 +43,10 @@ impl Ports for Absent {
         self.known.now().ends(found, days)
     }
     fn data_locations(&self) -> Vec<String> {
-        self.known.now().locations()
+        self.known.now().locations(SystemClock.now())
     }
     fn permits(&self) -> Vec<(String, Instant)> {
-        Vec::new()
+        self.known.now().permits()
     }
     fn processors(&self) -> Vec<Processing> {
         Vec::new()

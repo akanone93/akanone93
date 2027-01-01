@@ -74,7 +74,7 @@ They share one property: **none can order a payment that no person confirmed.** 
 | `operations` | Records that staff have open; false queue items; the released settings, which hold no value of a person and no secret | Adjustments without two signatures; a changed setting: the release is signed, checked by the program and bounded by the signed country pack; any other question as itself than the decision of `risk` and the releases | Records of customers opened in the holding time are read | Profile: 60 s |
 | `configuration` | Holding back new versions; refusing a release by the word that a module cannot use it | A new version: each part checks the signatures and the digest; it reads the documents of a release as the modules do, with their code but without their tables, keys or calls; a user of a company or shop opens only what a right of §10.2 names (`BUS-019`), and `shop.user` names the own merchant alone | An old limit stays in force | Age of versions: 10 min |
 | `reporting` | Totals; reports in preparation | Sending without two signatures | A false draft, found by the comparison with the ledger | Comparison of the day |
-| `migration` | Records of the old system while it is loaded | Opening balances without the bank's signed list | Runs only during a launch; afterwards the program does not exist in the cell | Sum of the bank |
+| `migration` | Records of the old system while it is loaded | Opening balances without the bank's signed list | Runs only during a launch. The staff program holds the module, and it starts no run while the cell names no environment of a launch and no bank confirms the opening balances | Sum of the bank |
 
 ## 6. Persons, money and exit
 

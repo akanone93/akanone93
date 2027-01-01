@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "connector-iso8583-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../backend"
+
+[lints]
+workspace = true
+
+[dependencies]
+kit-formats = { path = "../../backend/kit/formats" }

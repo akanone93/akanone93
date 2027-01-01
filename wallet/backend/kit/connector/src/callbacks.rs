@@ -111,8 +111,36 @@ pub fn read_callback(
     secret: &CallbackSecret,
     read: impl FnOnce(&Map<String, Value>) -> Option<Vec<CallbackSeen>>,
 ) -> CallbackRead {
-    let refused = |reason| CallbackRead {
-        sender_proven: false,
+    proven(raw, secret, |bytes| {
+        let body = strict(bytes, CALLBACK_BYTES)?;
+        let callbacks = read(&body)?;
+        let names: Vec<&str> = body.keys().map(String::as_str).collect();
+        Some((callbacks, names.join(",")))
+    })
+}
+
+/// As [`read_callback`], for a message that is not JSON. The function of the connector checks
+/// the limits of §8.4 itself, before it reads. Only the size is recorded, because the kit does
+/// not know the names of its fields.
+#[must_use]
+pub fn read_raw_callback(
+    raw: &RawCallback,
+    secret: &CallbackSecret,
+    read: impl FnOnce(&[u8]) -> Option<Vec<CallbackSeen>>,
+) -> CallbackRead {
+    proven(raw, secret, |bytes| {
+        Some((read(bytes)?, format!("{} bytes", bytes.len())))
+    })
+}
+
+/// Proves the sender before anything of the content is read.
+fn proven(
+    raw: &RawCallback,
+    secret: &CallbackSecret,
+    read: impl FnOnce(&[u8]) -> Option<(Vec<CallbackSeen>, String)>,
+) -> CallbackRead {
+    let refused = |sender_proven, reason| CallbackRead {
+        sender_proven,
         reason: Some(reason),
         message_id: None,
         callbacks: Vec::new(),
@@ -120,21 +148,16 @@ pub fn read_callback(
     };
     let message_id = match sender(raw, secret) {
         Ok(id) => id,
-        Err(reason) => return refused(reason),
+        Err(reason) => return refused(false, reason),
     };
-    let body = strict(&raw.body, CALLBACK_BYTES);
-    let Some((body, callbacks)) = body.and_then(|b| read(&b).map(|c| (b, c))) else {
-        return CallbackRead {
-            sender_proven: true,
-            ..refused("unread")
-        };
+    let Some((callbacks, masked_body)) = read(&raw.body) else {
+        return refused(true, "unread");
     };
-    let names: Vec<&str> = body.keys().map(String::as_str).collect();
     CallbackRead {
         sender_proven: true,
         reason: None,
         message_id: Some(message_id),
         callbacks,
-        masked_body: names.join(","),
+        masked_body,
     }
 }

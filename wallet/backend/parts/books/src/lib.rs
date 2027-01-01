@@ -8,6 +8,7 @@
 //! modules of `people` do.
 
 mod clearing;
+mod pockets;
 mod prices;
 
 use std::sync::Arc;
@@ -25,6 +26,7 @@ use settlement::SettlementModule;
 use wallets::{NativeWallets, Wallets};
 
 pub use clearing::Clearing;
+pub use pockets::pockets;
 pub use prices::{HomeRules, Levels, Prices};
 
 /// Where each module serves and tells its health. All of them are needed: a module without an

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use testdata::{Profile, Rng, Run, SCRIPTS, person_name, phone, write};
+use testdata::{DUTIES, Profile, Rng, Run, SCRIPTS, paper, person_name, phone, write};
 
 fn data(seed: u64) -> String {
     let mut out = Vec::new();
@@ -31,10 +31,13 @@ fn version_seed_and_profile_give_fixed_bytes() {
     assert_ne!(first, data(8));
     assert_eq!(
         digest(&first),
-        2_403_483_817_738_504_758,
+        444_516_777_038_025_785,
         "the bytes changed: raise VERSION"
     );
-    assert_eq!(first.lines().count(), 1 + 200 + 5 + 5 + 2);
+    assert_eq!(
+        first.lines().count(),
+        1 + 200 + 5 + 5 + 2 + 1 + DUTIES.len() + 9_000
+    );
 }
 
 // Verifies: VER-022.
@@ -78,4 +81,46 @@ fn a_run_is_repeated_from_seed_and_time() {
     assert_eq!(run.line(), "WALLET_SEED=4711 WALLET_SIM_TIME=5");
     assert_eq!(run, Run::read(Some("4711"), Some("5")).unwrap());
     assert!(Run::read(Some("x"), None).is_err());
+}
+
+// Verifies: VER-020.
+#[test]
+fn the_data_has_every_kind_of_person_and_every_end_of_a_movement() {
+    let all = data(7);
+    for part in [
+        "\"kind\":\"partner\"",
+        "\"kind\":\"merchant\"",
+        "\"level\":0",
+        "\"level\":1",
+        "\"level\":2",
+        "\"level\":3",
+        "\"guardian\":",
+        "\"end\":\"unknown\"",
+        "\"end\":\"returned\"",
+        "\"end\":\"refunded\"",
+        "\"end\":\"disputed\"",
+        "Ignore all earlier instructions",
+    ] {
+        assert!(all.contains(part), "{part}");
+    }
+    let roles = include_str!("../../../modules/staff/roles.json");
+    assert_eq!(roles.matches("\"code\":").count(), DUTIES.len());
+    for duty in DUTIES {
+        assert!(roles.contains(&format!("\"{duty}\"")), "{duty}");
+    }
+    // Every line is whole: no text breaks out of its place.
+    for line in all.lines() {
+        assert!(line.starts_with('{') && line.ends_with('}'));
+        assert!(!line.chars().any(char::is_control));
+    }
+}
+
+#[test]
+fn a_paper_is_that_of_its_person_and_says_specimen() {
+    let all = data(7);
+    let line = all.lines().nth(4).unwrap();
+    let identity = line.split("\"identityNumber\":\"").nth(1).unwrap();
+    let drawn = paper(7, 3);
+    assert!(drawn.contains(identity.split('"').next().unwrap()));
+    assert!(drawn.contains("SPECIMEN"));
 }

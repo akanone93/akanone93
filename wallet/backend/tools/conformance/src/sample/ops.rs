@@ -100,7 +100,12 @@ fn write(operation: &str, asked: &Asked, cx: &WriteContext) -> Result<Message, R
     } else {
         &["op", "type", "amt", "ccy", "ref"]
     };
-    Ok(Message { body, places, open })
+    Ok(Message {
+        body,
+        raw: None,
+        places,
+        open,
+    })
 }
 
 fn content(operation: &str, answer: &RawAnswer) -> Value {

@@ -4,18 +4,23 @@
 //! The generator of test data (`wallet/docs/testing.md` §4.1): persons, businesses and phones
 //! of the test country `XT`, the same bytes for the same version, seed and profile.
 
+mod markers;
+mod movements;
 mod names;
 mod rng;
 mod run;
+mod things;
 
 use std::io::{self, Write};
 
+pub use markers::{Marker, found, markers, search};
 pub use names::{SCRIPTS, Script, person_name};
 pub use rng::Rng;
 pub use run::Run;
+pub use things::{account, card, document, free_text};
 
 /// The version of the data. It changes with every change of the bytes.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 /// A profile of §4.1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,19 +51,29 @@ impl Profile {
         }
     }
 
-    /// Persons, agents, merchants and companies.
+    /// Persons, agents, merchants, companies and partners.
     #[must_use]
-    pub const fn counts(self) -> [(&'static str, u64); 4] {
-        let [persons, agents, merchants, companies] = match self {
-            Self::Rd0 => [200, 5, 5, 2],
-            Self::Rd1 => [2_000_000, 0, 0, 0],
+    pub const fn counts(self) -> [(&'static str, u64); 5] {
+        let [persons, agents, merchants, companies, partners] = match self {
+            Self::Rd0 => [200, 5, 5, 2, 1],
+            Self::Rd1 => [2_000_000, 0, 0, 0, 0],
         };
         [
             ("person", persons),
             ("agent", agents),
             ("merchant", merchants),
             ("company", companies),
+            ("partner", partners),
         ]
+    }
+
+    /// Movements and the days over which they lie.
+    #[must_use]
+    pub const fn movements(self) -> [u64; 2] {
+        match self {
+            Self::Rd0 => [9_000, 90],
+            Self::Rd1 => [300_000_000, 365],
+        }
     }
 }
 
@@ -92,11 +107,73 @@ fn quoted(text: &str) -> String {
     for c in text.chars() {
         match c {
             '"' | '\\' => out.extend(['\\', c]),
+            _ if c.is_control() => {
+                let escaped = format!("\\u{:04x}", u32::from(c));
+                out.push_str(&escaped);
+            }
             _ => out.push(c),
         }
     }
     out.push('"');
     out
+}
+
+/// The duties of staff; the test compares them with the delivered roles.
+pub const DUTIES: [&str; 22] = [
+    "support_agent",
+    "support_lead",
+    "kyc_reviewer",
+    "fraud_analyst",
+    "aml_officer",
+    "finance_operator",
+    "finance_controller",
+    "agent_manager",
+    "merchant_manager",
+    "loan_officer",
+    "card_operator",
+    "product_manager",
+    "translator",
+    "marketing",
+    "compliance_officer",
+    "auditor",
+    "institution_admin",
+    "engineer",
+    "unit_head",
+    "access_admin",
+    "guard_admin",
+    "safety_officer",
+];
+
+/// The source of one record, so that it can be made again without those before it.
+fn one(seed: u64, serial: u64) -> Rng {
+    Rng::new(Rng::new(seed).next_u64() ^ serial.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+}
+
+/// A number in the form of an identity number, with an issuer that only the simulator knows.
+fn identity_number(rng: &mut Rng) -> String {
+    format!("SIM00-{:08}", rng.below(100_000_000))
+}
+
+/// The drawn document of the person with this number in the data of this seed.
+#[must_use]
+pub fn paper(seed: u64, index: u64) -> String {
+    let mut rng = one(seed, index);
+    let name = person_name(&mut rng, index);
+    let identity = identity_number(&mut rng);
+    document(&name, &identity, rng.below(360))
+}
+
+/// What is particular about a person: a level from 0 to 3, and every twentieth is a child with
+/// the person before as guardian.
+fn standing(rng: &mut Rng, index: u64, serial: u64) -> String {
+    if index.checked_rem(20) == Some(19) {
+        let age = rng.below(17).saturating_add(1);
+        let guardian = serial.saturating_sub(1);
+        return format!("\"level\":0,\"age\":{age},\"guardian\":{guardian}");
+    }
+    let level = index.checked_rem(4).unwrap_or(0);
+    let age = rng.below(82).saturating_add(18);
+    format!("\"level\":{level},\"age\":{age}")
 }
 
 /// Writes the data as one JSON object on each line.
@@ -113,21 +190,40 @@ pub fn write(out: &mut dyn Write, seed: u64, profile: Profile) -> io::Result<()>
     let mut serial = 0_u64;
     for (kind, count) in profile.counts() {
         for index in 0..count {
+            let mut rng = one(seed, serial);
             let name = if kind == "person" {
                 person_name(&mut rng, index)
             } else {
                 business_name(&mut rng)
             };
-            let identity = rng.below(100_000_000);
+            let identity = identity_number(&mut rng);
+            let more = if kind == "person" {
+                standing(&mut rng, index, serial)
+            } else {
+                "\"level\":3".to_owned()
+            };
             writeln!(
                 out,
                 "{{\"kind\":\"{kind}\",\"id\":{serial},\"name\":{},\"phone\":\"{}\",\
-                 \"identityNumber\":\"SIM00-{identity:08}\"}}",
+                 \"identityNumber\":\"{identity}\",{more},\"account\":\"{}\",\
+                 \"card\":\"{}\",\"text\":{}}}",
                 quoted(&name),
                 phone(seed, serial),
+                account(serial),
+                card(&mut rng),
+                quoted(&free_text(serial)),
             )?;
             serial = serial.saturating_add(1);
         }
     }
-    Ok(())
+    for duty in DUTIES {
+        writeln!(
+            out,
+            "{{\"kind\":\"staff\",\"id\":{serial},\"duty\":\"{duty}\"}}"
+        )?;
+        serial = serial.saturating_add(1);
+    }
+    let holders = profile.counts().iter().map(|(_, count)| *count).sum();
+    let [count, days] = profile.movements();
+    movements::write(out, &mut rng, [holders, count, days])
 }

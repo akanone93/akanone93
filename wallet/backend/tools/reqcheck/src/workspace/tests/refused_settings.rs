@@ -79,6 +79,18 @@ fn refuses_code_that_no_gate_compiles() {
         assert_eq!(member((path, CRATE)).len(), 1, "{path}");
     }
     assert_eq!(member(("connectors/x/Cargo.toml", &backend)).len(), 1);
+    // A workspace may name crates beside itself, and then only those.
+    let beside = backend.replace("\"kit/*\"", "\"../connectors/*\"");
+    let member = |path| membership_findings(&files(&[("backend/Cargo.toml", &beside), path]));
+    for (path, wrong) in [
+        ("connectors/x/Cargo.toml", 0),
+        ("connectors/x/y/Cargo.toml", 1),
+        ("guard/Cargo.toml", 1),
+        ("backend/connectors/x/Cargo.toml", 1),
+    ] {
+        assert_eq!(member((path, CRATE)).len(), wrong, "{path}");
+    }
+    let member = |path| membership_findings(&files(&[("backend/Cargo.toml", &backend), path]));
     assert_eq!(member(("backend/kit/a/Cargo.toml", &backend)).len(), 1);
 }
 

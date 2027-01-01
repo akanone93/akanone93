@@ -53,6 +53,7 @@ insights	service	sync_due	insight.Recalculate	10 min	26 h	overviews of spending 
 insights	service	sweep	insight.Recalculate	10 min	6 h	deleted analyses stay longer than promised
 operations	staff	tick	ops.GetSystemState	5 s	15 min	waiting changes of staff are not carried out
 operations	staff	send_probe	ops.GetSystemState	10 s	15 min	nobody notices that money does not move
+migration	staff	drive	migration.ApproveRun	1 min	1 h	the take-over from the old system stands still
 reporting	staff	run_due	report.RequestReport	1 min	1 h	reports are not made or sent
 reporting	staff	expire	report.RequestReport	1 h	26 h	old files stay longer than allowed
 consent	people	sweep	consent.StartPrivacyRequest	1 min	6 h	expired consents and privacy requests stay open

@@ -370,6 +370,7 @@ pub trait Ports: crate::DisputePorts + Send + Sync + 'static {
         &self,
         _party: PartyId,
         _notice: ServiceNoticeId,
+        _services: &[Code],
     ) -> impl Future<Output = Option<()>> + Send {
         ready(None)
     }

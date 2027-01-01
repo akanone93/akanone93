@@ -380,3 +380,45 @@ async fn any_copy_is_proven_with_a_signed_result() {
     assert!(walletctl::verify(&line, &public), "{line}");
     assert!(line.contains(r#""result":"failed""#), "{line}");
 }
+
+// A database is only ever brought forward, and only that of a finished cell.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_finished_cell_is_migrated_and_nothing_else() {
+    let site = Site::new("cell_d").await;
+    let plan = site.read("cell.conf");
+    let kept = [
+        "cell.id",
+        "database.address",
+        "database.name",
+        "keys.folder",
+    ];
+    let lines = plan.lines();
+    let lines = lines.filter(|line| kept.iter().any(|key| line.starts_with(key)));
+    site.write("short.conf", lines.collect::<Vec<_>>().join("\n"));
+    let migrate = || site.call(&["cell", "migrate"], "short.conf");
+    let (code, _, said) = migrate();
+    assert_eq!(code, 1, "{said}");
+    assert_eq!(site.databases(), "0", "nothing is created by it");
+    // The set-up stops before its end: that is no cell yet.
+    site.write("keys", "no folder");
+    assert_eq!(site.create().0, 1);
+    let (code, _, said) = migrate();
+    assert_eq!(
+        (code, said.contains("no finished cell")),
+        (1, true),
+        "{said}"
+    );
+    std::fs::remove_file(site.folder.join("keys")).unwrap();
+    assert_eq!(site.create().2, "");
+    let (code, told, said) = migrate();
+    assert_eq!((code, &*said), (0, ""));
+    assert_eq!(told, "cell migrated: 0 migrations\n");
+    // A database of a later program, or one whose file was edited, is refused.
+    site.ask(
+        "ALTER TABLE kit.migrations DISABLE TRIGGER ALL; UPDATE kit.migrations \
+         SET hash = sha256('other') WHERE number = (SELECT max(number) FROM kit.migrations)",
+    );
+    let (code, _, said) = migrate();
+    assert_eq!(code, 1);
+    assert!(said.starts_with("the database:"), "{said}");
+}

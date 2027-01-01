@@ -17,8 +17,6 @@ identity.recoveryStarted
 identity.recoveryWaiting
 identity.signedIn
 market.miniAppRemoved
-migration.customerReturned
-migration.customerSwitched
 movement.awaitingApproval
 movement.cancelled
 movement.completed

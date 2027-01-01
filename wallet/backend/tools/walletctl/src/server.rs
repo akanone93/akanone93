@@ -54,6 +54,20 @@ const LIMITS: &str = "SELECT kit.set_record_limit(m.name, $1, $2) FROM kit.modul
 const SAME: &str = "SELECT institution = $1 AND environment = $2 \
     AND NOT EXISTS (SELECT FROM config.release) FROM config.cell";
 
+const FINISHED: &str = "SELECT EXISTS (SELECT FROM config.release WHERE state = 'active') \
+    AND EXISTS (SELECT FROM config.cell)";
+
+/// Whether the database of the plan holds a finished cell. Nothing is changed.
+pub(crate) async fn is_finished(plan: &Plan) -> Result<bool, Fault> {
+    let config = config(plan, "wallet_owner", &plan.database);
+    let asked = Statement {
+        text: FINISHED,
+        values: &[],
+    };
+    let found = install::change(config, "BEGIN READ ONLY", &[], asked).await;
+    found.map_err(|_| Fault::Server("it holds no cell, or does not answer"))
+}
+
 /// Names the cell once and sets the bounds of the records of every module that has none. A
 /// database that names another cell, or whose cell is finished, is refused without a change.
 pub(crate) async fn name_cell(plan: &Plan, new: &New) -> Result<(), Fault> {

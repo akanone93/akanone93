@@ -143,7 +143,7 @@ impl Plan {
         })
     }
 
-    /// The file of `ledger prove`.
+    /// The file of `cell migrate` and `ledger prove`.
     ///
     /// # Errors
     /// The first setting that is refused.

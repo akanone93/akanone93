@@ -99,7 +99,6 @@ messages	remove_push_address
 messages	send_email_code
 messages	work_campaigns
 migration	change_mode
-migration	drive
 migration	execute
 migration	execute_batches
 migration	export_record

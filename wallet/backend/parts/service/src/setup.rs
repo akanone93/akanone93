@@ -40,6 +40,7 @@ const SERVED: &[(&str, Module, &str)] = &[
     ("support", Module::Support, "support"),
     ("reach", Module::Reach, "reach"),
     ("insights", Module::Insights, "insight"),
+    ("migration", Module::Migration, "migration"),
 ];
 
 /// The setting that names the folder of the text packs.
@@ -183,6 +184,9 @@ async fn join(
                 common, database, around, keys, random,
             ))
             .await
+        }
+        Module::Migration => {
+            Box::pin(crate::moving::serve(common, database, around, keys, random)).await
         }
         Module::Reporting => {
             Box::pin(crate::reports::serve(

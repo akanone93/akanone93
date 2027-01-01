@@ -201,6 +201,7 @@ searched! {
         (Operations, operations, "operations", "OpsService")
         (Reporting, reporting, "report", "ReportService")
         (Insights, insights, "insight", "InsightService")
+        (Migration, migration, "migration", "MigrationService")
         (Accounts, accounts, "accounts", "AccountService");
     no_marker_stays_behind_in_transfers_payments_and_cards:
         (Transfers, transfers, "transfer", "TransferService")

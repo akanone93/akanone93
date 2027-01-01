@@ -18,7 +18,9 @@ mod read;
 mod signing;
 
 pub use attest::Attest;
-pub use callbacks::{CallbackRead, CallbackSecret, CallbackSeen, RawCallback, read_callback};
+pub use callbacks::{
+    CallbackRead, CallbackSecret, CallbackSeen, RawCallback, read_callback, read_raw_callback,
+};
 pub use files::{FileError, FileHeader, FileLine, check_file, safe_name};
 pub use health::Health;
 pub use isolate::{IsolateFault, isolated};
@@ -111,6 +113,9 @@ pub struct Places {
 pub struct Message {
     /// Its fields.
     pub body: Map<String, Value>,
+    /// The finished message of a format with other bytes than JSON; then `body` is empty and
+    /// nothing of it may be recorded.
+    pub raw: Option<Vec<u8>>,
     /// Where the values of a permit stand.
     pub places: Places,
     /// The only fields that may be recorded; all others are masked.
@@ -121,7 +126,8 @@ impl Message {
     /// The bytes as they go to the gate.
     #[must_use]
     pub fn bytes(&self) -> Vec<u8> {
-        Value::Object(self.body.clone()).to_string().into_bytes()
+        let fields = || Value::Object(self.body.clone()).to_string().into_bytes();
+        self.raw.clone().unwrap_or_else(fields)
     }
 }
 
@@ -130,6 +136,9 @@ impl Message {
 pub struct WriteContext {
     /// The reference to give the external system.
     pub reference: String,
+    /// The present time, in milliseconds. Every attempt of a request has the same content, so
+    /// only an enquiry may use it.
+    pub now_ms: u64,
 }
 
 /// What a connector needs to read an answer.
@@ -146,8 +155,10 @@ pub struct RequestFault;
 /// An answer of the external system, already within the limits.
 #[derive(Clone)]
 pub struct RawAnswer {
-    /// Its fields.
+    /// Its fields; empty for an operation that reads the bytes itself.
     pub body: Map<String, Value>,
+    /// Its bytes.
+    pub raw: Vec<u8>,
 }
 
 /// What stands in an answer about the payment. An absent value is one that the external
@@ -218,6 +229,9 @@ pub trait Operation {
     type Answer;
     /// Name in the manifest.
     const NAME: &'static str;
+    /// Whether an answer is JSON and read before the connector sees it. A connector for another
+    /// format checks the limits of §8.4 itself, before it reads.
+    const JSON: bool = true;
 
     /// Writes the message for this request.
     ///

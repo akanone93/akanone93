@@ -186,3 +186,25 @@ program does).
   reads it.
 - `make wallet-fakes-check` fails: `tools/cell-sim` and `tools/fuzz` link `kit-contract` with the
   feature `suite`. Neither tool belongs to W-CORE.
+
+## The batch of 2027-01-01: settings, migration, formats, test data, places of data
+
+- `migration` was served by no program. The staff program (`parts/service`, `moving.rs`) holds it now, with nine of its
+  settings. No copy of the cell and no old system can be reached, so no run starts; that is the safe answer.
+- Settings that got a reader: deadlines of cases, queues, disputes and complaints (never later than the law), the limit of
+  an adjustment, the mode, notice and group limit of savings, bounds and countries of the rating, the migration.
+  `parts/books/src/pockets.rs` reads the 16 settings of `wallets`, **but the engine does not use it yet** (letter box).
+- `kit/formats` reads and writes what banks, networks and card hosts speak: `pain.001`, `pain.002`, `pacs.002`, `pacs.004`,
+  `pacs.008`, `pacs.028`, `camt.053`, MT940, ISO 8583. Each is strict, has its bounds in front, and refuses a statement
+  whose balances are not the sum of its entries.
+- `wallet/connectors` holds five connectors as pure functions: `iso20022-online`, `iso20022-file`, `iso8583-host`,
+  `sms-http`, `screening-http`. **Open in FWA-17:** the program around them (it needs the gate of `W-GUARD`), the suite of each type against a
+  simulator that speaks the real format. `Message` and `RawAnswer` of the kit carry raw bytes for it.
+- `tools/testdata` makes every kind of person, staff for each duty, movements with each end, drawn papers, and the marker
+  values with a search that also finds them in hexadecimal, Base64 and UTF-16. **Open in RUN-02:** planting them in the run of
+  the whole cell (RUN-01).
+- `walletctl cell migrate` brings a finished cell to the migrations of the program. **Open in FWA-21:** the procedures of
+  recovery §6 with two persons; their signatures wait for A-07.
+- The residency table is read (`standing::Residency`), the officer is told 90 and 30 days before a permit ends, and a place
+  whose permit ended counts no more. **Open in FWA-19:** every part asks the table before it writes; for that a part has to know its
+  place from the proof of its machine.

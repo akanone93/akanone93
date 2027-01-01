@@ -507,7 +507,7 @@ The mark `sensitive` of the platform (`PLT-033`) is wider: it covers the classes
 
 ### 6.4 Where data may lie
 
-The residency table is a configuration document of the kind `residency` ([configuration](modules/configuration.md)). It has one row for each class of data, use and place:
+The residency table is the list `table` in a configuration document of the kind `residency` ([configuration](modules/configuration.md)). It has one row for each class of data, use and place:
 
 | Field | Content |
 |---|---|

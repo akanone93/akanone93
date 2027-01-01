@@ -634,6 +634,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "connector-iso20022-file"
+version = "0.0.0"
+dependencies = [
+ "kit-connector",
+ "kit-formats",
+ "kit-money",
+]
+
+[[package]]
+name = "connector-iso20022-online"
+version = "0.0.0"
+dependencies = [
+ "kit-connector",
+ "kit-formats",
+ "kit-money",
+ "serde_json",
+]
+
+[[package]]
+name = "connector-iso8583-host"
+version = "0.0.0"
+dependencies = [
+ "kit-formats",
+]
+
+[[package]]
 name = "connector-part"
 version = "0.0.0"
 dependencies = [
@@ -675,6 +701,22 @@ dependencies = [
  "tokio-rustls",
  "wallet-sim",
  "x509-parser",
+]
+
+[[package]]
+name = "connector-screening-http"
+version = "0.0.0"
+dependencies = [
+ "kit-connector",
+ "serde_json",
+]
+
+[[package]]
+name = "connector-sms-http"
+version = "0.0.0"
+dependencies = [
+ "kit-connector",
+ "serde_json",
 ]
 
 [[package]]
@@ -2041,6 +2083,13 @@ dependencies = [
  "kit-ids",
  "kit-jobs",
  "tokio",
+]
+
+[[package]]
+name = "kit-formats"
+version = "0.0.0"
+dependencies = [
+ "kit-money",
 ]
 
 [[package]]
@@ -3685,6 +3734,7 @@ dependencies = [
  "marketplace",
  "merchants",
  "messages",
+ "migration",
  "movement",
  "onboarding",
  "operations",

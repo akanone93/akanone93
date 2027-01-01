@@ -17,6 +17,7 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
+use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -43,7 +44,22 @@ struct Peers {
 const HOUR: u64 = 3_600;
 const DAY: u64 = 86_400;
 
-fn settings(chosen: &Chosen, terms: Vec<ProductTerms>) -> Result<Settings, StartFault> {
+/// `savings.rateNotice`: what the country demands before a change for customers; an institution
+/// can only give more time.
+fn notice_days(chosen: &Chosen) -> u32 {
+    let Some(law) = chosen.law_number("notices.customerChangeDays") else {
+        return u32::MAX;
+    };
+    let own = chosen.span("savings.rateNotice").ok();
+    let own = own.and_then(|own| u32::try_from(own.as_secs().div_euclid(DAY)).ok());
+    own.map_or(law, |own| own.max(law))
+}
+
+fn settings(
+    chosen: &Chosen,
+    currency: Currency,
+    terms: Vec<ProductTerms>,
+) -> Result<Settings, StartFault> {
     let whole = |key, unit: u64| {
         let span = chosen.span(key)?.as_secs().div_euclid(unit);
         Ok::<_, StartFault>(u32::try_from(span).unwrap_or(u32::MAX))
@@ -53,11 +69,17 @@ fn settings(chosen: &Chosen, terms: Vec<ProductTerms>) -> Result<Settings, Start
         rule_failure_limit: chosen.count("savings.ruleFailureLimit")?,
         exit_delay_hours: whole("savings.emergencyExitDelay", HOUR)?,
         forecast_window_days: whole("savings.forecastWindow", DAY)?,
-        // Without a provider outside, and without the values and names that a country gives:
-        // no group takes money, and no rate of a deposit changes.
-        connected: false,
+        connected: match chosen.word("savings.mode")? {
+            "native" => false,
+            "connected" => true,
+            _ => {
+                let form = "`native` or `connected`";
+                return Err(ConfigFault::Invalid("savings.mode", form).into());
+            }
+        },
         cooling_off_days: chosen.law_number("products.coolingOffDays").unwrap_or(0),
-        rate_notice_days: u32::MAX,
+        // Without a word of the country no rate of a deposit changes.
+        rate_notice_days: notice_days(chosen),
         holding_max_age_days: whole("savings.holdingMaxAge", DAY)?,
         arranger_code: String::new(),
         complaint_code: String::new(),
@@ -68,7 +90,10 @@ fn settings(chosen: &Chosen, terms: Vec<ProductTerms>) -> Result<Settings, Start
             invitation_days: whole("savings.invitationLifetime", DAY)?,
             approval_hours: whole("savings.payoutApprovalLifetime", HOUR)?,
             officer_waiting_days: whole("savings.newOfficerWaiting", DAY)?,
-            balance_max: 0,
+            // Without an amount no group takes money.
+            balance_max: chosen
+                .minor_at("savings.groupBalanceMax", 0, currency.decimals())
+                .unwrap_or(0),
         },
         terms,
     })
@@ -329,7 +354,11 @@ pub(crate) async fn serve(
     let module = around.live_released(register, move |around, chosen, release| {
         let house = House::of(&around.own, release)?;
         let peers = Peers {
-            settings: settings(chosen, rulings::savings_terms(release.all())?)?,
+            settings: settings(
+                chosen,
+                house.currency,
+                rulings::savings_terms(release.all())?,
+            )?,
             net: around.net.clone(),
             house,
             alerts: around.alerts.clone(),
@@ -354,4 +383,62 @@ pub(crate) async fn serve(
         door: move |host| savings::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
+
+    use super::*;
+
+    /// The delivered settings with these instead, in a country that has these values.
+    fn chosen(register: &str, own: &[(&str, &str)], law: &[(&str, serde_json::Value)]) -> Chosen {
+        let mut register: serde_json::Value = serde_json::from_str(register).unwrap();
+        let rows = register
+            .get_mut("settings")
+            .unwrap()
+            .as_array_mut()
+            .unwrap();
+        rows.retain(|row| {
+            let keys = row.get("keys").unwrap().as_array().unwrap();
+            !own.iter().any(|(key, _)| keys.contains(&(*key).into()))
+        });
+        for (key, text) in own {
+            rows.push(serde_json::json!({"keys": [key], "default": text}));
+        }
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let pack = include_str!("../../../../countries/xu/pack.json");
+        let pack = Chosen::pack_with(pack, law).unwrap();
+        Chosen::of_pack(&register.to_string(), &pack, Some(base)).unwrap()
+    }
+
+    // Verifies: CFG-113, SAV-052.
+    #[test]
+    fn the_institution_gives_more_notice_than_the_country_and_never_less() {
+        let register = include_str!("../../../../registers/settings/savings.json");
+        let law = [("notices.customerChangeDays", serde_json::json!(45))];
+        let days = |own: &str| notice_days(&chosen(register, &[("savings.rateNotice", own)], &law));
+        assert_eq!(days("country value"), 45);
+        assert_eq!(days("60 d"), 60);
+        assert_eq!(days("7 d"), 45);
+    }
+
+    // Verifies: CFG-113.
+    #[test]
+    fn a_group_takes_money_only_up_to_an_amount_that_somebody_has_set() {
+        let register = include_str!("../../../../registers/settings/savings.json");
+        let read = |own: &[(&str, &str)]| {
+            let home = Currency::parse("KWD").unwrap();
+            settings(&chosen(register, own, &[]), home, Vec::new())
+        };
+        let usual = read(&[]).unwrap();
+        assert_eq!((usual.connected, usual.groups.balance_max), (false, 0));
+        let own = read(&[
+            ("savings.mode", "`connected`"),
+            ("savings.groupBalanceMax", "500 in the main unit"),
+        ]);
+        let own = own.unwrap();
+        assert_eq!((own.connected, own.groups.balance_max), (true, 500_000));
+        assert!(read(&[("savings.mode", "`both`")]).is_err());
+    }
 }

@@ -54,6 +54,7 @@ async fn database(module: Module, schema: &str) -> TestDb {
         Module::Merchants => merchants::MIGRATIONS,
         Module::Business => business::MIGRATIONS,
         Module::Marketplace => marketplace::MIGRATIONS,
+        Module::Migration => migration::MIGRATIONS,
         _ => reporting::MIGRATIONS,
     };
     let kit = [
@@ -103,7 +104,7 @@ async fn messages_runs_and_refuses_what_nobody_there_can_answer() {
 
 // Verifies: ARC-004, ARC-036, ARC-087.
 #[tokio::test(flavor = "multi_thread")]
-async fn operations_and_reporting_run_and_refuse_persons_without_keys() {
+async fn operations_reporting_and_migration_run_and_refuse_persons_without_keys() {
     let cases = [
         (
             Module::Operations,
@@ -116,6 +117,12 @@ async fn operations_and_reporting_run_and_refuse_persons_without_keys() {
             "report",
             "wallet.v1.ReportService",
             "ListReports",
+        ),
+        (
+            Module::Migration,
+            "migration",
+            "wallet.v1.MigrationService",
+            "ListRuns",
         ),
     ];
     for (module, schema, service, operation) in cases {

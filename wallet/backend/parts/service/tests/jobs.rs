@@ -99,6 +99,7 @@ const MODULES: &[(Module, &str, &[Migration])] = &[
     (Module::Onboarding, "onboarding", onboarding::MIGRATIONS),
     (Module::Operations, "operations", operations::MIGRATIONS),
     (Module::Reach, "reach", reach::MIGRATIONS),
+    (Module::Migration, "migration", migration::MIGRATIONS),
     (Module::Reporting, "report", reporting::MIGRATIONS),
     (Module::Support, "support", support::MIGRATIONS),
     (Module::Trust, "trust", trust::MIGRATIONS),

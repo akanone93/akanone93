@@ -21,6 +21,7 @@ mod loan_terms;
 mod marketplace;
 mod merchants;
 mod messaging;
+mod moving;
 mod net;
 mod news;
 mod notices;

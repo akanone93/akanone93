@@ -71,8 +71,6 @@ card.requestLifetime
 card.secureSessionLifetime
 card.singleUseLifetime
 card.temporaryMaxDuration
-complaints.deadlineUnit
-complaints.deadlines
 complaints.escalationBody
 connector.callRetention
 connector.callbackMaxSize

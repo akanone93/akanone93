@@ -8,14 +8,15 @@ use core::future::{Future, ready};
 use core::time::Duration;
 use std::sync::Arc;
 
-use kit_contract::Code;
-use kit_ids::{CalendarDate, Clock as _, PartyId, SystemClock};
+use kit_contract::{Code, Language};
+use kit_ids::{CalendarDate, Clock as _, PartyId, ServiceNoticeId, SystemClock};
 use kit_money::Money;
+use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
 use standing::{Chosen, House};
-use support::{Calendar, Deadline, DisputeSettings, KindRule, Settings, Team, TrickedRule};
+use support::{Alert, Calendar, Deadline, DisputeSettings, KindRule, Settings, Team, TrickedRule};
 
-use crate::net::Net;
+use crate::net::{Filled, Net, step};
 
 const DAY: u64 = 86_400;
 const HOUR: u64 = 3_600;
@@ -44,6 +45,26 @@ const KINDS: &[Kind] = &[
 pub(crate) struct Settled {
     pub(crate) settings: Settings,
     pub(crate) net: Arc<Net>,
+    pub(crate) alerts: Alerts,
+    pub(crate) languages: Vec<Language>,
+}
+
+/// The alarm for staff. It names no person; the case itself stands in the portal.
+const fn alarm(alert: &Alert) -> &'static str {
+    match alert {
+        Alert::ScanOverdue(_) => "support.ScanOverdue",
+        Alert::WrongCallCodes(..) => "support.WrongCallCodes",
+        Alert::NoticesOverdue(_) => "support.NoticesOverdue",
+        Alert::CallbacksMissed(_) => "support.CallbacksMissed",
+        Alert::DeskDelayed(_) => "support.DeskDelayed",
+        Alert::ComplaintsUnclaimed(_) => "support.ComplaintsUnclaimed",
+        Alert::ComplaintsLate(_) => "support.ComplaintsLate",
+        Alert::ComplaintsOverdue(_) => "support.ComplaintsOverdue",
+        Alert::CreditAboveLimit(_) => "support.CreditAboveLimit",
+        Alert::CreditLate(_) => "support.CreditLate",
+        Alert::ProvisionalLate(_) => "support.ProvisionalLate",
+        Alert::HandlerExcluded(_) => "support.HandlerExcluded",
+    }
 }
 
 impl support::DisputePorts for Settled {
@@ -55,6 +76,28 @@ impl support::DisputePorts for Settled {
 impl support::Ports for Settled {
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
         ready(Some(self.settings.clone()))
+    }
+
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        ready(Some(self.languages.clone()))
+    }
+
+    fn alert(&self, alert: Alert) -> impl Future<Output = Option<()>> + Send {
+        self.alerts.raise(alarm(&alert));
+        ready(Some(()))
+    }
+
+    async fn notice_over(
+        &self,
+        party: PartyId,
+        notice: ServiceNoticeId,
+        services: &[Code],
+    ) -> Option<()> {
+        let key = step(&["notice_over", &notice.to_string(), &party.to_string()]).ok()?;
+        let services: Vec<_> = services.iter().map(Code::as_str).collect();
+        let values = Filled::default().text("service", &services.join(", "));
+        let told = self.net.tell("notice_over", party, &key, values);
+        told.await.ok()
     }
 }
 
@@ -123,6 +166,11 @@ fn deadlines(chosen: &Chosen) -> Result<Vec<Deadline>, ConfigFault> {
     let named = named.map(|(category, days)| {
         let days = days.as_u64().and_then(|days| u32::try_from(days).ok());
         let days = days.ok_or(ConfigFault::Invalid("complaints.deadlines", "days"))?;
+        // The institution can promise an earlier answer, never a later one.
+        let usual = Duration::from_secs(u64::from(days).saturating_mul(DAY));
+        let own = chosen.span_named("support.complaintDeadline", category, usual)?;
+        let own = u32::try_from(own.as_secs().div_euclid(DAY)).unwrap_or(days);
+        let days = own.clamp(1, days.max(1));
         Ok(Deadline {
             category: code(category)?,
             days,
@@ -130,6 +178,28 @@ fn deadlines(chosen: &Chosen) -> Result<Vec<Deadline>, ConfigFault> {
         })
     });
     named.collect()
+}
+
+/// The times of the institution for each kind of dispute. It can only give its customers more
+/// time, and itself less.
+fn own_times(chosen: &Chosen, rules: &mut [KindRule]) -> Result<(), ConfigFault> {
+    for rule in rules {
+        let (kind, days) = (rule.kind.as_str(), |days: u32| {
+            Duration::from_secs(u64::from(days).saturating_mul(DAY))
+        });
+        let whole = |time: Duration| u32::try_from(time.as_secs().div_euclid(DAY)).ok();
+        let window = chosen.span_named("support.disputeWindow", kind, days(rule.window_days))?;
+        rule.window_days = whole(window).map_or(rule.window_days, |own| own.max(rule.window_days));
+        let longest = chosen.span_named("support.disputeTime", kind, days(rule.longest_days))?;
+        rule.longest_days = whole(longest)
+            .filter(|own| *own > 0)
+            .map_or(rule.longest_days, |own| own.min(rule.longest_days));
+        if let Some(usual) = rule.other_side {
+            let other = chosen.span_named("support.otherSideTime", kind, usual)?;
+            rule.other_side = Some(other);
+        }
+    }
+    Ok(())
 }
 
 fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFault> {
@@ -148,6 +218,7 @@ fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFau
             provisional_max: four_eyes.filter(|_| *provisional),
         });
     }
+    own_times(chosen, &mut rules)?;
     let law = |key| chosen.law_number(key);
     if let Some(days) = law("tricked.decideDays") {
         rules.push(KindRule {
@@ -240,6 +311,16 @@ fn customer_max(chosen: &Chosen, house: &House) -> Vec<(Duration, Money)> {
     steps
 }
 
+/// The languages of the place, in which every notice has to stand.
+pub(crate) fn languages(chosen: &Chosen) -> Result<Vec<Language>, ConfigFault> {
+    let words = chosen.law_words("languages.list");
+    let wrong = |_| ConfigFault::Invalid("languages.list", "languages");
+    words
+        .iter()
+        .map(|word| Language::parse(word).map_err(wrong))
+        .collect()
+}
+
 pub(crate) fn settings(chosen: &Chosen, house: &House) -> Result<Settings, ConfigFault> {
     let closes = chosen.law_word("calendar.dayClose");
     let closes = closes.as_deref().and_then(minute);
@@ -287,4 +368,95 @@ pub(crate) fn settings(chosen: &Chosen, house: &House) -> Result<Settings, Confi
         case_rate: chosen.count("support.caseRate")?,
         disputes: disputes(chosen, house)?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
+
+    use super::*;
+
+    /// The delivered settings with these instead, in a country that has these values.
+    fn chosen(register: &str, own: &[(&str, &str)], law: &[(&str, serde_json::Value)]) -> Chosen {
+        let mut register: serde_json::Value = serde_json::from_str(register).unwrap();
+        let rows = register
+            .get_mut("settings")
+            .unwrap()
+            .as_array_mut()
+            .unwrap();
+        rows.retain(|row| {
+            let keys = row.get("keys").unwrap().as_array().unwrap();
+            !own.iter().any(|(key, _)| keys.contains(&(*key).into()))
+        });
+        for (key, text) in own {
+            rows.push(serde_json::json!({"keys": [key], "default": text}));
+        }
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let pack = include_str!("../../../../countries/xu/pack.json");
+        let pack = Chosen::pack_with(pack, law).unwrap();
+        Chosen::of_pack(&register.to_string(), &pack, Some(base)).unwrap()
+    }
+
+    const REGISTER: &str = include_str!("../../../../registers/settings/support.json");
+
+    // Verifies: CFG-113.
+    #[test]
+    fn a_complaint_is_answered_earlier_than_the_law_asks_and_never_later() {
+        let law = [
+            (
+                "complaints.deadlines",
+                serde_json::json!({"fees": 15, "all": 30}),
+            ),
+            (
+                "complaints.deadlineUnit",
+                serde_json::json!("business_days"),
+            ),
+        ];
+        let own = [("support.complaintDeadline", "fees 5 bd, all 60 bd")];
+        let found = deadlines(&chosen(REGISTER, &own, &law)).unwrap();
+        let found: Vec<_> = found
+            .iter()
+            .map(|one| (one.category.as_str(), one.days))
+            .collect();
+        assert_eq!(found, [("all", 30), ("fees", 5)]);
+    }
+
+    // Verifies: CFG-113.
+    #[test]
+    fn a_dispute_has_the_times_of_the_institution_where_they_help_the_customer() {
+        let rule = |kind, window_days, longest_days, other: Option<u64>| KindRule {
+            kind: code(kind).unwrap(),
+            window_days,
+            longest_days,
+            business_days: true,
+            other_side: other.map(|hours| Duration::from_secs(hours * HOUR)),
+            provisional_max: None,
+        };
+        let usual = [
+            rule("not_me", 120, 10, None),
+            rule("twice", 60, 5, Some(120)),
+            rule("refund_missing", 90, 10, Some(120)),
+        ];
+        let own = [
+            ("support.disputeWindow", "not_me 200 d, twice 1 d"),
+            ("support.disputeTime", "not_me 3 bd, twice 50 bd"),
+            ("support.otherSideTime", "twice 24 h"),
+        ];
+        let mut found = usual.clone();
+        own_times(&chosen(REGISTER, &own, &[]), &mut found).unwrap();
+        let of = |kind: &str| {
+            let rule = found
+                .iter()
+                .find(|rule| rule.kind.as_str() == kind)
+                .unwrap();
+            let hours = rule.other_side.map(|time| time.as_secs().div_euclid(HOUR));
+            (rule.window_days, rule.longest_days, hours)
+        };
+        assert_eq!(of("not_me"), (200, 3, None));
+        assert_eq!(of("twice"), (60, 5, Some(24)));
+        assert_eq!(of("refund_missing"), (90, 10, Some(120)));
+        let wrong = [("support.otherSideTime", "twice soon")];
+        let wrong = chosen(REGISTER, &wrong, &[]);
+        assert!(own_times(&wrong, &mut usual.clone()).is_err());
+    }
 }

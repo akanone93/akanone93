@@ -8,6 +8,7 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
 use aws_lc_rs::{digest, hmac};
@@ -80,7 +81,7 @@ impl Limits {
 
 /// The delivered `ops.queueDeadlines` (operations.md §18) in days; a business day counts as a
 /// calendar day. An item whose deadline another module sets is due at once without one.
-const fn deadline_days(kind: QueueKind) -> u32 {
+const fn usual_days(kind: QueueKind) -> u32 {
     match kind {
         QueueKind::IdentityReview
         | QueueKind::WalletReview
@@ -94,9 +95,35 @@ const fn deadline_days(kind: QueueKind) -> u32 {
     }
 }
 
+/// The kinds of `ops.queueDeadlines` whose time is set here, in seconds.
+fn deadlines(chosen: &Chosen) -> Result<Vec<(QueueKind, u32)>, ConfigFault> {
+    let key = "ops.queueDeadlines";
+    let kinds = QueueKind::ALL.iter().filter_map(|kind| {
+        let usual = match kind {
+            QueueKind::RecoveryReview => 4 * 3_600,
+            _ => usual_days(*kind).saturating_mul(86_400),
+        };
+        (usual > 0).then_some((*kind, usual))
+    });
+    let set = kinds.map(|(kind, usual)| {
+        let time = chosen.span_named(key, kind.code(), Duration::from_secs(usual.into()))?;
+        let time = u32::try_from(time.as_secs());
+        Ok((kind, time.map_err(|_| ConfigFault::Invalid(key, "a span"))?))
+    });
+    set.collect()
+}
+
+fn adjustment_limit(chosen: &Chosen, home: Currency) -> Option<i64> {
+    let limit = chosen.minor_at("ops.adjustmentLimit", 0, home.decimals());
+    limit.filter(|limit| *limit >= 0)
+}
+
 /// What the release in force says to this module.
 struct Told {
     limits: Limits,
+    deadlines: Vec<(QueueKind, u32)>,
+    /// `ops.adjustmentLimit` in minor units; nothing asks for the third signature.
+    adjustment_limit: Option<i64>,
     /// Nothing in a test cell without a release.
     house: Option<House>,
 }
@@ -298,8 +325,11 @@ impl Books for Absent {
     fn digest(&self, bytes: &[u8]) -> [u8; 32] {
         sha(bytes)
     }
-    fn adjustment_limit(&self, _: Currency) -> Option<i64> {
-        None
+    fn adjustment_limit(&self, currency: Currency) -> Option<i64> {
+        // The setting is an amount of the home currency; in another one it is not known.
+        let told = self.told.now();
+        let home = told.house.as_ref()?.currency;
+        told.adjustment_limit.filter(|_| home == currency)
     }
     fn money_step(&self, _: Currency) -> Option<i64> {
         None
@@ -427,10 +457,9 @@ impl Peers for Absent {
         self.told.now().limits.escalate_seconds
     }
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32 {
-        if matches!(kind, QueueKind::RecoveryReview) {
-            return 4 * 3_600;
-        }
-        deadline_days(kind).saturating_mul(86_400)
+        let told = self.told.now();
+        let set = told.deadlines.iter().find(|(of, _)| *of == kind);
+        set.map_or(0, |(_, seconds)| *seconds)
     }
     fn claim_idle_seconds(&self) -> u32 {
         self.told.now().limits.idle_seconds
@@ -476,16 +505,29 @@ pub(crate) async fn serve(
         }
     };
     let (told, standing) = if let Some(around) = around {
-        let make = |_: &Around, chosen: &Chosen, house| {
+        let make = |_: &Around, chosen: &Chosen, house: House| {
             let limits = Limits::read(chosen)?;
-            let house = Some(house);
-            Ok(Told { limits, house })
+            Ok(Told {
+                limits,
+                deadlines: deadlines(chosen)?,
+                adjustment_limit: adjustment_limit(chosen, house.currency),
+                house: Some(house),
+            })
         };
         (around.live_alone(REGISTER, make)?, Some(around.standing))
     } else {
-        let limits = Limits::read(&Chosen::delivered(REGISTER)?)?;
+        let chosen = Chosen::delivered(REGISTER)?;
+        let (limits, deadlines) = (Limits::read(&chosen)?, deadlines(&chosen)?);
         let house = None;
-        (Live::fixed(Told { limits, house }), None)
+        (
+            Live::fixed(Told {
+                limits,
+                deadlines,
+                adjustment_limit: None,
+                house,
+            }),
+            None,
+        )
     };
     let peers = Absent {
         told,
@@ -523,6 +565,43 @@ mod tests {
     #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
 
     use super::*;
+
+    fn own(key: &str, text: &str) -> Chosen {
+        let one = serde_json::json!({"settings": [{"keys": [key], "default": text}]});
+        Chosen::delivered(&one.to_string()).unwrap()
+    }
+
+    // Verifies: CFG-113.
+    #[test]
+    fn a_queue_has_the_time_of_the_institution_and_else_the_usual_one() {
+        let key = "ops.queueDeadlines";
+        let of = |text: &str, kind| {
+            let all = deadlines(&own(key, text)).unwrap();
+            all.into_iter().find(|(of, _)| *of == kind).map(|(_, s)| s)
+        };
+        let set = "loan_review 1 bd, recovery_review 2 h";
+        assert_eq!(of(set, QueueKind::LoanReview), Some(86_400));
+        assert_eq!(of(set, QueueKind::RecoveryReview), Some(7_200));
+        assert_eq!(of(set, QueueKind::Hardship), Some(5 * 86_400));
+        assert_eq!(of("§18", QueueKind::RecoveryReview), Some(4 * 3_600));
+        // The owner of a complaint sets its time, so that it is due at once without one.
+        assert_eq!(of(set, QueueKind::Complaints), None);
+        for wrong in ["loan_review soon", "loan_review 0 d"] {
+            assert!(deadlines(&own(key, wrong)).is_err(), "{wrong}");
+        }
+    }
+
+    // Verifies: CFG-113.
+    #[test]
+    fn an_adjustment_without_a_limit_of_the_institution_needs_the_third_signature() {
+        let limit = |text| {
+            let home = Currency::parse("KWD").unwrap();
+            adjustment_limit(&own("ops.adjustmentLimit", text), home)
+        };
+        assert_eq!(limit("country value"), None);
+        assert_eq!(limit("250 in the main unit"), Some(250_000));
+        assert_eq!(limit("0"), Some(0));
+    }
 
     // Verifies: CFG-116 (U).
     #[test]

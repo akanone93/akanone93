@@ -3,6 +3,8 @@
 
 //! What the institution and the country pack say about risk (risk.md §9).
 
+use std::time::Duration;
+
 use kit_ids::{Clock as _, SystemClock};
 use kit_money::Currency;
 use kit_program::config::ConfigFault;
@@ -131,6 +133,8 @@ pub(crate) fn settings(
         let seconds = named(chosen, "risk.ratingReview", name)?;
         Ok::<_, ConfigFault>(seconds.div_euclid(86_400))
     };
+    let usual = CaseTimes::default();
+    let case = |kind, usual| deadline(chosen, kind, usual);
     let base = base(chosen)?;
     Ok(Settings {
         zone_offset_seconds: i32::try_from(offset).unwrap_or(0),
@@ -161,11 +165,15 @@ pub(crate) fn settings(
             report: report(chosen),
             file_max: u64::from(chosen.count("risk.fileMax")?).saturating_mul(1 << 20),
             alert: alerts(chosen),
-            ..CaseTimes::default()
+            screening: case("screening", usual.screening)?,
+            fraud: case("fraud", usual.fraud)?,
+            aml: case("aml", usual.aml)?,
+            insider: case("insider", usual.insider)?,
+            rating: case("rating", usual.rating)?,
         },
         rating: RatingSettings {
             review_days: [review("low")?, review("medium")?, review("high")?],
-            ..RatingSettings::default()
+            ..rating(chosen)?
         },
         monitoring: monitoring(chosen)?,
         fraud_report_hours: chosen.law_number("incidents.fraudReportHours"),
@@ -175,6 +183,37 @@ pub(crate) fn settings(
             .ok_or(ConfigFault::Invalid("risk.recheckShare", "percent"))?,
         ..Settings::new(currency.code(), &place.country)
     })
+}
+
+/// The bounds of the rating (§18) and the countries of high risk. Countries that are only
+/// described, or of which one is no code, are not known, and then no country counts as harmless.
+fn rating(chosen: &Chosen) -> Result<RatingSettings, ConfigFault> {
+    let key = "risk.ratingThresholds";
+    let usual = RatingSettings::default();
+    let medium = chosen.count_named(key, "medium", usual.medium)?;
+    let high = chosen.count_named(key, "high", usual.high)?;
+    if !(10..=50).contains(&medium) || !(30..=80).contains(&high) || medium >= high {
+        return Err(ConfigFault::Invalid(
+            key,
+            "medium below high, in their bounds",
+        ));
+    }
+    let countries = chosen.words("risk.highRiskCountries");
+    let code = |c: &String| c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase());
+    let known = !countries.is_empty() && countries.iter().all(code);
+    Ok(RatingSettings {
+        medium,
+        high,
+        high_risk_countries: known.then_some(countries),
+        ..usual
+    })
+}
+
+/// The seconds until a case of this kind is due.
+fn deadline(chosen: &Chosen, kind: &str, usual: u32) -> Result<u32, ConfigFault> {
+    let key = "risk.caseDeadlines";
+    let time = chosen.span_named(key, kind, Duration::from_secs(usual.into()))?;
+    u32::try_from(time.as_secs()).map_err(|_| ConfigFault::Invalid(key, "a span"))
 }
 
 #[cfg(test)]
@@ -208,6 +247,42 @@ mod tests {
         ] {
             let chosen = own("risk.monitoringTimes", wrong);
             assert!(super::monitoring(&chosen).is_err(), "{wrong}");
+        }
+    }
+
+    // Verifies: CFG-113.
+    #[test]
+    fn a_case_has_the_time_of_the_institution_for_its_kind() {
+        let text = "fraud 4 h, aml 3 bd";
+        let one = json!({"settings": [{"keys": ["risk.caseDeadlines"], "default": text}]});
+        let chosen = standing::Chosen::delivered(&one.to_string()).unwrap();
+        let of = |kind| super::deadline(&chosen, kind, 60).unwrap();
+        assert_eq!(
+            (of("fraud"), of("aml"), of("rating")),
+            (14_400, 259_200, 60)
+        );
+    }
+
+    // Verifies: CFG-113, RSK-070.
+    #[test]
+    fn the_bounds_and_countries_of_the_rating_are_those_of_the_institution() {
+        let read = |thresholds: &str, countries: &str| {
+            let register = json!({"settings": [
+                {"keys": ["risk.ratingThresholds"], "default": thresholds},
+                {"keys": ["risk.highRiskCountries"], "default": countries},
+            ]});
+            super::rating(&standing::Chosen::delivered(&register.to_string()).unwrap())
+        };
+        let usual = read("§18", "public lists at the time of the release").unwrap();
+        assert_eq!((usual.medium, usual.high), (25, 50));
+        assert_eq!(usual.high_risk_countries, None);
+        let own = read("medium 30, high 60", "XQ, XR").unwrap();
+        assert_eq!((own.medium, own.high), (30, 60));
+        let wanted = vec!["XQ".to_owned(), "XR".to_owned()];
+        assert_eq!(own.high_risk_countries, Some(wanted));
+        assert_eq!(read("§18", "XQ, Xr").unwrap().high_risk_countries, None);
+        for wrong in ["medium 50, high 50", "medium 9", "high 81", "high many"] {
+            assert!(read(wrong, "XQ").is_err(), "{wrong}");
         }
     }
 

@@ -364,6 +364,51 @@ impl Chosen {
         found.ok_or(ConfigFault::Invalid(key, "a span for each name"))
     }
 
+    /// The time of a key that has one for each name, such as `fraud 2 d, aml 5 d`. A name that is
+    /// not set keeps its usual time; a business day counts as a calendar day, which is earlier.
+    ///
+    /// # Errors
+    /// If the name is set and its value is no time, or none at all.
+    pub fn span_named(
+        &self,
+        key: &'static str,
+        word: &str,
+        usual: Duration,
+    ) -> Result<Duration, ConfigFault> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        let set = all.iter().find_map(|part| {
+            let (name, rest) = part.trim().split_once(' ')?;
+            (name == word).then_some(rest)
+        });
+        let Some(set) = set else { return Ok(usual) };
+        let days = number(set).filter(|(_, unit)| *unit == "bd");
+        let days = days.map(|(days, _)| Duration::from_secs(u64::from(days).saturating_mul(DAY)));
+        let found = days.or_else(|| span(set)).filter(|time| !time.is_zero());
+        found.ok_or(ConfigFault::Invalid(key, "a span for each name"))
+    }
+
+    /// The number of a key that has one for each name, such as `medium 30, high 60`. A name that
+    /// is not set keeps its usual number.
+    ///
+    /// # Errors
+    /// If the name is set and its value is no number.
+    pub fn count_named(
+        &self,
+        key: &'static str,
+        word: &str,
+        usual: u32,
+    ) -> Result<u32, ConfigFault> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        let set = all.iter().find_map(|part| {
+            let (name, rest) = part.trim().split_once(' ')?;
+            (name == word).then_some(rest)
+        });
+        let Some(set) = set else { return Ok(usual) };
+        let found = number(set).filter(|(_, unit)| unit.is_empty());
+        let found = found.map(|(count, _)| count);
+        found.ok_or(ConfigFault::Invalid(key, "a number for each name"))
+    }
+
     /// Both numbers of a value such as `3 per 10 min and 8 per 24 h`.
     ///
     /// # Errors

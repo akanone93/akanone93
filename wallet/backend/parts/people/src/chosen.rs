@@ -11,7 +11,7 @@ use kit_contract::Code;
 use kit_ids::{CalendarDate, Instant};
 use kit_program::config::ConfigFault;
 use parties::PartyNameScript;
-use standing::{Chosen, Place, Release};
+use standing::{Chosen, Place, Release, Residency};
 
 /// The settings of `parties`, which `consent` follows for the age of majority.
 pub(crate) const PARTIES: &str = include_str!("../../../../registers/settings/parties.json");
@@ -73,6 +73,7 @@ pub(crate) struct Known {
     steps: Vec<(String, StepRule)>,
     place: Option<Place>,
     locations: Vec<String>,
+    residency: Residency,
     terms: Terms,
     /// `party.majorityAge`; nothing without a release.
     majority: Option<u8>,
@@ -86,6 +87,7 @@ impl Known {
             steps: Vec::new(),
             place: None,
             locations: Vec::new(),
+            residency: Residency::default(),
             terms: Terms::default(),
             majority: None,
         }
@@ -133,6 +135,7 @@ impl Known {
                 "party.majorityAge",
             )?),
             terms: Terms::of(release.all()).ok_or(ConfigFault::Invalid(terms::KIND, "texts"))?,
+            residency: Residency::of(release)?,
             locations: if locations.is_empty() {
                 vec![place.country.clone()]
             } else {
@@ -203,8 +206,26 @@ impl Known {
         Some((self.majority?, self.place.as_ref()?.now(at).0))
     }
 
-    pub(crate) fn locations(&self) -> Vec<String> {
-        self.locations.clone()
+    /// The places of the pack; where the institution has stated its table, only those of them
+    /// that the table names on this day.
+    pub(crate) fn locations(&self, at: Instant) -> Vec<String> {
+        let mut all = self.locations.clone();
+        if self.residency.stated() {
+            let today = self.place.as_ref().map(|place| place.now(at).0);
+            all.retain(|one| today.is_some_and(|today| self.residency.names(one, today)));
+        }
+        all
+    }
+
+    /// The permits that end, each with the moment after its last day.
+    pub(crate) fn permits(&self) -> Vec<(String, Instant)> {
+        let Some(place) = self.place.as_ref() else {
+            return Vec::new();
+        };
+        let ends = |last: CalendarDate| place.starts(last.plus_days(1)?);
+        let all = self.residency.ending();
+        all.filter_map(|(name, last)| Some((name, ends(last)?)))
+            .collect()
     }
 }
 

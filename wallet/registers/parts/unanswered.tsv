@@ -28,10 +28,7 @@ identity	Outside	bank_token
 identity	Outside	browser_of
 identity	Outside	ussd_access
 messages	Provider	domain_authenticated
-migration	Settings	export_deadline_days
 migration	Settings	export_recipient
-migration	Settings	hypercare_days
-migration	Settings	institution
 migration	Settings	roles
 migration	Settings	stop_limits
 migration	Settings	wave_days
@@ -91,7 +88,6 @@ support	DisputePorts	set_against
 support	DisputePorts	tell_party
 support	Ports	add_message
 support	Ports	adjustment
-support	Ports	alert
 support	Ports	articles
 support	Ports	assistant_answer
 support	Ports	assistant_at_institution
@@ -101,9 +97,7 @@ support	Ports	conflicted
 support	Ports	create_ticket
 support	Ports	customer_confirmed
 support	Ports	file_rejected
-support	Ports	languages
 support	Ports	movement_state
-support	Ports	notice_over
 support	Ports	owns_card
 support	Ports	owns_movement
 support	Ports	planned_work

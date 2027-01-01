@@ -260,6 +260,7 @@ impl Ports for Stub {
         &self,
         party: PartyId,
         _: ServiceNoticeId,
+        _: &[Code],
     ) -> impl Future<Output = Option<()>> + Send {
         self.state().over.push(party);
         ready(Some(()))

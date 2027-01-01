@@ -222,6 +222,7 @@ impl Program {
         };
         let cx = WriteContext {
             reference: envelope.request_key.clone(),
+            now_ms,
         };
         let Ok(message) = O::write(request, &cx) else {
             return refused(Detail::RequestInvalid);
@@ -270,6 +271,7 @@ impl Program {
     ) -> Sent {
         let cx = WriteContext {
             reference: envelope.request_key.clone(),
+            now_ms,
         };
         let operation = match declared.enquiry {
             Enquiry::Reversal => "Undo",
@@ -437,6 +439,7 @@ impl Program {
             outcome.record = Some(record(
                 &O::enquiry(&WriteContext {
                     reference: reference.clone(),
+                    now_ms,
                 }),
                 Some(body),
             ));
@@ -456,7 +459,12 @@ fn read<O: Operation>(
         return None;
     };
     let answer = RawAnswer {
-        body: strict(body, ANSWER_BYTES)?,
+        body: if O::JSON {
+            strict(body, ANSWER_BYTES)?
+        } else {
+            (body.len() <= ANSWER_BYTES).then(Map::new)?
+        },
+        raw: body.clone(),
     };
     let cx = ReadContext {
         reference: reference.to_owned(),

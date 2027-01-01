@@ -253,7 +253,7 @@ impl<P: Ports> SupportModule<P> {
                 })
             })
             .await?;
-        for (notice, party) in watchers {
+        for (notice, party, services) in watchers {
             let person = PartyId::from_bytes(*party.as_bytes());
             let person = person.map_err(|_| Fault::Damaged("party"))?;
             self.boundaries.step_boundary(Boundary::new(
@@ -261,7 +261,11 @@ impl<P: Ports> SupportModule<P> {
                 "sweep_notices 1",
                 Moment::BeforeSending,
             ));
-            let told = self.ports.notice_over(person, notice_id(notice)?).await;
+            let services = codes(&services)?;
+            let told = self
+                .ports
+                .notice_over(person, notice_id(notice)?, &services);
+            let told = told.await;
             if told.is_some() {
                 self.boundaries.step_boundary(Boundary::new(
                     "support.state",

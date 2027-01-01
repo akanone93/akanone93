@@ -10,7 +10,7 @@ use kit_program::config::ConfigFault;
 #[derive(Debug, thiserror::Error)]
 pub enum Fault {
     /// The words of the call.
-    #[error("use: walletctl cell create <file> | walletctl ledger prove <file>")]
+    #[error("use: walletctl cell create|migrate <file> | walletctl ledger prove <file>")]
     Usage,
     /// The file of the call.
     #[error("the file is refused: {0}")]

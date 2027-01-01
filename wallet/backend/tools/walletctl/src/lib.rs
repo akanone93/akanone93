@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! `walletctl`: procedures of a cell as tested program steps. `cell create` builds an empty cell
-//! from a signed release (CFG-090, CFG-091); `ledger prove` runs the full proof on any copy of
+//! from a signed release (CFG-090, CFG-091); `cell migrate` brings the database of a finished
+//! one to the migrations of this program; `ledger prove` runs the full proof on any copy of
 //! a database and signs what it found (LED-064). Neither asks a person anything in between.
 
 mod create;
@@ -16,7 +17,7 @@ mod set;
 use std::ffi::OsString;
 use std::path::Path;
 
-pub use create::{Made, create};
+pub use create::{Made, create, migrate};
 pub use fault::Fault;
 pub use plan::Plan;
 pub use prove::{Proven, prove, statement, verify};
@@ -32,6 +33,10 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
         Some(["cell", "create", file]) => {
             let made = create(&Plan::cell(Path::new(file))?).await?;
             Ok(format!("cell created: {} migrations\n", made.migrations))
+        }
+        Some(["cell", "migrate", file]) => {
+            let made = migrate(&Plan::proof(Path::new(file))?).await?;
+            Ok(format!("cell migrated: {} migrations\n", made.migrations))
         }
         Some(["ledger", "prove", file]) => {
             let proven = prove(&Plan::proof(Path::new(file))?).await?;

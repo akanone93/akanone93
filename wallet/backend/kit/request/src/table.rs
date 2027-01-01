@@ -366,6 +366,7 @@ const NEWS: &[(Module, &[Module])] = &[
             Module::Marketplace,
             Module::Support,
             Module::Insights,
+            Module::Migration,
         ],
     ),
     (Module::Accounts, &[Module::Parties]),

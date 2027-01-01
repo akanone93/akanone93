@@ -83,12 +83,12 @@ Programs of two neighbouring versions work together, so nobody waits for a pause
 | 2 | Administrators | Digest and signatures, as §1 step 1 | Equal |
 | 3 | `engineer` | Install it in `test` and play one day | Day closing and `walletctl ledger prove` without differences |
 | 4 | `engineer`, `finance_controller` | Choose a time without day closing and payouts. Prove the ledger of `live` | No differences |
-| 5 | Administrator | Apply the migrations. They only add; the running version goes on | The programs of the old version serve |
+| 5 | Administrator | Apply the migrations with `walletctl cell migrate`. They only add; the running version goes on | The programs of the old version serve |
 | 6 | Administrator | Replace one instance of one part and wait 15 min; then one after the other. Guard, PIN service, gates and watch are never changed within 30 days of the cell (`ARC-095`) | Errors and times stay as before |
 | 7 | `finance_controller` | Prove the ledger again | No differences |
 | 8 | Administrator | If a step fails: put the build of before back for the part concerned. Migrations stay | The old build serves |
 
-**Open:** the procedures `part.replace` and `part.rollback` of [recovery](recovery.md) §6 as programs, and migrations of a cell that exists by `walletctl`.
+**Open:** the procedures `part.replace` and `part.rollback` of [recovery](recovery.md) §6 as programs.
 
 ## 5. Recovery
 

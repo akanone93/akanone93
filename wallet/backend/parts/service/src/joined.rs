@@ -323,6 +323,8 @@ pub(crate) async fn support(
             Arc::new(Settled {
                 settings: settings(chosen, &house)?,
                 net: around.net.clone(),
+                alerts: around.alerts.clone(),
+                languages: crate::supporting::languages(chosen)?,
             }),
             sealed,
             Arc::new(SystemClock),
