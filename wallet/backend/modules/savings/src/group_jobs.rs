@@ -23,7 +23,7 @@ use crate::queries::{
     MarkDispute, MemberDied, NoteContribution, OpenGroups, TickGroup, WaitingLines,
 };
 use crate::rules::uuid_text;
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{
     SavingsError, SavingsGroupContributionDue, SavingsGroupContributionMissed,
     SavingsGroupPayoutDecided, SavingsModule, SavingsVote,
@@ -163,6 +163,7 @@ impl<O: Outside> SavingsModule<O> {
                 let state = done.ok_or(Fault::Damaged)?.0;
                 if state == "paid" || state == "failed" {
                     let event = SavingsGroupPayoutDecided {
+                        party_ids: whose(tx, rid!(group)).await?,
                         group_id: group,
                         request_id: kit_contract::UuidText::parse(asked)
                             .map_err(|_| Fault::Damaged)?,

@@ -174,6 +174,7 @@ kit_db::queries! {
     write AnswerClaim = "queries/answer_claim.sql": (&'a str) -> (String);
     write NotePaymentOfInsurer = "queries/note_payment_of_insurer.sql": (&'a str) -> (String);
     write EndPayment = "queries/end_payment.sql": (&'a str) -> (String);
+    read Whose = "queries/whose.sql": (RowId) -> (String);
     read QuoteByRef = "queries/quote_by_ref.sql": (&'a str) -> (String);
     read PolicyById = "queries/policy_by_id.sql": (RowId) -> (String);
     read PolicyByKey = "queries/policy_by_key.sql": (&'a str) -> (String);

@@ -239,6 +239,7 @@ impl<O: Outside> SavingsModule<O> {
     ) -> Result<(), Fault> {
         let id: SavingsId = p.id()?;
         let event = SavingsEvent::PremiumFailed(SavingsPremiumFailed {
+            party_ids: vec![p.holder()?],
             policy_id: id,
             amount: p.premium()?,
             last_date: business(&last.to_string())?,

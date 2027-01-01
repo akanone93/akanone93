@@ -93,6 +93,17 @@ async fn at_full_age_the_guardian_loses_the_goal_and_the_holder_gets_it() {
     assert_eq!(shown["goal"].get("controllerPartyId"), None);
     assert_eq!(shown["goal"]["lockUntil"], "2027-07-01");
     world.stranger("UpdateGoal", 6, change).await.unwrap();
+
+    // The guardian was told of the goal while it was theirs, and is told nothing more.
+    let told = |kind: &str| {
+        let asked = "SELECT data::jsonb->'partyIds' FROM savings.kit_outbox WHERE kind = ";
+        let told = world.db.ask(&format!("{asked}'savings.{kind}.v1'"));
+        serde_json::from_str::<std::collections::BTreeSet<String>>(&told).unwrap()
+    };
+    assert_eq!(told("goalCreated"), [ME, OTHER].map(str::to_owned).into());
+    let exit = world.stranger("RequestEmergencyExit", 7, by_id).await;
+    exit.unwrap();
+    assert_eq!(told("exitRequested"), [OTHER.to_owned()].into());
 }
 
 // Verifies: SAV-010, SAV-011.

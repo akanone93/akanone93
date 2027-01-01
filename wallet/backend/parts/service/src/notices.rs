@@ -14,8 +14,9 @@ use messages::{Happening, MessageValue};
 use serde_json::Value;
 
 /// A field with a person, and the role by which a rule names this person.
-const ROLES: [(&str, &str); 9] = [
+const ROLES: [(&str, &str); 10] = [
     ("partyId", "owner"),
+    ("partyIds", "owner"),
     ("agentId", "agent"),
     ("payerId", "payer"),
     ("sourcePartyId", "payer"),
@@ -358,6 +359,18 @@ mod tests {
         assert_eq!(told.card.map(|c| c.to_string()).as_deref(), Some(card));
         // Why it was blocked is for staff; the digits come from `cards` alone.
         assert_eq!(places(&told), pairs(&[("date", "2026-12-02")]));
+    }
+
+    // Verifies: MSG-001, SAV-045.
+    #[test]
+    fn every_member_of_a_group_is_told() {
+        let other = "pty_01jv000000e00800000000000g";
+        let data = json!({"groupId": "sgr_01jv000000e00800000000000m", "partyIds": [PERSON, other],
+            "voteId": "00000000-0000-4000-8000-000000000001"});
+        let told = told("savings", "savings", "groupVoteOpened", &data).unwrap();
+        let persons: Vec<String> = told.persons.iter().map(|(_, id)| id.to_string()).collect();
+        assert_eq!(persons, [PERSON, other]);
+        assert!(told.persons.iter().all(|(role, _)| role == "owner"));
     }
 
     // Verifies: MSG-001.

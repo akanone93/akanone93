@@ -22,7 +22,7 @@ use crate::queries::{
     RequestView, RequestsOf, SetFrozen,
 };
 use crate::rules::{fresh_id, uuid_text};
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{
     DecideGroupRequestRequest, DecideGroupRequestResponse, FreezeGroupRequest, FreezeGroupResponse,
     LeaveGroupRequest, LeaveGroupResponse, ListGroupEntriesRequest, ListGroupEntriesResponse,
@@ -490,6 +490,7 @@ pub(crate) async fn requested(
     state: &str,
 ) -> Result<(), Fault> {
     let event = SavingsGroupWithdrawalRequested {
+        party_ids: whose(tx, rid!(group)).await?,
         group_id: group,
         request_id: kit_contract::UuidText::parse(&uuid_text(*request.as_bytes()))
             .map_err(|_| Fault::Damaged)?,

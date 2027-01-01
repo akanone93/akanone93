@@ -16,7 +16,7 @@ use crate::common::{Once, calendar, date, id, person, read_row, rid};
 use crate::fault::{Fault, NOT_FOUND};
 use crate::ports::{Outside, WalletFacts};
 use crate::queries::{GoalById, GoalsOf, NewGoal, SetPot};
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{
     CreateGoalRequest, CreateGoalResponse, ListGoalsRequest, ListGoalsResponse, SavingsError,
     SavingsGoal, SavingsGoalCreated, SavingsGoalState, SavingsModule, SavingsProtection, op,
@@ -334,6 +334,7 @@ impl<O: Outside> SavingsModule<O> {
                 let shown = self.shown_with(&row, pot_facts.booked)?;
                 if set > 0 {
                     let created = SavingsGoalCreated {
+                        party_ids: whose(tx, rid!(goal)).await?,
                         goal_id: goal,
                         amount: shown.target,
                     };

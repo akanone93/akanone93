@@ -451,20 +451,20 @@ stateDiagram-v2
 
 | Event | When | Content |
 |---|---|---|
-| `savings.goalCreated`, `savings.goalReached` | Goal made, target reached | Goal ID, amount |
-| `savings.ruleSkipped`, `savings.rulePaused` | Run skipped, rule paused | Rule ID, reason |
-| `savings.exitRequested` | Emergency way out asked | Goal ID, time |
-| `savings.interestPosted` | Interest posted | Subject ID, gross, tax, net |
+| `savings.goalCreated`, `savings.goalReached` | Goal made, target reached | Goal ID, amount, party IDs |
+| `savings.ruleSkipped`, `savings.rulePaused` | Run skipped, rule paused | Rule ID, reason, party IDs |
+| `savings.exitRequested` | Emergency way out asked | Goal ID, time, party IDs |
+| `savings.interestPosted` | Interest posted | Subject ID, gross, tax, net, party IDs |
 | `savings.rateChanged` | A rate change is announced | Product code, date, rate |
-| `savings.depositOpened`, `savings.depositMaturing`, `savings.depositMatured`, `savings.depositClosed` | Deposit life | Deposit ID, amount, date |
+| `savings.depositOpened`, `savings.depositMaturing`, `savings.depositMatured`, `savings.depositClosed` | Deposit life | Deposit ID, amount, date, party IDs |
 | `savings.groupInvited` | Member invited | Group ID, party ID |
-| `savings.groupChanged` | Group or member state changed | Group ID, state, party ID |
+| `savings.groupChanged` | Group or member state changed | Group ID, state, party ID, party IDs |
 | `savings.groupContributionDue`, `savings.groupContributionMissed` | Due or unpaid | Group ID, party ID, amount |
-| `savings.groupVoteOpened` | A vote starts | Group ID, vote ID, deadline |
-| `savings.groupWithdrawalRequested`, `savings.groupPayoutDecided` | Payout asked, decided or paid | Group ID, request ID, amount, state |
-| `savings.policyBought`, `savings.policyChanged` | Policy life | Policy ID, state |
-| `savings.premiumFailed` | Premium not paid | Policy ID, amount, last date |
-| `savings.claimChanged` | Claim state | Claim ID, state |
+| `savings.groupVoteOpened` | A vote starts | Group ID, vote ID, deadline, party IDs |
+| `savings.groupWithdrawalRequested`, `savings.groupPayoutDecided` | Payout asked, decided or paid | Group ID, request ID, amount, state, party IDs |
+| `savings.policyBought`, `savings.policyChanged` | Policy life | Policy ID, state, party IDs |
+| `savings.premiumFailed` | Premium not paid | Policy ID, amount, last date, party IDs |
+| `savings.claimChanged` | Claim state | Claim ID, state, party IDs |
 
 ## 8. Errors
 

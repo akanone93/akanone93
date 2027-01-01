@@ -4,6 +4,7 @@
 //! A database of its own for each test, made from the template.
 
 use core::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::Location;
 use std::sync::Arc;
 
@@ -11,7 +12,7 @@ use kit_contract::testing::Ask;
 use kit_contract::{Approval, Body, Caller, Door, Halted, Operation, UuidText};
 use kit_db::Context;
 use kit_flow::{Boundaries, Boundary, Watch};
-use kit_ids::{FixedClock, Instant, SeededRandom};
+use kit_ids::{FixedClock, Instant, PartyId, SavingsGroupId, SavingsId, SeededRandom};
 use kit_testdb::TestDb;
 use savings::{OPERATIONS, SavingsModule};
 use serde_json::{Value, json};
@@ -35,6 +36,78 @@ pub(crate) struct World {
     pub(crate) module: SavingsModule<Fake>,
     pub(crate) stop: Arc<Stop>,
     before: AtomicUsize,
+}
+
+fn bytes(uuid: &str) -> [u8; 16] {
+    let plain = uuid.replace('-', "");
+    u128::from_str_radix(&plain, 16).unwrap().to_be_bytes()
+}
+
+/// Every test ends with this look at its events: each one names who is told, and only people of
+/// the goal, the deposit, the policy, the claim or the group that it is about.
+impl Drop for World {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            return;
+        }
+        let people = self.db.ask(
+            "SELECT string_agg(DISTINCT concat_ws(' ', id, party), ';') FROM (
+                SELECT id, owner_party FROM savings.goal
+                UNION ALL SELECT id, controller_party FROM savings.goal
+                UNION ALL SELECT r.id, g.owner_party FROM savings.rule AS r
+                    JOIN savings.goal AS g ON g.id = r.goal_id
+                UNION ALL SELECT r.id, g.controller_party FROM savings.rule AS r
+                    JOIN savings.goal AS g ON g.id = r.goal_id
+                UNION ALL SELECT id, owner_party FROM savings.deposit
+                UNION ALL SELECT id, holder_party FROM savings.policy
+                UNION ALL SELECT c.id, p.holder_party FROM savings.claim AS c
+                    JOIN savings.policy AS p ON p.id = c.policy_id
+                UNION ALL SELECT group_id, party_id FROM savings.member
+            ) AS of (id, party) WHERE party IS NOT NULL",
+        );
+        let mut known: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for (id, party) in people.split(';').filter_map(|pair| pair.split_once(' ')) {
+            let party = PartyId::from_bytes(bytes(party)).unwrap().to_string();
+            let mut names = vec![id.to_owned()];
+            names.extend(SavingsId::from_bytes(bytes(id)).map(|id| id.to_string()));
+            names.extend(SavingsGroupId::from_bytes(bytes(id)).map(|id| id.to_string()));
+            for name in names {
+                known.entry(name).or_default().insert(party.clone());
+            }
+        }
+        let events = self.db.ask(
+            "SELECT coalesce(json_agg(data::json), '[]') FROM savings.kit_outbox
+             WHERE kind NOT LIKE 'savings.rateChanged%' AND data::jsonb->>'partyId' IS NULL",
+        );
+        let events: Vec<Value> = serde_json::from_str(&events).unwrap();
+        // A guardian until the full age is no longer in the goal.
+        let wards = self.module.outside().state().wards.clone();
+        for event in events {
+            let about = [
+                "ruleId",
+                "goalId",
+                "subjectId",
+                "depositId",
+                "policyId",
+                "claimId",
+            ];
+            let about = about
+                .iter()
+                .chain(&["groupId"])
+                .find_map(|key| event[key].as_str());
+            let told = event["partyIds"].as_array().cloned().unwrap_or_default();
+            assert!(!told.is_empty(), "nobody is told: {event}");
+            for party in told {
+                let party = party.as_str().unwrap();
+                let people = &known[about.unwrap()];
+                let guards = |(guardian, child): &(String, String)| {
+                    guardian == party && people.contains(child)
+                };
+                let belongs = people.contains(party) || wards.iter().any(guards);
+                assert!(belongs, "a stranger is told: {event}");
+            }
+        }
+    }
 }
 
 impl World {

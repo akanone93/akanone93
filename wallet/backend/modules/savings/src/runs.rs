@@ -24,7 +24,7 @@ use crate::queries::{
     PlannedRules, SendRun,
 };
 use crate::rules::{Rule, reason_code, uuid_text};
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{SavingsError, SavingsModule, SavingsRulePaused, SavingsRuleSkipped};
 
 /// A completed payment of a wallet, or money that has come in.
@@ -401,13 +401,18 @@ impl<O: Outside> SavingsModule<O> {
                 let reason = reason_code(reason)?;
                 if result == "skipped" {
                     let skipped = SavingsRuleSkipped {
+                        party_ids: whose(tx, rid!(subject)).await?,
                         rule_id: rule_id.clone(),
                         reason: reason.clone(),
                     };
                     tell(tx, subject, SavingsEvent::RuleSkipped(skipped)).await?;
                 }
                 if word == "PAUSED" {
-                    let paused = SavingsRulePaused { rule_id, reason };
+                    let paused = SavingsRulePaused {
+                        party_ids: whose(tx, rid!(subject)).await?,
+                        rule_id,
+                        reason,
+                    };
                     tell(tx, subject, SavingsEvent::RulePaused(paused)).await?;
                 }
                 Ok::<_, Fault>(())

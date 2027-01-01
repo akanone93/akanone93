@@ -24,7 +24,7 @@ use crate::queries::{
     OpenPostings,
 };
 use crate::rules::{fresh_id, uuid_text};
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose_now};
 use crate::{
     ProductTerms, SavingsError, SavingsInterestPosted, SavingsModule, SavingsRateChanged, accrue,
     posting, terms_on,
@@ -460,6 +460,7 @@ impl<O: Outside> SavingsModule<O> {
             Moved::Refused => None,
         };
         let event = SavingsInterestPosted {
+            party_ids: whose_now(ctx, rid!(subject_id)).await?,
             subject_id: EntityRef::parse(&subject_id.to_string()).map_err(|_| Fault::Damaged)?,
             gross: money(claimed.gross),
             tax: money(claimed.tax),

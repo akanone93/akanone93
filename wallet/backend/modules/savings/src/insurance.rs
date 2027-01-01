@@ -348,6 +348,7 @@ impl<O: Outside> SavingsModule<O> {
             }
         }
         let event = SavingsEvent::PolicyBought(SavingsPolicyBought {
+            party_ids: vec![p.holder()?],
             policy_id: id,
             state: code("active")?,
         });
@@ -384,6 +385,7 @@ impl<O: Outside> SavingsModule<O> {
     ) -> Result<(), Fault> {
         let id = p.id()?;
         let event = SavingsEvent::PolicyChanged(SavingsPolicyChanged {
+            party_ids: vec![p.holder()?],
             policy_id: id,
             state: code(to)?,
         });

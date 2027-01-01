@@ -25,7 +25,7 @@ use crate::queries::{
     NotePaymentOfInsurer, PaymentsOpen,
 };
 use crate::rules::{fresh_id, uuid_text};
-use crate::tell::SavingsEvent;
+use crate::tell::{SavingsEvent, whose_now};
 use crate::{
     AnswerClaimRequest, AnswerClaimResponse, FileClaimRequest, FileClaimResponse, GetClaimResponse,
     SavingsClaimChanged, SavingsError, SavingsModule, op,
@@ -153,7 +153,9 @@ impl<O: Outside> SavingsModule<O> {
         (from, to): (&str, &str),
         amount: Option<i64>,
     ) -> Result<(), Fault> {
+        let row = crate::common::row(claim).ok_or(Fault::Damaged)?;
         let event = SavingsEvent::ClaimChanged(SavingsClaimChanged {
+            party_ids: whose_now(ctx, row).await?,
             claim_id: UuidText::parse(claim).map_err(|_| Fault::Damaged)?,
             state: code(to)?,
         });
@@ -258,6 +260,7 @@ impl<O: Outside> SavingsModule<O> {
         let args = json!({"id": found.id, "key": once.request_key(), "content": once.content,
             "answers": uuid_text(request.answers_ref.to_bytes()), "photos": photos});
         let event = SavingsEvent::ClaimChanged(SavingsClaimChanged {
+            party_ids: vec![party],
             claim_id: request.claim_id.clone(),
             state: code("received")?,
         });

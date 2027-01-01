@@ -70,6 +70,7 @@ impl<O: Outside> SavingsModule<O> {
                         for one in listed.split_whitespace() {
                             let found = one_in(tx, one).await?;
                             let event = SavingsDepositMaturing {
+                                party_ids: vec![found.owner()?],
                                 deposit_id: found.id()?,
                                 amount: found.money(found.remaining)?,
                                 date: business(&found.matures_on)?,
@@ -94,6 +95,7 @@ impl<O: Outside> SavingsModule<O> {
                 for one in listed.ok_or(Fault::Damaged)?.0.split_whitespace() {
                     let found = one_in(tx, one).await?;
                     let event = SavingsDepositMatured {
+                        party_ids: vec![found.owner()?],
                         deposit_id: found.id()?,
                         amount: found.money(found.remaining)?,
                         date: business(day)?,
@@ -196,7 +198,7 @@ impl<O: Outside> SavingsModule<O> {
         to: &'static str,
     ) -> Result<(), Fault> {
         let id = row(&d.id).ok_or(Fault::Damaged)?;
-        let subject = d.id()?;
+        let (subject, owner) = (d.id()?, d.owner()?);
         let amount = d.money(d.remaining)?;
         let today = business(&self.outside.today().to_string())?;
         self.boundaries
@@ -209,6 +211,7 @@ impl<O: Outside> SavingsModule<O> {
                 }
                 if to == "open" {
                     let event = SavingsDepositOpened {
+                        party_ids: vec![owner],
                         deposit_id: subject,
                         amount,
                         date: today,
@@ -216,6 +219,7 @@ impl<O: Outside> SavingsModule<O> {
                     tell(tx, subject, SavingsEvent::DepositOpened(event)).await?;
                 } else if to == "paid_out" {
                     let event = SavingsDepositClosed {
+                        party_ids: vec![owner],
                         deposit_id: subject,
                         amount,
                         date: today,
@@ -262,7 +266,7 @@ impl<O: Outside> SavingsModule<O> {
 
     async fn end_closing(&self, ctx: &mut Context, d: &Deposit, booked: bool) -> Result<(), Fault> {
         let id = row(&d.id).ok_or(Fault::Damaged)?;
-        let subject = d.id()?;
+        let (subject, owner) = (d.id()?, d.owner()?);
         let amount = d.money(d.close_amount.ok_or(Fault::Damaged)?)?;
         let today = business(&self.outside.today().to_string())?;
         self.boundaries.step_boundary(Boundary::new(
@@ -275,6 +279,7 @@ impl<O: Outside> SavingsModule<O> {
                 let done = tx.optional::<EndClosing>((id, booked)).await?;
                 if booked && done.is_some_and(|(word,)| word == "DONE") {
                     let event = SavingsDepositClosed {
+                        party_ids: vec![owner],
                         deposit_id: subject,
                         amount,
                         date: today,
@@ -381,6 +386,7 @@ impl<O: Outside> SavingsModule<O> {
         let ids = (rid!(old.id()?), rid!(new.id()?));
         let subject = new.id()?;
         let event = SavingsDepositOpened {
+            party_ids: vec![new.owner()?],
             deposit_id: subject,
             amount: new.money(new.amount)?,
             date: business(&new.opened_on)?,

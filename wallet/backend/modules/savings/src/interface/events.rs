@@ -12,6 +12,8 @@ kit_contract::message! {
         goal_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
+        /// Who is told: the owner, and who manages it for a minor.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.goalReached`: Goal made, target reached.
     pub struct SavingsGoalReached {
@@ -19,6 +21,8 @@ kit_contract::message! {
         goal_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
+        /// Who is told: the owner, and who manages it for a minor.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.ruleSkipped`: Run skipped, rule paused.
     pub struct SavingsRuleSkipped {
@@ -26,6 +30,8 @@ kit_contract::message! {
         rule_id: kit_contract::UuidText,
         /// Reason.
         reason: kit_contract::Code,
+        /// Who is told: the owner, and who manages it for a minor.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.rulePaused`: Run skipped, rule paused.
     pub struct SavingsRulePaused {
@@ -33,6 +39,8 @@ kit_contract::message! {
         rule_id: kit_contract::UuidText,
         /// Reason.
         reason: kit_contract::Code,
+        /// Who is told: the owner, and who manages it for a minor.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.exitRequested`: Emergency way out asked.
     pub struct SavingsExitRequested {
@@ -40,6 +48,8 @@ kit_contract::message! {
         goal_id: kit_ids::SavingsId,
         /// Time.
         time: kit_ids::Instant,
+        /// Who is told: the owner, and who manages it for a minor.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.interestPosted`: Interest posted.
     pub struct SavingsInterestPosted {
@@ -51,6 +61,8 @@ kit_contract::message! {
         tax: kit_money::Money,
         /// Net.
         net: kit_money::Money,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.rateChanged`: A rate change is announced.
     pub struct SavingsRateChanged {
@@ -69,6 +81,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Date.
         date: kit_ids::BusinessDate,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.depositMaturing`: Deposit life.
     pub struct SavingsDepositMaturing {
@@ -78,6 +92,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Date.
         date: kit_ids::BusinessDate,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.depositMatured`: Deposit life.
     pub struct SavingsDepositMatured {
@@ -87,6 +103,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Date.
         date: kit_ids::BusinessDate,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.depositClosed`: Deposit life.
     pub struct SavingsDepositClosed {
@@ -96,6 +114,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Date.
         date: kit_ids::BusinessDate,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.groupInvited`: Member invited.
     pub struct SavingsGroupInvited {
@@ -112,6 +132,8 @@ kit_contract::message! {
         state: kit_contract::Code,
         /// Party id.
         party_id: Option<kit_ids::PartyId>,
+        /// The members who are told; none where `party_id` names one.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.groupContributionDue`: Due or unpaid.
     pub struct SavingsGroupContributionDue {
@@ -139,6 +161,8 @@ kit_contract::message! {
         vote_id: kit_contract::UuidText,
         /// Deadline.
         deadline: kit_ids::Instant,
+        /// The members who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.groupWithdrawalRequested`: Payout asked, decided or paid.
     pub struct SavingsGroupWithdrawalRequested {
@@ -150,6 +174,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// State.
         state: kit_contract::Code,
+        /// The members who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.groupPayoutDecided`: Payout asked, decided or paid.
     pub struct SavingsGroupPayoutDecided {
@@ -161,6 +187,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// State.
         state: kit_contract::Code,
+        /// The members who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.policyBought`: Policy life.
     pub struct SavingsPolicyBought {
@@ -168,6 +196,8 @@ kit_contract::message! {
         policy_id: kit_ids::SavingsId,
         /// State.
         state: kit_contract::Code,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.policyChanged`: Policy life.
     pub struct SavingsPolicyChanged {
@@ -175,6 +205,8 @@ kit_contract::message! {
         policy_id: kit_ids::SavingsId,
         /// State.
         state: kit_contract::Code,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.premiumFailed`: Premium not paid.
     pub struct SavingsPremiumFailed {
@@ -184,6 +216,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Last date.
         last_date: kit_ids::BusinessDate,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `savings.claimChanged`: Claim state.
     pub struct SavingsClaimChanged {
@@ -191,6 +225,8 @@ kit_contract::message! {
         claim_id: kit_contract::UuidText,
         /// State.
         state: kit_contract::Code,
+        /// Who is told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
 }
 

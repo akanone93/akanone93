@@ -18,7 +18,7 @@ use crate::posting::Span;
 use crate::queries::{
     AskExit, ChangeGoal, CloseGoal as CloseRow, EndRules, HandOver, HoldsGoal, TakeBackExit,
 };
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{
     CancelEmergencyExitResponse, RequestEmergencyExitResponse, SavingsError, SavingsExitRequested,
     SavingsGoal, SavingsModule, UpdateGoalRequest, UpdateGoalResponse,
@@ -125,6 +125,7 @@ impl<O: Outside> SavingsModule<O> {
                 let shown = self.shown_with(&row, balance)?;
                 if fresh {
                     let asked = SavingsExitRequested {
+                        party_ids: whose(tx, id).await?,
                         goal_id: goal,
                         time: shown.exit_available_at.ok_or(Fault::Damaged)?,
                     };

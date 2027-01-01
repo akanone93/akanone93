@@ -20,7 +20,7 @@ use crate::queries::{
     OpenBallot, ProposeGroupRules, SetGroupWallet, VoteOfKey, VotesOf,
 };
 use crate::rules::{fresh_id, uuid_text};
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{
     AcceptInvitationRequest, AcceptInvitationResponse, CancelGroupRequest, CancelGroupResponse,
     CastVoteRequest, CastVoteResponse, CreateGroupRequest, CreateGroupResponse, GetGroupRequest,
@@ -66,7 +66,12 @@ pub(crate) async fn changed(
     state: &str,
     party: Option<PartyId>,
 ) -> Result<(), Fault> {
+    let party_ids = match party {
+        Some(_) => Vec::new(),
+        None => whose(tx, rid!(group)).await?,
+    };
     let event = SavingsGroupChanged {
+        party_ids,
         group_id: group,
         state: crate::goals::code(state)?,
         party_id: party,
@@ -414,6 +419,7 @@ impl<O: Outside> SavingsModule<O> {
         let made = crate::common::row(&made.ok_or(Fault::Damaged)?.0).ok_or(Fault::Damaged)?;
         let vote: crate::SavingsVote = accepted(vote_in(tx, made).await?)?;
         let opened = SavingsGroupVoteOpened {
+            party_ids: whose(tx, rid!(request.group_id)).await?,
             group_id: request.group_id,
             vote_id: kit_contract::UuidText::parse(&uuid_text(*made.as_bytes()))
                 .map_err(|_| Fault::Damaged)?,

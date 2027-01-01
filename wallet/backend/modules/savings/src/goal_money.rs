@@ -17,7 +17,7 @@ use crate::fault::{Fault, NOT_FOUND};
 use crate::goals::load;
 use crate::ports::{MoveKind, Outside, Transfer, WalletRole};
 use crate::queries::{NetSaved, NoteEntry, ReachGoal};
-use crate::tell::{SavingsEvent, tell};
+use crate::tell::{SavingsEvent, tell, whose};
 use crate::{
     PrepareContributionResponse, PrepareWithdrawalResponse, SavingsGoalReached, SavingsModule,
 };
@@ -264,6 +264,7 @@ async fn reach(tx: &mut Tx<'_>, goal: SavingsId, balance: i64) -> Result<(), Fau
     if let Some((target,)) = told {
         let row = load(tx, rid!(goal)).await?;
         let reached = SavingsGoalReached {
+            party_ids: whose(tx, rid!(goal)).await?,
             goal_id: goal,
             amount: row.money(target)?,
         };

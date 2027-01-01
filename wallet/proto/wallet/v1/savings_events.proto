@@ -15,6 +15,8 @@ message SavingsGoalCreated {
   string goal_id = 1;
   // Amount.
   Money amount = 2;
+  // Who is told: the owner, and who manages it for a minor. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.goalReached: Goal made, target reached.
@@ -23,6 +25,8 @@ message SavingsGoalReached {
   string goal_id = 1;
   // Amount.
   Money amount = 2;
+  // Who is told: the owner, and who manages it for a minor. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.ruleSkipped: Run skipped, rule paused.
@@ -31,6 +35,8 @@ message SavingsRuleSkipped {
   string rule_id = 1;
   // Reason. Type: code.
   string reason = 2;
+  // Who is told: the owner, and who manages it for a minor. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.rulePaused: Run skipped, rule paused.
@@ -39,6 +45,8 @@ message SavingsRulePaused {
   string rule_id = 1;
   // Reason. Type: code.
   string reason = 2;
+  // Who is told: the owner, and who manages it for a minor. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.exitRequested: Emergency way out asked.
@@ -47,6 +55,8 @@ message SavingsExitRequested {
   string goal_id = 1;
   // Time. Type: instant.
   string time = 2;
+  // Who is told: the owner, and who manages it for a minor. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.interestPosted: Interest posted.
@@ -59,6 +69,8 @@ message SavingsInterestPosted {
   Money tax = 3;
   // Net.
   Money net = 4;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // savings.rateChanged: A rate change is announced.
@@ -79,6 +91,8 @@ message SavingsDepositOpened {
   Money amount = 2;
   // Date. Type: business date.
   string date = 3;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.depositMaturing: Deposit life.
@@ -89,6 +103,8 @@ message SavingsDepositMaturing {
   Money amount = 2;
   // Date. Type: business date.
   string date = 3;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.depositMatured: Deposit life.
@@ -99,6 +115,8 @@ message SavingsDepositMatured {
   Money amount = 2;
   // Date. Type: business date.
   string date = 3;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.depositClosed: Deposit life.
@@ -109,6 +127,8 @@ message SavingsDepositClosed {
   Money amount = 2;
   // Date. Type: business date.
   string date = 3;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.groupInvited: Member invited.
@@ -127,6 +147,8 @@ message SavingsGroupChanged {
   string state = 2;
   // Party id. Type: pty_.
   optional string party_id = 3;
+  // The members who are told; none where `party_id` names one. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.groupContributionDue: Due or unpaid.
@@ -157,6 +179,8 @@ message SavingsGroupVoteOpened {
   string vote_id = 2;
   // Deadline. Type: instant.
   string deadline = 3;
+  // The members who are told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.groupWithdrawalRequested: Payout asked, decided or paid.
@@ -169,6 +193,8 @@ message SavingsGroupWithdrawalRequested {
   Money amount = 3;
   // State. Type: code.
   string state = 4;
+  // The members who are told. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // savings.groupPayoutDecided: Payout asked, decided or paid.
@@ -181,6 +207,8 @@ message SavingsGroupPayoutDecided {
   Money amount = 3;
   // State. Type: code.
   string state = 4;
+  // The members who are told. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // savings.policyBought: Policy life.
@@ -189,6 +217,8 @@ message SavingsPolicyBought {
   string policy_id = 1;
   // State. Type: code.
   string state = 2;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.policyChanged: Policy life.
@@ -197,6 +227,8 @@ message SavingsPolicyChanged {
   string policy_id = 1;
   // State. Type: code.
   string state = 2;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // savings.premiumFailed: Premium not paid.
@@ -207,6 +239,8 @@ message SavingsPremiumFailed {
   Money amount = 2;
   // Last date. Type: business date.
   string last_date = 3;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // savings.claimChanged: Claim state.
@@ -215,4 +249,6 @@ message SavingsClaimChanged {
   string claim_id = 1;
   // State. Type: code.
   string state = 2;
+  // Who is told. Type: pty_.
+  repeated string party_ids = 3;
 }

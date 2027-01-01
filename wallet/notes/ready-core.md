@@ -94,9 +94,9 @@ because nobody answers its question for the owners of an application (`Others::a
 refused as damaged. The definition now says `qte_`, as those of all other modules do.
 
 **Messages from events (2027-01-01).** `messages` took no event, so nobody was told of an overdue loan, a stop or a new
-payee unless a module asked for the message itself. It now takes 95 events of 18 modules. 80 events of messages.md §15
+payee unless a module asked for the message itself. It now takes 111 events of 18 modules. 64 events of messages.md §15
 still tell nobody; `registers/parts/silent.tsv` names them, and a test lets the list only become shorter. Most of them
-name no person (deposits, policies, groups, outlets) or belong to `movement`, `identity` and `wallets`, which do not send.
+name no person (outlets, shops, companies, applications) or belong to `movement`, `identity` and `wallets`, which do not send.
 A rule cannot tell yet a cash service from a transfer or USSD from the app, so `movement.completed` needs that first.
 
 An event brings no person, and its work had no purpose: every question to another module was refused before it was sent.
