@@ -91,6 +91,7 @@ async fn an_unanswered_or_disputed_hand_over_goes_to_the_staff() {
     world.module.tend(&mut context, 50).await.unwrap();
     let state = "SELECT concat(handover, ':', reviewed) FROM agents.cash_service";
     assert_eq!(world.db.ask(state), "unconfirmed:t");
+    assert_eq!(world.events("agent.cashHandoverQuestioned.v1"), "1");
     let calls = world.outside.state().calls.clone();
     assert_eq!(calls.iter().filter(|c| c.starts_with("review")).count(), 1);
     assert_eq!(

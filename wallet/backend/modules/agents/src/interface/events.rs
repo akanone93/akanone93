@@ -25,6 +25,8 @@ kit_contract::message! {
         new_state: kit_contract::Code,
         /// Reason code.
         reason_code: kit_contract::Code,
+        /// Agent id.
+        agent_id: kit_ids::PartyId,
     }
     /// `agent.floatLow`: Float below the threshold.
     pub struct AgentFloatLow {
@@ -47,6 +49,10 @@ kit_contract::message! {
         kind: kit_contract::Code,
         /// Amount.
         amount: kit_money::Money,
+        /// Agent id.
+        agent_id: kit_ids::PartyId,
+        /// Super agent id.
+        super_agent_id: Option<kit_ids::PartyId>,
     }
     /// `agent.commissionPaid`: A payout completed.
     pub struct AgentCommissionPaid {
@@ -74,6 +80,10 @@ kit_contract::message! {
         movement_id: kit_ids::MovementId,
         /// Outlet id.
         outlet_id: kit_ids::OutletId,
+        /// Party id of the customer.
+        party_id: kit_ids::PartyId,
+        /// Agent id.
+        agent_id: kit_ids::PartyId,
     }
     /// `agent.cardHandedOut`: A card was handed out.
     pub struct AgentCardHandedOut {

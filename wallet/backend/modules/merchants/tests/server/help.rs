@@ -75,6 +75,18 @@ impl World {
 
     /// How many events of this name were published.
     pub(crate) fn published(&self, name: &str) -> usize {
+        // Each event names the owner, and the seller only where a payment came to the till.
+        let strange = self.db.ask(
+            "SELECT count(*) FROM merchants.kit_outbox AS o JOIN merchants.merchant AS m
+                ON m.id = o.data::jsonb->>'merchantId'
+             WHERE NOT o.data::jsonb->'partyIds' ? m.party_id OR EXISTS (
+                SELECT FROM jsonb_array_elements_text(o.data::jsonb->'partyIds') AS t (party)
+                WHERE t.party <> m.party_id AND NOT EXISTS (
+                    SELECT FROM merchants.person_access AS a WHERE a.merchant_row = m.row_id
+                        AND a.party_id = t.party AND (a.role = 'owner'
+                            OR o.kind = 'merchant.paymentReceived.v1')))",
+        );
+        assert_eq!(strange, "0", "an event tells the wrong people");
         let count = self.db.ask(&format!(
             "SELECT count(*) FROM merchants.kit_outbox WHERE kind = 'merchant.{name}.v1'"
         ));

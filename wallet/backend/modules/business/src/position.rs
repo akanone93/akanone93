@@ -11,6 +11,7 @@ use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
 use crate::access::{Touches, names_of};
+use crate::module::{About, whom};
 use crate::module::{accept, acting, tell};
 use crate::once::Once;
 use crate::queries::{FloorSet, PositionDays, PositionFloors, PositionIncome, PositionWarn};
@@ -267,6 +268,7 @@ async fn warned(
             _ => BusinessScenario::Cautious,
         };
         let event = BusinessPositionWarning {
+            party_ids: whom(tx, account, About::Company).await?,
             company_id: CompanyAccountId::parse(account).map_err(|_| damaged())?,
             wallet_id: WalletId::parse(wallet).map_err(|_| damaged())?,
             date: BusinessDate::parse(date).map_err(|_| damaged())?,

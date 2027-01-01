@@ -12,6 +12,7 @@ use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::access::{Acting, Member, Touches, names_of};
+use crate::module::{About, whom};
 use crate::module::{accept, account_id, acting, read_answer, said, tell};
 use crate::once::Once;
 use crate::orders::parsed;
@@ -52,6 +53,7 @@ async fn tell_supplier(
     state: BusinessSupplierState,
 ) -> Result<(), Fault> {
     let event = BusinessSupplierChanged {
+        party_ids: whom(tx, account, About::Company).await?,
         company_id: account_id(account)?,
         supplier_id: accept(json!(supplier))?,
         state,

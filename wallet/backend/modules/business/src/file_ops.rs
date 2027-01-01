@@ -15,6 +15,7 @@ use crate::file_csv::{self, Sheet};
 use crate::file_head::{Head, closed, container, head, marked};
 use crate::file_upload::joined;
 use crate::file_xml;
+use crate::module::{About, whom};
 use crate::module::{accept, acting, tell};
 use crate::once::Once;
 use crate::orders::NewOrder;
@@ -319,6 +320,7 @@ impl BusinessModule {
                 };
                 let count = |key| u32::try_from(found.number(key)).unwrap_or_default();
                 let event = BusinessBulkChecked {
+                    party_ids: whom(tx, &member.account, About::File(file)).await?,
                     file_id: accept(json!(file))?,
                     good_count: count("good"),
                     warning_count: count("warnings"),

@@ -167,6 +167,15 @@ kit_events::published!(BusinessEvent: source = "business", module = crate::Stora
         "business.userInvited.v1",
         "business.userRemoved.v1",
         "business.approvalNeeded.v1",
+        "business.changeRequested.v1",
+        "business.changeApplied.v1",
+        "business.accountClosed.v1",
+        "business.supplierChanged.v1",
+        "business.positionWarning.v1",
+        "business.orderDecided.v1",
+        "business.bulkChecked.v1",
+        "business.bulkFinished.v1",
+        "business.invoicePaid.v1",
     ],
 ]);
 

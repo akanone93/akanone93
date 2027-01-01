@@ -37,6 +37,8 @@ message OnboardingReviewNeeded {
   string application_id = 1;
   // Reason. Type: code.
   string reason_code = 2;
+  // Party id; none before the person is a customer. Type: pty_.
+  optional string party_id = 3;
 }
 
 // onboarding.completed: activation finished.
@@ -57,6 +59,8 @@ message OnboardingRefused {
   string application_id = 1;
   // Reason. Type: code.
   string reason_code = 2;
+  // Party id; none before the person is a customer. Type: pty_.
+  optional string party_id = 3;
 }
 
 // onboarding.expired: ended without completion.
@@ -65,6 +69,8 @@ message OnboardingExpired {
   string application_id = 1;
   // Last step. Type: code.
   optional string last_step_code = 2;
+  // Party id; none before the person is a customer. Type: pty_.
+  optional string party_id = 3;
 }
 
 // onboarding.levelReached: a level was set.

@@ -32,6 +32,8 @@ kit_contract::message! {
         kind: super::BusinessChangeKind,
         /// Effective time.
         effective_at: Option<kit_ids::Instant>,
+        /// The administrators who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.changeApplied`: a change is in force.
     pub struct BusinessChangeApplied {
@@ -43,6 +45,8 @@ kit_contract::message! {
         kind: super::BusinessChangeKind,
         /// Effective time.
         effective_at: kit_ids::Instant,
+        /// The administrators who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.changeNotApplied`: a change was withdrawn or the guard did not take it.
     pub struct BusinessChangeNotApplied {
@@ -85,6 +89,8 @@ kit_contract::message! {
         order_id: kit_contract::UuidText,
         /// Outcome.
         outcome: super::BusinessOrderState,
+        /// The creator; the administrators once that person has left.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.bulkChecked`: the lines of a file have results.
     pub struct BusinessBulkChecked {
@@ -96,6 +102,8 @@ kit_contract::message! {
         warning_count: u32,
         /// Faulty lines.
         faulty_count: u32,
+        /// The creator; the administrators once that person has left.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.bulkFinished`: a file is finished or stopped.
     pub struct BusinessBulkFinished {
@@ -103,6 +111,8 @@ kit_contract::message! {
         file_id: kit_ids::BulkFileId,
         /// Counts and sums per state.
         sums: Vec<super::BusinessStateSum>,
+        /// The creator; the administrators once that person has left.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.supplierChanged`: added, confirmed, changed or removed.
     pub struct BusinessSupplierChanged {
@@ -112,6 +122,8 @@ kit_contract::message! {
         supplier_id: kit_contract::UuidText,
         /// State.
         state: super::BusinessSupplierState,
+        /// The administrators who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.invoicePaid`: a payment matched an invoice or collection line.
     pub struct BusinessInvoicePaid {
@@ -125,6 +137,8 @@ kit_contract::message! {
         open_amount: kit_money::Money,
         /// Movement.
         movement_id: kit_ids::MovementId,
+        /// The creator; the administrators once that person has left.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.positionWarning`: a scenario falls below the floor.
     pub struct BusinessPositionWarning {
@@ -136,11 +150,15 @@ kit_contract::message! {
         date: kit_ids::BusinessDate,
         /// Scenario.
         scenario: super::BusinessScenario,
+        /// The administrators who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.accountClosed`: the company account is closed.
     pub struct BusinessAccountClosed {
         /// Company.
         company_id: kit_ids::CompanyAccountId,
+        /// The administrators who are told.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `business.fileNotCovered`: an approved file waits because the account does not cover it.
     pub struct BusinessFileNotCovered {

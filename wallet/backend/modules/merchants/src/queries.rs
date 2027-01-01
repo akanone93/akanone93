@@ -9,6 +9,7 @@ use kit_db::{At, RowId};
 kit_db::queries! {
     module = "merchants", list = ALL;
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    read Told = "queries/told.sql": (&'a str, Option<&'a str>) -> (String,);
     read Known = "queries/known.sql": (&'a str, &'a str, RowId, &'a str) -> (bool, String);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     write Change = "queries/change.sql": (&'a str, &'a str, &'a str, &'a str) -> (Option<String>, Option<String>);

@@ -582,21 +582,21 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|
 | `business.userInvited` | A person was invited | Company ID, party ID |
 | `business.userRemoved` | A user was removed or suspended | Company ID, party ID, reason code |
-| `business.changeRequested`, `business.changeApplied` | Change of rules or users asked for or in force | Company ID, change ID, kind, effective time |
+| `business.changeRequested`, `business.changeApplied` | Change of rules or users asked for or in force | Company ID, change ID, kind, effective time, party IDs |
 | `business.changeNotApplied` | A change was withdrawn, or the guard did not take it | Company ID, change ID, kind, reason code |
 | `business.reviewDue` | Administrators are asked to confirm users (`BUS-113`) | Company ID, party IDs |
 | `business.approvalNeeded` | An order waits for persons, also on reminders | Company ID, order ID, eligible party IDs, total, number, deadline, urgent |
-| `business.orderDecided` | Approved, declined, expired or withdrawn | Order ID, outcome |
-| `business.bulkChecked` | Lines of a file have results | File ID, counts per result |
-| `business.bulkFinished` | A file is finished or stopped | File ID, counts and sums per state |
+| `business.orderDecided` | Approved, declined, expired or withdrawn | Order ID, outcome, party IDs |
+| `business.bulkChecked` | Lines of a file have results | File ID, counts per result, party IDs |
+| `business.bulkFinished` | A file is finished or stopped | File ID, counts and sums per state, party IDs |
 | `business.fileNotCovered` | An approved file waits for cover | File ID |
 | `business.debitShort` | A debit came back and was not covered, or more came back than was debited | Company ID, file ID, row, debt, excess |
-| `business.supplierChanged` | Supplier added, confirmed, changed or removed | Company ID, supplier ID, state |
-| `business.invoicePaid` | A payment matched an invoice or collection line | Invoice or collection ID, amount, open amount, movement ID |
-| `business.positionWarning` | A scenario falls below the floor | Company ID, wallet ID, date, scenario |
+| `business.supplierChanged` | Supplier added, confirmed, changed or removed | Company ID, supplier ID, state, party IDs |
+| `business.invoicePaid` | A payment matched an invoice or collection line | Invoice or collection ID, amount, open amount, movement ID, party IDs |
+| `business.positionWarning` | A scenario falls below the floor | Company ID, wallet ID, date, scenario, party IDs |
 | `business.orderReturned` | An order is a draft again and its votes are gone | Company ID, order ID, earlier approvers |
 | `business.mandatesOutdated` | New rules would not allow mandates that are given | Company ID, order IDs, administrator party IDs |
-| `business.accountClosed` | Company account closed | Company ID |
+| `business.accountClosed` | Company account closed | Company ID, party IDs |
 
 ## 8. Errors
 

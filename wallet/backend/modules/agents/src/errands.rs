@@ -8,11 +8,11 @@ use kit_db::{At, Cause, Context};
 use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
-use crate::core::{read_id, tell};
-use crate::fault::Fault;
+use crate::core::{agent_of, read_id, tell};
+use crate::fault::{DAMAGED, Fault};
 use crate::queries::{
-    CardFacts, CloseOverdue, DueErrands, ErrandDone, Overdue, RebalanceEnd, RebalanceLate,
-    ServiceFacts, Unanswered,
+    CardFacts, CloseOverdue, CustomerOf, DueErrands, ErrandDone, Overdue, RebalanceEnd,
+    RebalanceLate, ServiceFacts, Unanswered,
 };
 use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Notice, Outside, Values};
 
@@ -228,7 +228,11 @@ impl<O: Outside> AgentModule<O> {
                 } else if let Some((Some(movement), Some(outlet))) =
                     tx.optional::<Unanswered>((quote, now)).await?
                 {
+                    let asked = tx.optional::<CustomerOf>((&*movement,)).await?;
+                    let (customer,) = asked.ok_or(DAMAGED)?;
                     let event = AgentCashHandoverQuestioned {
+                        party_id: read_id(&customer)?,
+                        agent_id: agent_of(tx, &outlet).await?.0,
                         movement_id: read_id(&movement)?,
                         outlet_id: read_id(&outlet)?,
                     };

@@ -10,6 +10,7 @@ use kit_ids::{Instant, PartyId};
 use kit_money::Money;
 use serde_json::{Value, json};
 
+use crate::module::{About, whom};
 use crate::module::{accept, account_id, said, tell};
 use crate::queries::{ChangeOrder, CreateOrder, Requirement};
 use crate::{
@@ -120,6 +121,7 @@ pub(crate) async fn tell_order(tx: &mut Tx<'_>, told: &Value) -> Result<(), Faul
         | BusinessOrderState::Declined
         | BusinessOrderState::Expired
         | BusinessOrderState::Withdrawn => BusinessEvent::OrderDecided(BusinessOrderDecided {
+            party_ids: whom(tx, account, About::Order(said(told, "order"))).await?,
             order_id,
             outcome: state,
         }),

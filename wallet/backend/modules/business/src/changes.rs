@@ -11,6 +11,7 @@ use kit_ids::{Instant, PartyId};
 use serde_json::{Value, json};
 
 use crate::access::{Acting, Touches, names_of};
+use crate::module::{About, whom};
 use crate::module::{accept, account_id, acting, one_row, read_answer, said, tell};
 use crate::once::Once;
 use crate::queries::{DecideTheChange, ListChangeRows, Propose, Withdraw};
@@ -81,6 +82,7 @@ pub(crate) async fn tell_applied(tx: &mut Tx<'_>, told: &Value) -> Result<(), Fa
         None => time_of(told, "now")?.ok_or(Fault::Damaged("time"))?,
     };
     let event = BusinessChangeApplied {
+        party_ids: whom(tx, account, About::Company).await?,
         company_id,
         change_id: accept(json!(said(told, "change")))?,
         kind,
@@ -115,6 +117,7 @@ impl BusinessModule {
             effective_at: time_of(&told, "effective_at")?,
         };
         let event = BusinessChangeRequested {
+            party_ids: whom(tx, account, About::Company).await?,
             company_id: account_id(account)?,
             change_id: asked.id.clone(),
             kind: kind_of(kind)?,

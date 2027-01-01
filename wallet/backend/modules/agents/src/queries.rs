@@ -8,6 +8,7 @@ use kit_db::{At, RowId};
 kit_db::queries! {
     module = "agents", list = ALL;
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    read ToldAgent = "queries/told_agent.sql": (&'a str,) -> (String, Option<String>);
     read Known = "queries/known.sql": (&'a str, &'a str, RowId, &'a str) -> (bool, String);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     read AgentOf = "queries/agent_of.sql": (&'a str,) -> (i64, String, String, Option<String>);

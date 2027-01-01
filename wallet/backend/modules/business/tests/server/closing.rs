@@ -290,6 +290,41 @@ async fn a_former_owner_loses_every_right_and_the_orders_return() {
     refused(world.does("GetAccount", 1, json!({})).await, "WLT-2150");
 }
 
+/// Who is told of an order, as the query of the module finds it.
+fn told(world: &World, order: Option<&str>) -> String {
+    let order = order.map_or("NULL".to_owned(), |id| format!("'{id}'"));
+    let query = include_str!("../../queries/told.sql")
+        .replace("$1", &format!("'{}'", id("biz", "a")))
+        .replace("$2", &order)
+        .replace("$3", "NULL::text");
+    let lines = query.lines().filter(|line| !line.starts_with("--"));
+    let query: Vec<&str> = lines.collect();
+    world.one(&format!(
+        "SELECT coalesce(string_agg(party_id, ' ' ORDER BY party_id), '') FROM ({}) AS q",
+        query.join("\n")
+    ))
+}
+
+// Verifies: BUS-006, MSG-001.
+#[tokio::test(flavor = "multi_thread")]
+async fn who_made_an_order_is_told_and_a_removed_user_never() {
+    let world = World::empty().await;
+    world.seed(
+        &(company("a", COMPANY, "team", &[PERSON])
+            + &member("a", OTHER_PERSON, "active", false)
+            + &order(1, OTHER_PERSON, "waiting", TWO)),
+    );
+    assert_eq!(told(&world, Some(&uuid(1))), OTHER_PERSON);
+    assert_eq!(told(&world, None), PERSON, "a change is for administrators");
+    assert_eq!(told(&world, Some(&uuid(7))), PERSON, "an unknown order");
+    for state in ["suspended", "removed"] {
+        world.seed(&format!(
+            "UPDATE business.member SET state = '{state}' WHERE party_id = '{OTHER_PERSON}';"
+        ));
+        assert_eq!(told(&world, Some(&uuid(1))), PERSON, "{state}");
+    }
+}
+
 /// The rows of §10.2: for each operation the rights of persons of a company that open it.
 fn table() -> BTreeMap<String, BTreeSet<String>> {
     let document = include_str!("../../../../../docs/modules/business.md");

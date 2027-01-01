@@ -9,6 +9,7 @@ use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::file_head::{Head, container, head};
+use crate::module::{About, whom};
 use crate::module::{accept, said, tell};
 use crate::orders::{parsed, tell_order};
 use crate::queries::{
@@ -34,6 +35,7 @@ pub(crate) async fn tell_finished(
     let done = parsed(&text)?;
     let account = said(&done, "account");
     let event = BusinessBulkFinished {
+        party_ids: whom(tx, account, About::File(file)).await?,
         file_id: accept(json!(file))?,
         sums: done
             .get("sums")
@@ -133,6 +135,7 @@ impl BusinessModule {
                     // The creator is told that the file is to be checked again (BUS-041).
                     let count = |key| u32::try_from(found.number(key)).unwrap_or_default();
                     let event = BusinessBulkChecked {
+                        party_ids: whom(tx, found.word("account"), About::File(file)).await?,
                         file_id: accept(json!(file))?,
                         good_count: count("good"),
                         warning_count: count("warnings"),

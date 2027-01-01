@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::access::names_of;
 use crate::billing::{json_of, number_of};
 use crate::invoices::{head, refused};
+use crate::module::{About, whom};
 use crate::module::{accept, acting, said, tell};
 use crate::once::Once;
 use crate::queries::{
@@ -33,7 +34,17 @@ struct Paid {
 }
 
 async fn tell_paid(tx: &mut Tx<'_>, account: &str, paid: Paid) -> Result<(), Fault> {
+    let about = match (&paid.invoice, &paid.collection) {
+        (Some(invoice), _) => (Some(invoice.to_string()), None),
+        (None, collection) => (None, collection.as_ref().map(ToString::to_string)),
+    };
+    let about = match (&about.0, &about.1) {
+        (Some(invoice), _) => About::Invoice(invoice),
+        (None, Some(collection)) => About::Collection(collection),
+        (None, None) => About::Company,
+    };
     let event = BusinessInvoicePaid {
+        party_ids: whom(tx, account, about).await?,
         invoice_id: paid.invoice,
         collection_id: paid.collection,
         amount: paid.amount,

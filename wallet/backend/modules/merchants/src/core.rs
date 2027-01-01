@@ -16,10 +16,17 @@ use serde_json::{Map, Value, json};
 
 use crate::fault::{DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
-use crate::queries::{Change, Facts, Reading, ShopKeys};
+use crate::queries::{Change, Facts, Reading, ShopKeys, Told};
 use crate::{MerchantEvent, MerchantModule, Outside, Values, codes};
 
-kit_events::published!(MerchantEvent: source = "merchants", module = crate::Storage, subscribers = []);
+kit_events::published!(MerchantEvent: source = "merchants", module = crate::Storage, subscribers = [
+    "messages" => [
+        "merchant.registered.v1",
+        "merchant.statusChanged.v1",
+        "merchant.paymentReceived.v1",
+        "merchant.refundMade.v1",
+    ],
+]);
 
 /// How often a new number is drawn while the first one is taken.
 const DRAWS: usize = 8;
@@ -84,7 +91,16 @@ pub(crate) async fn run(tx: &mut Tx<'_>, work: Work<'_>) -> Result<Option<Value>
 }
 
 async fn publish(tx: &mut Tx<'_>, event: &Value) -> Result<(), Fault> {
-    let data = event.get("data").cloned().ok_or(DAMAGED)?;
+    let mut data = event.get("data").cloned().ok_or(DAMAGED)?;
+    let told = (
+        text(&data, "merchantId")?,
+        data.get("tillId").and_then(Value::as_str),
+    );
+    let told = tx.all::<Told>(told).await?;
+    let told: Vec<String> = told.into_iter().map(|(party,)| party).collect();
+    data.as_object_mut()
+        .ok_or(DAMAGED)?
+        .insert("partyIds".to_owned(), json!(told));
     let event = match text(event, "type")? {
         "registered" => MerchantEvent::Registered(read(data)?),
         "statusChanged" => MerchantEvent::StatusChanged(read(data)?),

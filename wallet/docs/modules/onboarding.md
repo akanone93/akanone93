@@ -324,10 +324,10 @@ Before sign-in, a token bound to the application and device, issued after the ph
 |---|---|---|
 | `onboarding.started` | An application was created | Application ID, kind, target level, channel |
 | `onboarding.stepCompleted` | A step is done | Application ID, step code, duration |
-| `onboarding.reviewNeeded` | Sent to staff | Application ID, reason code |
+| `onboarding.reviewNeeded` | Sent to staff | Application ID, reason code, party ID |
 | `onboarding.completed` | Activation finished | Application ID, party ID, kind, level |
-| `onboarding.refused` | Final refusal | Application ID, reason code |
-| `onboarding.expired` | Ended without completion | Application ID, last step code |
+| `onboarding.refused` | Final refusal | Application ID, reason code, party ID |
+| `onboarding.expired` | Ended without completion | Application ID, last step code, party ID |
 | `onboarding.levelReached` | A level was set | Party ID, old and new level |
 | `onboarding.firstUsed` | First completed movement of an assisted customer | Party ID, outlet ID, application ID |
 | `onboarding.closureRequested`, `onboarding.closed` | Closing asked for or done | Party ID, closure ID, initiator, reason class |

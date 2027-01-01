@@ -72,6 +72,14 @@ async fn an_identity_that_has_a_relationship_is_refused_without_a_word_about_it(
     assert!(refused.contains("SIGN_IN_INSTEAD"), "{refused}");
     assert!(!refused.contains(NUMBER) && !refused.contains("pty_"));
     assert_eq!(world.state_of(id), "refused");
+    // The applicant is told, and never the person who has the identity number.
+    let told = world.db.ask(
+        "SELECT string_agg(data::jsonb->>'partyId', ' ') FROM onboarding.kit_outbox
+         WHERE kind = 'onboarding.refused.v1'",
+    );
+    let own = "SELECT party_id FROM onboarding.application";
+    assert_eq!(told, world.db.ask(own));
+    assert_ne!(told, held.to_string());
     assert_eq!(world.fake.state().screened, 0);
 }
 

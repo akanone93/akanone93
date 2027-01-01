@@ -32,6 +32,8 @@ kit_contract::message! {
         application_id: kit_ids::ApplicationId,
         /// Reason.
         reason_code: kit_contract::Code,
+        /// Party id; none before the person is a customer.
+        party_id: Option<kit_ids::PartyId>,
     }
     /// onboarding.completed: activation finished.
     pub struct OnboardingCompleted {
@@ -50,6 +52,8 @@ kit_contract::message! {
         application_id: kit_ids::ApplicationId,
         /// Reason.
         reason_code: kit_contract::Code,
+        /// Party id; none before the person is a customer.
+        party_id: Option<kit_ids::PartyId>,
     }
     /// onboarding.expired: ended without completion.
     pub struct OnboardingExpired {
@@ -57,6 +61,8 @@ kit_contract::message! {
         application_id: kit_ids::ApplicationId,
         /// Last step.
         last_step_code: Option<kit_contract::Code>,
+        /// Party id; none before the person is a customer.
+        party_id: Option<kit_ids::PartyId>,
     }
     /// `onboarding.levelReached`: a level was set.
     pub struct OnboardingLevelReached {

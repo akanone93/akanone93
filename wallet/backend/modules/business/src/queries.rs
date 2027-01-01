@@ -13,6 +13,7 @@ queries! {
         (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
     write MemberFor = "queries/member_for.sql":
         (&'a str, &'a str, bool) -> (Option<String>,);
+    read Told = "queries/told.sql": (&'a str, Option<&'a str>, Option<&'a str>) -> (String,);
     read GetAccountRecord = "queries/get_account.sql": (&'a str,) -> (String,);
     read ListAccountRows = "queries/list_accounts.sql":
         (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>) -> (String,);

@@ -347,6 +347,11 @@ async fn a_level_is_repeated_until_set_and_a_refused_upgrade_keeps_the_old_one()
         .await
         .unwrap();
     assert_eq!(world.state_of(upgrade), "review");
+    // A customer who asks for more hears that staff look at it.
+    let told = "SELECT count(*) FROM onboarding.kit_outbox WHERE kind =
+        'onboarding.reviewNeeded.v1' AND data::jsonb->>'partyId' = (SELECT a.party_id
+            FROM onboarding.application AS a WHERE a.kind = 'upgrade')";
+    assert_eq!(world.db.ask(told), "1");
     let etag = world.column(upgrade, "version");
     world
         .decide(

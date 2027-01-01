@@ -19,6 +19,8 @@ message MerchantRegistered {
   string category = 3;
   // Settlement terms. Type: code.
   string settlement_terms = 4;
+  // The owners. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // merchant.statusChanged: State or settlement terms changed.
@@ -33,6 +35,8 @@ message MerchantStatusChanged {
   string reason_code = 4;
   // Terms. Type: code.
   string terms = 5;
+  // The owners. Type: pty_.
+  repeated string party_ids = 6;
 }
 
 // merchant.paymentReceived: A payment completed.
@@ -49,6 +53,8 @@ message MerchantPaymentReceived {
   Money amount = 5;
   // Method. Type: code.
   string method = 6;
+  // The owners, and who works at the till. Type: pty_.
+  repeated string party_ids = 7;
 }
 
 // merchant.refundMade: A refund completed.
@@ -61,4 +67,6 @@ message MerchantRefundMade {
   string original_movement_id = 3;
   // Amount.
   Money amount = 4;
+  // The owners. Type: pty_.
+  repeated string party_ids = 5;
 }

@@ -10,7 +10,7 @@ use kit_ids::{OutletId, PartyId, StaffId, WalletId};
 use kit_money::{Currency, Money};
 
 use crate::fault::{DAMAGED, Fault, NOT_FOUND};
-use crate::queries::{AddPreparer, AgentOf, OutletFacts, OutletJson, RecordJson};
+use crate::queries::{AddPreparer, AgentOf, OutletFacts, OutletJson, RecordJson, ToldAgent};
 use crate::{
     AgentError, AgentEvent, AgentLocation, AgentModule, AgentStatusChanged, Outside, Values,
 };
@@ -18,6 +18,9 @@ use crate::{
 kit_events::published!(AgentEvent: source = "agents", module = crate::Storage, subscribers = [
     "messages" => [
         "agent.registered.v1",
+        "agent.statusChanged.v1",
+        "agent.rebalanceRequested.v1",
+        "agent.cashHandoverQuestioned.v1",
         "agent.floatLow.v1",
         "agent.commissionPaid.v1",
         "agent.cardHandedOut.v1",
@@ -268,6 +271,15 @@ pub(crate) async fn tell(tx: &mut Tx<'_>, subject: &str, event: AgentEvent) -> R
     Ok(())
 }
 
+/// The agent of an agent or outlet, and the one above: who is told.
+pub(crate) async fn agent_of(
+    tx: &mut Tx<'_>,
+    id: &str,
+) -> Result<(PartyId, Option<PartyId>), Fault> {
+    let (agent, above) = tx.optional::<ToldAgent>((id,)).await?.ok_or(DAMAGED)?;
+    Ok((read_id(&agent)?, above.as_deref().map(read_id).transpose()?))
+}
+
 pub(crate) async fn changed_state(
     tx: &mut Tx<'_>,
     id: &str,
@@ -280,6 +292,7 @@ pub(crate) async fn changed_state(
         old_state: code(old)?,
         new_state: code(new)?,
         reason_code: code(reason)?,
+        agent_id: agent_of(tx, id).await?.0,
     };
     tell(tx, id, AgentEvent::StatusChanged(event)).await
 }

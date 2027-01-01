@@ -174,6 +174,33 @@ pub(crate) fn account_id(text: &str) -> Result<CompanyAccountId, Fault> {
 }
 
 /// Writes an event in the transaction of its change.
+/// What an event is about, where somebody made it.
+#[derive(Clone, Copy)]
+pub(crate) enum About<'a> {
+    Company,
+    Order(&'a str),
+    Collection(&'a str),
+    File(&'a str),
+    Invoice(&'a str),
+}
+
+/// Who is told: the user who made it, or the administrators. A user who was removed is not.
+pub(crate) async fn whom(
+    tx: &mut Tx<'_>,
+    account: &str,
+    about: About<'_>,
+) -> Result<Vec<PartyId>, Fault> {
+    let (row, name) = match about {
+        About::Company => (None, None),
+        About::Order(id) | About::Collection(id) => (Some(id), None),
+        About::File(id) | About::Invoice(id) => (None, Some(id)),
+    };
+    let told = tx.all::<crate::queries::Told>((account, row, name)).await?;
+    let told = told.iter().map(|(party,)| PartyId::parse(party));
+    told.collect::<Result<_, _>>()
+        .map_err(|_| Fault::Damaged("user"))
+}
+
 pub(crate) async fn tell(
     tx: &mut Tx<'_>,
     account: &str,

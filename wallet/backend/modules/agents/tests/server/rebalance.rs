@@ -114,6 +114,7 @@ async fn open_requests_are_limited_and_expire() {
     }
     let third = world.agent_does("RequestFloat", 3, request).await;
     assert_eq!(third, Err("WLT-2068".to_owned()));
+    assert_eq!(world.events("agent.rebalanceRequested.v1"), "2");
     world.by_hand(&["UPDATE agents.rebalance SET expires_at = '2026-12-01T09:00:00Z'".to_owned()]);
     world.module.tend(&mut world.context(), 50).await.unwrap();
     let ended = "SELECT count(*) FROM agents.rebalance WHERE state = 'expired'";

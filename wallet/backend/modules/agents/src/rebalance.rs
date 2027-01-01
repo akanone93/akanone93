@@ -9,7 +9,7 @@ use kit_errors::GeneralError;
 use kit_ids::OutletId;
 
 use crate::change::change;
-use crate::core::{Need, Outlet, code, read, read_id, tell};
+use crate::core::{Need, Outlet, agent_of, code, read, read_id, tell};
 use crate::fault::{DAMAGED, Fault, NOT_FOUND, settled};
 use crate::once::Once;
 use crate::queries::{RebalanceSides, RebalanceStep, RequestFloatOf};
@@ -102,7 +102,10 @@ impl<O: Outside> AgentModule<O> {
             let (outcome, answer) = tx.optional::<RequestFloatOf>(params).await?.ok_or(DAMAGED)?;
             settled(&outcome)?;
             let answer = read::<RequestFloatResponse>(answer.as_deref().ok_or(DAMAGED)?)?;
+            let (agent_id, super_agent_id) = agent_of(tx, id).await?;
             let event = AgentRebalanceRequested {
+                agent_id,
+                super_agent_id,
                 request_id: answer.request.request_id.clone(),
                 outlet_id,
                 kind: code(kind)?,

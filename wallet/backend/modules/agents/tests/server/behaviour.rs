@@ -54,6 +54,23 @@ impl World {
     }
 
     pub(crate) fn events(&self, kind: &str) -> String {
+        // Each event about an outlet names its agent, and the one above where there is one.
+        let strange = self.db.ask(
+            "SELECT count(*) FROM agents.kit_outbox AS e
+             JOIN agents.outlet AS o ON o.outlet_id = COALESCE(e.data::jsonb->>'outletId',
+                e.data::jsonb->>'id')
+             JOIN agents.agent AS a ON a.row_id = o.agent_row
+             WHERE e.kind IN ('agent.statusChanged.v1', 'agent.rebalanceRequested.v1',
+                'agent.cashHandoverQuestioned.v1') AND (
+                e.data::jsonb->>'agentId' IS DISTINCT FROM a.party_id
+                OR e.kind = 'agent.rebalanceRequested.v1' AND
+                    e.data::jsonb->>'superAgentId' IS DISTINCT FROM a.super_agent_id
+                OR e.kind = 'agent.cashHandoverQuestioned.v1' AND NOT EXISTS (
+                    SELECT FROM agents.cash_service AS s
+                    WHERE s.movement_id = e.data::jsonb->>'movementId'
+                        AND s.customer_id = e.data::jsonb->>'partyId'))",
+        );
+        assert_eq!(strange, "0", "an event tells the wrong people");
         self.db.ask(&format!(
             "SELECT count(*) FROM agents.kit_outbox WHERE kind = '{kind}'"
         ))

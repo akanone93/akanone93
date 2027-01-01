@@ -14,10 +14,11 @@ use messages::{Happening, MessageValue};
 use serde_json::Value;
 
 /// A field with a person, and the role by which a rule names this person.
-const ROLES: [(&str, &str); 10] = [
+const ROLES: [(&str, &str); 11] = [
     ("partyId", "owner"),
     ("partyIds", "owner"),
     ("agentId", "agent"),
+    ("superAgentId", "super_agent"),
     ("payerId", "payer"),
     ("sourcePartyId", "payer"),
     ("targetPartyId", "receiver"),

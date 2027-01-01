@@ -2,18 +2,6 @@
 # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 # Events for which messages.md §15 names a message and which do not reach `messages` yet: their module does not
 # send, or the event names no person. The test `events` of `standing` compares; the list only becomes shorter.
-agent.cashHandoverQuestioned
-agent.rebalanceRequested
-agent.statusChanged
-business.accountClosed
-business.bulkChecked
-business.bulkFinished
-business.changeApplied
-business.changeRequested
-business.invoicePaid
-business.orderDecided
-business.positionWarning
-business.supplierChanged
 config.maintenanceAnnounced
 consent.termsPublished
 identity.accessBlocked
@@ -29,10 +17,6 @@ identity.recoveryStarted
 identity.recoveryWaiting
 identity.signedIn
 market.miniAppRemoved
-merchant.paymentReceived
-merchant.refundMade
-merchant.registered
-merchant.statusChanged
 migration.customerReturned
 migration.customerSwitched
 movement.awaitingApproval
@@ -46,9 +30,6 @@ movement.mandateChanged
 movement.pending
 movement.received
 movement.refused
-onboarding.expired
-onboarding.refused
-onboarding.reviewNeeded
 ops.adjustmentPosted
 party.relationAdded
 party.relationEnded

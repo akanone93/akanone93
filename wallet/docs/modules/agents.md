@@ -469,12 +469,12 @@ Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote 
 | Event | When | Content |
 |---|---|---|
 | `agent.registered` | An agent became `active` | Agent party ID, class, outlet IDs |
-| `agent.statusChanged` | State of an agent or outlet changed | ID, old and new state, reason code |
+| `agent.statusChanged` | State of an agent or outlet changed | ID, old and new state, reason code, agent ID |
 | `agent.floatLow` | Float below the threshold | Agent party ID, outlet ID, balance, threshold |
-| `agent.rebalanceRequested` | A request was opened | Request ID, outlet ID, kind, amount |
+| `agent.rebalanceRequested` | A request was opened | Request ID, outlet ID, kind, amount, agent ID, super agent ID |
 | `agent.commissionPaid` | A payout completed | Agent party ID, period, amount, movement ID |
 | `agent.outletMoved` | A move was approved | Outlet ID, old and new location |
-| `agent.cashHandoverQuestioned` | No answer about a hand-over | Movement ID, outlet ID |
+| `agent.cashHandoverQuestioned` | No answer about a hand-over | Movement ID, outlet ID, party ID of the customer, agent ID |
 | `agent.cardHandedOut` | A card was handed out | Party ID, outlet ID |
 
 ## 8. Errors

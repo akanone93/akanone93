@@ -16,6 +16,8 @@ kit_contract::message! {
         category: kit_contract::Code,
         /// Settlement terms.
         settlement_terms: kit_contract::Code,
+        /// The owners.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `merchant.statusChanged`: State or settlement terms changed.
     pub struct MerchantStatusChanged {
@@ -29,6 +31,8 @@ kit_contract::message! {
         reason_code: kit_contract::Code,
         /// Terms.
         terms: kit_contract::Code,
+        /// The owners.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `merchant.paymentReceived`: A payment completed.
     pub struct MerchantPaymentReceived {
@@ -44,6 +48,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Method.
         method: kit_contract::Code,
+        /// The owners, and who works at the till.
+        party_ids: Vec<kit_ids::PartyId>,
     }
     /// `merchant.refundMade`: A refund completed.
     pub struct MerchantRefundMade {
@@ -55,6 +61,8 @@ kit_contract::message! {
         original_movement_id: kit_ids::MovementId,
         /// Amount.
         amount: kit_money::Money,
+        /// The owners.
+        party_ids: Vec<kit_ids::PartyId>,
     }
 }
 

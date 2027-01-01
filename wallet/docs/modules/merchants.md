@@ -396,10 +396,10 @@ A refund is carried out by `movement.Submit` or `movement.ApproveWithPin` with t
 
 | Event | When | Content |
 |---|---|---|
-| `merchant.registered` | A merchant became `active` | Merchant ID, kind, category, settlement terms |
-| `merchant.statusChanged` | State or settlement terms changed | Merchant ID, old and new state, reason code, terms |
-| `merchant.paymentReceived` | A payment completed | Merchant, shop, till IDs, movement ID, amount, method |
-| `merchant.refundMade` | A refund completed | Merchant ID, movement ID, original movement ID, amount |
+| `merchant.registered` | A merchant became `active` | Merchant ID, kind, category, settlement terms, party IDs |
+| `merchant.statusChanged` | State or settlement terms changed | Merchant ID, old and new state, reason code, terms, party IDs |
+| `merchant.paymentReceived` | A payment completed | Merchant, shop, till IDs, movement ID, amount, method, party IDs |
+| `merchant.refundMade` | A refund completed | Merchant ID, movement ID, original movement ID, amount, party IDs |
 
 ## 8. Errors
 

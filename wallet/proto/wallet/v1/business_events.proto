@@ -37,6 +37,8 @@ message BusinessChangeRequested {
   BusinessChangeKind kind = 3;
   // Effective time. Type: instant.
   optional string effective_at = 4;
+  // The administrators who are told. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // business.changeApplied: a change is in force.
@@ -49,6 +51,8 @@ message BusinessChangeApplied {
   BusinessChangeKind kind = 3;
   // Effective time. Type: instant.
   string effective_at = 4;
+  // The administrators who are told. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // business.changeNotApplied: a change was withdrawn or the guard did not take it.
@@ -95,6 +99,8 @@ message BusinessOrderDecided {
   string order_id = 1;
   // Outcome.
   BusinessOrderState outcome = 2;
+  // The creator; the administrators once that person has left. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // business.bulkChecked: the lines of a file have results.
@@ -107,6 +113,8 @@ message BusinessBulkChecked {
   uint32 warning_count = 3;
   // Faulty lines.
   uint32 faulty_count = 4;
+  // The creator; the administrators once that person has left. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // business.bulkFinished: a file is finished or stopped.
@@ -115,6 +123,8 @@ message BusinessBulkFinished {
   string file_id = 1;
   // Counts and sums per state.
   repeated BusinessStateSum sums = 2;
+  // The creator; the administrators once that person has left. Type: pty_.
+  repeated string party_ids = 3;
 }
 
 // business.supplierChanged: added, confirmed, changed or removed.
@@ -125,6 +135,8 @@ message BusinessSupplierChanged {
   string supplier_id = 2;
   // State.
   BusinessSupplierState state = 3;
+  // The administrators who are told. Type: pty_.
+  repeated string party_ids = 4;
 }
 
 // business.invoicePaid: a payment matched an invoice or collection line.
@@ -139,6 +151,8 @@ message BusinessInvoicePaid {
   Money open_amount = 4;
   // Movement. Type: mov_.
   string movement_id = 5;
+  // The creator; the administrators once that person has left. Type: pty_.
+  repeated string party_ids = 6;
 }
 
 // business.positionWarning: a scenario falls below the floor.
@@ -151,12 +165,16 @@ message BusinessPositionWarning {
   string date = 3;
   // Scenario.
   BusinessScenario scenario = 4;
+  // The administrators who are told. Type: pty_.
+  repeated string party_ids = 5;
 }
 
 // business.accountClosed: the company account is closed.
 message BusinessAccountClosed {
   // Company. Type: biz_.
   string company_id = 1;
+  // The administrators who are told. Type: pty_.
+  repeated string party_ids = 2;
 }
 
 // business.fileNotCovered: an approved file waits because the account does not cover it.

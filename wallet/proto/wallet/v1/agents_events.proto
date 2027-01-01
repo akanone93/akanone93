@@ -30,6 +30,8 @@ message AgentStatusChanged {
   string new_state = 3;
   // Reason code. Type: code.
   string reason_code = 4;
+  // Agent id. Type: pty_.
+  string agent_id = 5;
 }
 
 // agent.floatLow: Float below the threshold.
@@ -54,6 +56,10 @@ message AgentRebalanceRequested {
   string kind = 3;
   // Amount.
   Money amount = 4;
+  // Agent id. Type: pty_.
+  string agent_id = 5;
+  // Super agent id. Type: pty_.
+  optional string super_agent_id = 6;
 }
 
 // agent.commissionPaid: A payout completed.
@@ -84,6 +90,10 @@ message AgentCashHandoverQuestioned {
   string movement_id = 1;
   // Outlet id. Type: agt_.
   string outlet_id = 2;
+  // Party id of the customer. Type: pty_.
+  string party_id = 3;
+  // Agent id. Type: pty_.
+  string agent_id = 4;
 }
 
 // agent.cardHandedOut: A card was handed out.

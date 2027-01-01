@@ -45,9 +45,35 @@ pub(crate) const ALL_RIGHTS: &str = r#"[
 #[derive(Clone)]
 pub(crate) struct World {
     pub(crate) db: Arc<TestDb>,
+    #[expect(dead_code, reason = "works when the last copy of the world ends")]
+    pub(crate) look: Arc<Look>,
     pub(crate) others: Arc<StandIn>,
     pub(crate) billing: Arc<Ledger>,
     pub(crate) module: BusinessModule,
+}
+
+/// Every test ends with this look at its events: those that ask nobody for anything name who is
+/// told, and never somebody outside the company.
+pub(crate) struct Look(Arc<TestDb>);
+
+impl Drop for Look {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            return;
+        }
+        let strange = self.0.ask(
+            "SELECT coalesce(string_agg(o.kind || ' ' || o.data, ';'), '')
+             FROM business.kit_outbox AS o
+             WHERE split_part(o.kind, '.', 2) IN ('changeRequested', 'changeApplied',
+                 'accountClosed', 'supplierChanged', 'positionWarning', 'orderDecided',
+                 'bulkChecked', 'bulkFinished', 'invoicePaid')
+             AND (coalesce(jsonb_array_length(o.data::jsonb->'partyIds'), 0) = 0 OR EXISTS (
+                 SELECT FROM jsonb_array_elements_text(o.data::jsonb->'partyIds') AS t (party)
+                 WHERE NOT EXISTS (SELECT FROM business.member AS m
+                     WHERE m.account_id = o.subject AND m.party_id = t.party)))",
+        );
+        assert_eq!(strange, "", "an event tells nobody or a stranger");
+    }
 }
 
 impl World {
@@ -61,8 +87,10 @@ impl World {
         let module = BusinessModule::new(clock, random, Settings::default(), others.clone())
             .unwrap()
             .with_billing(billing.clone(), Arc::new(keys()));
+        let look = Arc::new(Look(db.clone()));
         Self {
             db,
+            look,
             others,
             billing,
             module,

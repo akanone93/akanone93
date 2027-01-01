@@ -13,6 +13,7 @@ use kit_ids::PartyId;
 use serde_json::{Value, json};
 
 use crate::access::{Acting, names_of};
+use crate::module::{About, whom};
 use crate::module::{account_id, acting, said, tell};
 use crate::once::Once;
 use crate::orders::parsed;
@@ -220,11 +221,14 @@ impl BusinessModule {
         ctx.transaction_boxed(Cause::operation("business.Close"), |tx| {
             let account = &open.account;
             Box::pin(async move {
+                // The closing removes every user.
+                let party_ids = whom(tx, account, About::Company).await?;
                 let row = tx.optional::<CloseAccount>((account,)).await?;
                 match row.as_ref().map(|row| row.0.as_str()) {
                     Some("ALREADY") => Ok(()),
                     Some("OK") => {
                         let event = BusinessAccountClosed {
+                            party_ids,
                             company_id: account_id(account)?,
                         };
                         tell(tx, account, BusinessEvent::AccountClosed(event)).await

@@ -22,6 +22,9 @@ kit_events::published!(OnboardingEvent: source = "onboarding", module = crate::S
     "merchants" => ["onboarding.completed.v1", "onboarding.refused.v1", "onboarding.expired.v1"],
     "messages" => [
         "onboarding.completed.v1",
+        "onboarding.reviewNeeded.v1",
+        "onboarding.refused.v1",
+        "onboarding.expired.v1",
         "onboarding.closureRequested.v1",
         "onboarding.closureCancelled.v1",
         "onboarding.closed.v1",
@@ -64,6 +67,7 @@ pub(crate) async fn step_completed(
 pub(crate) async fn review_needed(tx: &mut Tx<'_>, app: &App) -> Result<(), Fault> {
     let event = OnboardingReviewNeeded {
         application_id: app.id,
+        party_id: app.party,
         reason_code: code(app.reason.as_deref().unwrap_or("unclear"))?,
     };
     write(tx, app, OnboardingEvent::ReviewNeeded(event)).await
@@ -72,6 +76,7 @@ pub(crate) async fn review_needed(tx: &mut Tx<'_>, app: &App) -> Result<(), Faul
 pub(crate) async fn refused(tx: &mut Tx<'_>, app: &App) -> Result<(), Fault> {
     let event = OnboardingRefused {
         application_id: app.id,
+        party_id: app.party,
         reason_code: code(app.reason.as_deref().unwrap_or("refused"))?,
     };
     write(tx, app, OnboardingEvent::Refused(event)).await
@@ -80,6 +85,7 @@ pub(crate) async fn refused(tx: &mut Tx<'_>, app: &App) -> Result<(), Fault> {
 pub(crate) async fn expired(tx: &mut Tx<'_>, app: &App, last: Option<&str>) -> Result<(), Fault> {
     let event = OnboardingExpired {
         application_id: app.id,
+        party_id: app.party,
         last_step_code: last.map(code).transpose()?,
     };
     write(tx, app, OnboardingEvent::Expired(event)).await

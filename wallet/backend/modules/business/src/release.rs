@@ -10,6 +10,7 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, PartyId};
 use serde_json::{Value, json};
 
+use crate::module::{About, whom};
 use crate::module::{said, tell};
 use crate::orders::{parsed, tell_order};
 use crate::queries::{
@@ -151,11 +152,12 @@ impl BusinessModule {
                 if row.is_some_and(|row| row.0) && !accepted {
                     let end = tx.optional::<OrderEnd>((order,)).await?;
                     let end = parsed(&end.and_then(|row| row.0).unwrap_or_default())?;
+                    let account = said(&end, "account");
                     let event = BusinessOrderDecided {
+                        party_ids: whom(tx, account, About::Order(order)).await?,
                         order_id: crate::module::accept(json!(order))?,
                         outcome: crate::BusinessOrderState::Declined,
                     };
-                    let account = said(&end, "account");
                     tell(tx, account, BusinessEvent::OrderDecided(event)).await?;
                 }
                 Ok::<_, Fault>(())
