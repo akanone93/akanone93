@@ -11,6 +11,7 @@ use kit_db::Database;
 use kit_flow::Boundaries;
 use kit_ids::{Clock as _, Random, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
+use kit_program::jobs::done;
 use kit_program::lists::{Given, Giver, Rights, Source};
 use kit_program::orders::Orders;
 use kit_program::part::{COMMON, Common, Offer, context, hex};
@@ -217,6 +218,14 @@ impl Program for Access {
             (home, signer),
             (module.clone(), self.common.journal(random.as_ref())?),
         );
+        let alerts = self.common.alerts(Module::Staff, &random)?;
+        let jobs = self.common.jobs(Module::Staff, &database, &alerts, &random);
+        let ends = kit_program::jobs!(jobs, module;
+            follow_time => |ctx| done(module.follow_time(&mut ctx).await);
+        );
+        let work = async move {
+            tokio::join!(work, ends);
+        };
         let offer = Offer {
             database,
             module: Storage,

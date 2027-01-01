@@ -506,6 +506,7 @@ pub(crate) async fn serve(
     let jobs = common.jobs(Module::Operations, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;
         tick => |ctx| done(module.tick(&mut ctx).await);
+        send_probe => |ctx| done(module.send_probe(&mut ctx).await);
     );
     let offer = Offer {
         database,

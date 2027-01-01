@@ -131,6 +131,50 @@ An application therefore ends in the review at best and is never approved by its
 activation, the application waits and nobody asks for the new version. Open: A-08 and Q-20 of the sheet. The register of ports has grown by the
 22 ports of this module, which were missing in it because the module ran nowhere.
 
+### The emergency stop, reports and own protections (`trust`)
+
+- `payments` goes to `risk.SetProtection`, `sessions` to `identity.EndSession`, a lost phone to
+  `identity.BlockAccess`, the own protection to `risk.SetProtection`. The job `resume` repeats what has
+  no answer, also after a restart; nothing ran it before, and nothing answered the steps of a stop.
+- Every sending of a step has a key of its own. A stop that is kept during its lift is sent again under
+  the same number: with one key `risk` would answer from memory and the payments would stay open.
+- A module that begins a task of its own hands the work in hand on (`ReportPorts::beside`,
+  `OnWork::taken_along`). Before, every question from such a task was refused before it was sent, the
+  case of a report at `risk` as well. A test in `parts/standing/tests/tasks.rs` finds the next one.
+- Open, and repeated until somebody answers: `exits` (order of the watch), `cards` (`card.Freeze` takes
+  one card, and nobody tells `trust` the cards of a person), `waiting` and everything about a payment
+  (facts of `movement`, CR-0014), the end of other sessions after a report (its own session is not
+  stored), the recall (A-10), the limit of stops an hour (Q-21).
+- A lift never ends yet, and a looser protection is never taken over: `risk` and the watch have to check
+  the evidence of the person themselves, and `risk` has no keys of phones. The stop stays; that is the
+  safe side, but no customer may meet it.
+
+### Work that nobody started (FWA-11)
+
+A module can be finished and tested while no program ever starts its work. Found by reading what each
+module offers and no program calls; now two registers say it, and both only become shorter
+(`parts/standing/tests/unused.rs`): `registers/parts/unstarted.tsv` (work) and
+`registers/parts/unanswered.tsv` (questions that a module answers itself with "not known" because no
+program does).
+
+- **Started now:** the upkeep of `risk` with its five alarms; in `staff` the end of rights, of emergency
+  access and of accounts that nobody uses (before, a right that had ended went on until somebody looked);
+  the calendar check of `configuration`; notices, reminders, ended permissions, collected payments and
+  purchases of `payments`; the desk, the scan, the assistant and the disputes of `support`; credited
+  returns and recalls of `transfers`; forecasts of `insights`; gaps of `reach`; old messages.
+- **One step that failed held back all after it** in seven modules. In `operations` nothing after the probe
+  ever ran, because nobody answers the probe. `kit_flow::Round` does every step and tells the first
+  fault at the end; a test reads the source for the old form. The probe is a job with its own alarm.
+- **Every job runs once** in the real program, as the role of its module (`parts/service/tests/jobs.rs`).
+  Eight fail there for a reason that the test names; a ninth is a fault.
+- **Still not started:** interest of `savings` (needs the closed day of the ledger), the jobs of `wallets`
+  and `settlement` (CR-0014), `connectors`, `staff.follow_directory` (no source), `risk.recheck` (needs
+  the root of the watch), `agents.watch_float`, and what follows events of `movement` (CR-0016).
+- **For the owner of `tools/crash`:** its check does not see `transaction_boxed::<…>(`, the form that
+  `accounts` uses; so `accounts` has no boundaries and is not on the list.
+- **CR-0013 is delivered by the platform** (`keys` in the assertion, only where asked for). `api` still
+  refuses it; the sign-in (W-ENGINE) decides when a cell asks for it.
+
 ## Checks: what proves what (2027-01-01)
 
 - `cargo run -p reqcheck check` does **not** run the rules about settings (`CFG-113`), alerts and

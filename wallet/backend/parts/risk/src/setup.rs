@@ -14,6 +14,7 @@ use kit_db::Database;
 use kit_ids::{Random, SystemClock, SystemRandom};
 use kit_program::ask::Asking;
 use kit_program::config::{ConfigFault, Settings};
+use kit_program::jobs::done;
 use kit_program::part::{COMMON, Common, Offer, context, module_keys};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
@@ -22,6 +23,7 @@ use kit_sandbox::Rules;
 use kit_money::Currency;
 use standing::{Chosen, KEYS, Live, Place, Release, Standing};
 
+use crate::bell::Bell;
 use crate::chosen::{catalog, settings};
 use crate::keys::Signers;
 use crate::news::ToRisk;
@@ -54,6 +56,7 @@ struct Joined {
     parties: Option<Asking>,
     random: Arc<dyn Random>,
     signers: Signers,
+    bell: Bell,
 }
 
 impl risk::Ports for Joined {
@@ -67,6 +70,26 @@ impl risk::Ports for Joined {
 
     fn signed(&self, staff: &str, digest: &[u8], signature: &[u8]) -> bool {
         self.signers.signed(staff, digest, signature)
+    }
+
+    fn events_behind(&self) {
+        self.bell.raise("risk.eventsBehind");
+    }
+
+    fn signals_differ(&self, _: i64) {
+        self.bell.raise("risk.signalsDiffer");
+    }
+
+    fn fraud_report_due(&self, _: &str, _: &str) {
+        self.bell.raise("risk.fraudReportDue");
+    }
+
+    fn decisions_differ(&self, _: &[String]) {
+        self.bell.raise("risk.decisionsDiffer");
+    }
+
+    fn surge(&self, _: &[String]) {
+        self.bell.raise("risk.surge");
     }
 
     fn restrict_party<'a>(&'a self, party: &'a str) -> risk::Later<'a, bool> {
@@ -194,6 +217,7 @@ impl Program for RiskProgram {
             parties,
             random: random.clone(),
             signers: Signers::read(&self.common.keys),
+            bell: Bell::new(alerts.clone(), Arc::new(SystemClock)),
         };
         let module = Arc::new(risk::RiskModule::new(
             Arc::new(SystemClock),
@@ -205,7 +229,12 @@ impl Program for RiskProgram {
         reload(&module, &database, random.as_ref()).await;
         let inbox = Arc::new(ToRisk(module.clone()));
         self.common.receives(Module::Risk, &database, inbox);
-        let rules = follow(module.clone(), database.clone(), random.clone());
+        self.common
+            .beside(follow(module.clone(), database.clone(), random.clone()));
+        let jobs = self.common.jobs(Module::Risk, &database, &alerts, &random);
+        let work = kit_program::jobs!(jobs, module;
+            keep_up => |ctx| done(Box::pin(module.keep_up(&mut ctx)).await);
+        );
         let offer = Offer {
             database,
             module: risk::Storage,
@@ -213,6 +242,6 @@ impl Program for RiskProgram {
             operations: risk::OPERATIONS,
             door: move |host| risk::DbDoor(module.clone(), host),
         };
-        Box::pin(self.common.serve(offer, random, rules)).await
+        Box::pin(self.common.serve(offer, random, work)).await
     }
 }

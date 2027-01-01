@@ -4,8 +4,8 @@
 //! What happens without a request: the events of other modules and the work of the worker.
 
 use kit_db::{Cause, Context};
-use kit_flow::Boundary;
 use kit_flow::Moment;
+use kit_flow::{Boundary, Round};
 use kit_ids::{CompanyAccountId, PartyId, RelationId};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -265,18 +265,20 @@ impl BusinessModule {
             "expire_invitations",
             Moment::BeforeChange,
         ));
-        ctx.transaction_boxed(Cause::operation("business.work"), |tx| {
+        let mut round = Round::new();
+        let expired = ctx.transaction_boxed(Cause::operation("business.work"), |tx| {
             Box::pin(async move {
                 tx.optional::<ExpireInvitations>(()).await?;
                 Ok::<_, Fault>(())
             })
-        })
-        .await?;
-        self.clear_old(ctx).await?;
-        self.apply_due(ctx).await?;
-        self.run_reviews(ctx).await?;
-        self.run_withdrawn(ctx).await?;
-        self.end_outside(ctx).await
+        });
+        round.note(expired.await);
+        round.note(self.clear_old(ctx).await);
+        round.note(self.apply_due(ctx).await);
+        round.note(self.run_reviews(ctx).await);
+        round.note(self.run_withdrawn(ctx).await);
+        round.note(self.end_outside(ctx).await);
+        round.end()
     }
 
     /// Calls of software past every skew and uploads that are done with; an upload that

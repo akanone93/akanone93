@@ -24,6 +24,7 @@
 
 mod boundary;
 mod compare;
+mod round;
 mod settings;
 mod step;
 mod waiting;
@@ -32,6 +33,7 @@ pub use boundary::{Boundaries, Boundary, Moment};
 #[cfg(feature = "crash")]
 pub use boundary::{StopAt, Watch};
 pub use compare::{Difference, Finding, MovementView, RecordView, compare, list_for_staff};
+pub use round::Round;
 pub use settings::Settings;
 pub use step::{Begun, Open, Step, begin, end, still_open};
 pub use waiting::{Ends, WaitingState, check_register};

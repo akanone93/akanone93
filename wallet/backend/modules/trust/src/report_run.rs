@@ -189,10 +189,10 @@ impl<P: Ports> TrustModule<P> {
                     "run_report_steps 2",
                     Moment::BeforeSending,
                 ));
-                calls.spawn(async move {
+                calls.spawn(P::beside(async move {
                     let answer = timeout(limit, ports.act(&order)).await;
                     (claim, answer.ok().flatten())
-                });
+                }));
             }
         }
         while let Some(call) = calls.join_next().await {

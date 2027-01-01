@@ -35,6 +35,7 @@ pub(crate) struct Around {
     /// What was handed to the connector; nothing where it is not active.
     pub(crate) reports: Mutex<Option<Vec<String>>>,
     pub(crate) accept: Mutex<bool>,
+    pub(crate) behind: Mutex<u32>,
     pub(crate) differ: Mutex<i64>,
     pub(crate) account: Mutex<Option<String>>,
     pub(crate) version: Mutex<Option<RuleVersion>>,
@@ -126,6 +127,10 @@ impl Ports for Around {
 
     fn decisions_differ(&self, decisions: &[String]) {
         self.suspect.lock().unwrap().extend_from_slice(decisions);
+    }
+
+    fn events_behind(&self) {
+        *self.behind.lock().unwrap() += 1;
     }
 
     fn signals_differ(&self, count: i64) {
@@ -331,6 +336,7 @@ impl World {
             score_after: Mutex::new(0),
             reports: Mutex::new(None),
             accept: Mutex::new(false),
+            behind: Mutex::new(0),
             differ: Mutex::new(0),
             account: Mutex::new(None),
             version: Mutex::new(None),

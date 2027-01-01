@@ -14,6 +14,7 @@ use kit_db::{Database, Tx};
 use kit_ids::{Clock as _, PartyId, Random, SystemClock};
 use kit_jobs::Step;
 use kit_money::Money;
+use kit_program::ask::OnWork;
 use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
@@ -22,8 +23,8 @@ use reach::window::{Asked, Portfolio};
 use reach::{Configuration, GapSettings, LanguageEntry, UssdSettings, WindowSettings};
 use standing::{Chosen, House};
 use trust::{
-    KeepRules, NoticeLimits, Protective, ReportAction, ReportDone, ReportOrder, ReportSettings,
-    TrustWarningCode,
+    KeepRules, NoticeLimits, ProtectionOrder, Protective, ReportAction, ReportDone, ReportOrder,
+    ReportSettings, StepDone, StepOrder, TrustStep, TrustWarningCode,
 };
 
 use crate::around::Around;
@@ -90,23 +91,50 @@ struct Trusted {
 }
 
 impl trust::ReportPorts for Trusted {
+    fn beside<F>(work: F) -> impl Future<Output = F::Output> + Send + 'static
+    where
+        F: Future<Output: Send> + Send + 'static,
+    {
+        OnWork::taken_along(work)
+    }
     fn report_settings(&self) -> impl Future<Output = Option<ReportSettings>> + Send {
         ready(Some(self.reports))
     }
 
-    /// The case goes to `risk`; every other step waits for a part that does not answer yet.
+    /// The case goes to `risk`, and a lost phone to `identity`. Every other step waits and is
+    /// tried again: what is about a payment needs `movement`, which does not answer yet, and
+    /// the end of other sessions needs the session of the report, which is not stored.
     async fn act(&self, order: &ReportOrder) -> Option<ReportDone> {
-        if order.action != ReportAction::Case {
-            return None;
+        match order.action {
+            ReportAction::Case => {
+                let case = self.net.report_case(order).await.ok()?;
+                EntityRef::parse(&case).ok().map(ReportDone::Referenced)
+            }
+            ReportAction::PhoneBlock => {
+                let blocked = self.net.block_phone(order).await;
+                blocked.ok().map(|()| ReportDone::Done)
+            }
+            _ => None,
         }
-        let case = self.net.report_case(order).await.ok()?;
-        EntityRef::parse(&case).ok().map(ReportDone::Referenced)
     }
 }
 
 impl trust::Ports for Trusted {
     fn settings(&self) -> impl Future<Output = Option<trust::Settings>> + Send {
         ready(Some(self.settings))
+    }
+    /// Payments and sessions. `exits` waits for the watch, `waiting` for `movement`, and
+    /// `cards` for somebody who names the cards of the person.
+    async fn carry_out(&self, order: &StepOrder) -> Option<StepDone> {
+        let done = match order.step {
+            TrustStep::Payments => self.net.stop_payments(order).await,
+            TrustStep::Sessions => self.net.end_sessions(order).await,
+            _ => return None,
+        };
+        done.ok().map(|()| StepDone::Done)
+    }
+    async fn protect(&self, order: &ProtectionOrder) -> Option<bool> {
+        self.net.protect(order).await.ok().map(|()| true)
     }
     fn protective(&self) -> impl Future<Output = Option<Protective>> + Send {
         ready(Some(self.protective))
@@ -236,8 +264,13 @@ pub(crate) async fn trust(
     })?;
     let alerts = around.alerts;
     common.delivers::<trust::TrustEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Trust, &database, &alerts, &random);
     let inbox = crate::news::to_trust(module.clone());
     common.receives(Module::Trust, &database, inbox);
+    let sweeper = module.clone();
+    let work = kit_program::jobs!(jobs, sweeper;
+        resume => |ctx| done(Box::pin(sweeper.now().resume(&mut ctx)).await);
+    );
     let offer = Offer {
         database,
         module: trust::Storage,
@@ -245,7 +278,25 @@ pub(crate) async fn trust(
         operations: trust::OPERATIONS,
         door: move |host| trust::DbDoor(module.now(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
+}
+
+/// A step that did one piece of work is followed by the next one at once.
+fn more<E>(did: Result<bool, E>) -> Option<Step> {
+    did.ok()
+        .map(|did| if did { Step::Busy } else { Step::Idle })
+}
+
+/// Does work that stays on one thread, because the compiler cannot see that it may change it.
+/// The work in hand goes along: without it nothing could be asked of another module.
+async fn staying<W, F>(work: W) -> Option<Step>
+where
+    W: FnOnce() -> F + Send + 'static,
+    F: Future<Output = Option<Step>>,
+{
+    let (handle, held) = (tokio::runtime::Handle::current(), OnWork::now()?);
+    let run = move || handle.block_on(held.during(work()));
+    tokio::task::spawn_blocking(run).await.ok().flatten()
 }
 
 pub(crate) async fn support(
@@ -286,11 +337,28 @@ pub(crate) async fn support(
     common.receives(Module::Support, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         sweep => |ctx| {
-            // The compiler cannot see that this work may change its thread, so it keeps one.
-            let handle = tokio::runtime::Handle::current();
             let module = module.now();
-            let work = move || done(handle.block_on(module.sweep(&mut ctx)));
-            tokio::task::spawn_blocking(work).await.ok()?
+            staying(move || async move { done(module.sweep(&mut ctx).await) }).await
+        };
+        dispute_sweep => |ctx| {
+            let module = module.now();
+            staying(move || async move { done(module.dispute_sweep(&mut ctx).await) }).await
+        };
+        deliver_next => |ctx| {
+            let module = module.now();
+            staying(move || async move { more(module.deliver_next(&mut ctx).await) }).await
+        };
+        scan_next => |ctx| {
+            let module = module.now();
+            staying(move || async move { more(module.scan_next(&mut ctx).await) }).await
+        };
+        assist_next => |ctx| {
+            let module = module.now();
+            staying(move || async move {
+                let was = module.assist_next(&mut ctx).await;
+                more(was.map(|was| was != support::Assisted::Idle))
+            })
+            .await
         };
     );
     let offer = Offer {
@@ -321,6 +389,10 @@ pub(crate) async fn reach(
     })?;
     let alerts = around.alerts;
     common.delivers::<reach::ReachEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Reach, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        check_access_gaps => |ctx| done(module.now().check_access_gaps(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: reach::Storage,
@@ -328,7 +400,7 @@ pub(crate) async fn reach(
         operations: reach::OPERATIONS,
         door: move |host| reach::DbDoor(module.now(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }
 
 pub(crate) async fn insights(
@@ -373,6 +445,17 @@ pub(crate) async fn insights(
                 }
             }
         };
+        renew_all => |ctx| {
+            let mut after = None;
+            loop {
+                let passed = module.now().renew_all(&mut ctx, after.as_deref(), PAGE).await.ok()?;
+                after = passed.next;
+                if after.is_none() {
+                    break Some(Step::Idle);
+                }
+            }
+        };
+        check_forecasts => |ctx| done(module.now().check_forecasts(&mut ctx).await);
         sweep => |ctx| {
             let mut after = None;
             loop {

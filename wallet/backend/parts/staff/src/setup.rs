@@ -215,6 +215,7 @@ impl Program for Staff {
             .jobs(Module::Configuration, &database, &alerts, &random);
         let work = kit_program::jobs!(jobs, module;
             activate_due => |ctx| done(module.activate_due(&mut ctx).await);
+            check_calendar => |ctx| done(module.check_calendar(&mut ctx).await);
         );
         let work = async move {
             tokio::join!(refresh, work);

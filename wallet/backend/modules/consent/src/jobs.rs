@@ -331,9 +331,9 @@ impl ConsentModule {
         most: u32,
     ) -> Result<Vec<String>, kit_errors::GeneralError> {
         let found = ctx
-            .transaction_boxed(cause("consent.Sweep"), |tx| {
+            .read_boxed(|rx| {
                 Box::pin(async move {
-                    let rows = tx
+                    let rows = rx
                         .all::<GuardianParties>((Some(after), i64::from(most)))
                         .await?;
                     Ok::<_, Fault>(rows.into_iter().map(|(party,)| party).collect())
@@ -358,6 +358,11 @@ impl ConsentModule {
         outside: &dyn Outside,
     ) -> Result<(), kit_errors::GeneralError> {
         for terms in terms {
+            self.boundaries.step_boundary(Boundary::new(
+                "consent.jobs",
+                "publish",
+                Moment::BeforeChange,
+            ));
             let published = ctx.transaction_boxed(cause("consent.PublishTerms"), |tx| {
                 Box::pin(async move {
                     let published = self.publish_terms(tx, terms).await;

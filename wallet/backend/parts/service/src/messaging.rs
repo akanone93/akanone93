@@ -117,6 +117,11 @@ pub(crate) async fn serve(
             Ok(false) => Some(Step::Idle),
             Err(_) => None,
         };
+        remove_old => |ctx| match held.0.remove_old(&mut ctx).await {
+            Ok(0) => Some(Step::Idle),
+            Ok(_) => Some(Step::Busy),
+            Err(_) => None,
+        };
     );
     let offer = Offer {
         database,

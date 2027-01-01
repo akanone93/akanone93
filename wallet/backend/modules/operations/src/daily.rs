@@ -7,13 +7,13 @@
 use core::future::Future;
 
 use kit_class::Purpose;
-use kit_contract::{Admitted, Code, Principal, Wire};
+use kit_contract::{Admitted, Code, Principal, Refusal, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, Instant, PrivateTextId, StaffId};
 
-use crate::fault::{DAMAGED, Fault};
+use crate::fault::{DAMAGED, Fault, refusal};
 use crate::module::OpsModule;
 use crate::once::{Once, row};
 use crate::peers::{Down, Peers};
@@ -400,7 +400,15 @@ impl<P: Peers> OpsModule<P> {
     }
 
     /// One probe for each minute in `live`, however many programs run.
-    pub(crate) async fn send_probe(&self, context: &mut Context) -> Result<(), Fault> {
+    ///
+    /// # Errors
+    ///
+    /// The probe was not taken, so this minute has none.
+    pub async fn send_probe(&self, context: &mut Context) -> Result<(), Refusal<OpsError>> {
+        self.probe(context).await.map_err(refusal)
+    }
+
+    async fn probe(&self, context: &mut Context) -> Result<(), Fault> {
         if !self.peers.is_live() {
             return Ok(());
         }

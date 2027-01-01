@@ -9,6 +9,7 @@ mod connector;
 mod message;
 mod movement;
 mod party;
+mod protection;
 mod registration;
 mod settlement;
 mod wallet;
@@ -94,6 +95,9 @@ called! {
     GET_BATCH = "settlement.GetBatch", Settlement, false;
     END_PAYOUT_ACCOUNT = "settlement.EndPayoutAccount", Settlement, true;
     SEND = "message.Send", Messages, true;
+    SET_PROTECTION = "risk.SetProtection", Risk, true;
+    END_SESSION = "identity.EndSession", Identity, true;
+    BLOCK_ACCESS = "identity.BlockAccess", Identity, true;
 }
 
 /// The modules that a program can be told to reach, with the name of their service.
@@ -125,6 +129,11 @@ const REACHED: &[(Module, &str, &str)] = &[
         "wallet.v1.MessageService",
     ),
     (Module::Risk, "risk.address", "wallet.v1.RiskService"),
+    (
+        Module::Identity,
+        "identity.address",
+        "wallet.v1.IdentityService",
+    ),
     (
         Module::Merchants,
         "merchants.address",
@@ -158,7 +167,13 @@ impl Reach {
         let mut reach = Self::default();
         for (of, key, _) in REACHED {
             if settings.text(key).is_ok() {
-                if !kit_request::may_call(module, *of) {
+                let may = kit_request::may_call(module, *of);
+                // Every program knows this address for the list of ended sessions; only who may
+                // call the module asks it more.
+                if !may && *of == Module::Identity {
+                    continue;
+                }
+                if !may {
                     return Err(ConfigFault::Invalid(
                         key,
                         "no address: the module never calls it",
@@ -322,6 +337,7 @@ mod tests {
             merchants::OPERATIONS,
             ::messages::OPERATIONS,
             ::settlement::OPERATIONS,
+            identity::OPERATIONS,
         ];
         for called in ALL {
             let mut all = owners.iter().flat_map(|own| own.iter());

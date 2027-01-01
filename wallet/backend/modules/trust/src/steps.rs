@@ -35,7 +35,7 @@ pub(crate) enum Which {
 type Claimed = (RowId, i64, String, At, At, String, String, Option<RowId>);
 
 fn order(claimed: &Claimed, cancel_age: Duration) -> Result<StepOrder, Fault> {
-    let (party, no, step, _, stopped, by, reason, session) = claimed;
+    let (party, no, step, sent, stopped, by, reason, session) = claimed;
     let session = session
         .map(|id| SessionId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("session")));
     let age = i64::try_from(cancel_age.as_millis()).map_err(|_| Fault::Damaged("age"))?;
@@ -45,6 +45,7 @@ fn order(claimed: &Claimed, cancel_age: Duration) -> Result<StepOrder, Fault> {
         step,
         party: party_of(*party)?,
         stop_no: u64::try_from(*no).map_err(|_| Fault::Damaged("stop"))?,
+        sent_at: sent.0,
         stopped_at: stopped.0,
         by: coded(TrustStopBy::ALL, TrustStopBy::code, by)?,
         reason: coded(TrustStopReason::ALL, TrustStopReason::code, reason)?,
@@ -109,10 +110,10 @@ impl<P: Ports> TrustModule<P> {
                 "run_steps 2",
                 Moment::BeforeSending,
             ));
-            calls.spawn(async move {
+            calls.spawn(P::beside(async move {
                 let answer = timeout(limit, ports.carry_out(&order)).await;
                 (party, no, order.step, sent, answer.ok().flatten())
-            });
+            }));
         }
         while let Some(call) = calls.join_next().await {
             // A call that broke off stays unfinished and is sent again.

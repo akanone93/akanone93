@@ -11,6 +11,7 @@ use kit_contract::{Admitted, Halted, Module, Names, Refused, Value, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
 use kit_ids::{Clock as _, Random, SystemClock};
+use kit_jobs::Step;
 use kit_money::Currency;
 use kit_program::ask::{NotDone, confirmation};
 use kit_program::config::ConfigFault;
@@ -573,6 +574,26 @@ pub(crate) async fn serve(
         run_schedules => |ctx| done(module.now().run_schedules(&mut ctx, PAGE).await);
         expire_requests => |ctx| done(module.now().expire_requests(&mut ctx, PAGE).await);
         lapse_recalls => |ctx| done(module.now().lapse_recalls(&mut ctx, PAGE).await);
+        credit_returns => |ctx| {
+            let mut after = String::new();
+            loop {
+                match module.now().credit_returns(&mut ctx, &after, PAGE).await.ok()? {
+                    Some(last) => after = last,
+                    None => break Some(Step::Idle),
+                }
+            }
+        };
+        send_network_recalls => |ctx| {
+            let mut after = None;
+            loop {
+                let asked = module.now();
+                let sent = asked.send_network_recalls(&mut ctx, after.as_deref(), PAGE).await;
+                after = sent.ok()?;
+                if after.is_none() {
+                    break Some(Step::Idle);
+                }
+            }
+        };
     );
     let offer = Offer {
         database,

@@ -132,4 +132,10 @@ async fn a_signal_is_unknown_while_events_are_behind() {
         record.contains("out_count.1h") && !record.contains("lax"),
         "{record}"
     );
+    // Staff learn it from the background work, and no longer once the events are there.
+    world.upkeep().await;
+    assert_eq!(*world.around.behind.lock().unwrap(), 1);
+    world.tamper("UPDATE risk.feed SET up_to = transaction_timestamp()");
+    world.upkeep().await;
+    assert_eq!(*world.around.behind.lock().unwrap(), 1);
 }

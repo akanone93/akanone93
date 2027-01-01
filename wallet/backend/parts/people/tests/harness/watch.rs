@@ -19,11 +19,14 @@ use crate::harness::{
 
 /// The database of the watch, in a schema of its own.
 fn schema(db: &TestDb) {
-    db.psql(
-        "postgres",
-        &["CREATE ROLE wallet_watch LOGIN; CREATE ROLE wallet_tap LOGIN REPLICATION"],
-    )
-    .unwrap();
+    // Roles belong to the whole server, and another test may have a watch of its own there.
+    for role in ["wallet_watch LOGIN", "wallet_tap LOGIN REPLICATION"] {
+        let role = format!(
+            "DO $$ BEGIN CREATE ROLE {role}; \
+             EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$"
+        );
+        db.psql("postgres", &[&role]).unwrap();
+    }
     let folder = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../watch/watch/migrations"

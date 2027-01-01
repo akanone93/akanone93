@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use kit_contract::{Principal, Refusal};
 use kit_db::{Cause, Context, RowId};
-use kit_flow::{Boundary, Moment};
+use kit_flow::{Boundary, Moment, Round};
 use kit_jobs::{Step, Stopping, repeat_until};
 
 use crate::OpsError;
@@ -51,14 +51,15 @@ impl<P: Peers> OpsModule<P> {
     ///
     /// The database or the watch did not answer; what was not done is done next time.
     pub async fn tick(&self, context: &mut Context) -> Result<(), Refusal<OpsError>> {
-        self.sweep(context).await?;
-        self.ask_pending(context).await.map_err(refusal)?;
-        self.tell_unanswered(context).await.map_err(refusal)?;
-        self.expire_adjustments(context).await.map_err(refusal)?;
-        self.end_exports(context).await.map_err(refusal)?;
-        self.tell_unsigned(context).await.map_err(refusal)?;
-        self.send_probe(context).await.map_err(refusal)?;
-        self.deliver(context).await.map_err(refusal)
+        let mut round = Round::new();
+        round.note(self.sweep(context).await);
+        round.note(self.ask_pending(context).await.map_err(refusal));
+        round.note(self.tell_unanswered(context).await.map_err(refusal));
+        round.note(self.expire_adjustments(context).await.map_err(refusal));
+        round.note(self.end_exports(context).await.map_err(refusal));
+        round.note(self.tell_unsigned(context).await.map_err(refusal));
+        round.note(self.deliver(context).await.map_err(refusal));
+        round.end()
     }
 
     /// Runs [`Self::tick`] until told to stop. `trouble` is told of a round that failed.

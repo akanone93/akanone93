@@ -77,6 +77,9 @@ pub struct StepOrder {
     pub party: PartyId,
     /// The number of this stop of the party.
     pub stop_no: u64,
+    /// When this sending began. A stop that is kept during its lift is sent again under the
+    /// same number: whoever answers from memory by a key must tell the two apart.
+    pub sent_at: Instant,
     /// When the stop began.
     pub stopped_at: Instant,
     /// Who set it.
@@ -248,6 +251,8 @@ pub struct ChangeProof {
 /// The protection of a person as `risk` is to hold it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProtectionOrder {
+    /// Rises with every change of the person; the same number is the same protection.
+    pub version: u64,
     /// The person.
     pub party: PartyId,
     /// One trusted person in whose scope payments wait.

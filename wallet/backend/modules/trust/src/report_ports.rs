@@ -231,6 +231,13 @@ pub enum ReportDone {
 
 /// Every question and order of reports. Nothing here answers by itself.
 pub trait ReportPorts: Send + Sync + 'static {
+    /// What goes into a task of its own. Who answers by the work in hand hands it on here.
+    fn beside<F>(work: F) -> impl Future<Output = F::Output> + Send + 'static
+    where
+        F: Future<Output: Send> + Send + 'static,
+    {
+        work
+    }
     /// The released settings of reports.
     fn report_settings(&self) -> impl Future<Output = Option<ReportSettings>> + Send {
         ready(None)

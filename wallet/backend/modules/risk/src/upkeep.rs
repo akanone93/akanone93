@@ -6,13 +6,14 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId};
-use kit_flow::{Boundary, Moment};
+use kit_flow::{Boundary, Moment, Round};
 use kit_ids::Instant;
 
+use crate::facts::behind;
 use crate::fault::{Fault, refusal};
 use crate::once::uuid;
 use crate::queries::{
-    AddNotice, CheckSignals, DueNotices, OncePerDay, OpenReports, ReportAccepted,
+    AddNotice, CheckSignals, DueNotices, Feed, OncePerDay, OpenReports, ReportAccepted,
 };
 use crate::{RiskError, RiskModule};
 
@@ -22,26 +23,40 @@ impl RiskModule {
     /// # Errors
     /// An unavailable database; the next run continues.
     pub async fn keep_up(&self, ctx: &mut Context) -> Result<(), Refusal<RiskError>> {
+        let mut round = Round::new();
+        round.note(self.watch_feed(ctx).await.map_err(refusal));
         let settings = self.ports.settings();
         let before = self.clock.now().unix_millis();
         let delay = i64::from(settings.fold_delay_seconds).saturating_mul(1_000);
         let before = Instant::from_unix_millis(before.saturating_sub(delay));
         if let Ok(before) = before {
-            self.fold(ctx, before, settings.upkeep_batch).await?;
+            round.note(self.fold(ctx, before, settings.upkeep_batch).await);
         }
-        self.send_reports(ctx).await.map_err(refusal)?;
-        self.send_notices(ctx).await.map_err(refusal)?;
-        self.check_daily(ctx).await.map_err(refusal)?;
-        self.watch_rules(ctx).await.map_err(refusal)?;
-        self.screen_due(ctx).await.map_err(refusal)?;
-        self.rate_due(ctx).await.map_err(refusal)?;
-        self.monitor(ctx).await.map_err(refusal)?;
-        self.follow_suspicions(ctx).await.map_err(refusal)?;
-        self.end_requests(ctx).await.map_err(refusal)?;
-        self.reject_overdue(ctx).await.map_err(refusal)?;
-        self.free_due(ctx).await.map_err(refusal)?;
-        self.tend_cases(ctx).await.map_err(refusal)?;
-        self.alert_fraud_reports(ctx).await.map_err(refusal)?;
+        round.note(self.send_reports(ctx).await.map_err(refusal));
+        round.note(self.send_notices(ctx).await.map_err(refusal));
+        round.note(self.check_daily(ctx).await.map_err(refusal));
+        round.note(self.watch_rules(ctx).await.map_err(refusal));
+        round.note(self.screen_due(ctx).await.map_err(refusal));
+        round.note(self.rate_due(ctx).await.map_err(refusal));
+        round.note(self.monitor(ctx).await.map_err(refusal));
+        round.note(self.follow_suspicions(ctx).await.map_err(refusal));
+        round.note(self.end_requests(ctx).await.map_err(refusal));
+        round.note(self.reject_overdue(ctx).await.map_err(refusal));
+        round.note(self.free_due(ctx).await.map_err(refusal));
+        round.note(self.tend_cases(ctx).await.map_err(refusal));
+        round.note(self.alert_fraud_reports(ctx).await.map_err(refusal));
+        round.end()
+    }
+
+    /// `RSK-015`: while the events are behind every signal is unknown, and staff learn it.
+    async fn watch_feed(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let found = ctx
+            .read_boxed(|rx| Box::pin(async move { rx.optional::<Feed>(()).await }))
+            .await?;
+        let (fed, now) = found.ok_or(Fault::Damaged)?;
+        if behind(&self.ports.settings(), fed.0, now.0) {
+            self.ports.events_behind();
+        }
         Ok(())
     }
 

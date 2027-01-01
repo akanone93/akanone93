@@ -5,6 +5,7 @@
 //! and what has no news yet. Each run takes a page; whatever fails comes again later.
 
 use kit_db::{At, Context};
+use kit_flow::Round;
 use kit_ids::Instant;
 use serde_json::{Value, json};
 
@@ -97,9 +98,10 @@ impl<O: Outside> MerchantModule<O> {
     }
 
     async fn tended(&self, ctx: &mut Context) -> Result<(), Fault> {
-        self.sweep(ctx).await?;
-        self.run_errands(ctx).await?;
-        self.deliver(ctx).await?;
+        let mut round = Round::new();
+        round.note(self.sweep(ctx).await);
+        round.note(self.run_errands(ctx).await);
+        round.note(self.deliver(ctx).await);
         let now = self.clock.now();
         let earlier = At(now).earlier(PATIENCE).0;
         let mut failed = false;
@@ -121,7 +123,7 @@ impl<O: Outside> MerchantModule<O> {
         if failed {
             self.outside.alert("merchant_work_waits").await;
         }
-        Ok(())
+        round.end()
     }
 
     /// Codes, links, shifts, quotes and deadlines whose time is over.

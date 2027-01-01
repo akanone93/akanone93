@@ -6,7 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context};
-use kit_flow::{Boundary, Moment};
+use kit_flow::{Boundary, Moment, Round};
 use kit_ids::{ApplicationId, LoanId, PartyId};
 
 use crate::fault::{Fault, refusal};
@@ -25,27 +25,28 @@ impl LendingModule {
     /// # Errors
     /// Where the database does not answer.
     pub async fn tidy(&self, ctx: &mut Context) -> Result<(), Refusal<LendingError>> {
-        self.expire(ctx).await.map_err(refusal)?;
-        self.expire_offers(ctx, "").await.map_err(refusal)?;
-        self.decide_waiting(ctx).await.map_err(refusal)?;
-        self.send_contracts(ctx).await.map_err(refusal)?;
-        self.inform_guarantors(ctx).await.map_err(refusal)?;
-        self.tell_guarantors(ctx).await.map_err(refusal)?;
-        self.send_sheets(ctx).await.map_err(refusal)?;
-        self.report_records(ctx).await.map_err(refusal)?;
-        self.follow_payouts(ctx).await.map_err(refusal)?;
-        self.return_excess(ctx).await.map_err(refusal)?;
-        self.end_mandates(ctx).await.map_err(refusal)?;
-        self.post_charges(ctx).await.map_err(refusal)?;
-        self.refund(ctx).await.map_err(refusal)?;
-        self.remove_records(ctx).await.map_err(refusal)?;
-        self.lapse_notices(ctx).await.map_err(refusal)?;
-        self.lapse_help(ctx).await.map_err(refusal)?;
-        self.post_allowance(ctx).await.map_err(refusal)?;
-        self.send_reminders(ctx).await.map_err(refusal)?;
-        self.send_notices(ctx, "").await.map_err(refusal)?;
-        // Last, so that a lender that is down holds back nothing else.
-        self.follow_lender(ctx).await.map_err(refusal)
+        let mut round = Round::new();
+        round.note(self.expire(ctx).await.map_err(refusal));
+        round.note(self.expire_offers(ctx, "").await.map_err(refusal));
+        round.note(self.decide_waiting(ctx).await.map_err(refusal));
+        round.note(self.send_contracts(ctx).await.map_err(refusal));
+        round.note(self.inform_guarantors(ctx).await.map_err(refusal));
+        round.note(self.tell_guarantors(ctx).await.map_err(refusal));
+        round.note(self.send_sheets(ctx).await.map_err(refusal));
+        round.note(self.report_records(ctx).await.map_err(refusal));
+        round.note(self.follow_payouts(ctx).await.map_err(refusal));
+        round.note(self.return_excess(ctx).await.map_err(refusal));
+        round.note(self.end_mandates(ctx).await.map_err(refusal));
+        round.note(self.post_charges(ctx).await.map_err(refusal));
+        round.note(self.refund(ctx).await.map_err(refusal));
+        round.note(self.remove_records(ctx).await.map_err(refusal));
+        round.note(self.lapse_notices(ctx).await.map_err(refusal));
+        round.note(self.lapse_help(ctx).await.map_err(refusal));
+        round.note(self.post_allowance(ctx).await.map_err(refusal));
+        round.note(self.send_reminders(ctx).await.map_err(refusal));
+        round.note(self.send_notices(ctx, "").await.map_err(refusal));
+        round.note(self.follow_lender(ctx).await.map_err(refusal));
+        round.end()
     }
 
     async fn expire(&self, ctx: &mut Context) -> Result<(), Fault> {

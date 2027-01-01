@@ -270,6 +270,11 @@ fn sim_class(settings: &Settings, request: &DecideRequest, now: Instant) -> &'st
     }
 }
 
+/// Whether the events that were taken reach up to `fed` only, too far from now.
+pub(crate) fn behind(settings: &Settings, fed: Instant, now: Instant) -> bool {
+    age(now, fed).unsigned_abs() > settings.signal_max_lag_seconds
+}
+
 pub(crate) async fn gather(
     tx: &mut Tx<'_>,
     settings: &Settings,
@@ -296,7 +301,7 @@ pub(crate) async fn gather(
     if let Some(score) = act.score {
         found.facts.number("score", i64::from(score));
     }
-    if age(now, fed).unsigned_abs() > settings.signal_max_lag_seconds {
+    if behind(settings, fed, now) {
         return Ok(found);
     }
     marks(tx, act, &mut found).await?;

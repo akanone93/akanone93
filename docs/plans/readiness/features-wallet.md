@@ -28,7 +28,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FWA-10 | Give every call between programs its other side | W-CORE | BAS-03 | XL | doing | ARC-102 ARC-105 |
-| FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 D-11 | L | open | ARC-061 ARC-106–108 MOV-031 MOV-091 |
+| FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 D-11 | L | doing | ARC-061 ARC-106–108 MOV-031 MOV-091 |
 | FWA-12 | The missing programs at the edge | W-CORE | FWA-10 D-11 | XL | open | ARC-062 ARC-073 ARC-075 ARC-080 MKT-125 SCR-004 SCR-061 SCR-070 SCR-071 |
 | FWA-13 | Every setting has an effect | W-CORE | FWA-10 D-11 | L | open | BUS-016 CFG-113–115 QLT-053 |
 | FWA-14 | Refund after a deception, and claims between institutions | W-CORE | FWA-10 | L | open | MOV-026 MOV-043 PTY-110 SUP-093 SUP-095–099 |

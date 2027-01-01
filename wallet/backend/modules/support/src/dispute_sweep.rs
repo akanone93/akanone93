@@ -7,7 +7,7 @@
 use kit_contract::Code;
 use kit_contract::shared::queue::{QueueItem, QueueKind, QueuePriority};
 use kit_db::{Cause, Context};
-use kit_flow::{Boundary, Moment};
+use kit_flow::{Boundary, Moment, Round};
 use serde_json::{Value, json};
 
 use crate::dispute_row::{DisputeRow, subject};
@@ -38,15 +38,17 @@ impl<P: Ports> SupportModule<P> {
     /// # Errors
     /// Of the database; what was not done is done the next time.
     pub async fn dispute_sweep(&self, ctx: &mut Context) -> Result<(), SweepFailed> {
-        self.collect_evidence(ctx).await?;
-        self.watch_dates(ctx).await?;
-        self.raise_overdue(ctx).await?;
-        self.watch_credits(ctx).await?;
-        self.watch_deceptions(ctx).await?;
-        self.watch_claims(ctx).await?;
-        self.move_money(ctx).await?;
-        self.deliver_disputes(ctx).await?;
-        self.close_disputes(ctx).await?;
+        let mut round = Round::new();
+        round.note(self.collect_evidence(ctx).await);
+        round.note(self.watch_dates(ctx).await);
+        round.note(self.raise_overdue(ctx).await);
+        round.note(self.watch_credits(ctx).await);
+        round.note(self.watch_deceptions(ctx).await);
+        round.note(self.watch_claims(ctx).await);
+        round.note(self.move_money(ctx).await);
+        round.note(self.deliver_disputes(ctx).await);
+        round.note(self.close_disputes(ctx).await);
+        round.end()?;
         Ok(())
     }
 

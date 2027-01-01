@@ -21,6 +21,8 @@
 
 #[path = "../../service/tests/harness/mod.rs"]
 mod harness;
+#[path = "../../people/tests/harness/watch.rs"]
+mod watch;
 
 use std::process::Command;
 
@@ -177,6 +179,39 @@ async fn an_event_is_taken_once_and_only_from_the_part_of_its_module() {
         Ok(200)
     );
     assert_eq!(noted(), "2");
+}
+
+// Verifies: RSK-015, ARC-107.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_background_work_runs_and_its_alarm_rings_once() {
+    let db = database().await;
+    let installation = Installation::new(&db, Module::Risk, BINARY, OWN).await;
+    let folder = installation.folder.join("watch");
+    let (_watch, orders, key) = watch::serve(&db, &folder, &installation.authority);
+    std::fs::write(installation.folder.join("keys/watch"), key).unwrap();
+    let conf = installation.folder.join("service.conf");
+    let before = std::fs::read_to_string(&conf).unwrap();
+    std::fs::write(&conf, format!("{before}watch.address = {orders}\n")).unwrap();
+    let _child = installation.start();
+    let rung = || {
+        let log = std::fs::read_to_string(installation.folder.join("log")).unwrap();
+        log.matches("risk.eventsBehind").count()
+    };
+    // No event has come yet, so every signal is unknown.
+    for _ in 0..300 {
+        if rung() > 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(rung(), 1);
+    // The work runs again, and the same alarm stays quiet for a while.
+    tokio::time::sleep(std::time::Duration::from_secs(12)).await;
+    assert_eq!(rung(), 1);
+    assert_eq!(
+        db.ask("SELECT count(*) FROM risk.kit_records WHERE kind = 'denied'"),
+        "0"
+    );
 }
 
 // Verifies: ARC-004.

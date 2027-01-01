@@ -5,7 +5,7 @@
 //! the ends that time brings. Each may run again and at the same time elsewhere.
 
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_flow::{Boundary, Moment};
+use kit_flow::{Boundary, Moment, Round};
 use kit_ids::{ConversationId, PartyId};
 
 use crate::content::kind_of;
@@ -166,11 +166,13 @@ impl<P: Ports> SupportModule<P> {
             })
         })
         .await?;
-        self.sweep_calls(ctx).await?;
-        self.sweep_notices(ctx).await?;
-        self.tell_rejected(ctx).await?;
-        self.sweep_complaints(ctx, &settings).await?;
-        self.alert_late(ctx, &settings).await
+        let mut round = Round::new();
+        round.note(self.sweep_calls(ctx).await);
+        round.note(self.sweep_notices(ctx).await);
+        round.note(self.tell_rejected(ctx).await);
+        round.note(self.sweep_complaints(ctx, &settings).await);
+        round.note(self.alert_late(ctx, &settings).await);
+        round.end()
     }
 
     async fn tell_rejected(&self, ctx: &mut Context) -> Result<(), Fault> {

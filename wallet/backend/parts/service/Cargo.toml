@@ -31,6 +31,7 @@ kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-jobs = { path = "../../kit/jobs" }
 kit-money = { path = "../../kit/money" }
@@ -60,13 +61,13 @@ standing = { path = "../standing", features = ["testing"] }
 kit-telemetry = { path = "../../kit/telemetry" }
 connectors = { path = "../../modules/connectors" }
 consent = { path = "../../modules/consent" }
+identity = { path = "../../modules/identity" }
 movement = { path = "../../modules/movement" }
 parties = { path = "../../modules/parties" }
 settlement = { path = "../../modules/settlement" }
 wallets = { path = "../../modules/wallets" }
 risk = { path = "../../modules/risk" }
 proofs = { path = "../../../proofs" }
-kit-flow = { path = "../../kit/flow" }
 kit-record = { path = "../../kit/record" }
 kit-testdb = { path = "../../kit/testdb" }
 testdata = { path = "../../tools/testdata" }

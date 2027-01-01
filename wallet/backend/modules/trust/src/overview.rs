@@ -113,10 +113,10 @@ impl<P: Ports> TrustModule<P> {
                 Point::Notifications => Some(plain(request.notifications_off == Some(true))),
                 wanted => {
                     let (ports, limit) = (Arc::clone(&self.ports), self.timing.point);
-                    asked.spawn(async move {
+                    asked.spawn(P::beside(async move {
                         let said = timeout(limit, ports.attention(party, device, wanted)).await;
                         (place, said.ok().flatten())
-                    });
+                    }));
                     None
                 }
             };

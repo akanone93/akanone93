@@ -6,6 +6,7 @@ accounts	service	make_papers	account.RequestStatement	10 s	15 min	statements and
 accounts	service	begin_monthly	account.RequestStatement	1 h	26 h	monthly statements are not begun
 accounts	service	expire_papers	account.RequestStatement	1 h	26 h	old papers stay open
 accounts	service	prepare_older	account.RequestStatement	1 min	1 h	older entries of linked accounts do not come
+risk	risk	keep_up	risk.DecideCase	10 s	10 min	payments on hold are not decided in time, and warnings of fraud come late
 transfers	service	run_schedules	transfer.CreateSchedule	1 min	1 h	scheduled transfers are not sent
 transfers	service	expire_requests	transfer.CreateRequest	10 min	6 h	old requests for money stay open
 transfers	service	lapse_recalls	transfer.RequestRecall	10 min	6 h	recalls without an answer stay open
@@ -46,12 +47,32 @@ marketplace	service	settle_referrals	market.PutOffer	10 min	26 h	rewards for ref
 marketplace	service	suspend_overdue	market.DecidePartner	1 h	26 h	partners without a review go on
 marketplace	service	wind_down	market.Close	1 h	26 h	ended partners keep open payments
 onboarding	service	sweep	onboarding.SubmitStep	10 s	1 h	registrations and closings do not go on
+trust	service	resume	trust.ReportFraud	2 s	1 min	a stop, a report or an own protection does not reach every part
 support	service	sweep	support.ListCases	10 s	15 min	answers and deadlines of complaints are missed
 insights	service	sync_due	insight.Recalculate	10 min	26 h	overviews of spending are old
 insights	service	sweep	insight.Recalculate	10 min	6 h	deleted analyses stay longer than promised
 operations	staff	tick	ops.GetSystemState	5 s	15 min	waiting changes of staff are not carried out
+operations	staff	send_probe	ops.GetSystemState	10 s	15 min	nobody notices that money does not move
 reporting	staff	run_due	report.RequestReport	1 min	1 h	reports are not made or sent
 reporting	staff	expire	report.RequestReport	1 h	26 h	old files stay longer than allowed
 consent	people	sweep	consent.StartPrivacyRequest	1 min	6 h	expired consents and privacy requests stay open
 configuration	staff	activate_due	config.Activate	1 s	15 min	a planned release does not start
 messages	service	deliver	message.Send	1 s	5 min	nobody is told of payments and of signs of danger
+transfers	service	credit_returns	transfer.RequestRecall	10 min	6 h	money that came back is not credited
+transfers	service	send_network_recalls	transfer.RequestRecall	1 min	1 h	a recall does not reach the network
+payments	service	notice_bills	payment.SetAutoPay	10 min	26 h	an automatic payment comes without its notice
+payments	service	remind	payment.SaveBiller	10 min	26 h	reminders of bills do not come
+payments	service	measure_billers	payment.ListBillers	10 min	6 h	a biller that fails is still offered
+payments	service	end_mandates	payment.CancelAutoPay	1 min	1 h	an ended automatic payment could still be taken
+payments	service	collect_payments	payment.ListPurchases	1 min	1 h	a bought token or the receipt of a bill does not come
+payments	service	settle_purchases	payment.ListPurchases	1 min	1 h	a paid bill still shows as open
+support	service	dispute_sweep	support.OpenDispute	10 s	15 min	disputes stand still and miss their dates
+support	service	deliver_next	support.SendMessage	10 s	15 min	messages do not reach the desk
+support	service	scan_next	support.UploadFile	10 s	15 min	files of customers stay closed
+support	service	assist_next	support.SendMessage	2 s	5 min	nobody answers a question
+messages	service	remove_old	message.ListInbox	1 h	26 h	None; old messages are kept longer than allowed
+insights	service	renew_all	insight.GetForecast	6 h	26 h	forecasts and tips are old
+insights	service	check_forecasts	insight.GetQuality	6 h	26 h	None; wrong forecasts are not noticed
+reach	service	check_access_gaps	reach.GetAccessMeasures	6 h	26 h	None; who is left out is not noticed
+configuration	staff	check_calendar	config.Activate	1 h	6 h	business days of the next year are unknown
+staff	staff	follow_time	staff.EndAssignment	30 s	10 min	None; rights and emergency access that ended go on

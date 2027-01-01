@@ -5,6 +5,7 @@
 //! refuses.
 
 mod asked;
+mod bell;
 mod chosen;
 mod keys;
 mod news;

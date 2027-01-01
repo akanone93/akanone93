@@ -272,10 +272,10 @@ impl<P: Ports> TrustModule<P> {
             let id = MovementId::from_bytes(bytes).map_err(|_| Fault::invalid("movementIds"))?;
             let ports = Arc::clone(&self.ports);
             let limit = self.timing.question;
-            calls.spawn(async move {
+            calls.spawn(P::beside(async move {
                 let found = timeout(limit, ports.payment(id)).await;
                 (bytes, found.ok().flatten())
-            });
+            }));
         }
         let mut found = Vec::new();
         while let Some(call) = calls.join_next().await {

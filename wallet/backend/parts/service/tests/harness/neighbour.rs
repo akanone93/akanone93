@@ -60,7 +60,7 @@ impl Audit for Unrecorded {
     }
 }
 
-/// What `messages` and the job of `onboarding` may ask about a person without one, and no more
+/// What `messages` and the jobs of `onboarding` and `trust` may ask without a person, and no more
 /// (`ARC-088`).
 const PURPOSES: &str = "instances 1\n\
     party.GetMasked messages message.Send 6000 \
@@ -71,7 +71,9 @@ const PURPOSES: &str = "instances 1\n\
     party.GetMasked onboarding onboarding.SubmitStep 6000 \
     party.partyId,party.kind,party.state,party.level\n\
     party.SetLevel onboarding onboarding.SubmitStep 6000 partyId,level\n\
-    consent.Give onboarding onboarding.SubmitStep 6000 record\n";
+    consent.Give onboarding onboarding.SubmitStep 6000 record\n\
+    risk.SetProtection trust trust.ReportFraud 6000 effectiveFrom\n\
+    identity.EndSession trust trust.ReportFraud 6000 ended\n";
 
 /// One part that runs in the test itself.
 pub struct Neighbour {

@@ -81,6 +81,7 @@ async fn order(tx: &mut Tx<'_>, party: PartyId) -> Result<Option<(i64, Protectio
     let (trusted, above, also) = scope(tx, party).await?;
     let wait = u64::try_from(chosen.now.wait).map_err(|_| Fault::Damaged("wait"))?;
     let order = ProtectionOrder {
+        version: u64::try_from(version).map_err(|_| Fault::Damaged("version"))?,
         party,
         trusted,
         above,

@@ -108,7 +108,24 @@ impl OnWork {
         WORK.scope(self, work).await
     }
 
-    fn now() -> Option<Self> {
+    /// Takes the work in hand into a task of its own. Without this the new task has none, and
+    /// whatever it asks is not sent.
+    pub fn taken_along<F>(work: F) -> impl Future<Output = F::Output> + Send + 'static
+    where
+        F: Future + Send + 'static,
+    {
+        let held = Self::now();
+        async move {
+            match held {
+                Some(held) => held.during(work).await,
+                None => work.await,
+            }
+        }
+    }
+
+    /// The work in hand, for work that leaves its task.
+    #[must_use]
+    pub fn now() -> Option<Self> {
         WORK.try_with(Clone::clone).ok()
     }
 }

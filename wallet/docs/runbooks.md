@@ -38,6 +38,11 @@ An alert that needs no action is removed, not muted.
 | `lending.lenderTermsDiffer` | No new loans of this lender | Compare the terms with the contract; release them with four eyes | [lending](modules/lending.md) |
 | `lending.cancellationMismatch` | A borrower who withdrew still sees the loan | Compare what was given back with what was paid out | [lending](modules/lending.md) |
 | `lending.productNotAllowed` | A loan product is not offered; running loans go on | Compare the product of the release with what the country allows (`loans.yearlyCostMax`, `loans.coolingOffDays`); release a corrected version | [lending](modules/lending.md) |
+| `risk.eventsBehind` | Payments that look new or unusual wait for a person or are refused more often, because every signal counts as unknown | Look whether the events of `movement` and the others arrive (`events.notDelivered` of their programs); repeat what is missing and change no rule | [risk](modules/risk.md) |
+| `risk.signalsDiffer` | Decisions may rest on wrong counts | Compare the signals named in the log with the events of these parties; if the store of `risk` was changed by hand, call security | [risk](modules/risk.md) |
+| `risk.decisionsDiffer` | Decisions may have been forged | Call security at once: a decision does not follow from its stored facts | [risk](modules/risk.md) |
+| `risk.surge` | Far more payments than usual are stopped | Open the rules with the most hits in `risk`; return to the release before only with two persons | [risk](modules/risk.md) |
+| `risk.fraudReportDue` | None for customers; the report to the authority is due | Open the confirmed cases with a deadline and send the report through `reporting` | [risk](modules/risk.md) |
 | `merchants.card_amount_differs` | A shop is paid another amount than the card was charged | Stop the payout of this sale; compare with the processor | [merchants](modules/merchants.md) |
 | `merchants.merchant_work_waits` | Notices or payouts of a shop wait | Look which part does not answer | [merchants](modules/merchants.md) |
 

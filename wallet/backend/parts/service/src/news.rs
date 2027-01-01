@@ -11,6 +11,7 @@ use std::sync::Arc;
 use kit_contract::{EntityRef, Wire as _};
 use kit_db::{Cause, Context, DbError, Owner};
 use kit_events::News;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{
     CalendarDate, CaseId, FraudReportId, Instant, MovementId, PartnerId, PartyId, QuoteId,
     RelationId,
@@ -141,6 +142,11 @@ pub(crate) fn to_accounts(module: Arc<Live<accounts::AccountModule>>) -> Arc<dyn
             }
             let relation = EntityRef::parse(fact.word("relationId")?).ok()?;
             let cause = Cause::event("party.relationEnded");
+            Boundaries::default().step_boundary(Boundary::new(
+                "accounts.news",
+                "relation",
+                Moment::BeforeChange,
+            ));
             let done = ctx.transaction_boxed(cause, |tx| {
                 let (module, relation) = (&module, &relation);
                 Box::pin(async move {
