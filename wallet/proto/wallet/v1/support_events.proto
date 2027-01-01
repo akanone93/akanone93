@@ -58,6 +58,8 @@ message SupportComplaintEscalated {
   uint32 level = 2;
   // Reason. Type: code.
   string reason_code = 3;
+  // Party id. Type: pty_.
+  string party_id = 4;
 }
 
 // support.disputeOpened: Dispute created.

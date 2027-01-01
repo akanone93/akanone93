@@ -10,6 +10,7 @@
   "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
   "data": {
     "cardId": "crd_01m8qedc00e008000000000001",
-    "trackingState": "sent"
+    "trackingState": "sent",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

@@ -234,8 +234,11 @@ impl World {
             "cell.id = {CELL}\ncell.environment = test\nserver.listen = {}\n\
              server.health = {}\nserver.shutdownGrace = 5s\ndatabase.address = 127.0.0.1:1\n\
              database.name = {name}\ncertificates.folder = {place}/certificates\n\
-             keys.folder = {place}/keys\n{orders}",
+             keys.folder = {place}/keys\n{orders}institution = ins_01jv000000e008000000000001\n\
+             events.receivers = messages {}\n",
             free(),
+            free(),
+            // Nobody listens there.
             free(),
         );
         for (of, module) in ["ledger", "wallets", "pricing", "settlement"]

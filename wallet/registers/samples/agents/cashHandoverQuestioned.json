@@ -10,6 +10,8 @@
   "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
   "data": {
     "movementId": "mov_01m8qedc00e008000000000001",
-    "outletId": "agt_01m8qedc00e008000000000001"
+    "outletId": "agt_01m8qedc00e008000000000001",
+    "partyId": "pty_01m8qedc00e008000000000009",
+    "agentId": "pty_01m8qedc00e008000000000008"
   }
 }

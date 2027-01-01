@@ -14,7 +14,11 @@ kit_db::module!(
 );
 
 // No register names a subscriber of these events.
-kit_events::published!(PricingEvent: source = "pricing-limits", module = Storage, subscribers = []);
+kit_events::published!(PricingEvent: source = "pricing-limits", module = Storage, subscribers = [
+    "messages" => [
+        "pricing.ownLimitChanged.v1",
+    ],
+]);
 
 /// Writes each event in the transaction of the change that it tells.
 pub struct EventOutbox;

@@ -219,6 +219,7 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let event = SupportEvent::ComplaintEscalated(SupportComplaintEscalated {
             complaint_id: id,
+            party_id: party_of(row.party)?,
             level: 2,
             reason_code: request.reason_code.clone(),
         });

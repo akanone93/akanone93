@@ -17,6 +17,9 @@
       "currencyCode": "ETB",
       "minorUnits": "12000"
     },
-    "method": "qr_static"
+    "method": "qr_static",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

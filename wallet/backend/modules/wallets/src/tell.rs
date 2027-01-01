@@ -13,7 +13,15 @@ kit_db::module!(
 );
 
 // No register names a subscriber of these events.
-kit_events::published!(WalletEvent: source = "wallets", module = Storage, subscribers = []);
+kit_events::published!(WalletEvent: source = "wallets", module = Storage, subscribers = [
+    "messages" => [
+        "wallet.opened.v1",
+        "wallet.statusChanged.v1",
+        "wallet.closed.v1",
+        "wallet.dormancyNear.v1",
+        "wallet.becameDormant.v1",
+    ],
+]);
 
 /// Writes each event in the transaction of the change that it tells.
 pub struct EventOutbox;

@@ -15,6 +15,7 @@
       "currencyCode": "ETB",
       "minorUnits": "10000"
     },
-    "reasonCode": "funds"
+    "reasonCode": "funds",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

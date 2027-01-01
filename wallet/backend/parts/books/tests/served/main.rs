@@ -30,9 +30,13 @@ mod harness;
 mod watch;
 mod world;
 
-use kit_contract::{Module, Value};
-use pricing_limits::{Cell as _, Surroundings as _};
+use kit_contract::{Code, Module, Value};
+use kit_db::Cause;
+use kit_ids::{Instant, PartyId, WalletId};
+use pricing_limits::{Cell as _, PricingEvent, Surroundings as _};
 use serde_json::json;
+use settlement::{SettlementEvent, SettlementPayoutAccountChanged};
+use wallets::WalletEvent;
 
 use world::{KEY, OTHER_KEY, RACE_KEY, Running, THIRD_KEY, World, lists};
 
@@ -277,6 +281,55 @@ async fn batches_are_told_and_no_account_ends_without_the_owner(world: &World) {
     assert!([0, 403].contains(&stranger.0), "{stranger:?}");
 }
 
+// Verifies: ARC-106, MSG-001.
+async fn what_happens_to_wallets_limits_and_batches_goes_to_messages(world: &World) {
+    let party = PartyId::parse("pty_01m8qedc00e008000000000009").unwrap();
+    let wallet = WalletId::parse("wal_01m8qedc00e008000000000009").unwrap();
+    let code = |text: &str| Code::parse(text).unwrap();
+    let closed = WalletEvent::Closed(wallets::WalletClosed {
+        wallet_id: wallet,
+        party_id: Some(party),
+        reason_code: code("by_owner"),
+    });
+    let limit = PricingEvent::OwnLimitChanged(pricing_limits::PricingOwnLimitChanged {
+        party_id: party,
+        group: code("transfers"),
+        start_time: Instant::parse("2027-01-01T00:00:00.000Z").unwrap(),
+    });
+    let account = SettlementEvent::PayoutAccountChanged(SettlementPayoutAccountChanged {
+        counterparty: code("mer_01m8qedc00e008000000000001"),
+        party_id: party,
+        destination_id: code("dst-1"),
+        state: settlement::SettlementDestinationState::Ended,
+        usable_from: None,
+    });
+    // Written as the program writes them: with its own sign-in.
+    let mut context = world.db.context("engine", "stf_1");
+    let written = context.transaction(Cause::operation("wallet.Close"), async |tx| {
+        kit_events::write(tx, wallet, &closed).await?;
+        kit_events::write(tx, party, &limit).await?;
+        kit_events::write(tx, party, &account).await?;
+        Ok::<_, kit_db::DbError>(())
+    });
+    written.await.unwrap();
+    // Nobody listens, so each is tried and kept: none is lost, and none counts as delivered.
+    for schema in ["wallet", "pricing", "settlement"] {
+        let question = format!(
+            "SELECT string_agg(concat_ws(' ', subscriber, attempts > 0, passed, wanted), ';')
+             FROM {schema}.kit_deliveries"
+        );
+        let mut state = String::new();
+        for _ in 0..100 {
+            state = world.db.ask(&question);
+            if state.contains(" t ") {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        assert_eq!(state, "messages t 0 1", "{schema}");
+    }
+}
+
 // The watch signs in under one name for the whole server, so one test has it.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_modules_of_the_engine_answer_over_the_network() {
@@ -287,5 +340,6 @@ async fn the_modules_of_the_engine_answer_over_the_network() {
     no_wallet_is_opened_on_the_word_of_a_program(&world).await;
     limits_are_told_to_the_modules_of_the_list(&world).await;
     batches_are_told_and_no_account_ends_without_the_owner(&world).await;
+    what_happens_to_wallets_limits_and_batches_goes_to_messages(&world).await;
     a_stop_order_holds_every_module(&world).await;
 }

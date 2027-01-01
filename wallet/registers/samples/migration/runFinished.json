@@ -17,9 +17,7 @@
         "objectType": "person",
         "read": 1,
         "valid": 1,
-        "created": 1,
-        "skipped": 0,
-        "rejected": 0
+        "created": 1
       }
     ]
   }

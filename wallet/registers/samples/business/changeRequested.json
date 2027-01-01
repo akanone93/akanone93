@@ -12,6 +12,9 @@
     "companyId": "biz_01jv000000e00800000000000a",
     "changeId": "01923f8e-7c1a-7000-8000-000000000001",
     "kind": "BUSINESS_CHANGE_KIND_RULES",
-    "effectiveAt": "2026-12-01T09:15:04.120Z"
+    "effectiveAt": "2026-12-01T09:15:04.120Z",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

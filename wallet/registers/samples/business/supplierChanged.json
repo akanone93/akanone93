@@ -11,6 +11,9 @@
   "data": {
     "companyId": "biz_01jv000000e00800000000000a",
     "supplierId": "01923f8e-7c1a-7000-8000-000000000001",
-    "state": "BUSINESS_SUPPLIER_STATE_ACTIVE"
+    "state": "BUSINESS_SUPPLIER_STATE_ACTIVE",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

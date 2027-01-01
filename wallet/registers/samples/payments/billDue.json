@@ -14,6 +14,7 @@
       "currencyCode": "ETB",
       "minorUnits": "42000"
     },
-    "dueDate": "2026-12-04"
+    "dueDate": "2026-12-04",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

@@ -13,6 +13,9 @@
     "amount": {
       "currencyCode": "XAF",
       "minorUnits": "5000"
-    }
+    },
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

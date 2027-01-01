@@ -13,6 +13,9 @@
     "oldState": "active",
     "newState": "suspended",
     "reasonCode": "risk_case",
-    "terms": "delayed"
+    "terms": "delayed",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

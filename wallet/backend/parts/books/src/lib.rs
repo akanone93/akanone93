@@ -104,7 +104,7 @@ impl Books {
     /// # Errors
     /// What keeps a module from serving.
     pub async fn serve(
-        self,
+        mut self,
         made: Made,
         database: Database,
         random: Arc<dyn Random>,
@@ -126,6 +126,18 @@ impl Books {
         self.ledger
             .check(ledger::Storage, &database, random.as_ref(), &queries)
             .await?;
+        // What happens to wallets, limits and batches is told while they are served. The ledger
+        // has no receiver.
+        let alerts = |common: &Common, module| common.alerts(module, &random);
+        let told = alerts(&self.wallets, Module::Wallets)?;
+        self.wallets
+            .delivers::<wallets::WalletEvent>(&database, &told)?;
+        let told = alerts(&self.pricing, Module::PricingLimits)?;
+        self.pricing
+            .delivers::<pricing_limits::PricingEvent>(&database, &told)?;
+        let told = alerts(&self.settlement, Module::Settlement)?;
+        self.settlement
+            .delivers::<settlement::SettlementEvent>(&database, &told)?;
         let (books, pockets) = (Arc::new(ledger), Arc::new(NativeWallets::new(wallets)));
         let (pricing, batches) = (Arc::new(pricing), Arc::new(settlement));
         let ledger = Offer {

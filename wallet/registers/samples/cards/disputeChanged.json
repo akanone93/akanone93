@@ -15,6 +15,7 @@
       "currencyCode": "XAF",
       "minorUnits": "2500"
     },
-    "state": "raised"
+    "state": "raised",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

@@ -358,6 +358,10 @@ async fn half_four_fifths_and_the_whole_time_are_seen_also_while_waiting() {
     world.sweep().await;
     assert_eq!(world.column("state || level"), "escalated2");
     assert_eq!(world.told("complaintEscalated"), "1");
+    let told =
+        "SELECT count(*) FROM support.kit_outbox WHERE kind = 'support.complaintEscalated.v1'
+        AND data::jsonb->>'partyId' LIKE 'pty\\_%'";
+    assert_eq!(world.db.ask(told), "1");
     assert_eq!(
         world.stub.state().alerts[2..],
         [Alert::ComplaintsOverdue(1)]

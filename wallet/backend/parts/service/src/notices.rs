@@ -28,6 +28,9 @@ const ROLES: [(&str, &str); 11] = [
     ("eligiblePartyIds", "approver"),
 ];
 
+/// The two sides of a relation; the one side can also be an outlet, which nobody tells.
+const SIDES: [(&str, &str); 2] = [("fromRef", "holder"), ("toRef", "other")];
+
 /// A field with a person whose name may be shown, and its place.
 const NAMES: [(&str, &str); 4] = [
     ("trustedPartyId", "trusted_party"),
@@ -105,6 +108,12 @@ fn persons(data: &Value) -> Option<Vec<(String, PartyId)>> {
             found.push((role.to_owned(), PartyId::parse(id.as_str()?).ok()?));
         }
     }
+    for (key, role) in SIDES {
+        let side = data.get(key).and_then(Value::as_str);
+        if let Some(Ok(person)) = side.map(PartyId::parse) {
+            found.push((role.to_owned(), person));
+        }
+    }
     Some(found)
 }
 
@@ -126,7 +135,7 @@ fn values(
             ..empty(name)?
         })
     };
-    for (key, name) in NAMES {
+    for (key, name) in NAMES.into_iter().chain(SIDES) {
         let party_id = facts.get(key).and_then(Value::as_str);
         if let Some(party_id) = party_id.and_then(|id| PartyId::parse(id).ok()) {
             let party_id = Some(party_id);
@@ -372,6 +381,22 @@ mod tests {
         let persons: Vec<String> = told.persons.iter().map(|(_, id)| id.to_string()).collect();
         assert_eq!(persons, [PERSON, other]);
         assert!(told.persons.iter().all(|(role, _)| role == "owner"));
+    }
+
+    // Verifies: MSG-001, PTY-033.
+    #[test]
+    fn both_persons_of_a_relation_are_told_and_an_outlet_is_not() {
+        let other = "pty_01jv000000e00800000000000g";
+        let roles = |to: &str| {
+            let data = json!({"relationId": "rel_01jv000000e00800000000000b", "fromRef": PERSON,
+                "toRef": to, "kind": "PARTY_RELATION_KIND_ACTS_FOR"});
+            let told = told("parties", "party", "relationAdded", &data).unwrap();
+            let roles = told.persons.iter().map(|(role, id)| format!("{role} {id}"));
+            roles.collect::<Vec<_>>()
+        };
+        let holder = format!("holder {PERSON}");
+        assert_eq!(roles(other), [holder.clone(), format!("other {other}")]);
+        assert_eq!(roles("agt_01jv000000e00800000000000g"), [holder]);
     }
 
     // Verifies: MSG-001.

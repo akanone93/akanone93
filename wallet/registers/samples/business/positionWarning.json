@@ -12,6 +12,9 @@
     "companyId": "biz_01jv000000e00800000000000a",
     "walletId": "wal_01jv000000e00800000000000a",
     "date": "2026-12-01",
-    "scenario": "BUSINESS_SCENARIO_LATE"
+    "scenario": "BUSINESS_SCENARIO_LATE",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

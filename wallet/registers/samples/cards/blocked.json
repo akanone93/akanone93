@@ -11,6 +11,7 @@
   "data": {
     "cardId": "crd_01m8qedc00e008000000000001",
     "reason": "risk",
-    "state": "CARD_STATE_BLOCKED"
+    "state": "CARD_STATE_BLOCKED",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

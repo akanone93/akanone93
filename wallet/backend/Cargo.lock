@@ -309,6 +309,7 @@ dependencies = [
  "configuration",
  "kit-contract",
  "kit-db",
+ "kit-events",
  "kit-flow",
  "kit-ids",
  "kit-money",

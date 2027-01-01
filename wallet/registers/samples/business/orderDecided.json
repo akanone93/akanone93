@@ -10,6 +10,9 @@
   "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
   "data": {
     "orderId": "01923f8e-7c1a-7000-8000-000000000001",
-    "outcome": "BUSINESS_ORDER_STATE_APPROVED"
+    "outcome": "BUSINESS_ORDER_STATE_APPROVED",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

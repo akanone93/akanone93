@@ -12,6 +12,7 @@
     "id": "pty_01jv000000e00800000000000a",
     "oldState": "active",
     "newState": "suspended",
-    "reasonCode": "risk_case"
+    "reasonCode": "risk_case",
+    "agentId": "pty_01m8qedc00e008000000000009"
   }
 }

@@ -377,7 +377,7 @@ sequenceDiagram
 | `support.complaintReceived` | Registered | Complaint ID, party ID, number, category, date of answer |
 | `support.complaintDelayed` | Intermediate notice due | Complaint ID, party ID, number, date of answer, reason code |
 | `support.complaintAnswered` | Answer released | Complaint ID, party ID, number, outcome |
-| `support.complaintEscalated` | Time passed or raised | Complaint ID, level, reason code |
+| `support.complaintEscalated` | Time passed or raised | Complaint ID, level, reason code, party ID |
 | `support.disputeOpened` | Dispute created | Dispute ID, party ID, movement ID, kind, amount |
 | `support.disputeDecided` | Result approved | Dispute ID, party ID, result, amount, reason code |
 | `support.conversationReplied` | Staff or assistant answered | Conversation ID, party ID |

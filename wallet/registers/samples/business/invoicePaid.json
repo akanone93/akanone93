@@ -18,6 +18,9 @@
       "currencyCode": "XAF",
       "minorUnits": "100"
     },
-    "movementId": "mov_01jv000000e00800000000000a"
+    "movementId": "mov_01jv000000e00800000000000a",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

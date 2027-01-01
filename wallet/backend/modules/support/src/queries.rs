@@ -169,7 +169,7 @@ kit_db::queries! {
     write MarkTried = "queries/mark_tried.sql": (&'a [i64], &'a [i64], &'a [RowId]) -> ();
     write MarkLate = "queries/mark_late.sql": (&'a [RowId]) -> ();
     write MarkOverdue = "queries/mark_overdue.sql": (&'a [RowId]) -> ();
-    take PassTime = "queries/pass_time.sql": () -> (RowId);
+    take PassTime = "queries/pass_time.sql": () -> (RowId, RowId);
     take DelayNotices = "queries/delay_notices.sql": (i64) -> (RowId, RowId, String, At, String);
     write EndWaiting = "queries/end_waiting.sql": (i64) -> ();
     write CloseAnswered = "queries/close_answered.sql": () -> ();

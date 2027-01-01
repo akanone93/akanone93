@@ -12,6 +12,9 @@
     "merchantId": "mer_01m8qedc00e008000000000001",
     "kind": "micro",
     "category": "5411",
-    "settlementTerms": "delayed"
+    "settlementTerms": "delayed",
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

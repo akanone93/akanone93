@@ -11,6 +11,7 @@
   "data": {
     "cardId": "crd_01m8qedc00e008000000000001",
     "newCardId": "crd_01m8qedc00e008000000000002",
-    "reason": "damaged"
+    "reason": "damaged",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

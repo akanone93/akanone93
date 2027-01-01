@@ -12,6 +12,7 @@
     "cardId": "crd_01m8qedc00e008000000000001",
     "holderKind": "phone",
     "name": "sample_wallet",
-    "state": "active"
+    "state": "active",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

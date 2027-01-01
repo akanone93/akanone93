@@ -51,6 +51,8 @@ kit_contract::message! {
         level: u32,
         /// Reason.
         reason_code: kit_contract::Code,
+        /// Party id.
+        party_id: kit_ids::PartyId,
     }
     /// `support.disputeOpened`: Dispute created.
     pub struct SupportDisputeOpened {

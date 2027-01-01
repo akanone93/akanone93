@@ -7,8 +7,8 @@ WITH passed AS (
     WHERE id IN (SELECT c.id FROM support.complaint AS c
         WHERE NOT c.done AND c.overdue_at IS NULL AND c.due <= transaction_timestamp()
         ORDER BY c.id LIMIT 100 FOR UPDATE SKIP LOCKED)
-    RETURNING id),
+    RETURNING id, party_id),
 queued AS (
     INSERT INTO support.case_outbox (complaint_id, kind, priority, reason)
     SELECT p.id, 'queue', 'critical', 'time' FROM passed AS p)
-SELECT p.id FROM passed AS p
+SELECT p.id, p.party_id FROM passed AS p

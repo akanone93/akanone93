@@ -52,10 +52,11 @@ impl<P: Ports> SupportModule<P> {
         ));
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
-                for (row,) in tx.take::<PassTime>(()).await? {
+                for (row, party) in tx.take::<PassTime>(()).await? {
                     let id = complaint_id(row)?;
                     let event = SupportEvent::ComplaintEscalated(SupportComplaintEscalated {
                         complaint_id: id,
+                        party_id: party_of(party)?,
                         level: 2,
                         reason_code: code("time")?,
                     });

@@ -15,6 +15,9 @@
     "amount": {
       "currencyCode": "ETB",
       "minorUnits": "4000"
-    }
+    },
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

@@ -12,6 +12,9 @@
     "fileId": "blk_01jv000000e00800000000000a",
     "goodCount": 9,
     "warningCount": 1,
-    "faultyCount": 2
+    "faultyCount": 2,
+    "partyIds": [
+      "pty_01m8qedc00e008000000000009"
+    ]
   }
 }

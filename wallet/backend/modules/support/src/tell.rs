@@ -14,6 +14,7 @@ kit_events::published!(SupportEvent: source = "support", module = crate::Storage
         "support.complaintReceived.v1",
         "support.complaintDelayed.v1",
         "support.complaintAnswered.v1",
+        "support.complaintEscalated.v1",
         "support.disputeOpened.v1",
         "support.disputeDecided.v1",
         "support.conversationReplied.v1",

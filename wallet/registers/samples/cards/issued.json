@@ -11,6 +11,7 @@
   "data": {
     "cardId": "crd_01m8qedc00e008000000000001",
     "kind": "CARD_KIND_WALLET",
-    "form": "CARD_FORM_VIRTUAL"
+    "form": "CARD_FORM_VIRTUAL",
+    "partyId": "pty_01m8qedc00e008000000000009"
   }
 }

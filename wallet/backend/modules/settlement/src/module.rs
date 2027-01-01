@@ -33,7 +33,13 @@ macro_rules! rows {
 }
 pub(crate) use rows;
 
-kit_events::published!(SettlementEvent: source = "settlement", module = Storage, subscribers = []);
+kit_events::published!(SettlementEvent: source = "settlement", module = Storage, subscribers = [
+    "messages" => [
+        "settlement.batchPaid.v1",
+        "settlement.batchFailed.v1",
+        "settlement.payoutAccountChanged.v1",
+    ],
+]);
 
 /// The module over its database and the parts around it.
 pub struct SettlementModule<O> {

@@ -15,6 +15,7 @@
     "amount": {
       "currencyCode": "XAF",
       "minorUnits": "5000"
-    }
+    },
+    "agentId": "pty_01m8qedc00e008000000000009"
   }
 }
