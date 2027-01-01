@@ -524,6 +524,7 @@ Merchant applications and queue `merchant_review`, names and categories, restric
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A result of `support` that gives the customer money of the merchant (`reversal`, `refund`, `return`, `chargeback`) is lost for the merchant; `refused`, `delivered` and `adjustment`, which the institution itself pays, are won. A result of another name is not taken and comes again | Money that the institution gives is no finding against the shop, and unknown is never a yes | `MER-081`, `parts/service/src/news.rs` |
 | `merchant.GetOwnMerchant` answers the merchant that the caller acts for, after the same check of rights as `GetMerchant` | The portal learns its merchant from the session and never from an address, so no page can be opened for another | — |
 | Payments by card and from other networks are booked with one type, `merchant_payment_in` | The merchant sees one kind of incoming payment with fee, tax and net, whatever the payer used | — |
 | Refunds take `2210` before `2200`; a payer at another bank is refunded through the network of the payment | The merchant keeps its own wallet free and the money returns where it came from | Definition of `refund` |

@@ -164,3 +164,55 @@ async fn add_item(ctx: &mut Context) {
         Ok(1)
     );
 }
+
+/// Passes every connection on for as long as it is asked.
+async fn pass_on(listener: TcpListener, server: u16) {
+    let mut open = tokio::task::JoinSet::new();
+    loop {
+        let (mut client, _) = listener.accept().await.unwrap();
+        open.spawn(async move {
+            let mut server = TcpStream::connect(("127.0.0.1", server)).await.unwrap();
+            // Whoever leaves first ends both; that is no finding here.
+            let _ = tokio::io::copy_bidirectional(&mut client, &mut server).await;
+        });
+    }
+}
+
+// Verifies: ARC-014 (F). Fault: F-12. The databases of one institution refuse every connection:
+// its work ends as surely not done, the other institution notices nothing, and the first goes on
+// by itself once its database is back. The latency under load is measured on the reference
+// installation, not here.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refused_connections_of_one_institution_leave_the_other_alone() {
+    let (ours, theirs) = (migrated().await, migrated().await);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let (refused, kept) = (
+        ours.open_at(port, "part_one", LIMITS),
+        theirs.open("part_one"),
+    );
+    let (mut down, mut up) = (context(&refused), context(&kept));
+    let failing = async {
+        for _ in 0..20 {
+            let done = complete(&mut down, &ours, None).await;
+            assert_eq!(done, Err(DbError::Unavailable));
+        }
+    };
+    let working = async {
+        add_item(&mut up).await;
+        for _ in 0..50 {
+            let change = async |tx: &mut Tx<'_>| tx.run::<ChangeItem>((id(1), 1)).await;
+            assert_eq!(up.transaction(COMPLETE, change).await, Ok(1));
+        }
+    };
+    tokio::join!(failing, working);
+    assert_eq!(theirs.ask("SELECT amount FROM sample.items"), "51");
+    assert_eq!(traces(&ours), "0|0|0|0");
+    let back = TcpListener::bind(("127.0.0.1", port)).await.unwrap();
+    tokio::select! {
+        () = pass_on(back, ours.port()) => unreachable!(),
+        done = complete(&mut down, &ours, None) => assert_eq!(done, Ok(3)),
+    }
+    assert_eq!(traces(&ours), "1|1|1|1");
+}

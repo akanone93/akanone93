@@ -174,6 +174,36 @@ async fn a_silent_provider_is_asked_before_another_one_gets_the_text() {
     assert_eq!(deliveries(&world), "sms:failed:unclear sms:handed_over");
 }
 
+// Verifies: MSG-015, MSG-016, MSG-019 (F). Fault: F-38.
+#[tokio::test]
+async fn while_one_provider_is_silent_each_message_arrives_once_by_the_other() {
+    let (world, party, _) = one(&[Sms]).await;
+    for event in ["evt_2", "evt_3"] {
+        more(&world, event, party).await;
+    }
+    let [_, silent, other] = &world.providers[..] else {
+        unreachable!()
+    };
+    silent.sends.lock().unwrap().extend([const { None }; 20]);
+    for _ in 0..60 {
+        silent.states.lock().unwrap().push_back(Answer::Unclear);
+    }
+    for _ in 0..24 {
+        world.deliver().await;
+        world.pass_time();
+    }
+    let taken = |line: &crate::world::Line| {
+        let all = line.taken.lock().unwrap();
+        let keys: std::collections::BTreeSet<_> = all.iter().map(|t| t.0.clone()).collect();
+        (all.len(), keys.len())
+    };
+    // No text went to the silent one twice, and the other took each message once.
+    let (sent, different) = taken(silent);
+    assert_eq!(sent, different);
+    assert_eq!(taken(other), (3, 3));
+    assert_eq!(world.count("delivery WHERE state = 'handed_over'"), "3");
+}
+
 // Verifies: MSG-015.
 #[tokio::test]
 async fn attempts_grow_apart_and_end_in_a_failed_message() {

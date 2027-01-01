@@ -51,6 +51,7 @@ mod statements;
 mod targets;
 mod tell;
 
+pub use checks::usable;
 pub use evidence::{Signed, behaviour_hash};
 pub use interface::*;
 pub use module::ConnectorModule;

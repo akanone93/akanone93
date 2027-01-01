@@ -32,6 +32,9 @@ pub(crate) fn schema(kind: &str) -> Option<Value> {
         "message_rules" => include_str!("../schemas/message_rules.json"),
         "releases" => include_str!("../schemas/releases.json"),
         "terms" => include_str!("../schemas/terms.json"),
+        "connectors" => include_str!("../schemas/connectors.json"),
+        "reports" => include_str!("../schemas/reports.json"),
+        "help" => include_str!("../schemas/help.json"),
         _ => return None,
     };
     serde_json::from_str(text).ok()
@@ -96,6 +99,8 @@ fn object(
     for (name, member) in members {
         match known.and_then(|k| k.get(name)).or(other) {
             Some(Value::Bool(false)) | None => found.push(join(path, name)),
+            // The content is checked by the module that owns it.
+            Some(Value::Bool(true)) => {}
             Some(rule) => visit(rule, member, &join(path, name), found),
         }
     }

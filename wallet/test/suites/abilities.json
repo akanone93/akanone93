@@ -29,11 +29,11 @@
   ],
   "wallet/registers/calls/merchants.tsv": [
     "d04fecc1068b204e",
-    "c8d3f7c026602be7"
+    "9a85d2cc9bc7d111"
   ],
   "wallet/registers/calls/movement.tsv": [
     "8c94084db0970b79",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/calls/onboarding.tsv": [
     "69d59b5e2fbd143f",
@@ -57,7 +57,7 @@
   ],
   "wallet/registers/calls/settlement.tsv": [
     "fee141f7df06db8c",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/calls/transfers.tsv": [
     "b910b0db54b07153",
@@ -69,7 +69,7 @@
   ],
   "wallet/registers/calls/wallets.tsv": [
     "df7f07ea50352549",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/api.crates": [
     "664480d1f8927621",
@@ -85,7 +85,7 @@
   ],
   "wallet/registers/parts/connector-sample.crates": [
     "f5f3993f2c5f7f58",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/connector.crates": [
     "5bc8a49bda33a3ed",
@@ -97,7 +97,7 @@
   ],
   "wallet/registers/parts/events.tsv": [
     "95ccdee49300df67",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/guard.crates": [
     "e6e7ddf28fd282da",
@@ -109,7 +109,7 @@
   ],
   "wallet/registers/parts/jobs.tsv": [
     "fbe553a018f2f70c",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/people.crates": [
     "b31e63988abbd87e",
@@ -125,19 +125,19 @@
   ],
   "wallet/registers/parts/ports.tsv": [
     "e2be577c1d5aedf6",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/risk.crates": [
     "b0a0f697b6b6a5b0",
     "518398d6f34d2e38"
   ],
   "wallet/registers/parts/service.crates": [
-    "590b0ae3fb47c9f8",
-    "8ca4e6783268a97a"
+    "52e708e6dd59cb8c",
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/silent.tsv": [
     "84e5b65617eb4fa5",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/staff-access.crates": [
     "2ce0e7387d612d29",
@@ -148,12 +148,12 @@
     "30ed08aeec056e98"
   ],
   "wallet/registers/parts/unanswered.tsv": [
-    "ce62abab4de296d8",
-    "8ca4e6783268a97a"
+    "55aaeb676d992c9e",
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/unstarted.tsv": [
-    "1f986458f88c5ffd",
-    "8ca4e6783268a97a"
+    "9c1b61c14ef6b7cf",
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/parts/worker.crates": [
     "168a892ddf7b2f75",
@@ -181,11 +181,11 @@
   ],
   "wallet/registers/rights/connectors.json": [
     "b91e046a23f19771",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/consent.json": [
     "eb3af0f1318c3843",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/guard.json": [
     "d5a21b62996f254c",
@@ -201,7 +201,7 @@
   ],
   "wallet/registers/rights/ledger.json": [
     "7f06049af24653f9",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/lending.json": [
     "a50c1f426ba9f634",
@@ -213,11 +213,11 @@
   ],
   "wallet/registers/rights/merchants.json": [
     "f89ac162eeb12eb3",
-    "c8d3f7c026602be7"
+    "9a85d2cc9bc7d111"
   ],
   "wallet/registers/rights/messages.json": [
     "926fb8519e2a9a88",
-    "815706c3038c1807"
+    "6db2f5a5fdcbb09d"
   ],
   "wallet/registers/rights/migration.json": [
     "6a1a55f7a51814da",
@@ -225,7 +225,7 @@
   ],
   "wallet/registers/rights/movement.json": [
     "f27e368c583f1542",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/onboarding.json": [
     "a2f172ff0eb9413c",
@@ -237,7 +237,7 @@
   ],
   "wallet/registers/rights/parties.json": [
     "cc43c4f68c1abfe7",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/payments.json": [
     "03a9f04178859a03",
@@ -249,7 +249,7 @@
   ],
   "wallet/registers/rights/pricing-limits.json": [
     "2893591bc86b9a3f",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/reach.json": [
     "7f506cd5a5af1a3f",
@@ -257,7 +257,7 @@
   ],
   "wallet/registers/rights/reporting.json": [
     "852ede9d5b3bcc4e",
-    "1086d7909dcff596"
+    "26c9d72063796c30"
   ],
   "wallet/registers/rights/risk.json": [
     "abb18c2335eedecb",
@@ -269,7 +269,7 @@
   ],
   "wallet/registers/rights/settlement.json": [
     "e00c26c926928b9d",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ],
   "wallet/registers/rights/staff.json": [
     "1b775f2a961a16fe",
@@ -277,7 +277,7 @@
   ],
   "wallet/registers/rights/support.json": [
     "bed924cc23124809",
-    "794d4a0114783eb5"
+    "2bd188c1e64ac3fc"
   ],
   "wallet/registers/rights/transfers.json": [
     "6a8ca6a18f4e893a",
@@ -289,6 +289,6 @@
   ],
   "wallet/registers/rights/wallets.json": [
     "09cfe13a4175a9c8",
-    "8ca4e6783268a97a"
+    "0d0b100075e3b33f"
   ]
 }

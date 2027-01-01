@@ -88,7 +88,6 @@ support	DisputePorts	set_against
 support	DisputePorts	tell_party
 support	Ports	add_message
 support	Ports	adjustment
-support	Ports	articles
 support	Ports	assistant_answer
 support	Ports	assistant_at_institution
 support	Ports	close_ticket

@@ -69,6 +69,32 @@ async fn an_answer_from_a_released_article_is_marked_as_automatic() {
     assert_eq!(world.stub.state().asked, ["transfer_limits"]);
 }
 
+// Verifies: SCR-116.
+#[tokio::test]
+async fn nothing_personal_leaves_for_the_model_and_its_answer_is_put_together_here() {
+    let world = World::new().await;
+    world.stub.state().settings.assistant = true;
+    let question = "Why are there limits on my transfer to Abebe, +999 11 22?";
+    let start = world.start(CUSTOMER, 1, question).await.unwrap();
+    let id = start.conversation.conversation_id.to_string();
+    let mut said = good();
+    "Limits depend on your level. Nobody can lift them for [text-9999].".clone_into(&mut said.text);
+    world.stub.state().assistant = Some(said);
+    // The model names a place that it was not given: a person takes over.
+    assert_eq!(world.assist().await, Assisted::HandedOver);
+    let sent = world.stub.state().sent.join("\n");
+    assert!(sent.contains("limits") && sent.contains("[text-"), "{sent}");
+    for private in ["Abebe", "999", "11", "22"] {
+        let outside = sent.split("[text-").all(|part| {
+            let rest = part.split_once(']').map_or(part, |(_, rest)| rest);
+            !rest.contains(private)
+        });
+        assert!(outside, "{private}: {sent}");
+    }
+    let got = world.get(CUSTOMER, &id).await.unwrap();
+    assert_eq!(got.messages.len(), 1);
+}
+
 // Verifies: SUP-025, SUP-026, SUP-027.
 #[tokio::test]
 async fn an_answer_that_is_not_sound_is_discarded() {

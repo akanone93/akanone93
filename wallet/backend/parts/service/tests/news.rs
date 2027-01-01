@@ -129,6 +129,21 @@ fn status(number: u8, state: &str) -> Value {
     )
 }
 
+fn dispute(number: u8, what: &str) -> Value {
+    let id = "dsp_01jv000000e00800000000000j";
+    let data = json!({"disputeId": id, "partyId": PERSON, "kind": "not_received",
+        "movementId": "mov_01jv000000e00800000000000h", "reasonCode": "not_shown",
+        "result": "SUPPORT_RESULT_REFUND",
+        "amount": {"currencyCode": "ETB", "minorUnits": "500"}});
+    event(
+        Module::Support,
+        number,
+        &format!("support.dispute{what}"),
+        id,
+        &data,
+    )
+}
+
 fn relation(kind: &str, to: &str) -> Value {
     let data = json!({"relationId": RELATION, "kind": format!("PARTY_RELATION_KIND_{kind}"),
         "fromRef": PERSON, "toRef": to});
@@ -249,6 +264,20 @@ async fn insights_hears_the_end_of_its_own_consent_and_of_no_other() {
     );
 }
 
+// Verifies: ARC-106, RPT-056. An erasure heard twice is one, and it does not wait for a job.
+#[tokio::test(flavor = "multi_thread")]
+async fn reporting_forgets_a_person_whose_data_is_erased() {
+    let own = start(Module::Reporting, reporting::MIGRATIONS, "report").await;
+    let data = json!({"partyId": PERSON, "certificateId": RECORD});
+    let erased = event(Module::Consent, 1, "consent.dataErased", PERSON, &data);
+    let gone = || own.db.ask("SELECT count(*) FROM report.erased");
+    assert_eq!(gone(), "0");
+    for _ in 0..2 {
+        assert_eq!(own.send(Module::Consent, &erased).await, Some(200));
+        assert_eq!(gone(), "1");
+    }
+}
+
 // Verifies: ARC-106, MKT-036.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_marketplace_asks_consent_while_it_takes_a_withdrawal() {
@@ -283,7 +312,7 @@ async fn the_marketplace_asks_consent_while_it_takes_a_withdrawal() {
     assert!(asked.iter().all(|one| one["partyId"] == PERSON));
 }
 
-// Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077.
+// Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077, MER-080, MER-081, MER-084.
 #[tokio::test(flavor = "multi_thread")]
 async fn every_other_module_takes_what_its_document_names() {
     let shop = "shp_01jv000000e00800000000000e";
@@ -346,7 +375,11 @@ async fn every_other_module_takes_what_its_document_names() {
             Module::Business,
             business::MIGRATIONS,
             "business",
-            vec![(Module::Parties, relation("BUSINESS_USER_OF", PERSON))],
+            vec![
+                (Module::Parties, relation("BUSINESS_USER_OF", PERSON)),
+                (Module::Parties, status(2, "restricted")),
+                (Module::Parties, status(3, "active")),
+            ],
         ),
         (
             Module::Merchants,
@@ -356,6 +389,9 @@ async fn every_other_module_takes_what_its_document_names() {
                 (Module::Onboarding, refused),
                 (Module::Parties, relation("CASHIER_OF", shop)),
                 (Module::Identity, removed),
+                (Module::Parties, status(4, "restricted")),
+                (Module::Support, dispute(5, "Opened")),
+                (Module::Support, dispute(6, "Decided")),
             ],
         ),
         (
@@ -380,7 +416,11 @@ async fn every_other_module_takes_what_its_document_names() {
                 "{module:?} {event}"
             );
         }
-        assert_eq!(own.noted(), events.len().to_string(), "{module:?}");
+        // The inbox keeps the last number of each subject.
+        let mut subjects: Vec<_> = events.iter().map(|(_, e)| e["subject"].as_str()).collect();
+        subjects.sort_unstable();
+        subjects.dedup();
+        assert_eq!(own.noted(), subjects.len().to_string(), "{module:?}");
     }
 }
 

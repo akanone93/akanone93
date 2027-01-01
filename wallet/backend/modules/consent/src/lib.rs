@@ -52,7 +52,9 @@ kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage
         "consent.expired.v1",
         "consent.privacyRequestReceived.v1",
         "consent.privacyRequestFinished.v1",
+        "consent.dataErased.v1",
     ],
+    "reporting" => ["consent.dataErased.v1"],
 ]);
 
 /// The migrations of the module.

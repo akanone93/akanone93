@@ -16,6 +16,7 @@ workspace = true
 agents = { path = "../../modules/agents" }
 cards = { path = "../../modules/cards" }
 configuration = { path = "../../modules/configuration" }
+connectors = { path = "../../modules/connectors" }
 jiff = { version = "~1.1", default-features = false, features = ["std"] }
 kit-contract = { path = "../../kit/contract" }
 kit-ids = { path = "../../kit/ids" }
@@ -26,5 +27,7 @@ merchants = { path = "../../modules/merchants" }
 messages = { path = "../../modules/messages" }
 payments = { path = "../../modules/payments" }
 reach = { path = "../../modules/reach" }
+reporting = { path = "../../modules/reporting" }
 savings = { path = "../../modules/savings" }
+support = { path = "../../modules/support" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

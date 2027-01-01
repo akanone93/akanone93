@@ -8,7 +8,9 @@
 //! accepts, the other can use. Without a document nobody is taken on and nothing is offered.
 
 mod billers;
+mod help;
 mod loans;
+mod reports;
 
 use std::collections::BTreeSet;
 
@@ -28,7 +30,9 @@ use reach::texts::Approved;
 use serde_json::Value;
 
 pub use billers::{billers, languages};
+pub use help::help;
 pub use loans::{Loans, loans};
+pub use reports::reports;
 
 /// The value of a code that the interface knows.
 macro_rules! known {
@@ -479,6 +483,12 @@ pub fn unusable(all: &Documents) -> Vec<&'static str> {
         ("message_rules", rules(all).is_ok()),
         ("releases", approved(all).is_ok()),
         (terms::KIND, terms::Terms::of(all).is_some()),
+        ("reports", reports(all).is_ok()),
+        ("help", help(all).is_ok()),
+        (
+            "connectors",
+            documents(all, "connectors").all(|(name, one)| connectors::usable(one, name)),
+        ),
     ];
     let wrong = tried.into_iter().filter(|(_, usable)| !usable);
     wrong.map(|(kind, _)| kind).collect()

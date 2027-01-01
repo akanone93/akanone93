@@ -3626,6 +3626,7 @@ dependencies = [
  "agents",
  "cards",
  "configuration",
+ "connectors",
  "jiff",
  "kit-contract",
  "kit-ids",
@@ -3636,8 +3637,10 @@ dependencies = [
  "messages",
  "payments",
  "reach",
+ "reporting",
  "savings",
  "serde_json",
+ "support",
 ]
 
 [[package]]

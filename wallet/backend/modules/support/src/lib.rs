@@ -28,6 +28,7 @@ mod dispute_sweep;
 mod editors;
 mod fault;
 mod help;
+mod hidden;
 mod hours;
 mod interface;
 mod module;

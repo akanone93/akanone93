@@ -263,6 +263,13 @@ async fn serving() -> (World, Arc<Reader>, Configuration) {
 }
 
 async fn serving_in(environment: &'static str) -> (World, Arc<Reader>, Configuration) {
+    serving_with(environment, pack()).await
+}
+
+async fn serving_with(
+    environment: &'static str,
+    pack: configuration::values::Pack,
+) -> (World, Arc<Reader>, Configuration) {
     let world = World::in_environment(environment).await;
     world
         .run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000001', 'first', 'r', 'stf_01m8qedc00e008000000000019')")
@@ -275,7 +282,7 @@ async fn serving_in(environment: &'static str) -> (World, Arc<Reader>, Configura
     let reader = Arc::new(
         Reader::start(
             &mut ctx,
-            pack(),
+            pack,
             Arc::new(Rules("broken")),
             clock(),
             staff::trust_with(environment, std::time::Duration::ZERO),

@@ -283,12 +283,14 @@ answer. An approval of a person reaches the module only after the same answer.
 |---|---|
 | F-06 second copy gone | `kit/program/tests/copies.rs` |
 | F-08 full disk, of the tables and of the log | `modules/ledger/tests/full_disk.rs`; the alert at 80% belongs to the machine and is open |
+| F-12 databases of one institution refuse connections | `kit/db/tests/server/faults.rs`; latency under load belongs to G1 |
 | F-23 callback before the answer, F-53 guard away or refusing | `modules/movement/tests/server/sending_window.rs` |
 | F-34 clock that jumps, F-47 certificate not renewed | `kit/wire/src/sound.rs`, `kit/edge` |
 | F-37 migration interrupted | `kit/db/tests/server/migrations.rs` |
+| F-38 message provider silent | `modules/messages/tests/server/delivery.rs` |
 | F-49 file cut off | `modules/business/tests/server/files.rs` |
 
-**Without a test:** F-03 F-04 F-05 F-12 F-17 F-19 F-30 F-32 F-33 F-36 F-38 F-42 F-48 F-52 F-54 to F-60. Most need several
+**Without a test:** F-03 F-04 F-05 F-17 F-19 F-30 F-32 F-33 F-36 F-42 F-48 F-52 F-54 to F-60. Most need several
 machines (G1) or the programs of other sessions.
 
 ## Money that may not leave (MOV-112 to MOV-114, 2027-01-01)

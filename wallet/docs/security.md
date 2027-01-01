@@ -739,7 +739,7 @@ Customers lose more money through deception than through a break-in, and program
 | `SCR-113` | Before a package, image or action is used for the first time, a check **MUST** confirm that it exists at its official source under the expected publisher and that its name is not a variation of a known one. An unknown name **MUST** fail the build. | U, R | High | WIP |
 | `SCR-114` | A session that has worked on one side of a check of §7 **MUST NOT** work on the other. The note of the step names the side, and the merge rules **MUST** compare author and reviewer with it. | S, R | High | WIP |
 | `SCR-115` | A release **MUST NOT** be signed before attack programs have worked on exactly this build as in `BRC-006`, for at least the machine time of `testing.attackHours`, and every finding of class critical or high is closed. | S, R | High | SPEC |
-| `SCR-116` | A model that answers customers or staff **MUST** receive only text without personal values, **MUST** have no operation that changes anything, and its answer **MUST** be handled like text of an outsider: encoded, without links except registered ones, marked as written by a program. | S, E | High | SPEC |
+| `SCR-116` | A model that answers customers or staff **MUST** receive only text without personal values, **MUST** have no operation that changes anything, and its answer **MUST** be handled like text of an outsider: encoded, without links except registered ones, marked as written by a program. | S, E | High | WIP |
 
 ### 10.12 Signals
 

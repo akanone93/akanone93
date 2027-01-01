@@ -302,7 +302,7 @@ A card with a fee as an example:
 | `ARC-011` | A program **MUST** belong to one cell for its whole life. The cell of a request **MUST** follow from the address it arrives at and **MUST** be compared with the cell named in every statement and token; a value sent by the caller **MUST NOT** select it. | S | High | WIP |
 | `ARC-012` | A program of one cell **MUST NOT** be able to reach a program, database, key or file of another cell. A test **MUST** try it for every part and every store of the shared installation. | S | High | WIP |
 | `ARC-013` | Creating, moving, suspending and closing a cell **MUST** be done through the release line and `walletctl`, and **MUST NOT** touch another cell. | I | Medium | SPEC |
-| `ARC-014` | When a cell fails, is overloaded or is stopped, the other cells **MUST** continue within their latency targets. | F, L | High | SPEC |
+| `ARC-014` | When a cell fails, is overloaded or is stopped, the other cells **MUST** continue within their latency targets. | F, L | High | WIP |
 | `ARC-015` | Backup, restore, schema migration, export and deletion **MUST** be possible for one cell without affecting another. | I, F | High | SPEC |
 | `ARC-016` | Each institution **MUST** have the environments `test` and `live` as separate cells. Data **MUST NOT** move from `live` to `test`. | I, S | High | SPEC |
 | `ARC-017` | Where a cell has the level `shared`, the portal of the institution **MUST** show the level, and the agreement of the institution **MUST** be recorded before `live`. | E, R | Medium | SPEC |

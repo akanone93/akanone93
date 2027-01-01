@@ -16,7 +16,7 @@ use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Approval, Caller, Code, Declared, PersonalText};
 use kit_db::Cause;
 
-use crate::{Failed, World, admitted, serving};
+use crate::{Failed, World, admitted, serving, serving_with};
 
 /// Every reported item is passed; whether something is left is as given.
 struct Passed(Option<bool>);
@@ -160,6 +160,47 @@ async fn the_states_move_only_as_drawn_and_live_needs_every_item() {
         .await
         .unwrap();
     assert_eq!(all.institution.checklist.len(), 10);
+}
+
+// Verifies: CFG-114.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_institution_goes_live_with_a_law_that_no_program_reads() {
+    let base = include_bytes!("../../../../../countries/xb/pack.json");
+    let own = include_bytes!("../../../../../countries/xu/pack.json");
+    let pack = || Pack::load(own, Some(base)).unwrap();
+    let today = "2027-01-01";
+    let idle = include_str!("../../../../../registers/readers/idle.txt").lines();
+    let law = idle
+        .filter(|key| !key.starts_with('#'))
+        .find(|key| pack().on(key, today).is_some())
+        .unwrap();
+    let (mut world, _, module) = serving_with("test", pack()).await;
+    module
+        .set_up(&mut world.ctx, &setup("bank-a"))
+        .await
+        .unwrap();
+    for state in ["configuring", "testing"] {
+        let change = format!("UPDATE config.institution SET state = '{state}'");
+        world.run(true, &change).unwrap();
+    }
+    // Everything that others report is passed, so that only the pack is left.
+    let module = module.with_reports(Arc::new(Passed(Some(true))));
+    let two = [Approval::FourEyes, Approval::Reason];
+    let refused = status(&mut world, &module, State::Live, &two).await;
+    assert!(refused.contains("CHECKLIST_INCOMPLETE"), "{refused}");
+    let ask = Ask::new(op::GetInstitution::OPERATION, Caller::Staff).unwrap();
+    let allowed = Admitted::check(&ask.call().unwrap()).unwrap();
+    let shown = module
+        .get_institution(&mut world.ctx, &allowed, GetInstitutionRequest {})
+        .await
+        .unwrap();
+    let named = shown.institution.checklist.iter();
+    let named = named.filter(|i| i.state == configuration::ConfigChecklistState::Failed);
+    assert!(named.map(|i| i.item.as_str()).any(|i| i == law), "{law}");
+    assert_eq!(
+        world.db.ask("SELECT state FROM config.institution"),
+        "testing"
+    );
 }
 
 fn notice(keys: &[&str], from: &str, to: &str) -> AnnounceMaintenanceRequest {

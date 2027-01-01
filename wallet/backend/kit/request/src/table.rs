@@ -384,7 +384,12 @@ const NEWS: &[(Module, &[Module])] = &[
     (Module::Marketplace, &[Module::Consent, Module::Parties]),
     (
         Module::Merchants,
-        &[Module::Onboarding, Module::Parties, Module::Identity],
+        &[
+            Module::Onboarding,
+            Module::Parties,
+            Module::Identity,
+            Module::Support,
+        ],
     ),
     (
         Module::Onboarding,
@@ -395,6 +400,8 @@ const NEWS: &[(Module, &[Module])] = &[
     (Module::Transfers, &[Module::Movement]),
     (Module::Savings, &[Module::Parties]),
     (Module::Trust, &[Module::Risk]),
+    // `RPT-056`: who is erased leaves the reports.
+    (Module::Reporting, &[Module::Consent]),
 ];
 
 /// The modules whose events this module gets; none for most.

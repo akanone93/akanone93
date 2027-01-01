@@ -8,7 +8,7 @@
 use std::pin::Pin;
 use std::sync::Arc;
 
-use kit_contract::{EntityRef, Wire as _};
+use kit_contract::{Code, EntityRef, Wire as _};
 use kit_db::{Cause, Context, DbError, Owner};
 use kit_events::News;
 use kit_flow::{Boundaries, Boundary, Moment};
@@ -192,16 +192,27 @@ fn completed(fact: Fact<'_>) -> Option<bool> {
     }
 }
 
-/// The access of a user ends with the relation to the company (business.md §3.2).
+/// The access of a user ends with the relation to the company (business.md §3.2), and a company
+/// whose organisation is restricted orders nothing until it is so no longer (§3.1).
 pub(crate) fn to_business(module: Arc<Live<business::BusinessModule>>) -> Arc<dyn Inbox> {
     taker(business::Storage, move |ctx, fact| {
         let module = module.now();
         Box::pin(async move {
-            if fact.name != "party.relationEnded" {
-                return Some(());
+            match fact.name {
+                "party.relationEnded" => {
+                    let relation: RelationId = fact.id("relationId")?;
+                    module.relation_ended(ctx, relation).await.ok()
+                }
+                "party.statusChanged" => {
+                    let (Some(party), state) = fact.state()? else {
+                        return Some(());
+                    };
+                    // Only the state `active` ends the restriction; an unknown one begins it.
+                    let restricted = state != "active";
+                    module.party_restricted(ctx, party, restricted).await.ok()
+                }
+                _ => Some(()),
             }
-            let relation: RelationId = fact.id("relationId")?;
-            module.relation_ended(ctx, relation).await.ok()
         })
     })
 }
@@ -226,6 +237,20 @@ pub(crate) fn to_insights(module: Arc<Live<insights::InsightModule>>) -> Arc<dyn
                 _ => return Some(()),
             };
             module.consent_ended(ctx, party, record).await.ok()
+        })
+    })
+}
+
+/// A person whose data is erased leaves the reports, and their pseudonym goes with the next
+/// extract (`RPT-056`).
+pub(crate) fn to_reporting(module: Arc<reporting::ReportModule>) -> Arc<dyn Inbox> {
+    taker(reporting::Storage, move |ctx, fact| {
+        let module = module.clone();
+        Box::pin(async move {
+            if fact.name != "consent.dataErased" {
+                return Some(());
+            }
+            module.erased(ctx, fact.id("partyId")?).await.ok()
         })
     })
 }
@@ -268,8 +293,8 @@ pub(crate) fn to_marketplace(module: Arc<Live<marketplace::MarketModule>>) -> Ar
     )
 }
 
-/// The end of a registration as a merchant (`MER-003`), and of the work of a person or a device
-/// in a shop (`MER-015`).
+/// The end of a registration as a merchant (`MER-003`), of the work of a person or a device in a
+/// shop (`MER-015`), disputes (`MER-080`, `MER-081`) and a party that is restricted (`MER-084`).
 pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
     module: Arc<Live<merchants::MerchantModule<O>>>,
 ) -> Arc<dyn Inbox> {
@@ -293,6 +318,41 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
                 "identity.deviceRemoved" => {
                     let device = fact.word("deviceId")?;
                     module.device_removed(ctx, device).await.ok()
+                }
+                // Back it goes by two members of staff only (`MER-084`).
+                "party.statusChanged" => match fact.state()? {
+                    (Some(party), "restricted" | "deceased") => {
+                        let why = Code::parse("party_restricted").ok()?;
+                        let state = merchants::MerchantState::Suspended;
+                        module.party_restricted(ctx, party, state, &why).await.ok()
+                    }
+                    _ => Some(()),
+                },
+                "support.disputeOpened" => {
+                    let amount = fact.data.get("amount")?.get("minorUnits")?;
+                    let dispute = merchants::Disputed {
+                        dispute: fact.word("disputeId")?.to_owned(),
+                        movement: fact.id("movementId")?,
+                        reason: fact.word("kind")?.to_owned(),
+                        amount: amount.as_str()?.parse().ok()?,
+                        deadline: None,
+                    };
+                    module.dispute_opened(ctx, &dispute).await.ok()
+                }
+                "support.disputeDecided" => {
+                    // Money that the institution itself gives is no finding against the shop.
+                    let won = match fact.word("result")? {
+                        "SUPPORT_RESULT_REFUSED"
+                        | "SUPPORT_RESULT_DELIVERED"
+                        | "SUPPORT_RESULT_ADJUSTMENT" => true,
+                        "SUPPORT_RESULT_REVERSAL"
+                        | "SUPPORT_RESULT_REFUND"
+                        | "SUPPORT_RESULT_RETURN"
+                        | "SUPPORT_RESULT_CHARGEBACK" => false,
+                        _ => return None,
+                    };
+                    let dispute = fact.word("disputeId")?;
+                    module.dispute_decided(ctx, dispute, won).await.ok()
                 }
                 _ => Some(()),
             }
@@ -459,6 +519,10 @@ pub(crate) fn to_messages(module: Arc<messages::MessageModule>, day: Day) -> Arc
     asking(messages::Storage, "message.Send", move |ctx, fact| {
         let (module, day) = (module.clone(), day.clone());
         Box::pin(async move {
+            // Values and addresses of an erased person go, the proof stays (`MSG-051`).
+            if fact.name == "consent.dataErased" {
+                return module.erase_party(ctx, fact.id("partyId")?).await.ok();
+            }
             let happening = crate::notices::happening(fact.news, &*day)?;
             module.take_event(ctx, &happening).await.ok()?;
             Some(())

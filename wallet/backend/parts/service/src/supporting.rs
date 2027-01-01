@@ -47,6 +47,8 @@ pub(crate) struct Settled {
     pub(crate) net: Arc<Net>,
     pub(crate) alerts: Alerts,
     pub(crate) languages: Vec<Language>,
+    /// The help of the release, in every language.
+    pub(crate) articles: Vec<support::Article>,
 }
 
 /// The alarm for staff. It names no person; the case itself stands in the portal.
@@ -80,6 +82,14 @@ impl support::Ports for Settled {
 
     fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
         ready(Some(self.languages.clone()))
+    }
+
+    fn articles(
+        &self,
+        language: &Language,
+    ) -> impl Future<Output = Option<Vec<support::Article>>> + Send {
+        let own = self.articles.iter().filter(|one| one.language == *language);
+        ready(Some(own.cloned().collect()))
     }
 
     fn alert(&self, alert: Alert) -> impl Future<Output = Option<()>> + Send {

@@ -778,6 +778,7 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| Only the state `active` of the organisation ends its restriction; every other one, also an unknown one, begins it. The right itself stays with `parties`, whose `CheckRight` asks the state of both sides each time | An event is news and never an order | §3.1, `parts/service/src/news.rs` |
 | The order and its votes live in this module; `movement` receives one final `movement.DecideApproval` | The company rules with several approvers belong here; the engine needs only yes or no | Change `movement` to hold the rules |
 | Matching rules are combined by maximum, not chosen by order | No user can weaken a rule by adding another | Decision record |
 | Without a matching rule two approvers are needed | Missing configuration must not make payment easier | Decision record |

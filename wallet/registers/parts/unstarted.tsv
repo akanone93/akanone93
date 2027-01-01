@@ -5,9 +5,12 @@
 # source. A line may go; a new one is a decision.
 accounts	categorised
 accounts	letter_paid
+accounts	linked
 accounts	mini_lines
 accounts	remove_closed
+accounts	seen
 accounts	source_status
+agents	advance
 agents	close_party
 agents	complaint
 agents	first_used
@@ -25,7 +28,6 @@ business	line_reported
 business	mandate_confirmed
 business	mandate_ended
 business	order_finished
-business	party_restricted
 business	payment_changed
 business	software_call
 cards	close
@@ -44,6 +46,7 @@ connectors	recover
 connectors	restored
 connectors	send_due
 connectors	send_files
+connectors	stop
 connectors	watch_credentials
 consent	end_receiver
 consent	erase
@@ -58,6 +61,7 @@ identity	stop_arrived
 insights	admit_rules
 insights	consent_given
 insights	renew
+insights	sync
 ledger	chain_head
 ledger	check_proof
 ledger	check_waiting_proofs
@@ -66,6 +70,7 @@ ledger	hand_roots
 ledger	seal_delay
 ledger	seal_next
 ledger	set_busy
+ledger	step
 ledger	verify_seal
 lending	follow_batch
 lending	follow_party
@@ -86,16 +91,13 @@ marketplace	registered_through
 marketplace	report_health
 merchants	claim
 merchants	close_party
-merchants	dispute_decided
-merchants	dispute_opened
 merchants	movement_ended
 merchants	obligations
-merchants	party_restricted
 merchants	shop_call
 messages	add_push_address
 messages	check_domains
-messages	erase_party
 messages	remove_push_address
+messages	run
 messages	send_email_code
 messages	work_campaigns
 migration	change_mode
@@ -112,6 +114,7 @@ movement	unknown_queue
 onboarding	applicant_of
 onboarding	record_result
 operations	adjustment_report
+operations	run
 parties	drop_erased_keys
 parties	maintain
 parties	note_legal_hold
@@ -144,9 +147,11 @@ reach	settle_leaving
 reach	tell_fallback
 reach	translation_missing
 reporting	apply
+reporting	compare
 reporting	covered
 reporting	obligations
 reporting	resend
+reporting	schedule
 reporting	totals
 reporting	watch
 reporting	yearly_statements
@@ -168,6 +173,7 @@ savings	payment_completed
 savings	payment_returned
 savings	post_interest
 savings	recalculate_interest
+settlement	compare
 settlement	contradicted
 settlement	crossed
 settlement	cut_off
@@ -245,4 +251,3 @@ wallets	transfer
 wallets	unclaimed_failed
 wallets	unclaimed_returned
 wallets	watch
-wallets	write_pack

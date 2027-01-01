@@ -20,6 +20,7 @@ kit_events::published!(SupportEvent: source = "support", module = crate::Storage
         "support.conversationReplied.v1",
         "support.callbackMissed.v1",
     ],
+    "merchants" => ["support.disputeOpened.v1", "support.disputeDecided.v1"],
 ]);
 
 /// Staff answered: told in the same transaction as the answer.

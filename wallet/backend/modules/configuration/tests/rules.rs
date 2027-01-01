@@ -28,7 +28,7 @@ fn found(documents: &Documents) -> Vec<String> {
     own.map(text).collect()
 }
 
-// `CFG-114` as far as the check goes: it names every key without a reader and refuses no release.
+// Verifies: CFG-114 (U). The check names every key without a reader and refuses no release.
 #[test]
 fn a_value_that_no_program_reads_is_named_as_without_effect() {
     let pack = Pack::read(PACK.as_bytes()).unwrap();

@@ -1,0 +1,152 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "dataSet": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 100
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 100
+    },
+    "grouping": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 100
+    },
+    "period": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year",
+        "range"
+      ]
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "csv",
+          "xlsx",
+          "pdf",
+          "xml"
+        ]
+      },
+      "maxItems": 4
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "xml"
+            ]
+          },
+          "root": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "row": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "format",
+          "root",
+          "row"
+        ]
+      },
+      "maxItems": 4
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "open",
+        "confidential",
+        "secret"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "area": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "receivers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "maxItems": 100
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "management",
+        "financial",
+        "regulatory",
+        "suspicious"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "version",
+    "dataSet",
+    "columns",
+    "period",
+    "formats",
+    "class",
+    "owner",
+    "area",
+    "kind"
+  ]
+}

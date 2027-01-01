@@ -64,6 +64,8 @@ pub(crate) struct State {
     pub(crate) assistant: Option<Said>,
     /// Sources of the last question.
     pub(crate) asked: Vec<String>,
+    /// The question and the history as they left.
+    pub(crate) sent: Vec<String>,
     pub(crate) callbacks: Vec<String>,
     pub(crate) languages: Vec<&'static str>,
     /// Whether `configuration` answers about planned work.
@@ -235,6 +237,9 @@ impl Ports for Stub {
             .iter()
             .map(|s| s.code.to_string())
             .collect();
+        state.sent = vec![question.question.to_owned()];
+        let history = question.history.iter().map(|(_, text)| text.clone());
+        state.sent.extend(history);
         let said = state.assistant.clone();
         ready(said.map(|s| AssistantAnswer::Answered {
             text: s.text,
@@ -559,6 +564,7 @@ impl World {
             at_institution: Some(true),
             assistant: None,
             asked: Vec::new(),
+            sent: Vec::new(),
             callbacks: Vec::new(),
             languages: vec!["en"],
             planned: true,

@@ -419,6 +419,33 @@ pub(crate) fn findings(
     found
 }
 
+/// Whether a signed document of this name can become a registration at all: it says the same as
+/// its manifest, and its settings, limits, addresses and senders pass. What needs the register of
+/// data, the texts or the tested build is checked when the connector is registered.
+#[must_use]
+pub fn usable(document: &Value, name: &str) -> bool {
+    let manifest = part(document, "manifest");
+    let same = |field: &str| {
+        let said = text(document, field);
+        !said.is_empty() && said == text(manifest, field)
+    };
+    let types = || list(document, "types").iter().filter_map(Value::as_str);
+    let offers = list(manifest, "types").iter().map(|t| text(t, "type"));
+    text(document, "connector_id") == name
+        && same("version")
+        && same("build_id")
+        && types().next().is_some()
+        && same_set(types(), offers)
+        && crate::settings::valid(
+            part(manifest, "settings_schema"),
+            part(document, "settings"),
+        )
+        && crate::settings::limits_within(part(document, "limits"))
+        && sender_proven(document)
+        && declared(document)
+        && addresses(document).is_ok()
+}
+
 /// Addresses are complete, without wildcard, and private ones marked (`WLT-1617`).
 pub(crate) fn addresses(document: &Value) -> Result<(), ConnectorError> {
     let all = list(part(document, "manifest"), "addresses");

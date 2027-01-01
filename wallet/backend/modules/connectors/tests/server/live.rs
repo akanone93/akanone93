@@ -88,6 +88,38 @@ async fn without_two_signatures_over_exactly_these_documents_nothing_changes() {
     assert_eq!(in_use(&world), "-");
 }
 
+// Verifies: CFG-115 (U), CNX-101.
+#[test]
+fn a_document_of_a_connector_fits_its_format_and_says_what_its_manifest_says() {
+    let good = document(&registration("net-a"), ConnectorUse::Active);
+    let mut found = Vec::new();
+    configuration::checks::shape("connectors", "net-a", &good, &mut found);
+    assert!(found.is_empty(), "{found:?}");
+    assert!(connectors::usable(&good, "net-a"));
+    assert!(!connectors::usable(&good, "net-b"));
+    let changes: [Change; 6] = [
+        |d| d["version"] = json!("1.4.1"),
+        |d| d["types"] = json!([]),
+        |d| d["settings"]["unknown"] = json!(1),
+        |d| d["limits"] = json!({"connector.timeout": 1}),
+        |d| d["callback_sender"]["signed_parts"] = json!(["body"]),
+        |d| d["manifest"]["addresses"][0]["host"] = json!("*.example.org"),
+    ];
+    for (number, change) in changes.iter().enumerate() {
+        let mut bad = good.clone();
+        change(&mut bad);
+        assert!(!connectors::usable(&bad, "net-a"), "change {number}");
+    }
+    // A credential has no place in the document.
+    let mut bad = good;
+    bad["password"] = json!("x");
+    configuration::checks::shape("connectors", "net-a", &bad, &mut found);
+    assert!(
+        found.iter().any(|f| f.place.ends_with("password")),
+        "{found:?}"
+    );
+}
+
 // Verifies: CNX-101, CNX-006.
 #[tokio::test]
 async fn each_failed_check_of_the_document_refuses_the_release() {

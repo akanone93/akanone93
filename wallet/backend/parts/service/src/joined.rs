@@ -316,7 +316,8 @@ pub(crate) async fn support(
         .await?;
     let register = include_str!("../../../../registers/settings/support.json");
     let (keys, random_of, database_of) = (keys.clone(), random.clone(), database.clone());
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
         let sealed = support::Keys::new(&keys.mark, &keys.seal)
             .ok_or(StartFault::Keys("the keys of the module"))?;
         Ok(support::SupportModule::new(
@@ -325,6 +326,7 @@ pub(crate) async fn support(
                 net: around.net.clone(),
                 alerts: around.alerts.clone(),
                 languages: crate::supporting::languages(chosen)?,
+                articles: rulings::help(release.all())?,
             }),
             sealed,
             Arc::new(SystemClock),
@@ -332,6 +334,7 @@ pub(crate) async fn support(
             database_of.clone(),
         ))
     })?;
+    let module = Arc::new(module);
     let alerts = around.alerts;
     common.delivers::<support::SupportEvent>(&database, &alerts)?;
     let jobs = common.jobs(Module::Support, &database, &alerts, &random);

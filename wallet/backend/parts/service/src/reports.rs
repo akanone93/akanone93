@@ -16,7 +16,7 @@ use kit_money::{Currency, Money};
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
-use standing::{Chosen, Live};
+use standing::{Chosen, House, Live};
 
 use crate::around::Around;
 use reporting::{
@@ -186,9 +186,14 @@ pub(crate) async fn serve(
     let fault = || StartFault::Keys("the keys of the module");
     let absent = Arc::new(Absent);
     let register = include_str!("../../../../registers/settings/reporting.json");
-    let told = around.live(register, |_, chosen, house| {
-        settings(chosen, house.currency)
+    let told = around.live_released(register, |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
+        Ok(Settings {
+            definitions: rulings::reports(release.all())?,
+            ..settings(chosen, house.currency)?
+        })
     })?;
+    let told = Arc::new(told);
     let module = Arc::new(ReportModule::new(Outside {
         clock: Arc::new(SystemClock),
         random: random.clone(),
@@ -207,6 +212,8 @@ pub(crate) async fn serve(
     }));
     let alerts = around.alerts;
     common.delivers::<reporting::ReportEvent>(&database, &alerts)?;
+    let inbox = crate::news::to_reporting(module.clone());
+    common.receives(Module::Reporting, &database, inbox);
     let jobs = common.jobs(Module::Reporting, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;
         run_due => |ctx| {

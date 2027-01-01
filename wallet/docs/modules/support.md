@@ -575,6 +575,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Shares of other institutions are rounded down for each payment, and are taken from what the institution bears after recalls | A claim above the share would be refused by the other side | New requirement |
 | Money that a recall brings back above the loss that is left is set against the refund by the institution, never taken from the customer | `SUP-097/a`: the customer keeps the refund | New requirement |
 | The claim of another institution must name the payment, and that institution must have sent it; otherwise it is not found. One claim for each payment, a new one only after a refusal | The register must not tell who is a customer here | New requirement |
+| A language model gets only words that the released articles of the question use; every other word and everything with a digit leaves as a placeholder `[text-0]`, also where the model runs at the institution. The values are put back here, before the answer is judged; an answer that names an unknown place is discarded | `SCR-116`: nobody can list every name, so what is not known to be harmless stays | — |
 
 ## 15. Dispute kinds
 

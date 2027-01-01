@@ -1,0 +1,128 @@
+{
+  "type": "object",
+  "properties": {
+    "connector_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "use": {
+      "type": "string",
+      "enum": [
+        "active",
+        "prepared"
+      ]
+    },
+    "program": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "gate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 35
+    },
+    "build_id": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "maxItems": 30
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "callback_sender": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "supplier": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "maxItems": 100
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "maxItems": 50
+    },
+    "hours": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "maxItems": 50
+    },
+    "largest_amounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "maxItems": 50
+    },
+    "register_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "maxItems": 200
+    },
+    "translations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "maxItems": 2000
+    }
+  },
+  "required": [
+    "connector_id",
+    "use",
+    "program",
+    "gate",
+    "version",
+    "build_id",
+    "types",
+    "manifest"
+  ]
+}

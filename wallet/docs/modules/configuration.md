@@ -320,8 +320,8 @@ sequenceDiagram
 | `CFG-111` | If a new snapshot cannot be loaded, or a change event is lost, repeated or late, then the process **MUST** keep the last valid snapshot, retry until it has the current snapshot number, alert on failure and never go back to an older one. | F, P | High | WIP |
 | `CFG-112` | A process **MUST NOT** start to serve with a missing or invalid snapshot of an institution it serves; it **MUST** say which document and check fail. | F, U | High | WIP |
 | `CFG-113` | Every key of a country pack, every setting and every kind of document **MUST** have a reader in a program, and a test in which a changed value changes what the system does. The build **MUST** fail on one that lacks either. | U, I | High | WIP |
-| `CFG-114` | While a key has no reader, `config.Validate` **MUST** name it as without effect, and an institution **MUST NOT** change to `live` with a pack that states a value for it. | U, S | High | SPEC |
-| `CFG-115` | Every kind of §15 **MUST** have a written format, a check by its owner module, a trial where prices, limits or decisions follow from it, and a form in the operations portal. A release **MUST NOT** need a file written by hand. | U, E | High | SPEC |
+| `CFG-114` | While a key has no reader, `config.Validate` **MUST** name it as without effect, and an institution **MUST NOT** change to `live` with a pack that states a value for it. | U, S | High | WIP |
+| `CFG-115` | Every kind of §15 **MUST** have a written format, a check by its owner module, a trial where prices, limits or decisions follow from it, and a form in the operations portal. A release **MUST NOT** need a file written by hand. | U, E | High | WIP |
 | `CFG-116` | The software release **MUST** carry a complete, signed set of first documents for each test country: fees, limits, products, roles, message rules, texts and report calendar. A cell from `walletctl cell create` **MUST** carry out a transfer, a loan and a card payment with this set alone. | E | Medium | SPEC |
 
 ## 6. Operations
@@ -505,6 +505,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | The documents of `fees`, `commission`, `limits` and `rates` have a schema here; pricing-limits reads them, and an adapter here carries its word to the hook, because pricing-limits may not depend on this module (cycle through `movement`) | One owner of each rule | - |
 | A product names its movement types (only defined ones), channels, segments, at most one `limits` and one `fees` document by name, and `open`; what it does not name it does not allow, and without `open: true` it is closed | A reference to nothing and a default that opens are refused | `products.json`, `CFG-035` |
 | A part that takes its snapshot over the wire checks every release as from the database; the evidence carries `not_before`, the preparer and the members with their authors | The check needs all that was signed and who may not sign | `wire.rs`, `CFG-047` |
+| The format of a kind may leave a part open with `additionalProperties: true`; the module that owns the kind then checks this part before a release can start. `connectors` leaves manifest, settings and limits open | The settings of each connector have a schema of their own in its manifest (`CFG-115`) | — |
 
 ## 15. Kinds of documents
 

@@ -174,7 +174,11 @@ fn calls(text: &str, name: &str) -> bool {
         let mark = format!("{before}{name}");
         let all = text.match_indices(&mark);
         let mut rest = all.map(|(at, _)| text.split_at(at.saturating_add(mark.len())).1);
-        rest.any(|rest| word(rest).is_empty())
+        // `sync::watch::channel` names a module and `self.watch` a field: neither calls it.
+        rest.any(|rest| {
+            let called = rest.starts_with('(') || *before == "::" && !rest.starts_with("::");
+            word(rest).is_empty() && called
+        })
     })
 }
 

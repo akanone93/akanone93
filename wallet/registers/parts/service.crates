@@ -22,6 +22,7 @@ cfg_if
 chacha20
 cmov
 configuration
+connectors
 connectrpc
 const_oid
 cpufeatures

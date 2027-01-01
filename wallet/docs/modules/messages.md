@@ -372,6 +372,7 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The values and addresses of a person go with the event `consent.dataErased`; the proof of what was sent stays | `consent` alone knows when the last period has ended | `MSG-051`, `parts/service/src/news.rs` |
 | The message stores key, values and party IDs and is rendered on reading | The `core` database holds no names; the hash proves what was sent | §2.1 |
 | Codes to numbers without a party are sent within the request | The number need not be stored anywhere | `MSG-048` |
 | Push counts as delivered only when the app reports it | Providers confirm only acceptance | `message.pushWait` |
