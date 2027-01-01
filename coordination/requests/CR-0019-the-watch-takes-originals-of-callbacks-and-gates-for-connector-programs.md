@@ -24,6 +24,11 @@
 3. For a file that is delivered as a notice (`webhook-generic`) the gate adds `webhook-id`, `webhook-timestamp` and
    `webhook-signature` (Ed25519) over the three joined by dots, with two signatures while a key is exchanged (`ARC-073`).
 
+Added 2027-01-01, after the first two connectors ran as programs: a connector speaks `GateService.Exchange` and
+`GetState` as JSON over ConnectRPC with mutual TLS; identities are `connector-<id>` and `gate-<id>`; `written` must always be
+written out, because a missing field would read as "nothing was sent". `Exchange` names no target and carries no stream, so
+that a connector of the type `file_delivery` cannot send a file yet.
+
 ## Not asked
 
 No change in `callback` or in the connectors except the client of your interface, which W-CORE writes.
