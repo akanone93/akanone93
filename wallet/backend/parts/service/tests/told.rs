@@ -40,6 +40,7 @@ use kit_testdb::TestDb;
 use neighbour::Neighbour;
 use serde_json::json;
 
+const LOAN: &str = "lon_01jv000000e00800000000000k";
 const PERSON: &str = "pty_01jv000000e00800000000000a";
 const UNREACHED: &str = "pty_01jv000000e00800000000000b";
 const NUMBER: &str = "+15550100199";
@@ -97,7 +98,10 @@ fn pack(installation: &Installation) -> Pack {
     let pack = json!({"release": release, "languages": ["en"], "words": {"en": words},
         "texts": {"message.cash_in_done.inbox": text("You received {money}, {reference}."),
             "message.cash_in_done.push": text("You received money."),
-            "message.cash_in_done.sms": text("You received {money}, {reference}.")}})
+            "message.cash_in_done.sms": text("You received {money}, {reference}."),
+            "message.loan_overdue.inbox": text("{money} is overdue, {reference}."),
+            "message.loan_overdue.push": text("A payment is overdue."),
+            "message.loan_overdue.sms": text("{money} is overdue, {reference}.")}})
     .to_string();
     let random = SystemRandom::new();
     let pair = EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap();
@@ -189,6 +193,10 @@ async fn a_person_is_told_once_by_a_rule_and_a_text_of_the_release() {
     let rules = json!({"rules": [{"templateKey": "cash_in_done", "events": [], "to": "owner",
         "senders": ["agents"], "topic": "money", "category": "payment", "off": "no",
         "channels": ["push", "sms_after_push"], "placeholders": [
+            {"name": "money", "type": "money"}, {"name": "reference", "type": "text"}]},
+        {"templateKey": "loan_overdue", "events": ["lending.overdue"], "to": "owner",
+        "senders": [], "topic": "money", "category": "payment", "off": "no",
+        "channels": ["push", "sms_after_push"], "placeholders": [
             {"name": "money", "type": "money"}, {"name": "reference", "type": "text"}]}]});
     let releases = json!({"approved": [{"release": pack.release, "languages": ["en"],
         "textPack": pack.digest}]});
@@ -258,6 +266,42 @@ async fn a_person_is_told_once_by_a_rule_and_a_text_of_the_release() {
     })
     .await;
     assert_eq!(of("Send"), 2);
+
+    // An event of a rule tells its person once. One that lacks what the text shows is kept as
+    // withheld and stays with its sender; one without a rule tells nobody.
+    let news = async |number: u8, kind: &str, amount: Value| {
+        let at = ("wallet.v1.EventService", "Deliver");
+        let event = json!({
+            "specversion": "1.0", "id": format!("evt_01m8qedc00e0080000000000{number:02}"),
+            "type": kind, "source": "cel_01m8qedc00e008000000000001/lending",
+            "subject": LOAN, "time": "2026-12-01T10:00:00.000Z", "sequence": number.to_string(),
+            "cause": "cau_01m8qedc00e008000000000003",
+            "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+            "data": {"loanId": LOAN, "partyId": PERSON, "arrearsClass": "late",
+                "amount": amount}});
+        let event = event.to_string().into_bytes();
+        let part = Part::home(Module::Lending).unwrap();
+        let sent = own.ask_with(part, None, at, &[], &event);
+        sent.await.unwrap().status
+    };
+    let amount = json!({"currencyCode": "ETB", "minorUnits": "9900"});
+    let made = || db.ask("SELECT count(*) FROM message.message");
+    let before: u32 = made().parse().unwrap();
+    for _ in 0..2 {
+        assert_eq!(news(1, "lending.overdue.v1", amount.clone()).await, 200);
+    }
+    assert_eq!(made(), (before + 1).to_string());
+    until("the text of the event", || of("Send") == 3).await;
+    let calls = connectors.asked("CallDirect");
+    let text = calls.iter().rfind(|call| call["operation"] == "Send");
+    let text = text.unwrap()["contentParts"][0].as_str().unwrap();
+    assert!(
+        text.contains(&format!("ETB 99.00 is overdue, {LOAN}.")),
+        "{text}"
+    );
+    assert_eq!(news(2, "lending.overdue.v1", Value::Null).await, 503);
+    assert_eq!(news(3, "lending.repaid.v1", Value::Null).await, 200);
+    assert_eq!(made(), (before + 1).to_string());
 
     let log = std::fs::read_to_string(own.folder.join("log")).unwrap();
     for private in [NUMBER, WORDS, "CI-7"] {

@@ -70,6 +70,7 @@ kit_events::published!(RiskEvent: source = "risk", module = crate::Storage, subs
     "movement" => ["risk.movementReleased.v1", "risk.movementRejected.v1"],
     "onboarding" => ["risk.partyRatingChanged.v1"],
     "trust" => ["risk.caseClosed.v1"],
+    "messages" => ["risk.informationRequested.v1"],
 ]);
 
 /// The migrations of the module.

@@ -23,6 +23,7 @@ mod merchants;
 mod messaging;
 mod net;
 mod news;
+mod notices;
 mod onboarding;
 mod operating;
 mod payments;

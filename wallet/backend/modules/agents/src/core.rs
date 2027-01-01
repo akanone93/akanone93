@@ -15,7 +15,14 @@ use crate::{
     AgentError, AgentEvent, AgentLocation, AgentModule, AgentStatusChanged, Outside, Values,
 };
 
-kit_events::published!(AgentEvent: source = "agents", module = crate::Storage, subscribers = []);
+kit_events::published!(AgentEvent: source = "agents", module = crate::Storage, subscribers = [
+    "messages" => [
+        "agent.registered.v1",
+        "agent.floatLow.v1",
+        "agent.commissionPaid.v1",
+        "agent.cardHandedOut.v1",
+    ],
+]);
 
 /// Reads an ID that the database holds.
 pub(crate) fn read_id<T: core::str::FromStr>(text: &str) -> Result<T, Fault> {

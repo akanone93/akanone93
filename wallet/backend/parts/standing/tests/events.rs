@@ -123,3 +123,50 @@ fn an_event_reaches_everybody_whom_its_module_names() {
     assert!(new.is_empty(), "do not arrive and are not listed: {new:?}");
     assert!(gone.is_empty(), "arrive by now, take them off: {gone:?}");
 }
+
+/// The events that messages.md §15 names in its first column.
+fn rules() -> BTreeSet<String> {
+    let text = std::fs::read_to_string(format!("{BACKEND}/../docs/modules/messages.md")).unwrap();
+    let (_, table) = text.split_once("\n## 15. ").unwrap();
+    let first = |line: &str| {
+        line.strip_prefix("| ")?
+            .split_once(" |")
+            .map(|(f, _)| f.to_owned())
+    };
+    let cells: Vec<String> = table.lines().filter_map(first).collect();
+    let names = cells
+        .iter()
+        .flat_map(|cell| cell.split('`').skip(1).step_by(2));
+    let event = |name: &&str| name.contains('.') && *name != "message.Send";
+    names.filter(event).map(str::to_owned).collect()
+}
+
+// Verifies: MSG-001.
+#[test]
+fn an_event_with_a_rule_reaches_the_messages_or_is_listed() {
+    let mut told = BTreeSet::new();
+    for text in text("modules") {
+        let Some((_, list)) = text.split_once("kit_events::published!(") else {
+            continue;
+        };
+        let (list, _) = list.split_once("]);").unwrap();
+        let Some((_, list)) = list.split_once("\"messages\" => [") else {
+            continue;
+        };
+        let (list, _) = list.split_once(']').unwrap_or((list, ""));
+        let names = list.split('"').skip(1).step_by(2);
+        told.extend(names.filter_map(|name| Some(name.strip_suffix(".v1")?.to_owned())));
+    }
+    let silent: BTreeSet<String> = rules().difference(&told).cloned().collect();
+    let register = format!("{BACKEND}/../registers/parts/silent.tsv");
+    let listed = std::fs::read_to_string(register).unwrap();
+    let listed: BTreeSet<String> = listed
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(str::to_owned)
+        .collect();
+    let new: Vec<_> = silent.difference(&listed).collect();
+    let gone: Vec<_> = listed.difference(&silent).collect();
+    assert!(new.is_empty(), "tell nobody and are not listed: {new:?}");
+    assert!(gone.is_empty(), "are told by now, take them off: {gone:?}");
+}

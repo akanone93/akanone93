@@ -90,6 +90,8 @@ pub(crate) async fn serve(
         let seconds = house.offset_seconds(SystemClock.now()).ok()?;
         i16::try_from(seconds.checked_div(60)?).ok()
     };
+    let (own, standing) = (around.own.clone(), around.standing.clone());
+    let day = move |at| Some(House::of(&own, &standing.release()).ok()?.now(at).0);
     let people = Directory {
         net: around.net.clone(),
         told: told.clone(),
@@ -105,6 +107,8 @@ pub(crate) async fn serve(
     ));
     let alerts = common.alerts(Module::Messages, &random)?;
     common.delivers::<messages::MessageEvent>(&database, &alerts)?;
+    let inbox = crate::news::to_messages(module.clone(), Arc::new(day));
+    common.receives(Module::Messages, &database, inbox);
     let jobs = common.jobs(Module::Messages, &database, &alerts, &random);
     let held = Arc::new((module.clone(), Mutex::new(None)));
     let work = kit_program::jobs!(jobs, held;

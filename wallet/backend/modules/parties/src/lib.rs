@@ -66,6 +66,7 @@ kit_events::published!(PartyEvent: source = "parties", module = crate::Storage, 
     "merchants" => ["party.relationEnded.v1"],
     "payments" => ["party.statusChanged.v1"],
     "savings" => ["party.statusChanged.v1"],
+    "messages" => ["party.phoneChanged.v1", "party.levelChanged.v1", "party.statusChanged.v1"],
 ]);
 
 /// Writes the events of the module into the outbox of its schema.

@@ -22,12 +22,15 @@
 )]
 
 mod harness;
+#[path = "harness/neighbour.rs"]
+mod neighbour;
 
 use harness::{CAUSE, CELL, HOUSE, Installation, Running};
 use kit_contract::Module;
 use kit_db::Migration;
 use kit_request::Part;
 use kit_testdb::TestDb;
+use neighbour::Neighbour;
 use serde_json::{Value, json};
 
 const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -53,7 +56,8 @@ struct Started {
     _child: Running,
 }
 
-async fn start(module: Module, own: &[Migration], schema: &'static str) -> Started {
+/// The database and the settings of a program that does not run yet.
+async fn prepare(module: Module, own: &[Migration], schema: &str) -> (TestDb, Installation) {
     let kit = [
         kit_request::PASS_MIGRATION,
         kit_record::RECORD_MIGRATION,
@@ -67,6 +71,11 @@ async fn start(module: Module, own: &[Migration], schema: &'static str) -> Start
         .unwrap();
     let binary = env!("CARGO_BIN_EXE_service");
     let installation = Installation::new(&db, module, binary, HOUSE).await;
+    (db, installation)
+}
+
+async fn start(module: Module, own: &[Migration], schema: &'static str) -> Started {
+    let (db, installation) = prepare(module, own, schema).await;
     let child = installation.start();
     Started {
         db,
@@ -238,6 +247,40 @@ async fn insights_hears_the_end_of_its_own_consent_and_of_no_other() {
         own.send(Module::Parties, &status(3, "closed")).await,
         Some(200)
     );
+}
+
+// Verifies: ARC-106, MKT-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_marketplace_asks_consent_while_it_takes_a_withdrawal() {
+    let schema = "market";
+    let (db, installation) = prepare(Module::Marketplace, marketplace::MIGRATIONS, schema).await;
+    let at = (&*installation.folder, &installation.authority);
+    let consent = (
+        Module::Consent,
+        "wallet.v1.ConsentService",
+        consent::OPERATIONS,
+    );
+    let consent = Neighbour::new(at, consent, |_, _| json!({"allowed": false})).await;
+    let conf = installation.folder.join("service.conf");
+    let before = std::fs::read_to_string(&conf).unwrap();
+    let address = format!("consent.address = {}\n", consent.address);
+    std::fs::write(&conf, before + &address).unwrap();
+    let child = installation.start();
+    let own = Started {
+        db,
+        installation,
+        schema,
+        _child: child,
+    };
+    let data = json!({"recordId": RECORD, "partyId": PERSON,
+        "purpose": "CONSENT_PURPOSE_PARTNER_SHARE",
+        "receiver": "ptn_01jv000000e00800000000000k", "reasonCode": "by_person"});
+    let withdrawn = event(Module::Consent, 1, "consent.withdrawn", RECORD, &data);
+    assert_eq!(own.send(Module::Consent, &withdrawn).await, Some(200));
+    assert_eq!(own.noted(), "1");
+    let asked = consent.asked("Check");
+    assert_ne!(asked, [] as [Value; 0]);
+    assert!(asked.iter().all(|one| one["partyId"] == PERSON));
 }
 
 // Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077.

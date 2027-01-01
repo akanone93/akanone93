@@ -9,7 +9,17 @@ use kit_ids::{ComplaintId, ConversationId, PartyId};
 use crate::fault::Fault;
 use crate::{SupportConversationReplied, SupportEvent};
 
-kit_events::published!(SupportEvent: source = "support", module = crate::Storage, subscribers = []);
+kit_events::published!(SupportEvent: source = "support", module = crate::Storage, subscribers = [
+    "messages" => [
+        "support.complaintReceived.v1",
+        "support.complaintDelayed.v1",
+        "support.complaintAnswered.v1",
+        "support.disputeOpened.v1",
+        "support.disputeDecided.v1",
+        "support.conversationReplied.v1",
+        "support.callbackMissed.v1",
+    ],
+]);
 
 /// Staff answered: told in the same transaction as the answer.
 pub(crate) async fn replied(

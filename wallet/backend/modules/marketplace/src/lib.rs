@@ -133,7 +133,15 @@ pub const CASES: &str = include_str!("../cases.json");
 /// The samples of [`kit_contract::shared::closure::ClosureParticipant`] of this module.
 pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
-kit_events::published!(MarketEvent: source = "marketplace", module = crate::Storage, subscribers = []);
+kit_events::published!(MarketEvent: source = "marketplace", module = crate::Storage, subscribers = [
+    "messages" => [
+        "market.accessRemoved.v1",
+        "market.benefitGranted.v1",
+        "market.referralCompleted.v1",
+        "market.pointsEarned.v1",
+        "market.pointsExpiring.v1",
+    ],
+]);
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.

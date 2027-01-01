@@ -58,7 +58,9 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "operations"
 );
-kit_events::published!(OpsEvent: source = "operations", module = crate::Storage, subscribers = []);
+kit_events::published!(OpsEvent: source = "operations", module = crate::Storage, subscribers = [
+    "messages" => ["ops.customerOpened.v1"],
+]);
 
 use kit_db::Migration;
 use kit_errors::codes::operations::Operations as Codes;

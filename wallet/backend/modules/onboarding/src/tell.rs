@@ -20,6 +20,12 @@ kit_events::published!(OnboardingEvent: source = "onboarding", module = crate::S
     "risk" => ["onboarding.levelReached.v1"],
     "agents" => ["onboarding.completed.v1", "onboarding.refused.v1", "onboarding.expired.v1"],
     "merchants" => ["onboarding.completed.v1", "onboarding.refused.v1", "onboarding.expired.v1"],
+    "messages" => [
+        "onboarding.completed.v1",
+        "onboarding.closureRequested.v1",
+        "onboarding.closureCancelled.v1",
+        "onboarding.closed.v1",
+    ],
 ]);
 
 async fn write(tx: &mut Tx<'_>, app: &App, event: OnboardingEvent) -> Result<(), Fault> {

@@ -67,6 +67,7 @@ const PURPOSES: &str = "instances 1\n\
     party.partyId,party.kind,party.state,party.level,party.language,party.phone,party.email\n\
     party.Get messages message.Send 6000 partyId,data.contacts\n\
     consent.Check messages message.Send 6000 allowed\n\
+    consent.Check marketplace market.ListAccess 6000 allowed\n\
     party.GetMasked onboarding onboarding.SubmitStep 6000 \
     party.partyId,party.kind,party.state,party.level\n\
     party.SetLevel onboarding onboarding.SubmitStep 6000 partyId,level\n\

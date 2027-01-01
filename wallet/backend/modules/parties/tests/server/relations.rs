@@ -6,7 +6,7 @@
 use core::time::Duration;
 
 use kit_contract::{Admitted, Caller, Module, Value};
-use kit_ids::{Clock, Instant};
+use kit_ids::{Clock, Instant, SystemClock};
 use parties::{PartyApi, PartyEvent, op};
 
 use crate::reading::{json, read, with_phone};
@@ -75,12 +75,18 @@ async fn a_right_ends_with_its_relation_and_with_an_expiry() {
     );
     let last = format!("{:?}", world.events.0.lock().unwrap().last().unwrap().1);
     assert!(last.contains("RelationEnded"), "{last}");
-    let until =
-        r#","rights":["approve"],"evidence":["mandate"],"validTo":"2027-01-01T00:00:00.000Z""#;
-    let body = relation("DIRECTOR_OF", &one, &two, until);
+    // The database looks at its own clock too, so the end lies after the day of the test.
+    let month = Duration::from_hours(30 * 24);
+    let later = |from: Instant| {
+        let by = i64::try_from(month.as_millis()).unwrap();
+        Instant::from_unix_millis(from.unix_millis() + by).unwrap()
+    };
+    let end = later(SystemClock.now());
+    let until = format!(r#","rights":["approve"],"evidence":["mandate"],"validTo":"{end}""#);
+    let body = relation("DIRECTOR_OF", &one, &two, &until);
     write!(world, add_relation, of(Module::Business), body).unwrap();
     right(&world, &one, &two, "approve").await.unwrap();
-    advance(&world, Duration::from_hours(400 * 24));
+    world.clock.set(later(end));
     assert!(right(&world, &one, &two, "approve").await.is_err());
 }
 

@@ -114,7 +114,13 @@ pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
 
-kit_events::published!(InsightEvent: source = "insights", module = crate::Storage, subscribers = []);
+kit_events::published!(InsightEvent: source = "insights", module = crate::Storage, subscribers = [
+    "messages" => [
+        "insight.balanceWarning.v1",
+        "insight.budgetReached.v1",
+        "insight.priceIncreased.v1",
+    ],
+]);
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.

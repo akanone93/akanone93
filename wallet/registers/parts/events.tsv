@@ -4,7 +4,6 @@
 # the one that should hear it. The test `events` of the crate `standing` compares it with the
 # source. A line may go; a new one is a decision.
 agents	risk
-configuration	messages
 identity	merchants
 identity	onboarding
 identity	risk

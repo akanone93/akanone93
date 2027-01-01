@@ -308,6 +308,10 @@ pub(crate) async fn prepare(
     let mut rows = Rows { sql: emptied(), at };
     situation(world, &mut rows, given, operation, call);
     theirs(&mut rows, &request.to_string());
+    if operation == "GetMeasures" {
+        // The month of the sample, and not the month in which the test runs.
+        rows.add("UPDATE onboarding.application SET created_at = '2026-12-15T12:00:00Z';");
+    }
     let _ = world.db.ask(&rows.sql);
     acted(world, given, call, request).await;
     Staged {

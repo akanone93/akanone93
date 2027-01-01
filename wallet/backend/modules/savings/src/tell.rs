@@ -10,7 +10,14 @@ use kit_db::Tx;
 pub(crate) use crate::SavingsEvent;
 use crate::fault::Fault;
 
-kit_events::published!(SavingsEvent: source = "savings", module = crate::Storage, subscribers = []);
+kit_events::published!(SavingsEvent: source = "savings", module = crate::Storage, subscribers = [
+    "messages" => [
+        "savings.groupInvited.v1",
+        "savings.groupChanged.v1",
+        "savings.groupContributionDue.v1",
+        "savings.groupContributionMissed.v1",
+    ],
+]);
 
 pub(crate) async fn tell(
     tx: &mut Tx<'_>,

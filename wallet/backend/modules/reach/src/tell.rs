@@ -10,7 +10,9 @@ use crate::ReachEvent;
 use crate::fault::Fault;
 
 kit_events::published!(ReachEvent: source = "reach", module = crate::Storage,
-    subscribers = []);
+    subscribers = [
+    "messages" => ["reach.windowChanged.v1"],
+]);
 
 /// Writes the event into the transaction of its change.
 pub(crate) async fn tell(tx: &mut Tx<'_>, subject: &str, event: ReachEvent) -> Result<(), Fault> {

@@ -162,7 +162,13 @@ kit_db::module!(
     pub Storage = "business"
 );
 
-kit_events::published!(BusinessEvent: source = "business", module = crate::Storage, subscribers = []);
+kit_events::published!(BusinessEvent: source = "business", module = crate::Storage, subscribers = [
+    "messages" => [
+        "business.userInvited.v1",
+        "business.userRemoved.v1",
+        "business.approvalNeeded.v1",
+    ],
+]);
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.

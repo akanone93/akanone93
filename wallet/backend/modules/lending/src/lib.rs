@@ -71,7 +71,23 @@ kit_db::module!(
     pub Storage = "lending"
 );
 
-kit_events::published!(LendingEvent: source = "lending", module = crate::Storage, subscribers = []);
+kit_events::published!(LendingEvent: source = "lending", module = crate::Storage, subscribers = [
+    "messages" => [
+        "lending.applicationReceived.v1",
+        "lending.offerMade.v1",
+        "lending.refused.v1",
+        "lending.disbursed.v1",
+        "lending.disbursementFailed.v1",
+        "lending.instalmentDue.v1",
+        "lending.overdue.v1",
+        "lending.repaid.v1",
+        "lending.cancelled.v1",
+        "lending.hardshipRequested.v1",
+        "lending.hardshipDecided.v1",
+        "lending.restructured.v1",
+        "lending.guarantorNotice.v1",
+    ],
+]);
 
 use kit_contract::Code;
 use kit_db::Migration;

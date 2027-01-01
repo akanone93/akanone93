@@ -11,8 +11,12 @@ use std::sync::Arc;
 use kit_contract::{EntityRef, Wire as _};
 use kit_db::{Cause, Context, DbError, Owner};
 use kit_events::News;
-use kit_ids::{CaseId, FraudReportId, MovementId, PartnerId, PartyId, QuoteId, RelationId};
+use kit_ids::{
+    CalendarDate, CaseId, FraudReportId, Instant, MovementId, PartnerId, PartyId, QuoteId,
+    RelationId,
+};
 use kit_money::Money;
+use kit_program::ask::OnWork;
 use kit_program::news::{Inbox, Taking};
 use payments::MovementNews;
 use serde_json::Value;
@@ -27,6 +31,7 @@ struct Fact<'a> {
     /// Its type without the version, which is always the first one.
     name: &'a str,
     data: &'a Value,
+    news: &'a News,
 }
 
 impl<'a> Fact<'a> {
@@ -34,7 +39,7 @@ impl<'a> Fact<'a> {
         let (kind, data) = news.content();
         // Another version is another event, which nobody here knows.
         let name = kind.strip_suffix(".v1").unwrap_or("");
-        Self { name, data }
+        Self { name, data, news }
     }
 
     /// A word of the event; without it the event comes again and staff is alerted.
@@ -111,6 +116,19 @@ where
     F: for<'a> Fn(&'a mut Context, Fact<'a>) -> Work<'a> + Send + Sync + 'static,
 {
     Arc::new(Taker { storage, work })
+}
+
+/// As `taker`, for a module that asks others while it works on an event: an event brings no
+/// person, so that the module asks for this purpose of its own, as its jobs do. Without one
+/// every question is refused before it is sent.
+fn asking<S, F>(storage: S, purpose: &'static str, work: F) -> Arc<dyn Inbox>
+where
+    S: Owner + Copy + Send + Sync + 'static,
+    F: for<'a> Fn(&'a mut Context, Fact<'a>) -> Work<'a> + Send + Sync + 'static,
+{
+    taker(storage, move |ctx, fact| {
+        Box::pin(OnWork::purpose(purpose).during(work(ctx, fact)))
+    })
 }
 
 /// Links that rest on a relation end with it (`ACC-022`).
@@ -209,33 +227,39 @@ pub(crate) fn to_insights(module: Arc<Live<insights::InsightModule>>) -> Arc<dyn
 /// The access of a partner ends with the consent (`MKT-036`), and a partner whose organisation is
 /// restricted or closed is suspended (`MKT-003`).
 pub(crate) fn to_marketplace(module: Arc<Live<marketplace::MarketModule>>) -> Arc<dyn Inbox> {
-    taker(marketplace::Storage, move |ctx, fact| {
-        let module = module.now();
-        Box::pin(async move {
-            match fact.name {
-                "consent.withdrawn" => {
-                    if fact.word("purpose")? != "CONSENT_PURPOSE_PARTNER_SHARE" {
-                        return Some(());
-                    }
-                    let partner: PartnerId = fact.id("receiver")?;
-                    let person = fact.id("partyId")?;
-                    module.consent_ended(ctx, person, partner).await.ok()
-                }
-                "party.statusChanged" => {
-                    let standing = match fact.state()? {
-                        (Some(party), "restricted") => (party, marketplace::Standing::Restricted),
-                        (Some(party), "closed" | "erased") => {
-                            (party, marketplace::Standing::Closed)
+    asking(
+        marketplace::Storage,
+        "market.ListAccess",
+        move |ctx, fact| {
+            let module = module.now();
+            Box::pin(async move {
+                match fact.name {
+                    "consent.withdrawn" => {
+                        if fact.word("purpose")? != "CONSENT_PURPOSE_PARTNER_SHARE" {
+                            return Some(());
                         }
-                        _ => return Some(()),
-                    };
-                    let done = module.organisation_changed(ctx, standing.0, standing.1);
-                    done.await.ok()
+                        let partner: PartnerId = fact.id("receiver")?;
+                        let person = fact.id("partyId")?;
+                        module.consent_ended(ctx, person, partner).await.ok()
+                    }
+                    "party.statusChanged" => {
+                        let standing = match fact.state()? {
+                            (Some(party), "restricted") => {
+                                (party, marketplace::Standing::Restricted)
+                            }
+                            (Some(party), "closed" | "erased") => {
+                                (party, marketplace::Standing::Closed)
+                            }
+                            _ => return Some(()),
+                        };
+                        let done = module.organisation_changed(ctx, standing.0, standing.1);
+                        done.await.ok()
+                    }
+                    _ => Some(()),
                 }
-                _ => Some(()),
-            }
-        })
-    })
+            })
+        },
+    )
 }
 
 /// The end of a registration as a merchant (`MER-003`), and of the work of a person or a device
@@ -243,7 +267,7 @@ pub(crate) fn to_marketplace(module: Arc<Live<marketplace::MarketModule>>) -> Ar
 pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
     module: Arc<Live<merchants::MerchantModule<O>>>,
 ) -> Arc<dyn Inbox> {
-    taker(merchants::Storage, move |ctx, fact| {
+    asking(merchants::Storage, "merchant.Apply", move |ctx, fact| {
         let module = module.now();
         Box::pin(async move {
             if let Some(completed) = completed(fact) {
@@ -275,29 +299,35 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
 pub(crate) fn to_onboarding<P: onboarding::Ports + 'static>(
     module: Arc<onboarding::OnboardingModule<P>>,
 ) -> Arc<dyn Inbox> {
-    taker(onboarding::Storage, move |ctx, fact| {
-        let module = module.clone();
-        Box::pin(async move {
-            match fact.name {
-                "identity.pinChanged" => module.pin_changed(ctx, fact.id("partyId")?).await.ok(),
-                "identity.deviceRegistered" => {
-                    let party = fact.id("partyId")?;
-                    module.device_registered(ctx, party).await.ok()
+    asking(
+        onboarding::Storage,
+        "onboarding.SubmitStep",
+        move |ctx, fact| {
+            let module = module.clone();
+            Box::pin(async move {
+                match fact.name {
+                    "identity.pinChanged" => {
+                        module.pin_changed(ctx, fact.id("partyId")?).await.ok()
+                    }
+                    "identity.deviceRegistered" => {
+                        let party = fact.id("partyId")?;
+                        module.device_registered(ctx, party).await.ok()
+                    }
+                    "movement.completed" => {
+                        // Money from outside has no payer here, and nobody has used anything.
+                        let Some(payer) = fact.id("sourcePartyId") else {
+                            return Some(());
+                        };
+                        module.movement_completed(ctx, payer).await.ok()
+                    }
+                    "risk.partyRatingChanged" => {
+                        module.rating_changed(ctx, fact.id("partyId")?).await.ok()
+                    }
+                    _ => Some(()),
                 }
-                "movement.completed" => {
-                    // Money from outside has no payer here, and nobody has used anything.
-                    let Some(payer) = fact.id("sourcePartyId") else {
-                        return Some(());
-                    };
-                    module.movement_completed(ctx, payer).await.ok()
-                }
-                "risk.partyRatingChanged" => {
-                    module.rating_changed(ctx, fact.id("partyId")?).await.ok()
-                }
-                _ => Some(()),
-            }
-        })
-    })
+            })
+        },
+    )
 }
 
 /// The end of the movement of a purchase (payments.md §3.2); automatic payments and reminders
@@ -354,7 +384,7 @@ pub(crate) fn to_savings<O: savings::Outside + 'static>(
 pub(crate) fn to_trust<P: trust::Ports + 'static>(
     module: Arc<Live<trust::TrustModule<P>>>,
 ) -> Arc<dyn Inbox> {
-    taker(trust::Storage, move |ctx, fact| {
+    asking(trust::Storage, "trust.ReportFraud", move |ctx, fact| {
         let module = module.now();
         Box::pin(async move {
             // A case of a restricted kind does not say its kind.
@@ -410,6 +440,22 @@ pub(crate) fn to_transfers<O: transfers::Outside + 'static>(
                 }
                 None => Some(()),
             }
+        })
+    })
+}
+
+/// The date of a moment where the customers of the institution live.
+pub(crate) type Day = Arc<dyn Fn(Instant) -> Option<CalendarDate> + Send + Sync>;
+
+/// What persons are told by the rules of the release (`MSG-001`). A text that cannot be made is
+/// kept as withheld, and the event stays with its sender as one that failed (`MSG-005`).
+pub(crate) fn to_messages(module: Arc<messages::MessageModule>, day: Day) -> Arc<dyn Inbox> {
+    asking(messages::Storage, "message.Send", move |ctx, fact| {
+        let (module, day) = (module.clone(), day.clone());
+        Box::pin(async move {
+            let happening = crate::notices::happening(fact.news, &*day)?;
+            module.take_event(ctx, &happening).await.ok()?;
+            Some(())
         })
     })
 }

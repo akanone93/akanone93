@@ -14,7 +14,14 @@ use crate::queries::{KeepAnswer, TakeKey};
 use crate::seal::unhex;
 use crate::{AccountEvent, AccountKind, AccountModule};
 
-kit_events::published!(AccountEvent: source = "accounts", module = crate::Storage, subscribers = []);
+kit_events::published!(AccountEvent: source = "accounts", module = crate::Storage, subscribers = [
+    "messages" => [
+        "account.linked.v1",
+        "account.unlinked.v1",
+        "account.statementReady.v1",
+        "account.miniStatementRequested.v1",
+    ],
+]);
 
 /// One row.
 pub(crate) struct Row(Value);
