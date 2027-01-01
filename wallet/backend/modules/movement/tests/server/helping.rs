@@ -241,19 +241,19 @@ async fn a_payment_for_another_person_takes_their_money_and_names_both() {
     assert_eq!(world.db.ask(told).trim(), "1");
 
     // Owner and helper see it; a person who may not see does not.
-    let asked = GetRequest {
+    let what = GetRequest {
         movement_id: paid.movement_id,
     };
     let own = world.admitted::<op::Get>(owner, None, key(world.next()));
     let own = own.unwrap();
-    let mut context = world.context();
-    let found = MovementApi::get(&world.engine, &mut context, &own, asked.clone());
+    let mut ctx = world.context();
+    let found = MovementApi::get(&world.engine, &mut ctx, &own, what.clone());
     let found = found.await.unwrap().details.movement.initiator.party_id;
     assert_eq!(found, Some(helper.party));
     for (right, sees) in [("help.view", true), ("help.pay", false), ("view", false)] {
         let call = scene.call::<op::Get>(&[right], None, world.next()).unwrap();
-        let mut context = world.context();
-        let found = MovementApi::get(&world.engine, &mut context, &call, asked.clone()).await;
+        let mut ctx = world.context();
+        let found = MovementApi::get(&world.engine, &mut ctx, &call, what.clone()).await;
         assert_eq!(found.is_ok(), sees, "{right}");
     }
 }
