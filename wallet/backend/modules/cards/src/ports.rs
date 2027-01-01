@@ -49,8 +49,19 @@ pub struct Issue {
     pub address_ref: Option<String>,
     /// A branch for a physical card.
     pub branch_code: Option<String>,
-    /// The card that this one replaces, by its reference at the processor.
-    pub replaces: Option<String>,
+    /// Who decides for the holder, whose verified address is as good as the own one.
+    pub controller: Option<PartyId>,
+    /// The card that this one replaces.
+    pub replaces: Option<Replaced>,
+}
+
+/// A card that gets a successor.
+#[derive(Clone)]
+pub struct Replaced {
+    /// Its reference at the processor.
+    pub card_ref: String,
+    /// `lost`, `stolen`, `damaged` or `renewal`.
+    pub reason: &'static str,
 }
 
 /// What the processor says about a card that it has made.
@@ -88,6 +99,8 @@ pub enum Proof {
 pub struct ProcessorControls {
     /// Online, abroad, contactless, cash machine, magnetic stripe.
     pub switches: [bool; 5],
+    /// The currency of the card.
+    pub currency: kit_money::Currency,
     /// Limits of a payment, a day and a month in the card currency.
     pub limits: [Option<i64>; 3],
     /// Blocked categories.
@@ -353,8 +366,10 @@ pub struct Filing {
     pub key: String,
     /// The card at the processor.
     pub card_ref: String,
-    /// The disputed movement.
-    pub movement: String,
+    /// The cleared payment, by its reference at the processor.
+    pub clearing: String,
+    /// The disputed amount.
+    pub amount: Money,
     /// The reason.
     pub reason: String,
     /// The answers, as codes.
@@ -368,8 +383,10 @@ pub struct Filing {
 pub struct Filed {
     /// Its reference.
     pub reference: String,
-    /// The deadline of the scheme.
-    pub deadline: Instant,
+    /// The deadline of the scheme, if it has named one.
+    pub deadline: Option<Instant>,
+    /// Whether the documents went with it. If not, staff hand them in.
+    pub complete: bool,
 }
 
 /// What a booking is, by its movement type.

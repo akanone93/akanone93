@@ -268,6 +268,22 @@ pub const DEFINITIONS: &[Definition] = &[
         ],
     ),
     internal(
+        "savings_contribution",
+        &[Person, Company, Mandate],
+        &[
+            line("2000", Source, Debit, A::Amount),
+            line("2010", Destination, Credit, A::Amount),
+        ],
+    ),
+    internal(
+        "savings_withdrawal",
+        &[Person, Mandate],
+        &[
+            line("2010", Source, Debit, A::Amount),
+            line("2000", Destination, Credit, A::Amount),
+        ],
+    ),
+    internal(
         "p2p_transfer",
         &[Person, Company, Mandate],
         &[

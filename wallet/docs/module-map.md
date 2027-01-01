@@ -138,6 +138,18 @@ flowchart LR
 
 The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch calls no part of the cell: it reads the change stream and the records, and its orders reach the parts through their own stream. It calls only the guard, for two pages of the console, and uses nothing from there for a verdict. Four modules may ask it something, and it checks each request itself: `trust` and `risk` ask for the stop of one person, `trust` also for the lift with this person's evidence, `movement` asks for verdicts that are only shown, `staff` fetches the signatures and objections given in the console. No payment waits for an answer of the watch.
 
+### 3.1 Interfaces that many modules have
+
+Three interfaces belong to a shared crate and not to one module. A module that calls one names no module above it: it calls the interface, and the program serves it beside its own operations under the full name, for example `StaffQueue.Put`. The connection opens this interface and no other operation of the called module, so it is no call of the order above.
+
+| Interface | Modules that have it |
+|---|---|
+| `StaffQueue` | operations |
+| `ClosureParticipant` | wallets, movement, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, support, trust, reach |
+| `WalletUse` | cards, lending, savings, transfers, payments, agents, merchants, business |
+
+The caller is always the module itself, also when a person has asked for the work in hand: the pass of the person is never handed on with such a call.
+
 ## 4. Who may be reached from outside
 
 | From | Part | Modules behind it |

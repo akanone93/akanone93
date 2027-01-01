@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `operations`. Of the other modules it asks `risk` alone, about an action of a
-//! member of staff, and follows the releases of `configuration`; every other port and the watch
-//! answer that they are down, and whatever needs a second person or a person present
-//! still does.
+//! The module `operations`. It asks `risk` as itself about an action of a member of staff, and
+//! every other module with the pass of that person (`staffwork`). Where no module answers a
+//! question yet, the port says that it is down, and nothing is opened or decided without it.
 
 use std::collections::BTreeSet;
-use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
 use aws_lc_rs::{digest, hmac};
+use kit_contract::Beside;
 use kit_contract::Module;
+use kit_contract::shared::queue;
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{Code, EntityRef, PersonalText, Principal, Token};
 use kit_db::Database;
@@ -23,11 +23,12 @@ use kit_ids::{
 };
 use kit_money::Currency;
 use kit_program::alerts::Alerts;
-use kit_program::ask::Asking;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
+use kit_program::staffed::StaffRights;
 use operations::{
     Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, Daily, DecisionCall,
     Down, Files, Help, HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers,
@@ -37,6 +38,8 @@ use rulings::Checklist;
 use standing::{Chosen, House, Live, Release, Standing};
 
 use crate::around::Around;
+use crate::net::Net;
+use crate::staffwork;
 
 const REGISTER: &str = include_str!("../../../../registers/settings/operations.json");
 
@@ -201,8 +204,8 @@ struct Absent {
     told: Live<Told>,
     /// Nothing in a test cell without a release.
     standing: Option<Arc<Standing>>,
-    /// `risk`, where the program knows its address.
-    asking: Option<Asking>,
+    net: Arc<Net>,
+    staff: Arc<StaffRights>,
 }
 
 fn down<T>() -> Result<T, Down> {
@@ -213,7 +216,7 @@ fn peer<T>() -> Result<T, PeerFault> {
     Err(PeerFault::Down)
 }
 
-fn sha(bytes: &[u8]) -> [u8; 32] {
+pub(crate) fn sha(bytes: &[u8]) -> [u8; 32] {
     let mut out = [0; 32];
     out.copy_from_slice(digest::digest(&digest::SHA256, bytes).as_ref());
     out
@@ -458,24 +461,29 @@ impl Peers for Absent {
         principal: &Principal,
         act: StaffAct<'_>,
     ) -> Result<StaffOutcome, Down> {
-        let asking = self.asking.as_ref().ok_or(Down)?;
-        crate::asked::decide(asking, principal, act).await
+        crate::asked::decide(self.net.asking(), principal, act).await
     }
 
-    async fn find(&self, _: &Principal, _: Criterion<'_>) -> Result<Vec<OpsMatch>, Down> {
-        down()
+    async fn find(&self, _: &Principal, criterion: Criterion<'_>) -> Result<Vec<OpsMatch>, Down> {
+        staffwork::find(&self.net, criterion).await
     }
-    async fn protected(&self, _: &Principal, _: &[PartyId]) -> Result<Vec<PartyId>, Down> {
-        down()
+    async fn protected(&self, _: &Principal, parties: &[PartyId]) -> Result<Vec<PartyId>, Down> {
+        staffwork::protected(&self.net, parties).await
     }
-    async fn unit_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
-        down()
+    async fn unit_of(&self, _: &Principal, person: StaffId) -> Result<Option<Code>, Down> {
+        staffwork::unit(&self.staff, person)
     }
-    async fn queues_of(&self, _: &Principal) -> Result<Vec<QueueKind>, Down> {
-        down()
+    async fn queues_of(&self, pass: &Principal) -> Result<Vec<QueueKind>, Down> {
+        let person = pass.staff_id().ok_or(Down)?;
+        Ok(staffwork::queues(&self.staff.held_by(person)))
     }
-    async fn role_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
-        down()
+    async fn role_of(
+        &self,
+        _: &Principal,
+        person: StaffId,
+        wanted: &[&str],
+    ) -> Result<Option<Code>, Down> {
+        staffwork::role(&self.staff, person, wanted)
     }
     fn content_mark(&self, content: &[u8]) -> [u8; 32] {
         let mut out = [0; 32];
@@ -505,24 +513,32 @@ impl Peers for Absent {
     fn reveal_hourly_max(&self) -> u32 {
         0
     }
-    async fn state_of(&self, _: &Principal, _: &'static str, _: &str) -> Result<[u8; 32], Down> {
-        down()
+    async fn state_of(
+        &self,
+        _: &Principal,
+        action: &'static str,
+        subject: &str,
+    ) -> Result<[u8; 32], Down> {
+        let state = staffwork::state_of(&self.net, action, subject).await?;
+        Ok(self.content_mark(&state))
     }
     async fn prepare_change(
         &self,
-        _: &Principal,
-        _: ActionCall<'_>,
+        pass: &Principal,
+        call: ActionCall<'_>,
     ) -> Result<StaffChangeId, PeerFault> {
-        peer()
+        let person = pass.staff_id().ok_or(PeerFault::Denied)?;
+        staffwork::prepare(&self.net, person, call).await
     }
-    async fn end_change(&self, _: &Principal, _: &str) -> Result<(), Down> {
-        down()
+    async fn end_change(&self, pass: &Principal, change: &str) -> Result<(), Down> {
+        let person = pass.staff_id().ok_or(Down)?;
+        staffwork::end(&self.net, person, change).await
     }
-    async fn act(&self, _: &Principal, _: ActionCall<'_>) -> Result<(), ActFault> {
-        Err(ActFault::Lost)
+    async fn act(&self, _: &Principal, call: ActionCall<'_>) -> Result<(), ActFault> {
+        staffwork::act(&self.net, call).await
     }
-    async fn queues_for(&self, _: &Principal, _: StaffId) -> Result<Vec<QueueKind>, Down> {
-        down()
+    async fn queues_for(&self, _: &Principal, person: StaffId) -> Result<Vec<QueueKind>, Down> {
+        Ok(staffwork::queues(&self.staff.held_by(person)))
     }
     fn needs_second(&self, _: &str, _: &Code) -> bool {
         true
@@ -560,7 +576,7 @@ pub(crate) async fn serve(
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
-    (around, risk): (Option<Around>, Option<SocketAddr>),
+    (around, net): (Option<Around>, Arc<Net>),
 ) -> Result<(), StartFault> {
     common
         .check(
@@ -572,15 +588,6 @@ pub(crate) async fn serve(
         .await?;
     let now = SystemClock.now().to_string();
     let started = now.get(..10).and_then(|day| BusinessDate::parse(day).ok());
-    let asking = match risk {
-        None => None,
-        Some(address) => {
-            let time = Arc::new(SystemClock);
-            let source = common.source()?;
-            let asking = Asking::new(Module::Operations, common.home, source, time);
-            Some(asking.reaching(Module::Risk, address, "wallet.v1.RiskService"))
-        }
-    };
     let (told, standing) = if let Some(around) = around {
         let make = |around: &Around, chosen: &Chosen, release: &Release| {
             let house = House::of(&around.own, release)?;
@@ -616,7 +623,8 @@ pub(crate) async fn serve(
         alerts: alerts.clone(),
         told,
         standing,
-        asking,
+        net,
+        staff: common.staff.clone(),
         mark: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
         seal: RandomizedNonceKey::new(&AES_256_GCM, &keys.seal)
             .map_err(|_| StartFault::Keys("the keys of the module"))?,
@@ -638,9 +646,13 @@ pub(crate) async fn serve(
         module: operations::Storage,
         service: "wallet.v1.OpsService",
         operations: operations::OPERATIONS,
-        door: move |host| operations::DbDoor(module.clone(), host),
+        door: move |host: PerCall<operations::Storage>| {
+            let held = module.clone();
+            let shared = queue::DbDoor(held.clone(), host.clone());
+            Beside(operations::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    Box::pin(common.serve_sharing(offer, &[queue::OPERATIONS], random, work)).await
 }
 
 #[cfg(test)]

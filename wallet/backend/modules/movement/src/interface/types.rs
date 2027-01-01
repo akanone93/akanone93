@@ -293,6 +293,8 @@ kit_contract::message! {
         hash: Option<kit_contract::Hash>,
         /// Time after which it is void.
         until: kit_ids::Instant,
+        /// For whom somebody else confirms; absent where a person confirms for themself.
+        r#for: Option<kit_contract::EntityRef>,
     }
     /// What the phone has shown.
     pub struct MovementShown {

@@ -21,9 +21,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aws_lc_rs::hmac;
-use kit_contract::{Halted, Module, Refused, UuidText, Value};
+use kit_contract::shared::queue::{QueueItem, QueueKind, QueuePriority};
+use kit_contract::{Code, EntityRef, Halted, Module, Refused, UuidText, Value};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
-use kit_ids::{Random, SystemClock};
+use kit_ids::{PartyId, Random, SystemClock};
 use kit_program::ask::{Asking, Called, NotDone, intention};
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::{Common, hex};
@@ -93,6 +94,7 @@ called! {
     CHECK_CONSENT = "consent.Check", Consent, false;
     COMPARE_NAME = "party.CompareName", Parties, false;
     GIVE_CONSENT = "consent.Give", Consent, true;
+    CONFIRM_CLOSED = "consent.ConfirmClosed", Consent, true;
     OPEN_CASE = "risk.OpenCase", Risk, true;
     SCREEN = "risk.Screen", Risk, true;
     GET_RATING = "risk.GetPartyRating", Risk, false;
@@ -106,6 +108,11 @@ called! {
     BLOCK_ACCESS = "identity.BlockAccess", Identity, true;
     GET_STANDING = "onboarding.GetStanding", Onboarding, false;
     REQUEST_RECALL = "transfer.RequestRecall", Transfers, true;
+    GET_BY_REFERENCE = "movement.GetByReference", Movement, false;
+    GET_CHANGE = "staff.GetChange", Staff, false;
+    PREPARE_CHANGE = "staff.PrepareChange", Staff, true;
+    WITHDRAW_CHANGE = "staff.WithdrawChange", Staff, true;
+    OBJECT_CHANGE = "staff.ObjectChange", Staff, true;
 }
 
 /// The modules that a program can be told to reach, with the name of their service.
@@ -170,9 +177,69 @@ const REACHED: &[(Module, &str, &str)] = &[
     (
         Module::Operations,
         "operations.address",
-        "wallet.v1.OperationsService",
+        "wallet.v1.OpsService",
+    ),
+    (
+        Module::Payments,
+        "payments.address",
+        "wallet.v1.PaymentService",
+    ),
+    (Module::Cards, "cards.address", "wallet.v1.CardService"),
+    (
+        Module::Lending,
+        "lending.address",
+        "wallet.v1.LendingService",
+    ),
+    (
+        Module::Savings,
+        "savings.address",
+        "wallet.v1.SavingsService",
+    ),
+    (Module::Agents, "agents.address", "wallet.v1.AgentService"),
+    (
+        Module::Business,
+        "business.address",
+        "wallet.v1.BusinessService",
+    ),
+    (
+        Module::Marketplace,
+        "marketplace.address",
+        "wallet.v1.MarketService",
+    ),
+    (
+        Module::Support,
+        "support.address",
+        "wallet.v1.SupportService",
+    ),
+    (Module::Reach, "reach.address", "wallet.v1.ReachService"),
+    (Module::Trust, "trust.address", "wallet.v1.TrustService"),
+    (Module::Staff, "staff.address", "wallet.v1.StaffService"),
+    (
+        Module::Configuration,
+        "configuration.address",
+        "wallet.v1.ConfigService",
+    ),
+    (Module::Ledger, "ledger.address", "wallet.v1.LedgerService"),
+    (Module::Guard, "guard.address", "wallet.v1.GuardService"),
+    (
+        Module::Reporting,
+        "reporting.address",
+        "wallet.v1.ReportService",
+    ),
+    (
+        Module::Migration,
+        "migration.address",
+        "wallet.v1.MigrationService",
+    ),
+    (
+        Module::Accounts,
+        "accounts.address",
+        "wallet.v1.AccountService",
     ),
 ];
+
+/// The modules whose addresses every program knows.
+const COMMON: [Module; 3] = [Module::Identity, Module::Staff, Module::Configuration];
 
 /// The settings of this file, for the list of known settings.
 pub(crate) fn known() -> impl Iterator<Item = &'static str> {
@@ -195,10 +262,12 @@ impl Reach {
         let mut reach = Self::default();
         for (of, key, _) in REACHED {
             if settings.text(key).is_ok() {
-                let may = kit_request::may_call(module, *of) || passes_to(module, *of);
-                // Every program knows this address for the list of ended sessions; only who may
-                // call the module asks it more.
-                if !may && *of == Module::Identity {
+                let may = kit_request::may_call(module, *of)
+                    || kit_request::shares_any(module, *of)
+                    || passes_to(module, *of);
+                // Every program knows these addresses for the lists of ended sessions and of staff
+                // and for the releases; only who may call the module asks it more.
+                if !may && COMMON.contains(of) {
                     continue;
                 }
                 if !may {
@@ -305,6 +374,11 @@ impl Net {
         Box::pin(self.asking.call(called, Some(key), &body, CHANGE)).await
     }
 
+    /// The connections, for the interfaces that many modules have.
+    pub(crate) const fn asking(&self) -> &Asking {
+        &self.asking
+    }
+
     /// A key that nobody has used.
     pub(crate) fn fresh(&self) -> Option<UuidText> {
         let mut once = [0; 16];
@@ -339,6 +413,27 @@ pub(crate) fn minted(prefix: &str, parts: &[&str]) -> Result<String, NotDone> {
     let body = body.to_string();
     let (_, body) = body.split_once('_').ok_or(NotDone::NotSent)?;
     Ok(format!("{prefix}_{body}"))
+}
+
+/// An item of a queue of staff about `subject`. `what` is the name of this one reason: the same
+/// name is the same item, and a later reason about the same subject is another one.
+pub(crate) fn review(
+    kind: QueueKind,
+    subject: &str,
+    reason: &str,
+    what: &str,
+) -> Option<QueueItem> {
+    let named = intention(&[kind.code(), subject, what])?;
+    let id = format!("{}:{subject}:{}", kind.code(), named.as_str());
+    Some(QueueItem {
+        id: Code::parse(&id).ok()?,
+        kind,
+        subject_id: EntityRef::parse(subject).ok()?,
+        party_id: PartyId::parse(subject).ok(),
+        priority: QueuePriority::Normal,
+        deadline_at: None,
+        reason_code: Code::parse(reason).ok()?,
+    })
 }
 
 /// A text of an answer.
@@ -384,7 +479,8 @@ mod tests {
     // Verifies: ARC-004.
     #[test]
     fn every_question_is_an_operation_of_its_owner() {
-        let owners: &[&[Operation]] = &[
+        // Those that only modules may call stand in no list of operations for persons.
+        let own: &[&[Operation]] = &[
             ::movement::OPERATIONS,
             wallets::OPERATIONS,
             parties::OPERATIONS,
@@ -398,7 +494,10 @@ mod tests {
             onboarding::OPERATIONS,
             transfers::OPERATIONS,
             operations::OPERATIONS,
+            staff::OPERATIONS,
         ];
+        let named = kit_declared::SERVICES.iter().map(|one| one.operations);
+        let owners: Vec<&[Operation]> = own.iter().copied().chain(named).collect();
         for called in ALL {
             let mut all = owners.iter().flat_map(|own| own.iter());
             let found = all.find(|o| o.full_name == called.name).unwrap();

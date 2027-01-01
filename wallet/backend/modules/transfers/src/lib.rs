@@ -40,6 +40,7 @@ mod schedule;
 mod schedule_manage;
 mod schedule_target;
 mod splits;
+mod uses;
 
 pub use abroad_ports::*;
 pub use acting::{Acting, Wish};

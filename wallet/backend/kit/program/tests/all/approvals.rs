@@ -167,6 +167,7 @@ where
         home: cell.home(part),
         service,
         operations: IDENTITY,
+        shared: &[],
         door,
         audit: Unrecorded,
         source: source(cell, part, "identity-fake"),

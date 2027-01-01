@@ -72,33 +72,68 @@ export async function offerOf(change: Record_): Promise<Offer | null> {
   return { statement: await statementOf(members, content), content };
 }
 
-/** The kind of a signature that goes beside a call. An operation without a known kind is not signed. */
+/** The kind of the content of each operation. The module `operations` names it by the same rules. */
 const KINDS: readonly [RegExp, string][] = [
   [/^config\./, 'config'],
-  [/^pricing\.|^risk\.(Activate|Publish)/, 'policy'],
-  [/^ledger\.\w*Adjustment/, 'adjustment'],
-  [/^settlement\.\w*Batch/, 'batch'],
-  [/^movement\.Resolve$/, 'resolution'],
-  [/\.Reverse\w*$/, 'reversal'],
-  [/^(staff\.|identity\.UnblockAccess$)/, 'access'],
-  [/^trust\.Lift/, 'stop_lift'],
+  [/^pricing\./, 'policy'],
+  [/^migration\./, 'rebuild'],
+  [/^settlement\.(?!ResolveException$)/, 'batch'],
+  [/\.Reverse/, 'reversal'],
+  [/\.(Lift|Unblock|Resume)/, 'stop_lift'],
 ];
-export const kindOf = (op: string): string | null => KINDS.find(([rule]) => rule.test(op))?.[1] ?? null;
+export const kindOf = (op: string): string => KINDS.find(([rule]) => rule.test(op))?.[1] ?? 'resolution';
+
+/** How deep members stand inside each other. */
+const DEEPEST = 8;
+const plain = (value: Value): string | null =>
+  value === null || typeof value === 'object' || value === '' ? null : String(value);
+
+function add(form: Map<string, string | string[]>, path: string, value: Value, depth: number): boolean {
+  if (depth === 0) return false;
+  const isObject = (one: Value): one is Record_ => typeof one === 'object' && one !== null && !Array.isArray(one);
+  if (isObject(value)) {
+    const members = Object.entries(value);
+    return (
+      (members.length > 0 || path === '') &&
+      members.every(([n, v]) => n !== '' && !n.includes('.') && add(form, path ? `${path}.${n}` : n, v, depth - 1))
+    );
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return false;
+    if (value.every(isObject)) return value.every((one, at) => add(form, `${path}.${at}`, one, depth - 1));
+    const texts = value.map(plain);
+    if (texts.includes(null)) return false;
+    form.set(path, texts as string[]);
+    return true;
+  }
+  const text = plain(value);
+  if (text === null) return false;
+  form.set(path, text);
+  return true;
+}
+
+/**
+ * The complete content of an operation: its request, with a member inside another one named by its path.
+ * Null for a request with an empty member. Every door makes the same form of the call that it gets.
+ */
+export function formOf(request: Record_): string | null {
+  const form = new Map<string, string | string[]>();
+  return add(form, '', request, DEEPEST) ? write(form) : null;
+}
 
 /**
  * The offer of an action that signs directly: the complete content is the request itself. What it does
  * to the protections cannot be known here, so the strictest is said.
  */
 export async function directOffer(op: string, request: Record_, now: number): Promise<Offer | null> {
-  const kind = kindOf(op);
-  const members = Object.entries(request);
-  const reference = members.find(([name]) => /(Id|^ref)$/.test(name) && name !== 'viewId')?.[1];
-  if (!kind || typeof reference !== 'string' || !members.every(([, v]) => typeof v === 'string' && v !== ''))
-    return null;
-  const content = write(new Map(members as [string, string][]));
+  const content = formOf(request);
+  if (content === null) return null;
+  const found = Object.entries(request).find(([name]) => /(Id|^ref)$/.test(name) && name !== 'viewId')?.[1];
+  const reference = typeof found === 'string' ? found : op;
   const version = typeof request.etag === 'string' ? `${reference}:${request.etag}` : reference;
   const times = { notBefore: new Date(now).toISOString(), expires: new Date(now + LIFE_OF_A_DIRECT).toISOString() };
-  return { statement: await statementOf({ kind, op, ref: version, effect: 'loosens', ...times }, content), content };
+  const members = { kind: kindOf(op), op, ref: version, effect: 'loosens', ...times };
+  return { statement: await statementOf(members, content), content };
 }
 
 export type Signed = {
@@ -125,6 +160,35 @@ const padded = (value: string): string => {
   const standard = value.replaceAll('-', '+').replaceAll('_', '/');
   return standard.padEnd(Math.ceil(standard.length / 4) * 4, '=');
 };
+
+/** Base64 of the server as base64url. */
+const unpadded = (value: Value | undefined): string =>
+  text(value).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+/**
+ * The header of a call that carries out a signed change: that of the person who has prepared it, then one
+ * that approves it, from the safety console where there is one. Null while a signature is missing.
+ */
+export async function signaturesOf(change: Record_): Promise<string | null> {
+  const offer = await offerOf(change);
+  const all = (Array.isArray(change.signatures) ? change.signatures : []) as Record_[];
+  const first = all.find((one) => one.personId === change.preparedBy);
+  const others = all.filter((one) => one.personId !== change.preparedBy);
+  const second = others.find((one) => one.origin === 'STAFF_SIGNATURE_ORIGIN_CONSOLE') ?? others[0];
+  if (!offer || !first || !second) return null;
+  const header = [first, second].map((one) => {
+    const evidence = one.evidence as Record_;
+    return signatureHeader({
+      content: offer.statement,
+      nonce: unpadded(evidence.nonce),
+      credential: unpadded(evidence.credentialId),
+      authenticator_data: unpadded(evidence.authenticatorData),
+      client_data_json: unpadded(evidence.clientDataJson),
+      signature: unpadded(evidence.signature),
+    });
+  });
+  return header.join(',');
+}
 
 /** The member `signature` of `staff.SignChange`. */
 export const signatureOf = (signed: Signed): Record_ => ({

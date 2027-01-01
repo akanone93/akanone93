@@ -12,9 +12,9 @@ use crate::core::{agent_of, read_id, tell};
 use crate::fault::{DAMAGED, Fault};
 use crate::queries::{
     CardFacts, CloseOverdue, CustomerOf, DueErrands, ErrandDone, Overdue, RebalanceEnd,
-    RebalanceLate, ServiceFacts, Unanswered,
+    RebalanceLate, RebalanceOutlet, ServiceFacts, Unanswered,
 };
-use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Notice, Outside, Values};
+use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Look, Notice, Outside, Values};
 
 impl<O: Outside> AgentModule<O> {
     /// Ends overdue shifts and runs the errands that are due.
@@ -106,7 +106,17 @@ impl<O: Outside> AgentModule<O> {
                     "review",
                     Moment::BeforeSending,
                 ));
-                return Ok(self.outside.review(subject).await?);
+                let look = Look {
+                    about: named(subject).ok_or(DAMAGED)?,
+                    reason: match kind {
+                        "rb_trace" => "rebalance_ended",
+                        "visit_due" => "visit_due",
+                        _ if subject.starts_with("commission") => "commission_owed",
+                        _ => "reported_closed",
+                    },
+                    finding: subject.to_owned(),
+                };
+                return Ok(self.outside.review(&look).await?);
             }
             "case" => {
                 self.boundaries.step_boundary(Boundary::new(
@@ -124,7 +134,12 @@ impl<O: Outside> AgentModule<O> {
                     "review",
                     Moment::BeforeSending,
                 ));
-                return Ok(self.outside.review(&reference).await?);
+                let look = Look {
+                    about: subject.to_owned(),
+                    reason: "handover",
+                    finding: reference,
+                };
+                return Ok(self.outside.review(&look).await?);
             }
             "handover_due" | "handover_unanswered" => {
                 return self.handover_late(ctx, kind, subject).await;
@@ -206,9 +221,26 @@ impl<O: Outside> AgentModule<O> {
                 "review",
                 Moment::BeforeSending,
             ));
-            self.outside.review(request).await?;
+            let look = Look {
+                about: self.asking_outlet(ctx, request).await?,
+                reason: "rebalance_unanswered",
+                finding: request.to_owned(),
+            };
+            self.outside.review(&look).await?;
         }
         Ok(())
+    }
+
+    /// The outlet that asked for the money.
+    async fn asking_outlet(&self, ctx: &mut Context, request: &str) -> Result<String, Fault> {
+        let found = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move {
+                    Ok::<_, Fault>(tx.optional::<RebalanceOutlet>((request,)).await?)
+                })
+            })
+            .await?;
+        found.map(|(outlet,)| outlet).ok_or(DAMAGED)
     }
 
     /// No confirmation in time: both are asked, later staff are (AGT-066).
@@ -276,5 +308,31 @@ impl<O: Outside> AgentModule<O> {
         self.boundaries
             .step_boundary(Boundary::new("agent.Tend", "notify", Moment::BeforeSending));
         Ok(self.outside.notify(party, notice).await?)
+    }
+}
+
+/// The first ID of an entity in a finding.
+fn named(finding: &str) -> Option<String> {
+    let mut words = finding.split([' ', ':', ',', '=']);
+    let found = words.find(|word| kit_contract::EntityRef::parse(word).is_ok());
+    found.map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::named;
+
+    #[test]
+    fn a_finding_names_what_it_is_about() {
+        let outlet = "agt_01m8qedc00e008000000000001";
+        for finding in [
+            format!("outlet {outlet} visit due, last never"),
+            format!(
+                "rebalance 01923f8e-7c1a-7000-8000-000000000000 ended: requester {outlet} confirmed=t, helper none"
+            ),
+        ] {
+            assert_eq!(named(&finding).as_deref(), Some(outlet));
+        }
+        assert_eq!(named("nothing is named"), None);
     }
 }

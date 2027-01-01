@@ -170,6 +170,17 @@
       ]
     },
     {
+      "bounds": "0–1 825 d",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "party.helperMaxDays"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
       "bounds": "7–180 d",
       "change": "Live",
       "default": "30 d",

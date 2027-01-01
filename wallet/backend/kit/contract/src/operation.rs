@@ -201,6 +201,18 @@ impl Operation {
         self.access.iter().flat_map(|a| a.passes.iter().copied())
     }
 
+    /// Its name in the tables of causes and requests. They begin every name with a small letter,
+    /// so the changes of the interfaces that modules share have a name of their own there.
+    #[must_use]
+    pub fn stored_name(&self) -> &'static str {
+        match self.full_name {
+            "ClosureParticipant.Close" => "closure.Close",
+            "StaffQueue.Put" => "queue.Put",
+            "StaffQueue.Withdraw" => "queue.Withdraw",
+            name => name,
+        }
+    }
+
     /// The permissions of staff that open it. Their names begin with `wallet.`; those of rights
     /// never do.
     pub fn of_staff(&self) -> impl Iterator<Item = &'static str> {

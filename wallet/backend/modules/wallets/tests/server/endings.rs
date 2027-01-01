@@ -209,8 +209,13 @@ async fn close(world: &World, wallet: WalletId) -> Result<(), Fault> {
         crate::stage::uuid(&wallet.to_string())
     ));
     let etag: i64 = etag.trim().parse().unwrap();
+    let ties = world
+        .wallets
+        .ties(&[wallet], None)
+        .await
+        .map_err(Fault::General)?;
     world
-        .run(async |w: &Wallets, tx| w.close(tx, wallet, etag, &reason).await)
+        .run(async |w: &Wallets, tx| w.close(tx, wallet, etag, &reason, &ties).await)
         .await
 }
 

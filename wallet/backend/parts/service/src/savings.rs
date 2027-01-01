@@ -8,7 +8,9 @@ use core::future::Future;
 use std::sync::Arc;
 
 use jiff::civil::Date;
+use kit_contract::Beside;
 use kit_contract::Module;
+use kit_contract::shared::{closure, wallet_use};
 use kit_db::Database;
 use kit_ids::{
     CalendarDate, Clock as _, MandateId, Masked, PartyId, PrivateTextId, QuoteId, Random,
@@ -18,6 +20,7 @@ use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -116,8 +119,8 @@ const fn kind(kind: MoveKind) -> Option<&'static str> {
 }
 
 impl Peers {
-    async fn open(&self, opening: Opening<'_>) -> Answer<WalletId> {
-        let key = step(&["open_wallet", opening.owner]).map_err(down)?;
+    async fn open(&self, product: &str, opening: Opening<'_>) -> Answer<WalletId> {
+        let key = step(&["open_wallet", product]).map_err(down)?;
         let made = self.net.open_wallet(&key, &opening).await.map_err(down)?;
         WalletId::parse(&made.id).map_err(|_| Unanswered)
     }
@@ -211,12 +214,13 @@ impl Outside for Peers {
             kind: "POT",
             purpose: "GOAL",
             currency: currency.code(),
-            owner: &goal,
+            owner: &owner,
             party: Some(&owner),
             owner_kind: "person",
             level: &level,
+            evidence: core::slice::from_ref(&goal),
         };
-        self.open(opening).await
+        self.open(&goal, opening).await
     }
 
     async fn close_pot(&self, pot: WalletId) -> Answer<bool> {
@@ -304,8 +308,9 @@ impl Outside for Peers {
             party: None,
             owner_kind: "group",
             level: "none",
+            evidence: core::slice::from_ref(&group),
         };
-        self.open(opening).await
+        self.open(&group, opening).await
     }
 
     async fn masked_names(&self, parties: &[PartyId]) -> Answer<Vec<Option<Masked>>> {
@@ -381,9 +386,17 @@ pub(crate) async fn serve(
         module: savings::Storage,
         service: "wallet.v1.SavingsService",
         operations: savings::OPERATIONS,
-        door: move |host| savings::DbDoor(module.now(), host),
+        door: move |host: PerCall<savings::Storage>| {
+            let held = module.now();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(savings::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }
 
 #[cfg(test)]

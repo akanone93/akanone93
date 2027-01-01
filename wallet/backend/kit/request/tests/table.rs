@@ -10,10 +10,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use kit_contract::shared::{closure, queue, wallet_use};
 use kit_contract::{CALLS, Module, NAMED_PASSES};
 use kit_errors::GeneralError;
 use kit_ids::{CellId, FixedClock, Instant, SeededRandom};
-use kit_request::{Certificate, EdgePart, Home, Part, admit, may_call, permits};
+use kit_request::{Certificate, EdgePart, Home, Part, admit, may_call, permits, shares};
 use proofs::Env;
 
 const MAP: &str = include_str!("../../../../docs/module-map.md");
@@ -154,6 +155,8 @@ fn a_part_reaches_only_its_neighbours() {
         ("pin", "guard"),
         ("service/accounts", "engine"),
         ("service/trust", "staff/operations"),
+        // Only for the question whether a wallet is still tied to something (WAL-080).
+        ("engine", "service/transfers"),
     ] {
         assert!(permits(part(from), part(to)), "{from} {to}");
     }
@@ -163,7 +166,9 @@ fn a_part_reaches_only_its_neighbours() {
         ("guard", "engine"),
         ("people", "engine"),
         ("pin", "people"),
-        ("engine", "service/transfers"),
+        ("engine", "service/marketplace"),
+        ("engine", "service/onboarding"),
+        ("engine", "service/support"),
         ("connector", "guard"),
         ("engine", "engine"),
     ] {
@@ -172,6 +177,44 @@ fn a_part_reaches_only_its_neighbours() {
     for known in Part::all() {
         assert_eq!(Part::named(&known.name()), Some(known));
     }
+}
+
+// Verifies: ARC-004, ONB-081.
+#[test]
+fn a_shared_interface_is_open_to_its_callers_at_the_modules_of_the_map_and_nothing_more() {
+    let section = MAP.split("### 3.1 ").nth(1).unwrap();
+    let section = section.split("## 4. ").next().unwrap();
+    for (name, operations) in [
+        ("StaffQueue", queue::OPERATIONS),
+        ("ClosureParticipant", closure::OPERATIONS),
+        ("WalletUse", wallet_use::OPERATIONS),
+    ] {
+        let start = format!("| `{name}` |");
+        let row = section.lines().find(|line| line.starts_with(&start));
+        let have = names(cells(row.unwrap())[1]);
+        for operation in operations {
+            let callers = operation.access.iter().flat_map(|access| access.modules);
+            let callers: BTreeSet<&Module> = callers.collect();
+            assert!(!callers.is_empty(), "{}", operation.full_name);
+            for (from, to) in pairs() {
+                let open = callers.contains(&from) && have.contains(to.name());
+                let found = shares(from, to, operation.full_name);
+                assert_eq!(found, open, "{} {from:?} {to:?}", operation.full_name);
+                let (from, to) = (Part::home(from).unwrap(), Part::home(to).unwrap());
+                assert!(!open || from == to || permits(from, to), "{from:?} {to:?}");
+            }
+        }
+    }
+    // The name of a shared interface opens no operation of the module, and the other way round.
+    assert!(!shares(Module::Onboarding, Module::Operations, "ops.Put"));
+    assert!(!shares(Module::Onboarding, Module::Cards, "StaffQueue.Put"));
+    assert!(!may_call(Module::Onboarding, Module::Cards));
+    assert!(!may_call(Module::Wallets, Module::Transfers));
+}
+
+fn pairs() -> impl Iterator<Item = (Module, Module)> {
+    let all = Module::ALL.iter();
+    all.flat_map(|from| Module::ALL.iter().map(move |to| (*from, *to)))
 }
 
 struct Cert(Vec<String>, i64, i64);

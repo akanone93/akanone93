@@ -123,6 +123,15 @@ impl Net {
         self.connectors.get(&kind).map(String::as_str)
     }
 
+    /// A name for a party that one system outside gets in place of its number, and that no other
+    /// system knows.
+    pub(crate) fn pseudonym(&self, system: &str, party: &str) -> Option<String> {
+        hash_of(
+            self.content.as_ref()?,
+            &format!("pseudonym:{system}:{party}"),
+        )
+    }
+
     /// Calls an operation outside once under this key. A type without a connector is not
     /// called.
     pub(crate) async fn outward(

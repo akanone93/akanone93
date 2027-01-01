@@ -36,6 +36,18 @@ fn reader<O: Declared>(admitted: &Admitted<O>) -> Result<PartyId, Fault> {
     Ok(session.party())
 }
 
+/// Whose movement a person may look at alone: the own one, or that of the adult for whom they act
+/// with the right to see (PTY-121).
+fn looking<O: Declared>(admitted: &Admitted<O>) -> Result<PartyId, Fault> {
+    let Some(acting) = admitted.principal().acting_for() else {
+        return reader(admitted);
+    };
+    let owner = PartyId::parse(acting.whom().as_str()).ok();
+    let helps = acting.holds("help.view") && admitted.principal().caller() == Caller::Customer;
+    let none = || Fault::General(GeneralError::FeatureDisabled);
+    owner.filter(|_| helps).ok_or_else(none)
+}
+
 /// The movement as `me` may see it; nothing for who is no party to it (MOV-090).
 fn seen_by(stored: Stored, me: PartyId) -> Option<Movement> {
     if stored.party == me {
@@ -274,7 +286,7 @@ impl Engine {
         admitted: &Admitted<O>,
         id: MovementId,
     ) -> Result<MovementDetails, Fault> {
-        let me = reader(admitted)?;
+        let me = looking(admitted)?;
         let boundary = Boundary::new("movement.DetailsOf", "store", Moment::BeforeChange);
         self.boundaries.step_boundary(boundary);
         let own = ctx
@@ -284,7 +296,11 @@ impl Engine {
             .await;
         match own {
             // It may wait for their decision.
-            Err(Fault::General(GeneralError::NotFound)) => self.asked_details(ctx, id, me).await,
+            Err(Fault::General(GeneralError::NotFound))
+                if admitted.principal().acting_for().is_none() =>
+            {
+                self.asked_details(ctx, id, me).await
+            }
             other => other,
         }
     }

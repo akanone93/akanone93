@@ -104,6 +104,17 @@
       ]
     },
     {
+      "bounds": "codes of branches, up to 1,000",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "card.branches"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
       "bounds": "any list, not less than the country pack",
       "change": "Four-eyes",
       "default": "gambling",

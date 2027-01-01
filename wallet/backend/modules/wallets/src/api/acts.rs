@@ -4,13 +4,18 @@
 //! The changes of the interface. Who acts, who has confirmed and which staff have signed come
 //! only from the admitted call, never from the request.
 
-use kit_contract::{Admitted, Code, Declared, Evidence as Shown, Hash, Module, UuidText};
+use std::collections::BTreeSet;
+
+use kit_contract::{
+    Admitted, Code, Declared, EntityRef, Evidence as Shown, Hash, Module, Principal, UuidText,
+};
 use kit_db::{RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{CauseId, PartyId, StaffChangeId, WalletId};
 
+use crate::endings::Ties;
 use crate::moved::uuid_text;
-use crate::queries::{Find, Holders, IsHolder};
+use crate::queries::{EvidenceHash, Find, Holders, IsHolder};
 use crate::unclaimed::not_proven;
 use crate::{
     AnswerInvitationRequest, AnswerInvitationResponse, ClaimRequest, ClaimResponse, CloseRequest,
@@ -76,9 +81,24 @@ impl Wallets {
                 return Err(Fault::not_found());
             }
         }
-        let approved = admitted.evidence().approval();
-        let Some(approved) = approved.filter(|_| !request.evidence.is_empty()) else {
-            return Err(refused("evidence"));
+        let evidence = match admitted.evidence().approval() {
+            _ if request.evidence.is_empty() => return Err(refused("evidence")),
+            Some(approved) => Evidence {
+                class: approved.act().clone(),
+                hash: digest(approved.content())?,
+                confirmed_by: person(admitted),
+            },
+            None => {
+                let (content, confirmed_by) = handed_on(admitted.principal(), request, &owner)?;
+                let hash = tx.optional::<EvidenceHash>((&content,)).await?;
+                Evidence {
+                    class: Code::parse("pass").map_err(|_| Fault::Damaged("class"))?,
+                    hash: hash
+                        .and_then(|(hash,)| hash.try_into().ok())
+                        .ok_or(Fault::Damaged("hash"))?,
+                    confirmed_by,
+                }
+            }
         };
         let key = admitted.key().ok_or_else(|| Fault::invalid("key"))?;
         let holders = request.holders.iter().map(|one| Proposed {
@@ -94,11 +114,7 @@ impl Wallets {
             owner,
             signing: request.signing,
             holders: holders.collect(),
-            evidence: Evidence {
-                class: approved.act().clone(),
-                hash: digest(approved.content())?,
-                confirmed_by: person(admitted),
-            },
+            evidence,
         };
         let opened = self.open(tx, &opening).await?;
         Ok(OpenResponse {
@@ -169,11 +185,13 @@ impl Wallets {
         tx: &mut Tx<'_>,
         admitted: &Admitted<O>,
         request: &CloseRequest,
+        ties: &Result<Ties, GeneralError>,
     ) -> Result<CloseResponse, Fault> {
         self.may_close(tx, admitted, request.wallet_id).await?;
+        let ties = ties.as_ref().map_err(|error| Fault::General(*error))?;
         let etag = request.etag.as_str().parse::<i64>();
         let etag = etag.map_err(|_| Fault::General(GeneralError::ChangedMeanwhile))?;
-        self.close(tx, request.wallet_id, etag, &request.reason_code)
+        self.close(tx, request.wallet_id, etag, &request.reason_code, ties)
             .await?;
         Ok(CloseResponse {
             wallet: self.view(tx, request.wallet_id).await?,
@@ -428,6 +446,63 @@ const fn staff_sets(source: WalletRestrictionSource) -> bool {
 
 /// The module that opens wallets of this kind (§15.1); none where a person opens them or the
 /// document names no module.
+/// Who opens a wallet of this kind and purpose for somebody else (wallets.md §15.1).
+const fn opens(request: &OpenRequest) -> Option<Module> {
+    match (request.kind, request.purpose) {
+        (WalletKind::Customer, WalletPurpose::Main) => Some(Module::Onboarding),
+        (WalletKind::Pot, WalletPurpose::Goal) | (WalletKind::Group, WalletPurpose::Group) => {
+            Some(Module::Savings)
+        }
+        (WalletKind::AgentFloat, WalletPurpose::Float | WalletPurpose::Deposit) => {
+            Some(Module::Agents)
+        }
+        (WalletKind::Merchant, WalletPurpose::Main) => Some(Module::Merchants),
+        (WalletKind::Company, WalletPurpose::Main | WalletPurpose::Extra) => Some(Module::Business),
+        _ => None,
+    }
+}
+
+/// The evidence of an opening by a module that hands on the pass of a person, and who has
+/// confirmed it (W-0037, A-01). The request layer has checked the pass again here and that its
+/// operation may open a wallet; the word of a program without a pass opens nothing. What the
+/// module names beside it is what the person, or two of the staff, have done there, and a hash of
+/// it stays with the wallet: the same for every operation that leads to the same opening.
+fn handed_on(
+    principal: &Principal,
+    request: &OpenRequest,
+    owner: &EntityRef,
+) -> Result<(String, Option<PartyId>), Fault> {
+    let missing = || refused("evidence");
+    let module = principal.calling_module().ok_or_else(missing)?;
+    if principal.pass_operation().is_none() || opens(request) != Some(module) {
+        return Err(missing());
+    }
+    let named: BTreeSet<&str> = request.evidence.iter().map(EntityRef::as_str).collect();
+    let count = |prefix: &str| named.iter().filter(|one| one.starts_with(prefix)).count();
+    let (staff, applications) = (count("stf_"), count("app_"));
+    let person = PartyId::parse(owner.as_str()).ok();
+    let (enough, confirmed_by) = match request.kind {
+        // Whoever saves confirms it with the own session; nobody opens a goal for another person.
+        WalletKind::Pot => (person.is_some() && principal.party() == person, person),
+        // The person has accepted the terms in the application that is named.
+        WalletKind::Customer => (applications == 1, person),
+        WalletKind::AgentFloat => (staff == 2, None),
+        // The smallest merchants accept terms; every other one has a contract with the signatures
+        // of two (MER-005), never of one.
+        WalletKind::Merchant => (staff == 2 || staff == 0, None),
+        _ => (true, None),
+    };
+    if !enough {
+        return Err(missing());
+    }
+    let (kind, purpose) = (request.kind.code(), request.purpose.code());
+    let content = serde_json::to_string(&(kind, purpose, owner.as_str(), named));
+    Ok((
+        content.map_err(|_| Fault::Damaged("evidence"))?,
+        confirmed_by,
+    ))
+}
+
 const fn opener(kind: WalletKind) -> Option<Module> {
     match kind {
         WalletKind::Pot => Some(Module::Savings),

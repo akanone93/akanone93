@@ -93,6 +93,8 @@ pub struct Common {
     /// Where the part `people` listens; without it no call of a person who acts for somebody
     /// else passes.
     pub people: Option<SocketAddr>,
+    /// The rights and places of staff, from the own copy of the lists.
+    pub staff: Arc<StaffRights>,
     /// The stop orders of the watch, which every program asks and obeys.
     pub orders: Arc<Orders>,
     /// Where the watch serves them; without it nothing is ever known of them.
@@ -294,6 +296,7 @@ impl Common {
         };
         Ok(Self {
             home,
+            staff: Arc::new(StaffRights::new(home, &settings.path("keys.folder")?)),
             orders: Arc::new(Orders::new(home, &settings.path("keys.folder")?)),
             watch,
             listen: settings.address("server.listen")?,
@@ -670,7 +673,28 @@ impl Common {
         D: Door + 'static,
         F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
     {
-        self.serve_owner(offer, random, work, Vec::new()).await
+        self.serving(offer, &[], random, work, Vec::new()).await
+    }
+
+    /// [`Common::serve`] for a module that also has these interfaces, which many modules have.
+    /// Its door knows their operations by the full name
+    /// ([`Beside`](kit_contract::Beside)).
+    ///
+    /// # Errors
+    /// What keeps the program from serving.
+    pub async fn serve_sharing<M, D, F>(
+        self,
+        offer: Offer<M, F>,
+        shared: &'static [&'static [Operation]],
+        random: Arc<dyn Random>,
+        work: impl Future<Output = ()>,
+    ) -> Result<(), StartFault>
+    where
+        M: Owner,
+        D: Door + 'static,
+        F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
+    {
+        self.serving(offer, shared, random, work, Vec::new()).await
     }
 
     /// [`Common::serve`] for the program of an owner of lists, which gives its own lists to
@@ -679,8 +703,24 @@ impl Common {
     /// # Errors
     /// What keeps the program from serving.
     pub async fn serve_owner<M, D, F>(
+        self,
+        offer: Offer<M, F>,
+        random: Arc<dyn Random>,
+        work: impl Future<Output = ()>,
+        local: Vec<Source>,
+    ) -> Result<(), StartFault>
+    where
+        M: Owner,
+        D: Door + 'static,
+        F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
+    {
+        self.serving(offer, &[], random, work, local).await
+    }
+
+    async fn serving<M, D, F>(
         mut self,
         offer: Offer<M, F>,
+        shared: &'static [&'static [Operation]],
         random: Arc<dyn Random>,
         work: impl Future<Output = ()>,
         local: Vec<Source>,
@@ -693,7 +733,7 @@ impl Common {
         let purposes = self.purposes()?;
         let source = self.source()?;
         let copies = self.lists(&source, local)?;
-        let staff = Arc::new(StaffRights::new(self.home, &self.keys));
+        let staff = self.staff.clone();
         let giver = copies.as_ref().and_then(|copies| {
             let mut sources = copies.sources.iter();
             let found = sources.find(|one| one.owner == ListOwner::Staff);
@@ -740,6 +780,7 @@ impl Common {
             home: self.home,
             service: offer.service,
             operations: offer.operations,
+            shared,
             audit: ground.clone(),
             door: move |asked: Asked| {
                 (offer.door)(PerCall {

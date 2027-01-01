@@ -44,6 +44,8 @@ message MovementCompleted {
   optional MovementRelation relation = 15;
   // Part that the source did not have and now owes.
   optional Money shortfall = 16;
+  // The adult who has paid for the payer; absent where the payer paid. Type: pty_.
+  optional string acted_by = 17;
 }
 
 // movement.failed: final without money moved, because it could not be carried out.

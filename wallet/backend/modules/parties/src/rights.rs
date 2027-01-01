@@ -92,10 +92,8 @@ impl Parties {
             })
             .await?;
         let full = rows.len() == size;
-        let relations: Vec<PartyRelation> = rows
-            .into_iter()
-            .map(relation_of)
-            .collect::<Result<_, _>>()?;
+        let relations: Vec<PartyRelation> =
+            rows.iter().map(relation_of).collect::<Result<_, _>>()?;
         let next = relations.last().filter(|_| full);
         let next = next
             .map(|r| Token::parse(&r.relation_id.to_string()))
@@ -132,13 +130,17 @@ impl Parties {
                 };
                 let params = (row(party), &*whom, request.right.as_str(), &**now);
                 let found = tx.optional::<CheckRightRow>(params).await?;
-                let (id, valid_to) = found.ok_or(PartyError::NoRightToAct)?;
+                let found = found.ok_or(PartyError::NoRightToAct)?;
+                let (id, valid_to, kind, currency, most, payees) = found;
+                let kind = crate::PartyRelationKind::of(&kind).ok_or(Fault::Damaged("kind"))?;
+                let help = crate::helpers::read(kind, (currency, most, &payees))?;
                 let valid_to = valid_to
                     .map(|t| Instant::parse(&t).map_err(|_| Fault::Damaged("time")))
                     .transpose()?;
                 Ok(CheckRightResponse {
                     relation_id: relation_id(id)?,
                     valid_to,
+                    help,
                 })
             })
         })

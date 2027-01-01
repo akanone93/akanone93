@@ -9,6 +9,8 @@ use core::pin::Pin;
 use core::time::Duration;
 use std::sync::Arc;
 
+use kit_contract::Beside;
+use kit_contract::shared::closure;
 use kit_contract::{Code, EntityRef, Module};
 use kit_db::{Database, Tx};
 use kit_ids::{Clock as _, MovementId, PartyId, Random, SystemClock, WalletId};
@@ -16,6 +18,7 @@ use kit_jobs::Step;
 use kit_money::Money;
 use kit_program::ask::OnWork;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -313,9 +316,13 @@ pub(crate) async fn trust(
         module: trust::Storage,
         service: "wallet.v1.TrustService",
         operations: trust::OPERATIONS,
-        door: move |host| trust::DbDoor(module.now(), host),
+        door: move |host: PerCall<trust::Storage>| {
+            let held = module.now();
+            let shared = closure::DbDoor(held.clone(), host.clone());
+            Beside(trust::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    Box::pin(common.serve_sharing(offer, &[closure::OPERATIONS], random, work)).await
 }
 
 /// A step that did one piece of work is followed by the next one at once.
@@ -408,9 +415,13 @@ pub(crate) async fn support(
         module: support::Storage,
         service: "wallet.v1.SupportService",
         operations: support::OPERATIONS,
-        door: move |host| support::DbDoor(module.now(), host),
+        door: move |host: PerCall<support::Storage>| {
+            let held = module.now();
+            let shared = closure::DbDoor(held.clone(), host.clone());
+            Beside(support::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    Box::pin(common.serve_sharing(offer, &[closure::OPERATIONS], random, work)).await
 }
 
 pub(crate) async fn reach(
@@ -440,9 +451,13 @@ pub(crate) async fn reach(
         module: reach::Storage,
         service: "wallet.v1.ReachService",
         operations: reach::OPERATIONS,
-        door: move |host| reach::DbDoor(module.now(), host),
+        door: move |host: PerCall<reach::Storage>| {
+            let held = module.now();
+            let shared = closure::DbDoor(held.clone(), host.clone());
+            Beside(reach::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    Box::pin(common.serve_sharing(offer, &[closure::OPERATIONS], random, work)).await
 }
 
 pub(crate) async fn insights(

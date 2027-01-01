@@ -9,6 +9,8 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use aws_lc_rs::hmac;
+use kit_contract::Beside;
+use kit_contract::shared::closure;
 use kit_contract::shared::queue::QueueItem;
 use kit_contract::{Code, Hash, Module, PersonalText, Token, Value, Wire as _};
 use kit_db::{Database, DbError, Tx, Work};
@@ -20,6 +22,7 @@ use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -192,10 +195,11 @@ impl Company for Peers {
         })
     }
 
-    fn queue<'t>(&'t self, _: &'t mut Tx<'_>, _: &'t QueueItem) -> Work<'t, (), DbError> {
-        // The queue of the staff takes nothing from this module over the network yet: what
-        // needs a decision of the staff is not begun.
-        Box::pin(core::future::ready(Err(DbError::Unavailable)))
+    fn queue<'a>(&'a self, item: &'a QueueItem) -> Work<'a, (), Unavailable> {
+        Box::pin(async move {
+            let put = self.net.asking().queue_put(item.clone());
+            put.await.map_err(down)
+        })
     }
 
     fn alert<'t>(&'t self, _: &'t mut Tx<'_>, alert: Alert) -> Work<'t, (), DbError> {
@@ -329,6 +333,7 @@ pub(crate) async fn serve(
         expire_requests => |ctx| done(module.now().expire_requests(&mut ctx).await);
         forget_calls => |ctx| done(module.now().forget_calls(&mut ctx).await);
         pay_benefits => |ctx| done(module.now().pay_benefits(&mut ctx).await);
+        queue_reviews => |ctx| done(module.now().queue_reviews(&mut ctx).await);
         report_points_value => |ctx| done(module.now().report_points_value(&mut ctx).await);
         send_marketing => |ctx| done(module.now().send_marketing(&mut ctx).await);
         send_notices => |ctx| done(module.now().send_notices(&mut ctx).await);
@@ -341,9 +346,13 @@ pub(crate) async fn serve(
         module: marketplace::Storage,
         service: "wallet.v1.MarketService",
         operations: marketplace::OPERATIONS,
-        door: move |host| marketplace::DbDoor(module.now(), host),
+        door: move |host: PerCall<marketplace::Storage>| {
+            let held = module.now();
+            let shared = closure::DbDoor(held.clone(), host.clone());
+            Beside(marketplace::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    Box::pin(common.serve_sharing(offer, &[closure::OPERATIONS], random, work)).await
 }
 
 #[cfg(test)]

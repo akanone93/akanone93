@@ -155,7 +155,7 @@ impl<P: Peers> OpsModule<P> {
             _ => None,
         };
         let entries = found.into_iter().map(entry_of).collect::<Result<_, _>>()?;
-        let role = self.peers.role_of(principal, person).await?;
+        let role = self.peers.role_of(principal, person, &[]).await?;
         let searched = self.entry(principal, LIST, role.as_ref()).party(party);
         let boundary = Boundary::new("ops.AuditList", "store", Moment::BeforeChange);
         self.boundaries.step_boundary(boundary);

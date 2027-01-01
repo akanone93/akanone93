@@ -1,25 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `cards` and what it asks of `parties`, `wallets` and `movement`. The processor
-//! of the cards is asked for nothing yet: the purposes under which its connector takes a
-//! changing call are not registered.
+//! The module `cards` and what it asks of `parties`, `wallets` and `movement`. The processor of
+//! the cards stands in `processor`.
 
+use core::future::ready;
 use std::sync::Arc;
-use std::time::Duration;
 
 use cards::ports::{
-    Alerts, Booked, Booking, CardProcessor, Configuration, Filed, Filing, Funding, Issue, Issued,
-    Later, Movements, OnlineOrder, Parties, Payment, Person, ProcessorControls, Product, Products,
-    Proof, Reserved, Said, Session, Settings,
+    Alerts, Booked, Booking, Configuration, Funding, Later, Movements, OnlineOrder, Parties,
+    Payment, Person, Product, Products, Reserved, Said, Settings,
 };
 use cards::{CardModule, Parts};
+use kit_contract::Beside;
 use kit_contract::Module;
+use kit_contract::shared::{closure, wallet_use};
 use kit_db::Database;
 use kit_ids::{CardId, PartyId, Random, SystemClock};
 use kit_money::Money;
 use kit_program::alerts::Alerts as StaffAlerts;
 use kit_program::ask::{NotDone, confirmation};
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -27,8 +28,8 @@ use serde_json::json;
 
 use crate::around::Around;
 use crate::net::{APPROVE_ONLINE, Net, step, text};
-use standing::absent_boxed;
-use standing::{Chosen, House};
+use crate::processor::Processor;
+use standing::{Chosen, House, absent_boxed};
 
 /// Everything around `cards`.
 struct Peers {
@@ -37,7 +38,12 @@ struct Peers {
     settings: Settings,
     /// Without a document there is no card.
     products: Vec<Product>,
+    /// Where a card can be collected.
+    branches: Vec<String>,
 }
+
+/// The purpose under which `parties` gives the name and the address for a card.
+const CARD_ISSUE: &str = "card_issue";
 
 fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
     let count = |key| chosen.count(key);
@@ -85,32 +91,38 @@ fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
     })
 }
 
-impl CardProcessor for Peers {
-    absent_boxed! { Said::Unconfirmed =>
-        issue(&'a Issue) -> Later<'a, Said<Issued>>;
-        activate(&'a str, &'a Proof) -> Later<'a, Said<()>>;
-        set_state(&'a str, &'a str, &'a str) -> Later<'a, Said<()>>;
-        set_controls(&'a str, &'a ProcessorControls) -> Later<'a, Said<()>>;
-        decline_online(&'a str) -> Later<'a, Said<()>>;
-        fall_back(&'a str, &'a str) -> Later<'a, Said<()>>;
-        start_provisioning(&'a str, &'a str, &'a str, &'a str) -> Later<'a, Said<String>>;
-        remove_token(&'a str, &'a str) -> Later<'a, Said<()>>;
-        move_token(&'a str, &'a str) -> Later<'a, Said<()>>;
-        raise_dispute(&'a Filing) -> Later<'a, Said<Filed>>;
-        add_evidence(&'a str, &'a [String]) -> Later<'a, Said<()>>;
-        withdraw_dispute(&'a str) -> Later<'a, Said<()>>;
-        start_session(&'a str, bool, Duration) -> Later<'a, Said<Session>>;
-    }
-}
-
 impl Parties for Peers {
-    // The level of a person, whether it is a child, its devices and the branches are not told
-    // to this module.
-    absent_boxed! { None => person(PartyId) -> Later<'a, Option<Person>>; }
-    absent_boxed! { false =>
-        verified_address(PartyId, &'a str) -> Later<'a, bool>;
-        has_app(PartyId) -> Later<'a, bool>;
-        branch(&'a str) -> Later<'a, bool>;
+    // Nobody tells this module whether a device of the person can confirm now.
+    absent_boxed! { false => has_app(PartyId) -> Later<'a, bool>; }
+
+    fn person(&self, party: PartyId) -> Later<'_, Option<Person>> {
+        Box::pin(async move {
+            let party = party.to_string();
+            let (known, names, child) = (
+                self.net.masked(&party).await.ok()??,
+                self.net.names(&party, CARD_ISSUE).await.ok()?,
+                self.net.guarded(&party).await.ok()?,
+            );
+            let [latin, local] = names;
+            Some(Person {
+                level: known.level,
+                name: local.or_else(|| latin.clone())?,
+                latin_name: latin,
+                child,
+            })
+        })
+    }
+
+    fn verified_address<'a>(&'a self, party: PartyId, address: &'a str) -> Later<'a, bool> {
+        Box::pin(async move {
+            let party = party.to_string();
+            let found = self.net.address(&party, CARD_ISSUE, address).await;
+            matches!(found, Ok(Some(_)))
+        })
+    }
+
+    fn branch<'a>(&'a self, code: &'a str) -> Later<'a, bool> {
+        Box::pin(ready(self.branches.iter().any(|branch| branch == code)))
     }
 
     fn is_guardian(&self, guardian: PartyId, child: PartyId) -> Later<'_, bool> {
@@ -210,11 +222,16 @@ pub(crate) async fn serve(
         let peers = Arc::new(Peers {
             settings: settings(chosen, &house)?,
             products: rulings::cards(release.all())?,
+            branches: chosen.words("card.branches"),
             net: around.net.clone(),
             alerts: around.alerts.clone(),
         });
+        let processor = Arc::new(Processor {
+            net: around.net.clone(),
+            country: house.country.clone(),
+        });
         let module = CardModule::new(Parts {
-            processor: peers.clone(),
+            processor,
             parties: peers.clone(),
             products: peers.clone(),
             money: peers.clone(),
@@ -234,7 +251,15 @@ pub(crate) async fn serve(
         module: cards::Storage,
         service: "wallet.v1.CardService",
         operations: cards::OPERATIONS,
-        door: move |host| cards::DbDoor(module.now(), host),
+        door: move |host: PerCall<cards::Storage>| {
+            let held = module.now();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(cards::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }

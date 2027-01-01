@@ -328,7 +328,7 @@ impl<P: Peers> OpsModule<P> {
         let party = party
             .map(|p| PartyId::parse(&p).map_err(|_| DAMAGED))
             .transpose()?;
-        let role = peers.role_of(pass, person).await?;
+        let role = peers.role_of(pass, person, &[]).await?;
         let entry = self
             .entry(pass, "ops.ClaimItem", role.as_ref())
             .subject(&subject)
@@ -390,7 +390,7 @@ impl<P: Peers> OpsModule<P> {
             if holder != Some(person.to_string()) {
                 refused(&self.boundaries, context, entry, person, party, "WLT-2510").await?;
                 let role = match holder.and_then(|h| StaffId::parse(&h).ok()) {
-                    Some(holder) => peers.role_of(pass, holder).await?,
+                    Some(holder) => peers.role_of(pass, holder, &[]).await?,
                     None => None,
                 };
                 let role = match role {
@@ -446,7 +446,7 @@ impl<P: Peers> OpsModule<P> {
             })
             .map(|(id, _)| id)
             .collect();
-        let role = peers.role_of(pass, person).await?;
+        let role = peers.role_of(pass, person, &[]).await?;
         let entry = self.entry(pass, "ops.TakeNext", role.as_ref());
         let (idle, staff) = (self.idle_seconds(), person.to_string());
         // The answer is kept with the claim, so a repeat takes no second item.

@@ -227,7 +227,7 @@ async fn a_card_for_a_message_is_two_fields_and_only_the_messages_module_asks() 
             .unwrap()
             .from_module(*module);
         let Some(call) = ask.call() else { continue };
-        let done = dispatch(&world, &call, "GetMasked", Body::new(request())).await;
+        let done = Box::pin(dispatch(&world, &call, "GetMasked", Body::new(request()))).await;
         let refused =
             matches!(done, Err(Halted::Refused(r)) if r.failure.code().to_string() == "WLT-0005");
         assert!(refused, "{}", module.name());

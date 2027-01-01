@@ -25,6 +25,24 @@ pub const PARTY_SERVICE: &str = "wallet.v1.PartyService";
 /// Asked for an operation that only reads and names no right of its own.
 const TO_READ: &str = "view";
 
+/// What an adult who acts for another adult may see (`PTY-121`).
+const SEE: &[&str] = &["help.view"];
+/// What such a person may pay with: everybody, or the payees that the owner has named.
+const PAY: &[&str] = &["help.pay", "help.pay_named"];
+/// Everything that is open to an adult who acts for another adult (parties.md §15.1), with the
+/// rights of which one is enough. An operation that is not here refuses such a person, also one
+/// that only reads.
+pub const OF_HELPERS: [(&str, &[&str]); 8] = [
+    ("wallet.Get", SEE),
+    ("wallet.List", SEE),
+    ("wallet.GetBalance", SEE),
+    ("wallet.ListEntries", SEE),
+    ("movement.Get", SEE),
+    ("movement.Quote", PAY),
+    ("movement.Submit", PAY),
+    ("transfer.Prepare", PAY),
+];
+
 /// Asks the part `people`.
 pub struct PartyRights {
     /// The cell, environment and program that asks.
@@ -80,7 +98,9 @@ impl PartyRights {
         let mut modules = Module::ALL.iter().copied();
         let module = modules.find(|module| module.purposes().contains(&name))?;
         let mut held = Vec::new();
-        for right in asked(operation) {
+        let helps = OF_HELPERS.iter().find(|(known, _)| *known == name);
+        let helps = helps.map_or(&[][..], |(_, rights)| *rights);
+        for right in asked(operation).into_iter().chain(helps.iter().copied()) {
             let question = json!({
                 "partyId": person.to_string(),
                 "forRef": whom.as_str(),
@@ -88,6 +108,10 @@ impl PartyRights {
             });
             if self.holds((module, name), &question).await {
                 held.push(Code::parse(right).ok()?);
+                // One relation gives either the rights of a helper or others, never both.
+                if helps.contains(&right) {
+                    break;
+                }
             }
         }
         (!held.is_empty()).then_some(held)

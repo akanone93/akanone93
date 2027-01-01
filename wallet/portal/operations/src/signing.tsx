@@ -103,9 +103,16 @@ export function ChangeActions({ client, change, onDone }: ChangeProps) {
   );
 }
 
-type DirectProps = { client: Client; op: string; request: Record_; offer: Offer; onClose: () => void };
+type DirectProps = {
+  client: Client;
+  op: string;
+  request: Record_;
+  reason: string | null;
+  offer: Offer;
+  onClose: () => void;
+};
 
-export function DirectSign({ client, op, request, offer, onClose }: DirectProps) {
+export function DirectSign({ client, op, request, reason, offer, onClose }: DirectProps) {
   return (
     <SignSheet
       open
@@ -117,7 +124,10 @@ export function DirectSign({ client, op, request, offer, onClose }: DirectProps)
       labels={labelsOf(offer.content)}
       amounts={[]}
       keys={keys()}
-      send={async (evidence: Signed, key) => answerOf(await client.call(op, request, key, signatureHeader(evidence)))}
+      send={async (evidence: Signed, key) => {
+        const beside = { signatures: signatureHeader(evidence), ...(reason ? { reason } : {}) };
+        return answerOf(await client.call(op, request, key, beside));
+      }}
     />
   );
 }

@@ -409,6 +409,56 @@ async fn every_module_that_asks_others_runs_answers_and_refuses_nobody() {
         let person = installation.ask(app, None, at, &pass).await.unwrap();
         assert_eq!(person.status, 401, "{}", case.operation);
         assert_ne!(denied(&db, case.schema), "0", "{}", case.operation);
+        shares(&installation, case.module, case.service).await;
+    }
+}
+
+/// A module answers the interfaces that it shares with others under their full names, to their
+/// callers alone.
+async fn shares(installation: &Installation, module: Module, service: &'static str) {
+    let party = format!(r#"{{"partyId":"{PERSON}"}}"#);
+    let wallet = r#"{"walletId":"wal_01jv000000e00800000000000a"}"#;
+    for (name, by, body, field) in [
+        (
+            "ClosureParticipant.ListObligations",
+            Module::Onboarding,
+            party.as_str(),
+            "obligations",
+        ),
+        ("WalletUse.ListUses", Module::Wallets, wallet, "uses"),
+    ] {
+        let has = kit_request::shares(by, module, name);
+        let (from, other) = (
+            Part::home(by).unwrap(),
+            Part::home(Module::Reporting).unwrap(),
+        );
+        let at = (service, name);
+        let answer = installation.ask_with(from, Some(by), at, &[], body.as_bytes());
+        let answer = answer.await;
+        let asked = installation.ask_with(other, Some(Module::Reporting), at, &[], body.as_bytes());
+        let refused = asked.await;
+        if !has {
+            // Nothing is there: the program answers no form that a module would give.
+            let mut given = [answer, refused].into_iter().flatten();
+            assert!(given.all(|one| one.status >= 400), "{module:?} {name}");
+            continue;
+        }
+        let answer = answer.unwrap();
+        let text = String::from_utf8(answer.body).unwrap();
+        assert_eq!(answer.status, 200, "{module:?} {name} {text}");
+        let found: serde_json::Value = serde_json::from_str(&text).unwrap();
+        // An empty list is left out of an answer. The cards cannot ask for the credit of a card
+        // here, and what is not known holds the closing.
+        let held = if (module, field) == (Module::Cards, "obligations") {
+            serde_json::json!([{ "action": "check_credit", "kind": "OBLIGATION_KIND_LOAN" }])
+        } else {
+            serde_json::Value::Null
+        };
+        assert!(
+            found.is_object() && found[field] == held,
+            "{module:?} {name} {text}"
+        );
+        assert_eq!(refused.unwrap().status, 403, "{module:?} {name}");
     }
 }
 

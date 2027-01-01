@@ -194,6 +194,16 @@
       "described": false,
       "values": [],
       "alarm": false
+    },
+    {
+      "code": "WLT-1122",
+      "reason": "NOT_FOR_HELPER",
+      "when": "The acting person may not pay this payee, this type or this amount for the other person",
+      "customer": "This payment is not part of what you may do for this person",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

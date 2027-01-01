@@ -33,6 +33,7 @@ use std::time::Duration;
 use harness::{CAUSE, HOUSE, Installation, Running};
 use kit_contract::Module;
 use kit_db::Migration;
+use kit_request::Part;
 use kit_testdb::TestDb;
 
 struct Runs {
@@ -151,4 +152,47 @@ async fn a_job_that_cannot_work_says_so() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     panic!("the job said nothing");
+}
+
+/// The queue of staff takes an item from the owner of its queue, once for an ID.
+// Verifies: ARC-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_queue_of_staff_takes_an_item_only_from_its_owner_and_once() {
+    let runs = start(Module::Operations, "operations", operations::MIGRATIONS).await;
+    let (db, installation) = (&runs.db, &runs.installation);
+    let item = |kind: &str, subject: &str| {
+        let item = serde_json::json!({"item": {"id": "agent_review:one", "kind": kind,
+            "subjectId": subject, "priority": "QUEUE_PRIORITY_NORMAL", "reasonCode": "visit_due"}});
+        item.to_string()
+    };
+    let (outlet, other) = (
+        "agt_01jv000000e00800000000000a",
+        "agt_01jv000000e00800000000000b",
+    );
+    let kind = "QUEUE_KIND_AGENT_REVIEW";
+    let at = ("wallet.v1.OpsService", "StaffQueue.Put");
+    let put = async |by: Module, last: u8, body: String| {
+        let key = format!("00000000-0000-7000-8000-0000000000{last:02}");
+        let key = [("wallet-key", key.as_str())];
+        let from = Part::home(by).unwrap();
+        let answer = installation.ask_with(from, Some(by), at, &key, body.as_bytes());
+        answer.await.unwrap().status
+    };
+    // Nothing changes before the orders of the watch are known, at most 5 s after the start.
+    for _ in 0..40_u8 {
+        if put(Module::Agents, 1, item(kind, outlet)).await != 503 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    // The same under the same key and under another one.
+    assert_eq!(put(Module::Agents, 1, item(kind, outlet)).await, 200);
+    assert_eq!(put(Module::Agents, 2, item(kind, outlet)).await, 200);
+    // Another subject under the same ID, the queue of another owner, and no caller of it.
+    assert_eq!(put(Module::Agents, 3, item(kind, other)).await, 400);
+    let foreign = item("QUEUE_KIND_MERCHANT_REVIEW", outlet);
+    assert_eq!(put(Module::Agents, 4, foreign).await, 403);
+    assert_eq!(put(Module::Reporting, 5, item(kind, outlet)).await, 403);
+    let kept = "SELECT string_agg(concat(id, ' ', subject_id), ',') FROM operations.item";
+    assert_eq!(db.ask(kept), format!("agent_review:one {outlet}"));
 }

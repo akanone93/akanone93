@@ -157,6 +157,12 @@ queries! {
         (&'a str, &'a str) -> (String,);
     write OverdueDeletions = "queries/overdue_deletions.sql":
         (i64,) -> (String,);
+    write AddReview = "queries/add_review.sql":
+        (&'a str, &'a str) -> ();
+    read WaitingReviews = "queries/waiting_reviews.sql":
+        (i64,) -> (String, String);
+    write CloseReview = "queries/close_review.sql":
+        (&'a str,) -> ();
     write AddNotice = "queries/add_notice.sql":
         (&'a str, &'a str, &'a str, &'a str) -> ();
     read WaitingNotices = "queries/waiting_notices.sql":

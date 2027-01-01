@@ -9,10 +9,10 @@ use core::fmt;
 use crate::{Hash, Principal};
 
 /// One signature of a person of the staff as it came with a call. The request layer has checked
-/// that the two of a call sign the same content, with different credentials and nonces, and
-/// that each challenge is that of its content. It holds no staff key list for the signature
-/// itself: the module that acts checks signature, origin, right and person, and compares
-/// `digest` with what it is about to do (`PRF-008`).
+/// that those of a call sign the same content, with different credentials and nonces, that each
+/// challenge is that of its content, and, before anybody counts as a signer, each signature,
+/// its key, origin and rights against its own copy of the lists. A module that keeps the content
+/// itself compares `digest` with what it is about to do (`PRF-008`).
 #[derive(Clone, PartialEq, Eq)]
 pub struct StaffSigned {
     /// The signed content in canonical form.

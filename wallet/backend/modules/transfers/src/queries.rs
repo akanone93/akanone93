@@ -120,4 +120,5 @@ queries! {
     read LinkView = "queries/link_view.sql": (&'a str, Digest, &'a str) -> (String);
     write AddNetworkRequest = "queries/add_network_request.sql": (&'a str, i64) -> (String);
     write SetFindableOf = "queries/set_findable.sql": (&'a str, &'a str) -> ();
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

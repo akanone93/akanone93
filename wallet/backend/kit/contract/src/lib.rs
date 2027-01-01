@@ -37,6 +37,7 @@ mod samples;
 mod script;
 pub mod shared;
 mod shared_messages;
+mod signing;
 mod store;
 #[cfg(feature = "database")]
 pub mod stored;
@@ -55,7 +56,7 @@ pub use caller::{Caller, Channel};
 pub use calls::{CALLS, NAMED_PASSES};
 #[doc(hidden)]
 pub use door::unknown_operation;
-pub use door::{Body, CompanyError, Door, enter, leave};
+pub use door::{Beside, Body, CompanyError, Door, enter, leave};
 pub use event::EventSet;
 pub use evidence::{ActingFor, Approved, Evidence, KeptApproval, Session, Signed, Strength};
 pub use halt::{Halt, Halted, settle};
@@ -70,6 +71,7 @@ pub use refusal::{ContractError, NoError, Refusal, Refused, registered};
 pub use script::{Script, ScriptFault};
 pub use serde_json::Value;
 pub use shared_messages::{Confirmation, ConfirmationMethod, FileHead, FilePart};
+pub use signing::{PLAIN_MEMBERS, SIGNING, SIGNING_ALONE, STOPPING};
 #[cfg(feature = "fake")]
 pub use store::Commits;
 #[cfg(feature = "database")]

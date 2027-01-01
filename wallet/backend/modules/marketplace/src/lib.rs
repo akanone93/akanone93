@@ -122,6 +122,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0339_marketplace_partner_pages",
         include_str!("../../../migrations/0339_marketplace_partner_pages.sql"),
     ),
+    Migration::new(
+        505,
+        "0505_marketplace_review",
+        include_str!("../../../migrations/0505_marketplace_review.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

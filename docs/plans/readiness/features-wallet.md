@@ -14,7 +14,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FWA-01 | Sheet of open questions, and the rows for four approved products | W-CORE | — | M | done | — |
-| FWA-02 | Build the four products | W-CORE | FWA-01 D-11 FWA-10 | XL | open | CRD-080–086 PMT-090–096 PMT-100–106 PTY-120–127 |
+| FWA-02 | Build the four products | W-CORE | FWA-01 D-11 FWA-10 | XL | doing | CRD-080–086 PMT-090–096 PMT-100–106 PTY-120–127 |
 | FWA-03 | Registration of the phone, sign-in and PIN through the real programs | W-ENGINE | FPL-01 FPL-02 FPL-03 FPL-04 | XL | open | IDN-001 IDN-011 IDN-024 PLT-010 PLT-073 PLT-076–078 TRF-033 |
 | FWA-04 | PIN service: enrolment bound to the phone's key | W-GUARD | BAS-03 D-11 | M | open | PRF-021 |
 | FWA-05 | Approvals over the network, rights that end at once, sign-in to the business portal | W-ENGINE | FWA-03 FWA-04 | XL | open | ACC-011 BUS-110 PRT-520–526 SCR-090 SCR-094 SCR-173 STF-062 |

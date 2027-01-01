@@ -35,6 +35,7 @@ mod store;
 mod text;
 mod tokens;
 mod topup;
+mod uses;
 
 pub use interface::*;
 pub use module::{CardModule, Parts};

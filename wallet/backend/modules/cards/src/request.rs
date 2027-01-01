@@ -10,11 +10,11 @@ use serde_json::{Value, json};
 
 use crate::debts::refuse_in_debt;
 use crate::module::{CardModule, clean, person, transaction};
-use crate::ports::{Funding, Issue, Issued, Person, Product, Said};
+use crate::ports::{Funding, Issue, Issued, Person, Product, Replaced, Said};
 use crate::queries::{CountLive, LockHolder};
 use crate::store::{
-    Controls, Fault, Once, Row, Stored, insert, lock, lock_with_replaced, message, not_found, read,
-    refused, save, save_controls, tell,
+    Controls, Fault, Once, Row, Stored, insert, lock, lock_with_replaced, message, moment,
+    not_found, read, refused, save, save_controls, tell,
 };
 use crate::text::{holds_card_number, name_forms};
 use crate::{CardError, CardEvent, RequestRequest, RequestResponse, op};
@@ -26,6 +26,20 @@ pub(crate) fn forms_of(person: &Person) -> Vec<(&'static str, String)> {
         Some(latin) if forms.is_empty() => name_forms(latin),
         _ => forms,
     }
+}
+
+/// Why a card gets a successor that was made at this moment: for a card that still works, its
+/// end is near or it is damaged.
+fn replaced_because(old: &Row, made_ms: i64) -> Result<&'static str, Fault> {
+    const NEAR: i64 = 120 * 86_400_000;
+    let near = moment(made_ms.saturating_add(NEAR))?;
+    let near = near.get(..7).unwrap_or_default();
+    Ok(match old.block_reason.as_deref() {
+        Some("lost") => "lost",
+        Some("stolen") => "stolen",
+        _ if old.expiry_month.as_deref().is_some_and(|m| m <= near) => "renewal",
+        _ => "damaged",
+    })
 }
 
 impl CardModule {
@@ -294,9 +308,15 @@ impl CardModule {
             return Ok(());
         };
         let replaces = match &row.replaces_id {
-            Some(old) => self.card_now(ctx, old).await?.processor_ref,
+            Some(old) => {
+                let old = self.card_now(ctx, old).await?;
+                let reason = replaced_because(&old, row.created_ms)?;
+                old.processor_ref
+                    .map(|card_ref| Replaced { card_ref, reason })
+            }
             None => None,
         };
+        let controller = row.controller.as_deref().map(PartyId::parse).transpose();
         let order = Issue {
             key: row.card_id()?,
             kind: row.kind.clone(),
@@ -308,6 +328,7 @@ impl CardModule {
             funding: row.funding_ref.clone(),
             address_ref: row.address_ref.clone(),
             branch_code: row.branch_code.clone(),
+            controller: controller.map_err(|_| Fault::Damaged("controller"))?,
             replaces,
         };
         let said = self.parts.processor.issue(&order).await;

@@ -803,6 +803,9 @@ message StaffAssignmentEntry {
   string content = 3;
   // Signatures on the content.
   repeated StaffSignature signatures = 4;
+  // Branch or team of the person, for the records of colleagues; no right follows from it.
+  // Type: code.
+  string unit = 5;
 }
 
 // One recorded step of an emergency access.

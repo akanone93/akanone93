@@ -182,11 +182,13 @@ pub trait Peers: Files + Daily + System + Help + Books + Watch + Alarms + Send +
         pass: &Principal,
     ) -> impl Future<Output = Result<Vec<QueueKind>, Down>> + Send;
 
-    /// The role under which a member of staff works; `None` if it is not known.
+    /// The role under which a member of staff works: of several the first one of `wanted` that
+    /// the person holds, and else any. `None` if it is not known.
     fn role_of(
         &self,
         pass: &Principal,
         person: StaffId,
+        wanted: &[&str],
     ) -> impl Future<Output = Result<Option<Code>, Down>> + Send;
 
     /// A keyed hash of the content of a request, with a key that stands in no database.

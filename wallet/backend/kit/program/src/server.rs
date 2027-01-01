@@ -60,6 +60,9 @@ pub struct Served<F, A> {
     pub service: &'static str,
     /// The declarations of the operations.
     pub operations: &'static [Operation],
+    /// The interfaces that many modules have and this one too. They are served under the same
+    /// service, each operation by its full name.
+    pub shared: &'static [&'static [Operation]],
     /// Makes the door of one call.
     pub door: F,
     /// The records.
@@ -123,7 +126,23 @@ where
             return self.relay.as_ref()?.operation(path);
         };
         let mut all = self.operations.iter();
-        all.find(|operation| operation.name == name)
+        let own = all.find(|operation| operation.name == name);
+        own.or_else(|| self.beside().find(|operation| operation.full_name == name))
+    }
+
+    /// The operations of the shared interfaces.
+    fn beside(&self) -> impl Iterator<Item = &'static Operation> {
+        self.shared.iter().flat_map(|operations| operations.iter())
+    }
+
+    /// The name by which the door knows an operation.
+    fn called(&self, operation: &'static Operation) -> &'static str {
+        let shared = self.beside().any(|one| std::ptr::eq(one, operation));
+        if shared {
+            operation.full_name
+        } else {
+            operation.name
+        }
     }
 
     /// The peer of this call, checked again with the certificates of now: one that ended or was
@@ -238,6 +257,7 @@ where
             timeout: header(ctx, "connect-timeout-ms"),
             network: header(ctx, "wallet-network"),
             approval: header(ctx, "wallet-approval"),
+            reason: header(ctx, "wallet-reason"),
         };
         let asked = self.asked(None, request, started);
         let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));
@@ -256,7 +276,7 @@ where
 
     /// Whether its own module carries an operation out.
     fn owns(&self, operation: &'static Operation) -> bool {
-        let mut all = self.operations.iter();
+        let mut all = self.operations.iter().chain(self.beside());
         all.any(|one| std::ptr::eq(one, operation))
     }
 
@@ -273,7 +293,12 @@ where
         // Only a pass is handed on, never the word of a program.
         let none = || (Class::PermissionDenied, Vec::new());
         let pass = header(ctx, "wallet-pass").ok_or_else(none)?;
-        let beside = ["wallet-signatures", "wallet-assertion", "wallet-approval"];
+        let beside = [
+            "wallet-signatures",
+            "wallet-assertion",
+            "wallet-approval",
+            "wallet-reason",
+        ];
         let beside = beside.into_iter();
         let headers: Vec<(&'static str, &str)> = beside
             .filter_map(|name| Some((name, header(ctx, name)?)))
@@ -337,7 +362,8 @@ where
             };
         }
         let door = (self.door)(asked.clone());
-        let work = kit_request::serve(&door, &call, operation.name, &request, MOST_REQUEST, &id);
+        let name = self.called(operation);
+        let work = kit_request::serve(&door, &call, name, &request, MOST_REQUEST, &id);
         let left = call
             .deadline()
             .unix_millis()
@@ -349,6 +375,8 @@ where
                 Some((pass, checked)) => {
                     let named = OnWork::passed(checked.operation(), pass, checked.party());
                     let named = named.confirmed(operation.confirmation, &request);
+                    let signed = header(&ctx, "wallet-signatures");
+                    let named = named.signed(signed, header(&ctx, "wallet-reason"));
                     named.during(work).await
                 }
                 None => OnWork::purpose(operation.full_name).during(work).await,

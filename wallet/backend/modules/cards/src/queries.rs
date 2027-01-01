@@ -55,6 +55,7 @@ queries! {
     write HolderTokens = "queries/holder_tokens.sql": (&'a str,) -> ();
     read Recurring = "queries/recurring.sql": (&'a str,) -> (String, Option<String>, String, String, String, i64, i64, i64);
     read DisputedPayment = "queries/disputed_payment.sql": (&'a str, &'a str) -> (String,);
+    read DisputedClearing = "queries/disputed_clearing.sql": (&'a str, &'a str, &'a str) -> (String,);
     read DisputesOf = "queries/disputes_of.sql": (&'a str, &'a str) -> (String, String);
     read ReadDispute = "queries/read_dispute.sql": (&'a str,) -> (String,);
     read DisputeByRef = "queries/dispute_by_ref.sql": (&'a str, &'a str) -> (String,);
@@ -71,4 +72,5 @@ queries! {
     write InsertReversal = "queries/insert_reversal.sql": (&'a str, &'a str, &'a str, i64, bool) -> ();
     read UnsentReversals = "queries/unsent_reversals.sql": () -> (String, String, Option<String>, i64, String);
     write ReversalSent = "queries/reversal_sent.sql": (&'a str, &'a str) -> ();
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

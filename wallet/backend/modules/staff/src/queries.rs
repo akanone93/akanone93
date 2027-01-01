@@ -180,7 +180,7 @@ kit_db::queries! {
     read ListVersion = "queries/list_version.sql": () -> (i64);
     read ListEntries = "queries/list_entries.sql": (i64) ->
         (RowId, RowId, String, Vec<String>, Vec<String>, Option<i64>, Option<String>, String,
-         String, bool, Vec<String>, Vec<u8>);
+         String, bool, Vec<String>, Vec<u8>, String);
     read SignaturesOf = "queries/signatures_of.sql": (&'a [RowId]) ->
         (RowId, RowId, Vec<u8>, String, Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>, At);
     read OpenChange = "queries/open_change.sql": (&'a str, &'a str) -> (RowId, At, At, bool);

@@ -74,7 +74,10 @@ const PURPOSES: &str = "instances 1\n\
     consent.Give onboarding onboarding.SubmitStep 6000 record\n\
     party.ListRelations savings savings.CreateGoal 6000 relations,nextPageToken\n\
     risk.SetProtection trust trust.ReportFraud 6000 effectiveFrom\n\
-    identity.EndSession trust trust.ReportFraud 6000 ended\n";
+    identity.EndSession trust trust.ReportFraud 6000 ended\n\
+    party.SetStatus onboarding onboarding.SubmitStep 6000 partyId,state\n\
+    identity.BlockAccess onboarding onboarding.SubmitStep 6000 access\n\
+    consent.ConfirmClosed onboarding onboarding.SubmitStep 6000 request\n";
 
 /// One part that runs in the test itself.
 pub struct Neighbour {
@@ -87,6 +90,17 @@ impl Neighbour {
     pub async fn new(
         (folder, authority): (&Path, &Authority),
         (module, service, operations): (Module, &'static str, &'static [Operation]),
+        answers: impl Fn(&str, &Value) -> Value + Send + Sync + 'static,
+    ) -> Self {
+        let plain = (module, service, operations);
+        Self::sharing((folder, authority), plain, &[], answers).await
+    }
+
+    /// The same for a module that also has these shared interfaces.
+    pub async fn sharing(
+        (folder, authority): (&Path, &Authority),
+        (module, service, operations): (Module, &'static str, &'static [Operation]),
+        shared: &'static [&'static [Operation]],
         answers: impl Fn(&str, &Value) -> Value + Send + Sync + 'static,
     ) -> Self {
         let part = Part::home(module).unwrap();
@@ -104,6 +118,7 @@ impl Neighbour {
             home: home(part),
             service,
             operations,
+            shared,
             door: move |_: Asked| door.clone(),
             audit: Unrecorded,
             source: Arc::new(FolderSource::new(source)),

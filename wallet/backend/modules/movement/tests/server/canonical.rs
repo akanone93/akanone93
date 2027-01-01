@@ -30,8 +30,10 @@ pub(crate) fn canonical(quote: &MovementQuote) -> String {
             )
         })
         .collect();
+    let whom = content.r#for.as_ref();
+    let whom = whom.map_or_else(String::new, |whom| format!("\"for\":\"{whom}\","));
     format!(
-        "{{\"act\":\"{}\",\"ref\":\"{}\",\"rows\":[{}],\"until\":\"{}\",\"v\":\"1\"}}",
+        "{{\"act\":\"{}\",{whom}\"ref\":\"{}\",\"rows\":[{}],\"until\":\"{}\",\"v\":\"1\"}}",
         content.act.as_str(),
         quote.quote_id,
         rows.join(","),

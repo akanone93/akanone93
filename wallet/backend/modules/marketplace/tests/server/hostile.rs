@@ -139,6 +139,8 @@ const TABLES: &[(&str, &str)] = &[
     ("partner_key", "u"),
     // guard: what was shown and each step stay.
     ("payment_request", "i,u"),
+    // it only says that staff have to look.
+    ("review_item", "i,u"),
     // test money only.
     ("test_customer", "i,u,d"),
     // guard: review by two, no step skipped.

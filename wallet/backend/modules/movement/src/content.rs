@@ -17,6 +17,8 @@ use crate::{MovementContent, MovementContentRow};
 
 /// The facts of one payment as the person confirms them.
 pub(crate) struct Payment<'a> {
+    /// Who pays, if somebody else confirms: the party and the name that is shown (PTY-123).
+    pub(crate) whom: Option<(&'a str, &'a str)>,
     pub(crate) act: &'static str,
     pub(crate) quote: &'a str,
     pub(crate) until: &'a str,
@@ -70,6 +72,9 @@ pub(crate) fn rows(payment: &Payment<'_>) -> Vec<Row> {
         rows.push(("received", "amount", value(*received)));
         rows.push(("rate", "text", rate.clone()));
     }
+    if let Some((_, name)) = payment.whom {
+        rows.push(("from", "text", name.to_owned()));
+    }
     rows
 }
 
@@ -94,7 +99,12 @@ fn text(into: &mut String, value: &str) {
 
 /// The canonical bytes: members and the members of each row sorted by their names.
 pub(crate) fn canonical(payment: &Payment<'_>) -> String {
-    canonical_of(payment.act, payment.quote, &rows(payment), payment.until)
+    let whom = Whom {
+        party: payment.whom.map(|(party, _)| party),
+        hash: None,
+    };
+    let rows = rows(payment);
+    canonical_for(whom, payment.act, payment.quote, &rows, payment.until)
 }
 
 /// For whom several persons confirm the same content, and the hash of what it stands for.
@@ -162,6 +172,7 @@ pub(crate) fn object(payment: &Payment<'_>, until: Instant) -> Result<MovementCo
             })
         })
         .collect::<Result<_, Fault>>()?;
+    let whom = payment.whom.map(|(party, _)| EntityRef::parse(party));
     Ok(MovementContent {
         v: code("1")?,
         act: code(payment.act)?,
@@ -169,5 +180,6 @@ pub(crate) fn object(payment: &Payment<'_>, until: Instant) -> Result<MovementCo
         r#ref: EntityRef::parse(payment.quote).map_err(|_| Fault::Damaged("ref"))?,
         hash: None,
         until,
+        r#for: whom.transpose().map_err(|_| Fault::Damaged("for"))?,
     })
 }

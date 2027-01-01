@@ -463,6 +463,7 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `pricing.ownLimitChanged` | `limit_raise` | security | P+S | No | money, start date |
 | `pricing.limitReached` | `limit_reached` | money | P | Yes | limit, date of reset |
 | `movement.completed`, outgoing | `money_sent` | money | P→S | one | money, party name, masked account, reference |
+| `movement.completed`, outgoing, with an acting person | `money_sent_for_you` in place of `money_sent`, to the payer | money | P→S | No | money, party name, masked account, name of the acting person, reference |
 | `movement.completed` of the type `cash_in` | `cash_in_done` | money | P→S | No | money, outlet, reference |
 | `movement.received` | `money_received` | money | P→S | Yes | money, party name, reference |
 | `movement.failed` | `payment_failed` | money | P→S | one | money, reason, reference |

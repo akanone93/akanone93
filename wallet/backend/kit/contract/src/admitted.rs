@@ -194,7 +194,7 @@ impl<O: Declared> Admitted<O> {
         }
         self.key().map(|key| Scope {
             principal: format!("{} {}{whom}", principal.caller().word(), principal.name()),
-            operation: O::OPERATION.full_name,
+            operation: O::OPERATION.stored_name(),
             key: key.to_string(),
         })
     }

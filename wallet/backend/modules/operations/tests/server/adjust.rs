@@ -10,7 +10,7 @@ use operations::{
     OpsAdjustmentState, OpsApi, OpsError, OpsLine, OpsSide, PrepareAdjustmentRequest, op,
 };
 
-use crate::world::{CHANGE, HOUSE, ME, OTHER, PARTY, THIRD, WALLET, World, staff, twice};
+use crate::world::{CHANGE, HOUSE, ME, OTHER, PARTY, THIRD, WALLET, World, staff, twice_over};
 
 const FOURTH: &str = "stf_01m8qedc00e008000000000005";
 const PREPARE: &str = "wallet.ops.adjust.prepare";
@@ -112,7 +112,18 @@ async fn sign(
     right: &str,
     id: &UuidText,
 ) -> Result<OpsAdjustment, Halt<OpsError>> {
-    let admitted = twice::<op::ApproveAdjustment>(person, &[FIRST_RIGHT, right]);
+    let over = world.kept_digest(&id.to_string());
+    sign_over(world, person, right, id, over).await
+}
+
+async fn sign_over(
+    world: &World,
+    person: &str,
+    right: &str,
+    id: &UuidText,
+    over: [u8; 32],
+) -> Result<OpsAdjustment, Halt<OpsError>> {
+    let admitted = twice_over::<op::ApproveAdjustment>(person, &[FIRST_RIGHT, right], over);
     let request = ApproveAdjustmentRequest {
         adjustment_id: id.clone(),
         change_id: kit_ids::StaffChangeId::parse(CHANGE).unwrap(),
@@ -292,6 +303,9 @@ async fn funds_are_checked_again_and_a_lost_answer_books_nothing_twice() {
     assert!(is(&short, OpsError::AdjustmentFunds), "{short:?}");
     *world.others.balance.lock().unwrap() = None;
     *world.others.lost.lock().unwrap() = 1;
+    // What two persons have signed is another journal (`OPS-062`).
+    let other = sign_over(&world, OTHER, FIRST_RIGHT, &id, [7; 32]).await;
+    assert!(is(&other, OpsError::ProposalStale));
     let open = sign(&world, OTHER, FIRST_RIGHT, &id).await.unwrap();
     assert_eq!(open.state, OpsAdjustmentState::Approved);
     let mut context = world.context();

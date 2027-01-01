@@ -57,6 +57,7 @@ pub(crate) fn persons(
         majority_age: small(chosen, "party.majorityAge")?,
         majority_notice_days: small(chosen, "party.majorityNoticeDays")?,
         relation_proposal_lifetime: chosen.span("party.relationProposalLifetime")?,
+        helper_max_days: small(chosen, "party.helperMaxDays")?,
         document_reminder_days: small(chosen, "party.documentReminderDays")?,
         document_grace_days: small(chosen, "party.documentGrace")?,
         contact_match_request_max: small(chosen, "party.contactMatchRequestMax")?,
@@ -329,6 +330,8 @@ mod tests {
         let contacts: Vec<&str> = contacts.iter().map(Code::as_str).collect();
         assert_eq!(contacts, ["app", "call", "branch"]);
         assert_eq!(small::<u16>(&chosen, "party.careMaxDays").unwrap(), 365);
+        // As delivered no adult acts for another one.
+        assert_eq!(small::<u16>(&chosen, "party.helperMaxDays").unwrap(), 0);
         let proof = chosen.span("party.contactProofLifetime").unwrap();
         assert_eq!(proof, core::time::Duration::from_hours(24));
         assert!(codes(&chosen, "party.unknown").is_err());

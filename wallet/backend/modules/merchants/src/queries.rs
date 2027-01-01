@@ -27,4 +27,5 @@ kit_db::queries! {
     read PublicKey = "queries/public_key.sql": (&'a str,) -> (String,);
     read ShopKeys = "queries/shop_keys.sql": (&'a str,) -> (String,);
     read Selling = "queries/selling.sql": (&'a str, i64) -> (String,);
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

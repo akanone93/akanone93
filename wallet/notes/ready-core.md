@@ -47,8 +47,9 @@ measure of this task: it may only become shorter.
 
 ### Found while building
 
-- `wallet.Open` believes only an approval that the call itself carries. The programs that open wallets for a person
-  bring none, so every such opening is refused over the network (`WLT-1055`). What they have to bring is question A-01.
+- `wallet.Open` believed only an approval that the call itself carries, so every opening over the network was refused
+  (`WLT-1055`). Since A-01 is answered a module opens the kinds of its own on the pass of the operation that it hands on,
+  with the IDs of the evidence (application, contract, two of the staff, goal). A job or an event has no pass and opens nothing.
 - `pricing.GrantTemporaryLimit` runs in a transaction and asks nobody there (`ARC-024`): it is refused for a customer
   whose level is not known yet.
 - `cargo test -p engine-part --test e2e` has one failing test on `plux3_cld`, `a_movement_from_quote_to_completed`: its
@@ -369,6 +370,45 @@ missing. `card.disputeRaised` does not say the kind of the dispute, so that `sup
 (A-11): until then no dispute is opened by `movement.failed` or `payment.tokenMissing` (`SUP-071`, `SUP-072`), and its work on
 an event needs a purpose once it may ask.
 
+## Staff signatures, shared interfaces, wallets on a pass, helpers (2027-01-01)
+
+**Two signatures of staff** are checked at every door (`kit/program/src/staffed`): the request, its content, two different
+persons with the right, the reason. Operations §17 (raise, correct, hold, bulk) hands its work to the module that owns it, with both
+signatures; the receiver checks them again. Open there:
+
+- The ports `section`, `reveal`, `decide`, accounts, corrections, exceptions and files have no other side yet. Money is
+  adjusted by nobody: the engine has no movement type for it (W-ENGINE).
+- A bulk task of the steps from S2 on cannot name the digest that two persons signed for each target.
+- Only `trust` may call `risk.KeepAmount`. Every other operation with four eyes outside §17 has nobody who prepares the
+  change that both sign. Proposed: `staff` opens the change for a direct request.
+- "The institution marks as protected" has no field; a search by wallet number or the last four digits waits for its index.
+
+**Shared interfaces.** One program serves the same small interface for several modules (`kit/contract/src/shared.rs`): who
+still has something open (`Closing`), what a wallet is used by (`WalletUse`), and the queue of staff. Not in the queue yet:
+`lending`, the errands of `settlement`, `support` (`queue_callback`), `wallets`, `consent`, `risk`.
+
+**Cards** ask the processor through a connector. In `people` their purposes need `party.Get cards <operation> <per minute>
+data.contacts,data.names`.
+
+**Savings goals** are wallets of their own (`pot`), and money goes only between a goal and a wallet of its owner, offered
+only through `savings`. A standing order into a goal is refused still (no mandate for it).
+
+**An adult helps another adult** (`PTY-120` to `PTY-127`): the relation `helper_of`, its closed list of operations
+(`OF_HELPERS`), the offer, the payment and the sum of a month are built. The setting `party.helperMaxDays` is 0, so no
+customer can begin one, until:
+
+- the guard and the watch know that the approval of a helper with the relation of the payer is the word of the payer
+  (W-GUARD; otherwise money that needs a permit would stop there; transfers inside need none);
+- the engine program gives the engine its `Helpers` (`party.ListRelations` of the acting person and `party.CheckRight`
+  with its terms), and `identity` asks `help.view` for a switch of role of a customer (W-ENGINE);
+- `movement.completed` reaches `messages`, whose rules then need a condition on `actedBy` (`money_sent_for_you`).
+
+**No offer over the network yet.** An offer needs the phone of the person (`DeviceId`), and the session token names none. A
+module that hands on a pass therefore gets "device missing" from the engine. The request is in the letter box (W-ENGINE).
+
+`parts/people/tests/released.rs` takes 79 s alone and has failed once beside seven other suites (it waits 90 s for a
+release); it passes alone.
+
 ## Mutation test (HRD-17, 2027-01-01)
 
 `make -C wallet wallet-mutation CRATE=<crate>` changes a crate in one place at a time, in a copy. Changes that cannot alter
@@ -393,3 +433,20 @@ later lists must not lift, and the exact edges of the times of a list. They have
 
 The ledger compares a hold with the clock of its server. `movement` tests place holds until 2027-04-14 and one until
 2027-05-01; after these days they fail, as `a_guardianship_ends_on_the_birthday_of_majority` does from 2027-03-10.
+
+## Answers of W-0037 that are not built yet (2027-01-01)
+
+Built: A-01, A-09, A-11 to A-16, Q-13, Q-16. Open, with the part that has to change:
+
+| Answer | What is missing | Part |
+|---|---|---|
+| A-02 | `settlement.EndPayoutAccount` asks the right `shop.owner` | `settlement` |
+| A-04 | Text packs are checked with ES256 | `messages`, `configuration` |
+| A-06 | The segment of a borrower, tested over the network | `service` |
+| A-07 | One content for everybody who signs a release; the same for `risk_rules` | `configuration`, `risk` |
+| A-17 | The file for the insurer asks name and identity number, for this purpose alone | `books`, `people` |
+| D-10 | An agent serves from the float | `agents`, `payments`, `transfers` |
+| Q-01 to Q-04 | The mode of a migration, the rate of personal questions, the part of a request about own data, a recall that staff hold | `migration`, kit, `consent`, `support` |
+| Q-05 to Q-09 | Joint accounts at a core, lifting a stop, cookie keys of the portals, vectors of RFC 9180 | `accounts`, `identity`, `portal`; letters |
+| Q-10 to Q-12 | Exact names, claims without booking, suppliers in the report | `transfers`, `support`, `reporting` |
+| Q-18 to Q-22 | New keys of the country pack, signed reference movements, trust's stops, a rate for protected keys | `configuration`, `pricing-limits`, `trust`, `keys` |

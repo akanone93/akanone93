@@ -130,6 +130,8 @@ impl Engine {
 pub(crate) fn act(movement_type: &str) -> &'static str {
     match movement_type {
         "own_transfer" | "fx_conversion" => "payment_own",
+        crate::goal::INTO => "savings_put_in",
+        crate::goal::OUT_OF => "savings_take_out",
         "bill_payment" | "prepaid_purchase" => "payment_bill",
         "airtime_purchase" => "payment_airtime",
         "partner_payment" => "payment_partner",

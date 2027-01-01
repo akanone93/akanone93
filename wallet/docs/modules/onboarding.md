@@ -190,7 +190,7 @@ The steps `pin` and `biometrics` are pages of the plugin `access` with the secre
 
 A journey is an ordered list of steps per country, kind and target level. The country pack states which steps are mandatory, which may be left out under a simplified check, and which must precede others. The institution edits order and optional steps inside these rules.
 
-The services that hold obligations of a customer (`wallets`, `movement`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace`, `support`, `reach`) implement the interface `ClosureParticipant`, which a shared crate declares like `StaffQueue`: `ListObligations(party)` and `Close(party, closure)`. This keeps the direction of dependency: the module calls only its own interface.
+The services that hold obligations of a customer (`wallets`, `movement`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace`, `support`, `trust`, `reach`) implement the interface `ClosureParticipant`, which a shared crate declares like `StaffQueue`: `ListObligations(party)` and `Close(party, closure)`. This keeps the direction of dependency: the module calls only its own interface.
 
 ## 5. Requirements
 

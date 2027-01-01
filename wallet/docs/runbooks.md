@@ -71,6 +71,7 @@ An alert that needs no action is removed, not muted.
 | `card.processorData` | A new card is not made | Look which field the processor refused | [cards](modules/cards.md) |
 | `card.approvalRefused` | An online purchase fails | Look whether many cards are concerned; then ask the processor | [cards](modules/cards.md) |
 | `card.approvalChanged` | The holder confirmed something else | Treat as fraud until the processor has explained it | [cards](modules/cards.md) |
+| `card.evidenceByHand` | A dispute is filed without the documents of the holder | Hand the documents in at the processor before the deadline of the scheme | [cards](modules/cards.md) |
 | `card.disputeRefused` | A holder waits for money back | Read the reason of the scheme; answer before its deadline | [cards](modules/cards.md) |
 | `card.disputeResultChanged` | Money given back is asked for again | Decide in the queue `disputes` | [cards](modules/cards.md) |
 

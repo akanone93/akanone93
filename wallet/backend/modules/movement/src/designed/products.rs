@@ -152,8 +152,6 @@ macro_rules! saver_interest {
 }
 
 pub(super) const SAVINGS: &[Designed] = &[
-    moves!("savings_contribution", "", Internal, ANY, "2000" From => "2010" To),
-    moves!("savings_withdrawal", "", Internal, PLAN, "2010" From => "2000" To),
     moves!("deposit_open", "", Internal, PLAN, "2000" From => "2030" To),
     designed(
         ("deposit_close", ""),

@@ -25,6 +25,8 @@ use kit_request::{
 };
 use proofs::Keys;
 
+use crate::staffed::{Asks, Signers};
+
 /// The database side of one module.
 pub struct Ground<M> {
     /// The storage of the module.
@@ -121,6 +123,11 @@ pub trait Audit: Send + Sync + 'static {
         Vec::new()
     }
 
+    /// Who of the staff has signed this request, by the lists that this program has checked.
+    fn signers(&self, _: &Asks<'_>) -> Signers {
+        Signers::Nobody
+    }
+
     /// The evidence of the approval that a request shows, for an operation with a mark: only
     /// what `identity` confirms for the content made here.
     fn approval(
@@ -189,6 +196,15 @@ pub struct PerCall<M> {
     pub ground: Arc<Ground<M>>,
     /// The request.
     pub asked: Asked,
+}
+
+impl<M> Clone for PerCall<M> {
+    fn clone(&self) -> Self {
+        Self {
+            ground: self.ground.clone(),
+            asked: self.asked.clone(),
+        }
+    }
 }
 
 fn record(told: Told) -> Record {
@@ -268,6 +284,11 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
         let now = u64::try_from(SystemClock.now().unix_millis()).unwrap_or(u64::MAX);
         let reads = operation.effect == Effect::Reads;
         held.staff.permissions(&who.to_string(), reads, now)
+    }
+
+    fn signers(&self, asks: &Asks<'_>) -> Signers {
+        let held = self.orders.as_ref();
+        held.map_or(Signers::Nobody, |held| held.staff.signers(asks))
     }
 
     async fn approval(

@@ -140,7 +140,8 @@ impl Drawn<'_> {
     pub(crate) fn warnings(&self, again: bool) -> Result<Vec<Code>, Fault> {
         // Money that stays with the same person, or goes back, has no payee.
         let kind = self.request.movement_type.as_str();
-        let own = matches!(kind, "own_transfer" | EXCHANGE | crate::shop::REFUND);
+        let own = matches!(kind, "own_transfer" | EXCHANGE | crate::shop::REFUND)
+            || crate::goal::direction(kind).is_some();
         warnings(Seen {
             again,
             new_payee: !own && !self.judged.known_payee,

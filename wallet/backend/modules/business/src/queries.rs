@@ -248,4 +248,5 @@ queries! {
     write CloseAccount = "queries/close_account.sql": (&'a str,) -> (String,);
     write ChangeOwners = "queries/change_owners.sql":
         (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

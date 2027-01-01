@@ -14,7 +14,6 @@ agents	close_party
 agents	complaint
 agents	first_used
 agents	float_moved
-agents	obligations
 agents	quote_stands
 agents	recent_services
 agents	watch_float
@@ -28,7 +27,6 @@ business	order_finished
 business	payment_changed
 business	software_call
 cards	close
-cards	obligations
 cards	remove_tokens_of
 cards	top_up_card
 configuration	set_up
@@ -76,7 +74,6 @@ marketplace	registered_through
 marketplace	report_health
 merchants	claim
 merchants	close_party
-merchants	obligations
 merchants	shop_call
 messages	add_push_address
 messages	check_domains
@@ -90,7 +87,6 @@ migration	execute_batches
 migration	export_record
 migration	leading
 migration	notice_is_ours
-movement	obligations
 movement	recover
 movement	unaccounted
 movement	unknown_queue
@@ -104,7 +100,6 @@ parties	note_legal_hold
 payments	announce_debit
 payments	close_party
 payments	debit_given_back
-payments	obligations
 pricing-limits	add_reference_rate
 pricing-limits	book_commission
 pricing-limits	check_limits
@@ -129,7 +124,6 @@ reach	tell_fallback
 reach	translation_missing
 reporting	apply
 reporting	compare
-reporting	obligations
 reporting	resend
 reporting	schedule
 reporting	totals

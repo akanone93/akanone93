@@ -16,7 +16,7 @@ use kit_flow::Boundaries;
 use kit_ids::{PartyId, SystemClock, SystemRandom};
 use kit_program::client::Target;
 use kit_program::ground::{Asked, Audit, RightsSource, Told};
-use kit_program::rights::{PARTY_SERVICE, PartyRights, RIGHTS_DEADLINE};
+use kit_program::rights::{OF_HELPERS, PARTY_SERVICE, PartyRights, RIGHTS_DEADLINE};
 use kit_program::server::{Served, serve};
 use kit_program::tls::FolderSource;
 use kit_request::Part;
@@ -29,9 +29,18 @@ use crate::passes::op;
 
 const MAY: &str = "pty_01jv000000e00800000000000j";
 const MAY_NOT: &str = "pty_01jv000000e00800000000000g";
+const FATHER: &str = "pty_01jv000000e00800000000000m";
 const SILENT: &str = "pty_01jv000000e00800000000000k";
 
-const ASKERS: &[Access] = &[Access::modules(&[Module::Messages], &[Approval::None])];
+const ASKERS: &[Access] = &[Access::modules(
+    &[
+        Module::Messages,
+        Module::Movement,
+        Module::Transfers,
+        Module::Wallets,
+    ],
+    &[Approval::None],
+)];
 static OPERATIONS: &[Operation] = &[Operation {
     name: "CheckRight",
     full_name: "party.CheckRight",
@@ -66,6 +75,10 @@ impl Door for People {
             Some(MAY) if right == "view" || right == "approve" => Ok(Body::new(
                 serde_json::json!({ "relationId": "rel_01jv000000e00800000000000j" }),
             )),
+            // The rights of an adult who acts for another adult.
+            Some(FATHER) if right == "help.view" || right == "help.pay_named" => Ok(Body::new(
+                serde_json::json!({ "relationId": "rel_01jv000000e00800000000000m" }),
+            )),
             _ => Err(GeneralError::NotAllowed.into()),
         }
     }
@@ -81,6 +94,11 @@ impl Audit for Unrecorded {
 
 /// The part `people`, and what a module of `service/messages` needs to ask it.
 async fn people(cell: &Cell) -> PartyRights {
+    people_for(cell, SERVER).await
+}
+
+/// The same for the modules of another part.
+async fn people_for(cell: &Cell, asker: Part) -> PartyRights {
     let part = Part::home(Module::Parties).unwrap();
     let home = cell.home(part);
     let source = |part: Part, folder: &str| {
@@ -94,6 +112,7 @@ async fn people(cell: &Cell) -> PartyRights {
         home,
         service: PARTY_SERVICE,
         operations: OPERATIONS,
+        shared: &[],
         door: |_: Asked| People,
         audit: Unrecorded,
         source: source(part, "people"),
@@ -113,14 +132,14 @@ async fn people(cell: &Cell) -> PartyRights {
             .unwrap();
     });
     PartyRights {
-        home: cell.home(SERVER),
+        home: cell.home(asker),
         people: Target {
             part,
             address,
             service: PARTY_SERVICE,
             boundaries: Boundaries::default(),
         },
-        source: source(SERVER, "asker"),
+        source: source(asker, "asker"),
         time: Arc::new(SystemClock),
     }
 }
@@ -156,4 +175,50 @@ async fn a_right_counts_only_when_people_says_yes_in_time() {
     assert!(began.elapsed() < RIGHTS_DEADLINE + Duration::from_secs(1));
     rights.people.address = "127.0.0.1:1".parse().unwrap();
     assert_eq!(rights.rights(person, &may, &READ).await, None);
+}
+
+// Verifies: PTY-121.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_helper_reaches_only_what_the_list_opens() {
+    static LIST: Operation = op("wallet.List", Effect::Reads, ASKERS);
+    static SUBMIT: Operation = op("movement.Submit", Effect::Writes, ASKERS);
+    static CANCEL: Operation = op("movement.Cancel", Effect::Writes, ASKERS);
+    static ALL: Operation = op("movement.List", Effect::Reads, ASKERS);
+    static OFFER: Operation = op("transfer.Prepare", Effect::Writes, ASKERS);
+    static PAYEES: Operation = op("transfer.ListPayees", Effect::Reads, ASKERS);
+    let person = PartyId::new(&SystemClock, &SystemRandom);
+    let father = EntityRef::parse(FATHER).unwrap();
+    let asked: [(Module, &'static Operation, Option<&str>); 6] = [
+        (Module::Wallets, &LIST, Some("help.view")),
+        (Module::Movement, &SUBMIT, Some("help.pay_named")),
+        (Module::Movement, &CANCEL, None),
+        (Module::Movement, &ALL, None),
+        (Module::Transfers, &OFFER, Some("help.pay_named")),
+        (Module::Transfers, &PAYEES, None),
+    ];
+    for (module, operation, wanted) in asked {
+        let cell = Cell::empty("helpers").await;
+        let rights = people_for(&cell, Part::home(module).unwrap()).await;
+        let held = rights.rights(person, &father, operation).await;
+        let wanted = wanted.map(|right| vec![Code::parse(right).unwrap()]);
+        assert_eq!(held, wanted, "{}", operation.full_name);
+    }
+}
+
+// Verifies: PTY-121.
+#[test]
+fn every_operation_open_to_helpers_is_one_of_a_customer_and_changes_nothing_of_the_person() {
+    let services = kit_declared::SERVICES.iter();
+    let all: Vec<_> = services.flat_map(|one| one.operations.iter()).collect();
+    for (name, rights) in OF_HELPERS {
+        let found = all.iter().find(|one| one.full_name == name).unwrap();
+        let customer = found
+            .access
+            .iter()
+            .find(|one| one.caller == Caller::Customer);
+        assert!(customer.is_some() && rights.iter().all(|one| one.starts_with("help.")));
+        let pays = rights.contains(&"help.pay");
+        assert!(pays || found.effect == Effect::Reads, "{name}");
+        assert!(!["party", "identity", "consent"].contains(&name.split('.').next().unwrap()));
+    }
 }

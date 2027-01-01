@@ -107,7 +107,9 @@ impl Outside for Fake {
         &self,
         owner: &str,
         purpose: Purpose,
+        signers: &[String],
     ) -> impl Future<Output = Answer<WalletId>> + Send {
+        assert_eq!(signers.len(), 2, "{signers:?}");
         let key = format!("{purpose:?} {owner}");
         let told = self.told("open_wallet", &key);
         ready(told.and_then(|()| {
@@ -200,8 +202,14 @@ impl Outside for Fake {
         self.state().paper = Some(paper);
         ready(self.ask("statement", |_| "agt_01m8qedc00e008000000000001".to_owned()))
     }
-    fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send {
-        ready(self.told("review", subject))
+    fn review(&self, look: &agents::Look) -> impl Future<Output = Answer<()>> + Send {
+        // The queue of staff takes only what an ID names.
+        assert!(
+            kit_contract::EntityRef::parse(&look.about).is_ok(),
+            "{look:?}"
+        );
+        assert!(kit_contract::Code::parse(look.reason).is_ok(), "{look:?}");
+        ready(self.told("review", &look.finding))
     }
     fn keep_payer(
         &self,

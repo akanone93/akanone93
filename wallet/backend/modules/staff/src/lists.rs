@@ -23,7 +23,7 @@ use crate::{
     GetListsRequest, GetListsResponse, Outside, StaffAssignmentEntry, StaffKeyEntry,
     WatchListsRequest, WatchListsResponse,
 };
-use kit_contract::{Base64, Wire as _};
+use kit_contract::{Base64, Code, Wire as _};
 use kit_ids::{CalendarDate, Clock as _};
 use kit_request::list_text;
 
@@ -52,6 +52,7 @@ async fn entries(tx: &mut Tx<'_>, after: i64) -> Result<(u64, Vec<StaffAssignmen
             ended,
             rights,
             content,
+            unit,
         ) = row;
         let own = all.iter().filter(|(change, _)| *change == entry);
         let shown = (
@@ -64,6 +65,7 @@ async fn entries(tx: &mut Tx<'_>, after: i64) -> Result<(u64, Vec<StaffAssignmen
             signatures: own
                 .map(|(_, signature)| signature.evidence.clone())
                 .collect(),
+            unit: Code::parse(&unit).map_err(|_| Fault::Damaged)?,
         })
     });
     let version = u64::try_from(version).map_err(|_| Fault::Damaged)?;

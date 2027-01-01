@@ -91,6 +91,8 @@ function failed(errors: Errors, operation: string, acts: boolean, body: unknown,
   return refusal(errors, operation, wallet ?? '', reference);
 }
 
+export type Beside = { signatures?: string; reason?: string };
+
 export class Client {
   private token = '';
   /** Set when the portal is too old to change anything. */
@@ -121,7 +123,8 @@ export class Client {
     };
   }
 
-  async call(op: string, request: Record_, idempotency?: string, signatures?: string): Promise<Outcome> {
+  /** `beside` goes with the call and not in it: the signatures of staff and the reason as a code. */
+  async call(op: string, request: Record_, idempotency?: string, beside: Beside = {}): Promise<Outcome> {
     const { operationOf, fits, errors } = this.tables;
     const found = operationOf(op);
     if (!found || !fits(found.input, request)) return refusal(errors, op, 'WLT-0002', '');
@@ -143,7 +146,8 @@ export class Client {
       'wallet-pass': await passOf(this.key, this.token, op, body),
     };
     if (once) headers['idempotency-key'] = once;
-    if (signatures) headers['wallet-signatures'] = signatures;
+    if (beside.signatures) headers['wallet-signatures'] = beside.signatures;
+    if (beside.reason) headers['wallet-reason'] = beside.reason;
     try {
       const answer = await this.transport(`/${found.service}/${op.split('.')[1]}`, { headers, body });
       const value: unknown = await answer.json();

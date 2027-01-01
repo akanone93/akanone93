@@ -3,6 +3,8 @@
 
 //! Questions to `parties` and `consent`.
 
+use std::collections::BTreeMap;
+
 use kit_contract::Value;
 use kit_contract::Wire as _;
 use kit_errors::codes::consent::Consent;
@@ -423,6 +425,50 @@ impl Net {
                 && text(row, "state").as_deref() == Some("PARTY_CONTACT_STATE_VERIFIED")
         });
         Ok(own.and_then(|row| text(row, "value")))
+    }
+
+    /// A verified postal address of a party under its number, as its parts by their code.
+    pub(crate) async fn address(
+        &self,
+        party: &str,
+        purpose: &str,
+        contact: &str,
+    ) -> Result<Option<BTreeMap<String, String>>, NotDone> {
+        let found = self.fields(party, purpose, &["address"]).await?;
+        let contacts = found.get("contacts").and_then(Value::as_array);
+        let mut contacts = contacts.map_or(&[][..], Vec::as_slice).iter();
+        let own = contacts.find(|row| {
+            text(row, "contactId").as_deref() == Some(contact)
+                && text(row, "type").as_deref() == Some("PARTY_CONTACT_TYPE_ADDRESS")
+                && text(row, "state").as_deref() == Some("PARTY_CONTACT_STATE_VERIFIED")
+        });
+        let Some(own) = own else {
+            return Ok(None);
+        };
+        let lines = own.pointer("/address/parts").and_then(Value::as_array);
+        let lines = lines.ok_or_else(unread)?.iter();
+        let read = lines.map(|line| Some((text(line, "part")?, text(line, "value")?)));
+        read.collect::<Option<_>>().map(Some).ok_or_else(unread)
+    }
+
+    /// The verified names of a person as shown, in Latin letters and in the local ones.
+    pub(crate) async fn names(
+        &self,
+        party: &str,
+        purpose: &str,
+    ) -> Result<[Option<String>; 2], NotDone> {
+        let found = self.fields(party, purpose, &["name_display"]).await?;
+        let names = found.get("names").and_then(Value::as_array);
+        let names = names.map_or(&[][..], Vec::as_slice);
+        Ok(["LATIN", "LOCAL"].map(|script| {
+            let script = format!("PARTY_NAME_SCRIPT_{script}");
+            let mut names = names.iter();
+            let one = names.find(|name| {
+                text(name, "script").as_deref() == Some(&*script)
+                    && name.get("verified").and_then(Value::as_bool) == Some(true)
+            });
+            one.and_then(|name| text(name, "display"))
+        }))
     }
 
     /// How a typed name compares with the registered one of a party.

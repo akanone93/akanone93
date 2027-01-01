@@ -194,6 +194,7 @@ impl Cell {
             home: self.home(SERVER),
             service: SERVICE,
             operations: OPERATIONS,
+            shared: &[],
             door: move |asked: Asked| {
                 let ground = made.clone();
                 DbDoor(module.clone(), PerCall { ground, asked })
@@ -272,6 +273,7 @@ impl Cell {
             home: self.home(part),
             service,
             operations,
+            shared: &[],
             door,
             audit: ground,
             source: Arc::new(FolderSource::new(self.authority.folder(&folder, &own))),

@@ -760,6 +760,8 @@ mod tests {
         assert_eq!(cards.word("card.onlineFallback").unwrap(), "refuse");
         assert_eq!(cards.word("card.provisionalCredit").unwrap(), "off");
         assert_eq!(cards.words("card.delayedCategories"), ["gambling"]);
+        // As delivered no card goes to a branch.
+        assert!(cards.words("card.branches").is_empty(), "a branch");
         let long = cards.words("card.longHoldCategories");
         assert_eq!(long, ["hotels", "car_hire"]);
     }

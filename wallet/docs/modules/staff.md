@@ -231,7 +231,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 |---|---|---|---|---|
 | `STF-060` | The first staff key list of a cell **MUST** be made in the key ceremony, name at least four persons in at least two groups, and be signed by two custodians. No built-in account **MUST** exist. The persons on it **MUST** be able to administer persons and rights, and nothing else, until two persons hold this right by signed assignments. | S, R | High | WIP |
 | `STF-061` | If fewer than two access administrators remain, then the list **MUST** be renewed by two of the three custodians in a ceremony. | F, R | High | WIP |
-| `STF-062` | The portals, the safety console and this module **MUST** read class, effect and life of the signature of each sensitive action from one generated table, made from [operations](operations.md) §17, and **MUST** pass the same signed samples. An action that the table does not hold **MUST** be refused. | U, C, S | High | SPEC |
+| `STF-062` | The portals, the safety console and this module **MUST** read class, effect and life of the signature of each sensitive action from one generated table, made from [operations](operations.md) §17, and **MUST** pass the same signed samples. An action that the table does not hold **MUST** be refused. | U, C, S | High | WIP |
 
 ## 6. Operations
 
@@ -415,6 +415,7 @@ None.
 | The module records the steps `requested`, `started`, `checked` and `ended`; the steps on a machine stand in its chains | No operation reports them ([§4.6](#46-emergency-access)) | — |
 | The head of a unit sees every emergency access of its persons, unchecked ones from the start | STF-042, more than after the next business day | — |
 | A change of a role, an assignment or a sign-in client has an empty reason | Their approval is `four-eyes` without `reason`, so no reason arrives | §6 |
+| An entry of `WatchLists` names the branch or team of the person | `operations` closes the records of colleagues by it (`OPS-018`); no right follows from it, and it is not signed | — |
 | `ListChanges` answers a part of the system with every change, as `GetChange` does | §6 names `system` as a caller | — |
 | A change whose life has passed is neither objected to nor withdrawn, also before it is marked | STF-036 | — |
 | A use of a right takes its notice back | STF-023: each time without use has a notice of its own | — |

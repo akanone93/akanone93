@@ -154,6 +154,7 @@ impl Engine {
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let (reference, until_text) = (quote.to_string(), until.to_string());
         let payment = Payment {
+            whom: None,
             // A PIN approval of an exchange is not built: without the rows of the rate it
             // never matches, and is refused.
             exchange: None,

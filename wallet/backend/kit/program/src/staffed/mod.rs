@@ -7,9 +7,15 @@
 //! held a right of access administration by assignments, the persons of a ceremony hold it
 //! (STF-060).
 
+mod acts;
+mod change;
 mod check;
 #[cfg(test)]
 mod tests;
+
+pub use acts::{Asks, Signers};
+pub(crate) use acts::{alone, classes};
+pub use change::Change as SignedChange;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -19,7 +25,7 @@ use std::time::Duration;
 use kit_contract::Code;
 use kit_db::{Cause, Database, DbError, Owner, RowId};
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_ids::{Clock as _, SystemClock, SystemRandom};
+use kit_ids::{Clock as _, StaffId, SystemClock, SystemRandom};
 use kit_request::Home;
 use proofs::{
     Algorithm, CellId, Expected, Instant, Key, Keys as CustodianKeys, StaffKeys, Statement, Text,
@@ -84,6 +90,8 @@ struct Book {
     rights: BTreeMap<RowId, Right>,
     version: i64,
     ceremony: (i64, Option<Vec<u8>>),
+    /// Where staff sign.
+    site: Site,
     /// When an owner last answered; nothing before the first list.
     as_of: Option<u64>,
 }
@@ -151,11 +159,44 @@ struct Trust {
     ceremony: Vec<(String, String)>,
 }
 
+/// Where a person of the staff works, as `staff` tells it beside the assignments that have
+/// passed. No right follows from it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    /// The roles that count today.
+    pub roles: BTreeSet<String>,
+    /// The branch or team; nothing for a person without a role.
+    pub unit: Option<String>,
+}
+
+/// The places of the persons whose assignments count in this book.
+fn places(book: &Book, answer: &Value) -> BTreeMap<RowId, Place> {
+    let entries = answer.get("assignments").and_then(Value::as_array);
+    let mut found: BTreeMap<RowId, Place> = BTreeMap::new();
+    for entry in entries.map_or(&[][..], Vec::as_slice) {
+        let Some(stated) = stated(entry) else {
+            continue;
+        };
+        let held = book.rights.get(&stated.assignment);
+        if !held.is_some_and(|held| held.counts && held.person == stated.person) {
+            continue;
+        }
+        let text = |value: Option<&Value>| value.and_then(Value::as_str).map(str::to_owned);
+        let place = found.entry(stated.person).or_default();
+        place.unit = text(entry.get("unit")).or(place.unit.take());
+        place.roles.extend(text(
+            entry.get("assignment").and_then(|one| one.get("roleCode")),
+        ));
+    }
+    found
+}
+
 /// The rights of staff of one program.
 pub struct StaffRights {
     home: Home,
     folder: PathBuf,
     held: Mutex<Arc<Book>>,
+    places: Mutex<BTreeMap<RowId, Place>>,
 }
 
 fn lines(folder: &Path, name: &str) -> Vec<(String, String)> {
@@ -312,12 +353,34 @@ impl StaffRights {
             home,
             folder: folder.to_owned(),
             held: Mutex::default(),
+            places: Mutex::default(),
         }
     }
 
     fn book(&self) -> Arc<Book> {
         let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         held.clone()
+    }
+
+    /// Where a person works, from the own copy of the lists: `staff` is not asked. Nothing if
+    /// the lists are older than `staff.listAge`; a person without a role has an empty place.
+    #[must_use]
+    pub fn place(&self, who: StaffId) -> Option<Place> {
+        let now = u64::try_from(SystemClock.now().unix_millis()).ok()?;
+        let as_of = self.book().as_of?;
+        let fresh = now.saturating_sub(as_of) <= LIST_AGE_MS;
+        let places = self.places.lock().unwrap_or_else(PoisonError::into_inner);
+        let place = places.get(&RowId::new(who.to_bytes()));
+        // Until the first answer since the start nobody's place is known.
+        (fresh && !places.is_empty()).then(|| place.cloned().unwrap_or_default())
+    }
+
+    /// The permissions that a person has now, for what is shown to others: nothing is decided
+    /// about a call of this person by them.
+    #[must_use]
+    pub fn held_by(&self, who: StaffId) -> Vec<Code> {
+        let now = u64::try_from(SystemClock.now().unix_millis()).unwrap_or(u64::MAX);
+        self.permissions(&who.to_string(), false, now)
     }
 
     /// The permissions of a person now. Without a list there are none, and with a list older
@@ -352,7 +415,10 @@ impl StaffRights {
             })
             .await
             .ok()?;
-        let mut book = Book::default();
+        let mut book = Book {
+            site: trust(self.home, &self.folder).site,
+            ..Book::default()
+        };
         for (credential, person, public) in keys {
             book.keys.insert(credential, (person, public));
         }
@@ -466,13 +532,15 @@ impl StaffRights {
         let old = book
             .as_of
             .is_none_or(|as_of| now.saturating_sub(as_of) >= KEEP_EVERY_MS);
-        if found.is_empty() && version == book.version && !old {
-            return Some(());
+        if !found.is_empty() || version != book.version || old {
+            let state = (version, book.ceremony.clone(), i64::try_from(now).ok()?);
+            drop(book);
+            self.keep::<M>((database, boundaries), found, state).await?;
+            self.read::<M>(database).await?;
         }
-        let state = (version, book.ceremony.clone(), i64::try_from(now).ok()?);
-        drop(book);
-        self.keep::<M>((database, boundaries), found, state).await?;
-        self.read::<M>(database).await
+        let found = places(&self.book(), &answer);
+        *self.places.lock().unwrap_or_else(PoisonError::into_inner) = found;
+        Some(())
     }
 
     /// Runs until the task is dropped. An owner that does not answer changes nothing.

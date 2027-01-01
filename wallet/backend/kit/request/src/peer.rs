@@ -12,7 +12,7 @@ use kit_errors::GeneralError;
 use kit_ids::{CellId, Instant};
 use proofs::{Env, Word as _};
 
-use crate::table::{Part, may_call, permits, reads, tells};
+use crate::table::{Part, may_call, permits, reads, shares_any, tells};
 
 /// The longest life of the certificate of a program.
 pub const LONGEST_CERTIFICATE: Duration = Duration::from_secs(3600);
@@ -203,11 +203,10 @@ impl Peer {
     pub fn module(&self, claimed: Module, purpose: &str) -> Result<Principal, GeneralError> {
         let here = |to: &Module| self.home.part.hosts(*to);
         let open = [Module::Configuration, Module::Parties];
-        let may = Module::ALL
-            .iter()
-            .filter(|to| here(to))
-            .any(|to| may_call(claimed, *to) || reads(claimed, *to) || open.contains(to))
-            || PASSED_HERE.contains(&(claimed, self.home.part));
+        let may = Module::ALL.iter().filter(|to| here(to)).any(|to| {
+            let named = reads(claimed, *to) || shares_any(claimed, *to);
+            may_call(claimed, *to) || named || open.contains(to)
+        }) || PASSED_HERE.contains(&(claimed, self.home.part));
         if self.follows_only || !self.part.hosts(claimed) || !may {
             return Err(GeneralError::NotAllowed);
         }

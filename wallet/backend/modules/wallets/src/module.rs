@@ -155,6 +155,7 @@ pub(crate) struct Row {
     pub(crate) purpose: String,
     pub(crate) owner: String,
     pub(crate) currency: String,
+    pub(crate) number: String,
     pub(crate) account: RowId,
 }
 
@@ -258,7 +259,7 @@ impl Wallets {
 
     pub(crate) async fn find(&self, tx: &mut Tx<'_>, id: RowId) -> Result<Row, Fault> {
         let found = tx.optional::<Find>((&[id],)).await?;
-        let Some((id, kind, purpose, owner, currency, _, _, _, account)) = found else {
+        let Some((id, kind, purpose, owner, currency, number, _, _, account)) = found else {
             return Err(Fault::not_found());
         };
         let account = account.ok_or(Fault::Damaged("account"))?;
@@ -268,6 +269,7 @@ impl Wallets {
             purpose,
             owner,
             currency,
+            number,
             account,
         })
     }

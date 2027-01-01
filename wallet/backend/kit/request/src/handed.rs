@@ -61,9 +61,9 @@ fn one(text: &str, operation: &Operation, now: u64) -> Result<StaffSigned, PassF
     })
 }
 
-/// Reads and checks the header. Two signatures with one credential, one nonce or over two
-/// contents are refused. Whether two credentials belong to one person, only the staff key list
-/// tells: the module checks it.
+/// Reads and checks the header: one signature, or two. Two with one credential, one nonce or over
+/// two contents are refused. Whether two credentials belong to one person, and whether a signature
+/// holds, only the staff key list tells.
 ///
 /// # Errors
 /// `Signatures` for every other form, content, operation or time.
@@ -71,13 +71,15 @@ pub fn staff_signatures(
     header: &str,
     operation: &Operation,
     now: Instant,
-) -> Result<[StaffSigned; 2], PassFault> {
+) -> Result<Vec<StaffSigned>, PassFault> {
     let refused = PassFault::Signatures;
     if header.len() > LONGEST {
         return Err(refused);
     }
     let now = u64::try_from(now.unix_millis()).map_err(|_| refused)?;
-    let (first, second) = header.split_once(',').ok_or(refused)?;
+    let Some((first, second)) = header.split_once(',') else {
+        return Ok(vec![one(header, operation, now)?]);
+    };
     let first = one(first, operation, now)?;
     let second = one(second, operation, now)?;
     if first.content != second.content
@@ -86,5 +88,5 @@ pub fn staff_signatures(
     {
         return Err(refused);
     }
-    Ok([first, second])
+    Ok(vec![first, second])
 }

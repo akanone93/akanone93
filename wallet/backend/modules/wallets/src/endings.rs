@@ -3,8 +3,10 @@
 
 //! The end of a person and of a wallet: death (WAL-070) and closing (WAL-080, WAL-081).
 
-use kit_contract::{Code, EntityRef};
-use kit_db::{DbError, RowId, Tx, Work};
+use std::collections::BTreeMap;
+
+use kit_contract::{Code, EntityRef, Module};
+use kit_db::{RowId, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{PartyId, WalletId};
 
@@ -16,25 +18,36 @@ use crate::{
 
 /// What other modules have tied to a wallet (their `WalletUse`).
 pub trait Uses: Send + Sync {
-    /// Every use of the wallet. `None` when not every module has answered: then nobody knows
-    /// whether the wallet is free, and it stays open.
-    fn of<'t>(
-        &'t self,
-        tx: &'t mut Tx<'_>,
+    /// Every use of the wallet. An error when not every module has answered: then nobody knows
+    /// whether the wallet is free, and it stays open. `closing` is the module that asks for the
+    /// closing: it ends what it has tied itself and is not asked about it.
+    fn of(
+        &self,
         wallet: WalletId,
-    ) -> Work<'t, Option<Vec<WalletObstacle>>, DbError>;
+        closing: Option<Module>,
+    ) -> Work<'_, Vec<WalletObstacle>, GeneralError>;
 }
 
 /// Until the uses are connected nobody can tell that a wallet is free.
 pub(crate) struct NoUses;
 
 impl Uses for NoUses {
-    fn of<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: WalletId,
-    ) -> Work<'t, Option<Vec<WalletObstacle>>, DbError> {
-        Box::pin(async { Ok(None) })
+    fn of(&self, _: WalletId, _: Option<Module>) -> Work<'_, Vec<WalletObstacle>, GeneralError> {
+        Box::pin(core::future::ready(Err(GeneralError::FeatureDisabled)))
+    }
+}
+
+/// What was tied to some wallets when the other modules were asked, before the transaction
+/// that closes them: no module is asked inside one (`ARC-024`).
+#[derive(Debug, Default)]
+pub struct Ties(BTreeMap<WalletId, Vec<WalletObstacle>>);
+
+impl Ties {
+    /// The uses of one of these wallets. One that nobody was asked about has come since, and
+    /// is asked about in the next attempt.
+    pub(crate) fn of(&self, wallet: WalletId) -> Result<&[WalletObstacle], Fault> {
+        let found = self.0.get(&wallet).map(Vec::as_slice);
+        found.ok_or(Fault::General(GeneralError::ChangedMeanwhile))
     }
 }
 
@@ -101,19 +114,36 @@ impl Wallets {
         Ok(blocked.len())
     }
 
-    /// Closes an empty wallet at the state `etag`. The wallet is locked first, so money that
+    /// What the other modules have tied to these wallets now. Never called inside a transaction.
+    ///
+    /// # Errors
+    /// Those of [`Uses`]: a module that does not answer is no module that uses nothing.
+    pub async fn ties(
+        &self,
+        wallets: &[WalletId],
+        closing: Option<Module>,
+    ) -> Result<Ties, GeneralError> {
+        let mut all = BTreeMap::new();
+        for wallet in wallets {
+            all.insert(*wallet, self.uses.of(*wallet, closing).await?);
+        }
+        Ok(Ties(all))
+    }
+
+    /// Closes an empty wallet at the state `etag`, with what was found tied to it. The wallet is locked first, so money that
     /// arrives at the same time is either booked before and refuses the closing, or finds the
     /// wallet closed (`WAL-081`).
     ///
     /// # Errors
     /// `NotFound`; `ChangedMeanwhile`; `WalletInUse` with every obstacle; `WLT-1010` of the
-    /// ledger if money is left; `FeatureDisabled` while the uses of other modules are unknown.
+    /// ledger if money is left.
     pub async fn close(
         &self,
         tx: &mut Tx<'_>,
         wallet: WalletId,
         etag: i64,
         reason: &Code,
+        ties: &Ties,
     ) -> Result<(), Fault> {
         let id = RowId::new(wallet.to_bytes());
         self.not_reduced(tx).await?;
@@ -126,8 +156,7 @@ impl Wallets {
             Some((word,)) if word == "not_found" => return Err(Fault::not_found()),
             _ => return Err(Fault::Damaged("answer")),
         }
-        let used = self.uses.of(tx, wallet).await?;
-        let mut obstacles = used.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
+        let mut obstacles = ties.of(wallet)?.to_vec();
         let mut blocking = !obstacles.is_empty();
         for (kind, hold) in tx.all::<Obstacles>((id,)).await? {
             blocking |= kind != "hold";

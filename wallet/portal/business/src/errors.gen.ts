@@ -66,6 +66,7 @@ export const ERRORS: Readonly<Record<string, readonly [string, string]>> = {
   "WLT-1119": ["EVIDENCE_MISSING","— (staff)"],
   "WLT-1120": ["PERMIT_REFUSED","This payment could not be sent. Nothing was charged. Contact the bank and give the reference"],
   "WLT-1121": ["MANDATE_NOT_VALID","This standing order is no longer valid. Set it up again"],
+  "WLT-1122": ["NOT_FOR_HELPER","This payment is not part of what you may do for this person"],
   "WLT-1200": ["LIMIT_PER_PAYMENT","The largest amount per payment"],
   "WLT-1201": ["LIMIT_PERIOD_AMOUNT","What is still possible, and when the limit resets"],
   "WLT-1202": ["LIMIT_PERIOD_COUNT","The number, and when it resets"],

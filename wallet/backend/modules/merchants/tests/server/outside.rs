@@ -115,7 +115,16 @@ impl Outside for Fake {
         self.ask("own_record", false)
     }
 
-    async fn open_wallet(&self, _: PartyId, _: MerchantId, _: &str) -> Answer<WalletId> {
+    async fn open_wallet(
+        &self,
+        _: PartyId,
+        _: MerchantId,
+        _: &str,
+        evidence: &[String],
+    ) -> Answer<WalletId> {
+        let signers = evidence.iter().filter(|one| one.starts_with("stf_"));
+        let named = (signers.count(), evidence.len());
+        assert!(matches!(named, (2, 2) | (0, 1)), "{evidence:?}");
         self.act("open_wallet", "", seed::wallet())
     }
 

@@ -16,9 +16,23 @@ use crate::{
     ListEntriesResponse, ListRequest, ListResponse, WalletKind, WalletState, Wallets,
 };
 
-/// The person for whom the call reads; nothing for a module or a member of staff.
-fn customer<O: Declared>(admitted: &Admitted<O>) -> Option<PartyId> {
-    admitted.principal().party()
+/// The right of an adult to look for another adult (PTY-121).
+const HELPS: &str = "help.view";
+
+/// The person whose wallets the call reads; nothing for a module or a member of staff. An adult
+/// who acts for another adult sees the wallets of that one instead of the own; whoever acts for
+/// somebody with another right sees the own ones only.
+///
+/// # Errors
+/// `NotFound` for somebody helped who is no person: the own wallets are not shown instead.
+fn customer<O: Declared>(admitted: &Admitted<O>) -> Result<Option<PartyId>, Fault> {
+    let principal = admitted.principal();
+    let helped = principal.acting_for().filter(|acting| acting.holds(HELPS));
+    match helped.map(|acting| PartyId::parse(acting.whom().as_str())) {
+        Some(Ok(whom)) => Ok(Some(whom)),
+        Some(Err(_)) => Err(Fault::not_found()),
+        None => Ok(principal.party()),
+    }
 }
 
 impl Wallets {
@@ -28,7 +42,7 @@ impl Wallets {
         admitted: &Admitted<O>,
         wallet: WalletId,
     ) -> Result<(), Fault> {
-        let Some(party) = customer(admitted) else {
+        let Some(party) = customer(admitted)? else {
             return Ok(());
         };
         let id = RowId::new(wallet.to_bytes());
@@ -109,7 +123,7 @@ impl Wallets {
         let after = after.transpose()?.map(|id| RowId::new(id.to_bytes()));
         let owner = request.owner_ref.as_ref().map(ToString::to_string);
         let party = request.party_id.map(|party| party.to_string());
-        if let Some(own) = customer(admitted).map(|own| own.to_string()) {
+        if let Some(own) = customer(admitted)?.map(|own| own.to_string()) {
             let named = party.iter().chain(owner.iter());
             if named.into_iter().any(|other| *other != own) {
                 return Err(Fault::not_found());

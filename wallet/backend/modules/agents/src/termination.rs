@@ -22,7 +22,7 @@ use crate::queries::{
 };
 use crate::status::two;
 use crate::{
-    AgentModule, Answer, Outside, PayOut, PayOutcome, Purpose, Relation, TerminateRequest,
+    AgentModule, Answer, Look, Outside, PayOut, PayOutcome, Purpose, Relation, TerminateRequest,
     TerminateResponse, Unanswered, Values, op,
 };
 
@@ -205,8 +205,9 @@ impl<O: Outside> AgentModule<O> {
         {
             return Ok(Some(account));
         }
-        let subject = format!("termination of {}: payout account", end.party);
-        self.look_at(&subject).await?;
+        let finding = format!("termination of {}: payout account", end.party);
+        self.look_at(end.party.to_string(), "payout_account", finding)
+            .await?;
         Ok(None)
     }
 
@@ -285,8 +286,9 @@ impl<O: Outside> AgentModule<O> {
             .await?;
         if state == "paid" {
             // Money arrived after the payment: it takes another approval.
-            let subject = format!("termination of {}: money left in {wallet}", end.party);
-            return self.look_at(&subject).await;
+            let finding = format!("termination of {}: money left in {wallet}", end.party);
+            let agent = end.party.to_string();
+            return self.look_at(agent, "money_left", finding).await;
         }
         if state != "sending" {
             return Ok(());
@@ -331,8 +333,9 @@ impl<O: Outside> AgentModule<O> {
         let movement = match self.outside.pay_out(order).await? {
             PayOutcome::Pending => return Ok(()),
             PayOutcome::Failed => {
-                let subject = format!("termination payout {} failed", order.key);
-                self.look_at(&subject).await?;
+                let finding = format!("termination payout {} failed", order.key);
+                let agent = order.agent.to_string();
+                self.look_at(agent, "payout_failed", finding).await?;
                 None
             }
             PayOutcome::Paid(movement) => Some(movement.to_string()),
@@ -350,10 +353,20 @@ impl<O: Outside> AgentModule<O> {
         .await
     }
 
-    async fn look_at(&self, subject: &str) -> Result<(), Fault> {
+    async fn look_at(
+        &self,
+        about: String,
+        reason: &'static str,
+        finding: String,
+    ) -> Result<(), Fault> {
+        let look = Look {
+            about,
+            reason,
+            finding,
+        };
         self.boundaries
             .step_boundary(Boundary::new("agent.End", "review", Moment::BeforeSending));
-        Ok(self.outside.review(subject).await?)
+        Ok(self.outside.review(&look).await?)
     }
 
     /// Every wallet is empty: closes them, ends the relations and says `terminated`.

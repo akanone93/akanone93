@@ -29,11 +29,13 @@ impl ClosureParticipant for NativeWallets {
     ) -> Result<ListObligationsResponse, Refusal<NoError>> {
         let wallets = &self.wallets;
         let party = request.party_id;
+        let ties = wallets.ties_of(ctx, party).await;
+        let ties = &ties.map_err(|fault| passed(crate::native::refusal(stop(fault))))?;
         let cause = Cause::operation("wallet.ListObligations");
         let boundary = Boundary::new("wallet.ListObligations", "store", Moment::BeforeChange);
         self.wallets.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(cause, |tx| {
-            Box::pin(async move { wallets.obligations(tx, party).await.map_err(stop) })
+            Box::pin(async move { wallets.obligations(tx, party, ties).await.map_err(stop) })
         });
         let obligations = done.await.map_err(crate::native::refusal);
         Ok(ListObligationsResponse {
@@ -49,11 +51,13 @@ impl ClosureParticipant for NativeWallets {
     ) -> Result<CloseResponse, Halt<NoError>> {
         let wallets = &self.wallets;
         let party = request.party_id;
+        let ties = wallets.ties_of(ctx, party).await;
+        let ties = &ties.map_err(|fault| passed(crate::native::refusal(stop(fault))))?;
         let cause = Cause::operation("wallet.CloseAll");
         let boundary = Boundary::new("wallet.Close", "store", Moment::BeforeChange);
         self.wallets.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(cause, |tx| {
-            Box::pin(async move { wallets.close_all(tx, party).await.map_err(stop) })
+            Box::pin(async move { wallets.close_all(tx, party, ties).await.map_err(stop) })
         });
         match done.await.map_err(|stopped| halted(stopped, None)) {
             Ok(_) => Ok(CloseResponse {}),

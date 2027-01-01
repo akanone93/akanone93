@@ -75,6 +75,18 @@ pub async fn record<M: Owner>(
     let nonce = RowId::new(passed.nonce());
     let name = operation.full_name;
     let until = Instant::from_unix_millis(passed.until()).map_err(|_| UseFault::Used)?;
+    if let Some((first, last, until)) = passed.signed() {
+        // What two persons have signed leads to one change, and to its repeat under one key.
+        let (first, last) = (RowId::new(first), RowId::new(last));
+        let until = Instant::from_unix_millis(until).map_err(|_| UseFault::Used)?;
+        let values = (first, last, name, key.row(), At(until));
+        if tx.run::<UsePass<M>>(values).await? != 1 {
+            let found = tx.optional::<FindPass<M>>((first, last, name)).await?;
+            if found.is_none_or(|(before,)| before != key.row()) {
+                return Err(UseFault::Used);
+            }
+        }
+    }
     let values = (session, nonce, name, key.row(), At(until));
     if tx.run::<UsePass<M>>(values).await? == 1 {
         return Ok(());

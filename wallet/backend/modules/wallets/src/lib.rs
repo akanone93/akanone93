@@ -47,7 +47,7 @@ pub use connected::{
     RemoteBalance, RemoteChange, RemoteLine, Reply, StatedHold, WalletExit,
 };
 pub use dormancy::Identities;
-pub use endings::Uses;
+pub use endings::{Ties, Uses};
 pub use facts::CustomerFacts;
 pub use interface::*;
 pub use levels::{CellLevel, Levels};
@@ -95,6 +95,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(418, "0418_wallet_both_currencies"),
     migration!(457, "0457_wallet_holder_votes"),
     migration!(466, "0466_wallet_pack"),
+    migration!(506, "0506_wallet_pots"),
 ];
 
 /// Every query, for the check against the migrated database.

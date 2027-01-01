@@ -35,7 +35,9 @@ mod examples;
 mod exchange;
 mod expected;
 mod facts;
+mod goal;
 mod governance;
+mod help;
 mod holders;
 mod interface;
 mod journal;
@@ -74,6 +76,7 @@ pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use governance::{ApprovalRule, Barred};
+pub use help::{Help, Helpers, Helping};
 pub use interface::*;
 pub use open_outcomes::{Contradiction, Exceptions, Unknown};
 pub use outbound::{
@@ -237,6 +240,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0504_movement_money_missing",
         include_str!("../../../migrations/0504_movement_money_missing.sql"),
     ),
+    kit_db::Migration::new(
+        509,
+        "0509_movement_helper",
+        include_str!("../../../migrations/0509_movement_helper.sql"),
+    ),
 ];
 
 pub use container::{ContainerLeaf, container_tree};
@@ -296,6 +304,8 @@ kit_contract::module_errors! {
         PermitRefused { reference: Option<MovementReference> } = PERMIT_REFUSED, FailedPrecondition, NewIntention;
         /// The mandate has ended, belongs to another module, or the execution does not fit it.
         MandateNotValid = MANDATE_NOT_VALID, FailedPrecondition, No;
+        /// The acting person may not pay this for the other one.
+        NotForHelper = NOT_FOR_HELPER, FailedPrecondition, No;
         /// There is no proof from the external system.
         EvidenceMissing = EVIDENCE_MISSING, FailedPrecondition, No;
     }

@@ -3,14 +3,23 @@
 
 //! What stands in the way of closing a party, and what ends with it.
 
+use core::time::Duration;
+
+use kit_contract::shared::closure::{
+    CloseRequest, CloseResponse, ClosureParticipant, ListObligationsRequest,
+    ListObligationsResponse, Obligation, ObligationKind, op,
+};
+use kit_contract::{Admitted, Code, DbStore, EntityRef, Halt, NoError, Refusal};
+use kit_db::{Cause, Context};
+use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
+use kit_ids::PartyId;
+
 use crate::PaymentError;
 use crate::fault::Fault;
 use crate::module::PaymentModule;
 use crate::ports::Outside;
 use crate::queries::{BlockAllPayees, Obligations, PutMode, RemoveAllSaved, StopParty};
-use kit_db::{Cause, Context};
-use kit_flow::{Boundary, Moment};
-use kit_ids::PartyId;
 
 /// A thing that stands between a party and its closing (PMT-049).
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -76,4 +85,55 @@ impl<O: Outside> PaymentModule<O> {
         self.tell_ended(ctx, 100).await?;
         Ok(())
     }
+}
+
+/// A purchase that keeps its buyer. What a kind is called that this program does not know is
+/// told as a payment that is open: it holds the closing as well.
+fn obligation(found: &PaymentObligation) -> Option<Obligation> {
+    let action = if found.kind == "token_missing" {
+        "await_token"
+    } else {
+        "await_payment"
+    };
+    Some(Obligation {
+        kind: ObligationKind::PendingPayment,
+        // The number of a purchase is no ID that another module can look up.
+        reference: EntityRef::parse(&found.purchase_id).ok(),
+        action: Code::parse(action).ok()?,
+    })
+}
+
+impl<O: Outside> ClosureParticipant for PaymentModule<O> {
+    type Store = DbStore;
+
+    async fn list_obligations(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListObligations>,
+        request: ListObligationsRequest,
+    ) -> Result<ListObligationsResponse, Refusal<NoError>> {
+        let found = self.obligations(ctx, request.party_id).await;
+        let found = found.map_err(|_| again())?;
+        let obligations = found.iter().map(obligation).collect::<Option<_>>();
+        Ok(ListObligationsResponse {
+            obligations: obligations.ok_or_else(again)?,
+        })
+    }
+
+    async fn close(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Close>,
+        request: CloseRequest,
+    ) -> Result<CloseResponse, Halt<NoError>> {
+        let ended = self.close_party(ctx, request.party_id).await;
+        ended.map_err(|_| again())?;
+        Ok(CloseResponse {})
+    }
+}
+
+/// Nothing is ended yet, or nobody knows: who closes asks again.
+fn again() -> Refusal<NoError> {
+    let after = Duration::from_secs(60);
+    Refusal::from(GeneralError::DependencyUnavailable { after })
 }

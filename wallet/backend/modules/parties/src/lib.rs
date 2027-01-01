@@ -12,6 +12,7 @@ mod api;
 mod care;
 mod comparing;
 mod contacts;
+mod helpers;
 mod history;
 mod interface;
 pub mod keys;
@@ -129,6 +130,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(431, "0431_party_death_reversal"),
     migration!(461, "0461_party_care"),
     migration!(503, "0503_party_proof_time"),
+    migration!(508, "0508_party_helper"),
 ];
 
 /// Every query, for the check against the migrated database.

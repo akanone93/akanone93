@@ -5,10 +5,11 @@
 //! a role towards itself to somebody else, and what needs acceptance only the other accepts.
 
 use crate::reading::manages;
-use kit_contract::{Caller, EntityRef, Module, Principal};
+use kit_contract::{Admitted, Caller, EntityRef, Module, Principal};
 use kit_db::{RowId, Tx};
 use kit_ids::{CalendarDate, Instant, PartyId, RelationId};
 
+use crate::helpers;
 use crate::keys::KeyKind;
 use crate::module::row;
 use crate::queries::{
@@ -21,7 +22,7 @@ use crate::{
     AcceptRelationRequest, AcceptRelationResponse, AddRelationRequest, AddRelationResponse,
     EndRelationRequest, EndRelationResponse, Fault, Parties, PartyError, PartyEvent, PartyKind,
     PartyRelation, PartyRelationAdded, PartyRelationEnded, PartyRelationKind as Kind,
-    PartyRelationState as State,
+    PartyRelationState as State, op,
 };
 
 /// A stored relation as the queries return it.
@@ -36,13 +37,20 @@ pub(crate) type Stored = (
     Option<String>,
     Option<String>,
     bool,
+    Option<String>,
+    Option<i64>,
+    String,
 );
 
 /// The kinds that begin only when the other party accepts.
 const fn needs_acceptance(kind: Kind) -> bool {
     matches!(
         kind,
-        Kind::JointHolderOf | Kind::MemberOf | Kind::NomineeOf | Kind::TrustedPersonOf
+        Kind::JointHolderOf
+            | Kind::MemberOf
+            | Kind::NomineeOf
+            | Kind::TrustedPersonOf
+            | Kind::HelperOf
     )
 }
 
@@ -59,6 +67,8 @@ const fn owners(kind: Kind) -> &'static [Module] {
         Kind::MemberOf => &[Module::Savings, Module::Wallets],
         Kind::NomineeOf => &[Module::Wallets, Module::Onboarding],
         Kind::TrustedPersonOf => &[Module::Identity],
+        // Only the owner, or staff with a document.
+        Kind::HelperOf => &[],
     }
 }
 
@@ -100,6 +110,10 @@ fn may_add(caller: &Principal, request: &AddRelationRequest) -> Result<(), Fault
     if is_own(caller, from) {
         return Err(PartyError::RelationNotValid.into());
     }
+    // Nobody who acts for another lets a third one act for them.
+    if request.kind == Kind::HelperOf && (caller.acting_for().is_some() || !is_own(caller, to)) {
+        return Err(PartyError::NoRightToAct.into());
+    }
     let offered = !matches!(
         request.kind,
         Kind::OwnerOf | Kind::DirectorOf | Kind::GuardianOf | Kind::SuperAgentOf
@@ -125,23 +139,26 @@ fn acts(rights: &[String]) -> bool {
     rights.iter().any(|r| r != "view")
 }
 
-pub(crate) fn relation_of(stored: Stored) -> Result<PartyRelation, Fault> {
-    let (id, kind, from, to, rights, state, valid_from, valid_to, reason, _) = stored;
+pub(crate) fn relation_of(stored: &Stored) -> Result<PartyRelation, Fault> {
+    let (id, kind, from, to, rights, state, valid_from, valid_to, reason, ..) = stored;
+    let kind = Kind::of(kind).ok_or(Fault::Damaged("kind"))?;
+    let help = crate::helpers::read(kind, (stored.10.clone(), stored.11, &stored.12))?;
     let time = |t: &str| Instant::parse(t).map_err(|_| Fault::Damaged("time"));
     let entity = |t: &str| EntityRef::parse(t).map_err(|_| Fault::Damaged("entity"));
     Ok(PartyRelation {
-        relation_id: relation_id(id)?,
-        kind: Kind::of(&kind).ok_or(Fault::Damaged("kind"))?,
-        from_ref: entity(&from)?,
-        to_ref: entity(&to)?,
+        relation_id: relation_id(*id)?,
+        kind,
+        from_ref: entity(from)?,
+        to_ref: entity(to)?,
         rights: rights
             .split_whitespace()
             .map(code)
             .collect::<Result<_, _>>()?,
-        state: State::of(&state).ok_or(Fault::Damaged("state"))?,
-        valid_from: time(&valid_from)?,
+        state: State::of(state).ok_or(Fault::Damaged("state"))?,
+        valid_from: time(valid_from)?,
         valid_to: valid_to.as_deref().map(time).transpose()?,
         end_reason: reason.as_deref().map(code).transpose()?,
+        help,
     })
 }
 
@@ -165,6 +182,19 @@ impl Parties {
         let found = tx.optional::<MajorityEnd>(params).await?;
         let (end,) = found.ok_or(Fault::Damaged("majority"))?;
         Instant::parse(&end).map_err(|_| Fault::Damaged("time"))
+    }
+
+    /// Whether the person has come of age; the head must name the day of birth.
+    pub(crate) async fn of_age(&self, tx: &mut Tx<'_>, party: PartyId) -> Result<bool, Fault> {
+        let opened = self.opened(tx, party).await?;
+        let sealed = opened
+            .head
+            .dob
+            .as_deref()
+            .filter(|_| opened.head.exact_birth());
+        let sealed = sealed.ok_or(PartyError::StateNotAllowed)?;
+        let born = unseal(&opened.protected, party, "party.dob", sealed)?;
+        Ok(self.majority(tx, &born).await? <= self.clock.now())
     }
 
     pub(crate) async fn move_guardian_end(
@@ -236,13 +266,25 @@ impl Parties {
     pub(crate) async fn add_relation_in(
         &self,
         tx: &mut Tx<'_>,
-        caller: &Principal,
+        admitted: &Admitted<op::AddRelation>,
         request: &AddRelationRequest,
     ) -> Result<AddRelationResponse, Fault> {
+        let caller = admitted.principal();
         may_add(caller, request)?;
         let kind = request.kind;
+        helpers::approved(admitted, kind)?;
+        let help = helpers::terms(request)?;
         let (from, to) = self.ends(tx, request).await?;
         let rights = rights_of(request)?;
+        let document = helpers::by_document(caller, request);
+        if kind == Kind::HelperOf {
+            self.helper_until(document, request.valid_to)?;
+            let owner = to.ok_or(Fault::field("to_ref"))?;
+            self.both_proven(tx, [from, owner]).await?;
+            if document && request.evidence.is_empty() {
+                return Err(PartyError::ProofMissing.into());
+            }
+        }
         let now = self.clock.now();
         let valid_from = request.valid_from.unwrap_or(now);
         let mut valid_to = request.valid_to;
@@ -255,7 +297,9 @@ impl Parties {
             return Err(Fault::field("valid_to"));
         }
         let proven = !request.evidence.is_empty();
-        let active = !needs_acceptance(kind) && (proven || !acts(&rights)) && valid_from <= now;
+        let active = (document || !needs_acceptance(kind))
+            && (proven || !acts(&rights))
+            && valid_from <= now;
         let state = if active {
             State::Active
         } else {
@@ -279,6 +323,7 @@ impl Parties {
             end.as_deref(),
             evidence.as_deref(),
             state.code(),
+            help.as_deref(),
         );
         let outcome = tx.optional::<AddRelationRow>(params).await?;
         match outcome.as_ref().map(|(o,)| o.as_str()) {
@@ -287,7 +332,7 @@ impl Parties {
             _ => return Err(PartyError::PartyNotFound.into()),
         }
         let stored = self.stored(tx, row_id).await?;
-        let relation = relation_of(stored)?;
+        let relation = relation_of(&stored)?;
         if active {
             self.tell_added(tx, &relation, request.reason_code.clone())
                 .await?;
@@ -346,7 +391,7 @@ impl Parties {
         let id = RowId::new(request.relation_id.to_bytes());
         let stored = self.stored(tx, id).await?;
         let (proven, rights) = (stored.9, stored.4.clone());
-        let relation = relation_of(stored)?;
+        let relation = relation_of(&stored)?;
         let may = if needs_acceptance(relation.kind) {
             is_person(caller)
                 && caller
@@ -371,7 +416,15 @@ impl Parties {
             return Err(PartyError::StateNotAllowed.into());
         }
         let rights: Vec<String> = rights.split_whitespace().map(str::to_owned).collect();
-        if acts(&rights) && !proven {
+        // What the owner of a helper has approved is the evidence of its rights.
+        if relation.kind == Kind::HelperOf {
+            let owner = PartyId::parse(relation.to_ref.as_str());
+            let owner = owner.map_err(|_| Fault::Damaged("party"))?;
+            let helper = PartyId::parse(relation.from_ref.as_str());
+            let helper = helper.map_err(|_| Fault::Damaged("party"))?;
+            self.helper_until(true, relation.valid_to)?;
+            self.both_proven(tx, [helper, owner]).await?;
+        } else if acts(&rights) && !proven {
             return Err(PartyError::ProofMissing.into());
         }
         let reason = request.reason_code.as_ref().map(kit_contract::Code::as_str);
@@ -380,7 +433,7 @@ impl Parties {
         if moved.is_none_or(|(m,)| m != "true") {
             return Err(PartyError::StateNotAllowed.into());
         }
-        let relation = relation_of(self.stored(tx, id).await?)?;
+        let relation = relation_of(&self.stored(tx, id).await?)?;
         let reason = reason.map(code).transpose()?;
         self.tell_added(tx, &relation, reason).await?;
         Ok(AcceptRelationResponse { relation })
@@ -393,11 +446,12 @@ impl Parties {
     pub(crate) async fn end_relation_in(
         &self,
         tx: &mut Tx<'_>,
-        caller: &Principal,
+        admitted: &Admitted<op::EndRelation>,
         request: &EndRelationRequest,
     ) -> Result<EndRelationResponse, Fault> {
+        let caller = admitted.principal();
         let id = RowId::new(request.relation_id.to_bytes());
-        let relation = relation_of(self.stored(tx, id).await?)?;
+        let relation = relation_of(&self.stored(tx, id).await?)?;
         let (from, to) = (relation.from_ref.as_str(), relation.to_ref.as_str());
         // A ward does not end its guardianship, and ownership is not ended by a person.
         let checked = matches!(
@@ -406,12 +460,15 @@ impl Parties {
         );
         let may = if is_person(caller) {
             !checked && (manages(caller, from) || manages(caller, to))
+        } else if relation.kind == Kind::HelperOf {
+            caller.caller() == Caller::Staff
         } else {
             owns(caller, relation.kind)
         };
         if !may {
             return Err(PartyError::PartyNotFound.into());
         }
+        helpers::may_end(admitted, relation.kind)?;
         let reason = request.reason_code.as_str();
         let params = (id, "proposed active suspended", "ended", Some(reason));
         let moved = tx.optional::<MoveRelation>(params).await?;
@@ -420,7 +477,7 @@ impl Parties {
         }
         self.tell_ended(tx, (id, relation.kind.code(), from, to, reason))
             .await?;
-        let relation = relation_of(self.stored(tx, id).await?)?;
+        let relation = relation_of(&self.stored(tx, id).await?)?;
         Ok(EndRelationResponse { relation })
     }
 }

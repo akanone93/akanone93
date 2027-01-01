@@ -161,6 +161,22 @@ pub(crate) const EXAMPLES: &[Example] = &[
         reserve: &[],
     },
     Example {
+        of: "savings_contribution",
+        way: "",
+        version: 1,
+        amounts: &[("amount", 100_000)],
+        journal: &[("2000", Debit, 100_000), ("2010", Credit, 100_000)],
+        reserve: &[],
+    },
+    Example {
+        of: "savings_withdrawal",
+        way: "",
+        version: 1,
+        amounts: &[("amount", 100_000)],
+        journal: &[("2010", Debit, 100_000), ("2000", Credit, 100_000)],
+        reserve: &[],
+    },
+    Example {
         of: "p2p_transfer",
         way: "",
         version: 1,

@@ -18,11 +18,12 @@ use crate::onward::{Handed, Onward, refused};
 use crate::pages::Pages;
 
 /// The headers that go on, as the part that acts reads them.
-const PASSED: [&str; 4] = [
+const PASSED: [&str; 5] = [
     "wallet-pass",
     "wallet-key",
     "wallet-approval",
     "wallet-signatures",
+    "wallet-reason",
 ];
 
 /// An origin.

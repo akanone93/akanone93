@@ -130,4 +130,5 @@ queries! {
     write PutMode = "queries/put_mode.sql": (&'a str, &'a str, Option<&'a str>) -> ();
     write UseDebitApproval = "queries/use_debit_approval.sql": (&'a str) -> ();
     lock(1) LockKey = "queries/lock_key.sql": (&'a [RowId]) -> (RowId);
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

@@ -65,7 +65,19 @@ async fn an_application_is_queued_and_needs_two_persons() {
         .await
         .unwrap();
     assert_eq!(done["state"], "MARKET_PARTNER_STATE_CHECKING");
-    assert_eq!(world.others.said().queued.len(), 1);
+    // While the queue of staff is silent the application waits, and it is put there once.
+    let waiting = "SELECT state FROM market.review_item";
+    world.others.said().queue_silent = true;
+    let (module, mut context) = (&world.module, world.context());
+    assert_eq!(module.queue_reviews(&mut context).await.unwrap(), 0);
+    assert_eq!(world.one(waiting), "waiting");
+    world.others.said().queue_silent = false;
+    assert_eq!(module.queue_reviews(&mut context).await.unwrap(), 1);
+    assert_eq!(module.queue_reviews(&mut context).await.unwrap(), 0);
+    assert_eq!(world.one(waiting), "queued");
+    let queued = world.others.said().queued.clone();
+    assert_eq!(queued.len(), 1);
+    assert_eq!(queued[0].subject_id.as_str(), done["partnerId"]);
     refused(
         world.partner_does("ApplyAsPartner", 2, documents()).await,
         "WLT-2202",

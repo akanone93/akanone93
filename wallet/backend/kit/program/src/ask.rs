@@ -16,7 +16,7 @@ use kit_contract::{Declared, Effect, Module, Operation, UuidText, Value, Wire};
 use kit_errors::{Class, Failure, Handed, Received, Unresolved};
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::PartyId;
-use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call, passes_on};
+use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call, passes_on, shares};
 
 use crate::client::{self, CallFault, Request, Target};
 use crate::inside::Inside;
@@ -54,6 +54,10 @@ pub struct PassOn<'a> {
     pub operation: &'a str,
 }
 
+/// The header with the signatures of staff, and the one with their reason.
+const SIGNATURES: &str = "wallet-signatures";
+const REASON: &str = "wallet-reason";
+
 tokio::task_local! {
     static WORK: OnWork;
 }
@@ -66,6 +70,8 @@ pub struct OnWork {
     pass: Option<Arc<str>>,
     confirmation: Option<Arc<Value>>,
     party: Option<PartyId>,
+    /// What came beside the pass of a person of the staff: the signatures and the reason.
+    beside: Vec<(&'static str, Arc<str>)>,
 }
 
 /// The person whose checked pass the work in hand rests on; nothing for a job, an event or a
@@ -91,6 +97,7 @@ impl OnWork {
             pass: None,
             confirmation: None,
             party: None,
+            beside: Vec::new(),
         }
     }
 
@@ -101,7 +108,40 @@ impl OnWork {
             pass: Some(pass.into()),
             confirmation: None,
             party,
+            beside: Vec::new(),
         }
+    }
+
+    /// With the signatures of staff that came with this request, which the modules below check
+    /// again, each against its own request, and with the written reason.
+    pub(crate) fn signed(mut self, signatures: Option<&str>, reason: Option<&str>) -> Self {
+        let given = [(SIGNATURES, signatures), (REASON, reason)];
+        let given = given
+            .into_iter()
+            .filter_map(|(name, text)| Some((name, text?.into())));
+        self.beside = given.collect();
+        self
+    }
+
+    /// The same work with this reason, which a module has kept from the person who prepared
+    /// what it now carries out.
+    #[must_use]
+    pub fn because(mut self, reason: &str) -> Self {
+        let reason = kit_request::to_base64url(reason.as_bytes());
+        self.beside.retain(|(name, _)| *name != REASON);
+        self.beside.push((REASON, reason.into()));
+        self
+    }
+
+    /// The same work with the signatures of a change that staff have signed for what this module
+    /// now carries out. The receiver compares them with its request and checks each.
+    #[must_use]
+    pub fn signed_by(mut self, signatures: &str) -> Self {
+        self.beside.retain(|(name, _)| *name != SIGNATURES);
+        if !signatures.is_empty() {
+            self.beside.push((SIGNATURES, signatures.into()));
+        }
+        self
     }
 
     /// With the confirmation in the field of this request that its declaration names.
@@ -356,7 +396,9 @@ impl Asking {
         time: Duration,
     ) -> Result<Value, NotDone> {
         let work = OnWork::now().ok_or(NotDone::NotSent)?;
-        let pass = work.pass.as_deref().map(|pass| PassOn {
+        let shared = shares(self.module, called.of, called.name);
+        let pass = work.pass.as_deref().filter(|_| !shared);
+        let pass = pass.map(|pass| PassOn {
             pass,
             operation: &work.operation,
         });
@@ -414,11 +456,21 @@ impl Asking {
         let to = called.of;
         let (package, name) = called.name.split_once('.').ok_or(NoAnswer::NotSent)?;
         let keyed = !called.acts || question.key.is_some();
-        if package != to.package() || !may_call(self.module, to) || !keyed {
+        // An operation of a shared interface is called by its full name at every module that
+        // has it, and never for a person.
+        let shared = shares(self.module, to, called.name);
+        let own = package == to.package() && may_call(self.module, to);
+        if !(own || shared && question.pass.is_none()) || !keyed {
             return Err(NoAnswer::NotSent);
         }
+        let name = if shared { called.name } else { name };
         let body = serde_json::to_vec(request).map_err(|_| NoAnswer::NotSent)?;
-        let as_whom = (Some(self.module), &[][..]);
+        // What belongs to a pass goes with it and never without it.
+        let work = question.pass.and_then(|_| OnWork::now());
+        let beside = work.as_ref().map_or(&[][..], |work| &work.beside);
+        let beside: Vec<(&str, &str)> =
+            beside.iter().map(|(name, text)| (*name, &**text)).collect();
+        let as_whom = (Some(self.module), beside.as_slice());
         self.sent(to, name, &body, question, as_whom).await
     }
 

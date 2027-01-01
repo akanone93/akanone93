@@ -97,7 +97,7 @@ where
 /// The cause of the change that an operation makes.
 #[must_use]
 pub fn cause(operation: &'static Operation) -> Cause {
-    Cause::operation(operation.full_name)
+    Cause::operation(operation.stored_name())
 }
 
 /// Makes the record of a call that acts final, before it acts.
@@ -145,4 +145,26 @@ where
     ));
     let done = context.transaction_boxed(cause(operation), work).await;
     done.map_err(Undone::halted)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::shared::{closure, queue, wallet_use};
+
+    // Verifies: ARC-020.
+    #[test]
+    fn the_database_takes_the_cause_of_every_shared_change() {
+        let all = [
+            closure::OPERATIONS,
+            queue::OPERATIONS,
+            wallet_use::OPERATIONS,
+        ];
+        let changes = all.into_iter().flatten().filter(|one| one.changes());
+        for operation in changes {
+            let name = super::cause(operation);
+            let begins = format!("{name:?}").contains("op: \"closure.")
+                || format!("{name:?}").contains("op: \"queue.");
+            assert!(begins, "{name:?}");
+        }
+    }
 }

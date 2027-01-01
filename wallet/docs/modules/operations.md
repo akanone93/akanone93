@@ -629,6 +629,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Hand over all data when an institution leaves | `migration.StartFullExport` | finance_operator | finance_controller | `S3` | none |
 | Open, pause or end an institution | `config.SetInstitutionStatus` | institution_admin | compliance_officer | `S3` | Notice where the law asks |
 | Export customer data | `ops.RequestExport` | support_lead | compliance_officer | `S2`, `S3` | none |
+| Object to an open change, or withdraw the own one | `staff.ObjectChange`, `staff.WithdrawChange` | everybody who may prepare or approve it | — | `S0` | none |
 
 An action of staff that is not in this table and changes state has the class that the mapping of [conventions](../conventions.md) §4.2 gives.
 
@@ -686,6 +687,11 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | `ops.VerifyAudit` calls nothing intact that no witnessed root covers; it answers unavailable | Unknown stays unknown | Decision record |
 | Where §17 names two classes the higher one applies | The thresholds are the owner's | Ask the owner for the class |
 | An action of class `S1` is carried out when its preparer repeats it after signing | No operation lets one person approve | An own operation in the declarations |
+| The state of a subject is a hash over the members of its record that name a state, a version or a level, and over its stops | Times and balances move although nobody has decided anything; the owner compares the version in the request besides | `RECORDS` in the program |
+| A subject whose module has no operation that reads it counts as unchanged | The version that the signed request names is compared by the owner | An operation that reads it |
+| The record whose owner is a person may be acted on only from the page of this person | `OPS-031`; a request about another record would be signed on the wrong page | — |
+| Roles, units and queues come from the own copy of the signed lists, never from a question to `staff` | `STF-020`; a taken-over `staff` could name a role. The copy counts for `staff.listAge` | — |
+| A content says `loosens` always | What it does to the protections only its module knows | An effect in the interface |
 | An action that only stops asks nothing of risk again | `OPS-036`; the record was checked when the view or claim began | Decision record |
 | Only the holder hands an item over; to nobody else's protected record | `OPS-044`; the other person's right for protected records is not known | Ask `staff` |
 | A decision that needs four eyes names a change that is already open | The answer has no field for a new change | `operations.proto` |

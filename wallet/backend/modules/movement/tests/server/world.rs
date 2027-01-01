@@ -182,6 +182,8 @@ impl World {
             ("bulk_payment", p2p.clone()),
             ("fx_conversion", own.clone()),
             ("p2p_transfer", p2p),
+            ("savings_contribution", own.clone()),
+            ("savings_withdrawal", own.clone()),
             ("own_transfer", own),
         ]);
     }
@@ -382,6 +384,17 @@ impl World {
     }
 
     async fn shift(&self, from: Place, to: Place, units: i64) {
+        self.posted(&[], from, to, units).await.unwrap();
+    }
+
+    /// Posts past the engine, as a taken-over one could try it, with these approvers.
+    pub(crate) async fn posted(
+        &self,
+        approved_by: &[PartyId],
+        from: Place,
+        to: Place,
+        units: i64,
+    ) -> Result<(), wallets::Fault> {
         let nth = self.next();
         let posting = LedgerPosting {
             source_key: code("unused"),
@@ -407,11 +420,11 @@ impl World {
         self.context()
             .transaction(Cause::operation("wallet.Test"), async |tx| {
                 self.wallets
-                    .post(tx, &intent, posting.clone(), &lines, &[])
+                    .post(tx, &intent, posting.clone(), &lines, approved_by)
                     .await
             })
             .await
-            .unwrap();
+            .map(drop)
     }
 
     pub(crate) async fn available(&self, wallet: WalletId) -> i64 {

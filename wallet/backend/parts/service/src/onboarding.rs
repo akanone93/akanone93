@@ -10,6 +10,7 @@ use core::future::Future;
 use std::sync::Arc;
 
 use kit_contract::shared::closure::Obligation;
+use kit_contract::shared::queue::{QueueItem, QueueKind};
 use kit_contract::{Module, Refused, UuidText, Value};
 use kit_db::Database;
 use kit_ids::{
@@ -20,6 +21,7 @@ use kit_program::alerts::Alerts;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
+use kit_program::shared::together;
 use onboarding::{
     Agents, BankCustomer, BankLink, Business, CheckAnswer, CheckRequest, Checks, Consents, EndStep,
     Identity, Leaving, Messages, Notice, OnboardingLinkFactor, OnboardingModule, Pack, Parties,
@@ -31,7 +33,7 @@ use standing::{House, Live, Served, absent};
 
 use crate::around::Around;
 use crate::journeys::Country;
-use crate::net::{Kind, Net, Opening, step, text};
+use crate::net::{Kind, Net, Opening, keyed, review, step, text};
 
 /// What the release says: the country and the institution.
 struct Known {
@@ -182,6 +184,7 @@ impl Wallets for Peers {
             party: Some(&owner),
             owner_kind: "customer",
             level: &level,
+            evidence: &[application.to_string()],
         };
         let key = step(&["open_first", &application.to_string()]).ok()?;
         let made = self.net.open_wallet(&key, &opening).await.ok()?;
@@ -269,9 +272,27 @@ impl Staff for Peers {
         core::future::ready(()).await;
     }
 
+    async fn queue(
+        &self,
+        application: ApplicationId,
+        party: Option<PartyId>,
+        deadline: i64,
+    ) -> Option<()> {
+        let subject = application.to_string();
+        // Another deadline is another review of the same application.
+        let what = deadline.to_string();
+        let kind = QueueKind::IdentityReview;
+        let item = review(kind, &subject, "identity_check", &what)?;
+        let item = QueueItem {
+            party_id: party,
+            deadline_at: Some(Instant::from_unix_millis(deadline).ok()?),
+            ..item
+        };
+        self.net.asking().queue_put(item).await.ok()
+    }
+
     absent! { None =>
         conflicted(StaffId, Option<PartyId>, ApplicationId) -> Option<bool>;
-        queue(ApplicationId, Option<PartyId>, i64) -> Option<()>;
         related(StaffId, PartyId) -> Option<bool>;
     }
 }
@@ -290,17 +311,105 @@ const HOLDING: &[Module] = &[
     Module::Business,
     Module::Marketplace,
     Module::Support,
+    Module::Trust,
     Module::Reach,
 ];
 
+/// Why the wallets of a customer who leaves are stopped.
+const LEAVING: &str = "relationship_closing";
+
+impl Peers {
+    /// Ends what these modules keep, all at the same time. Those without an answer are named.
+    async fn end_at(
+        &self,
+        modules: &[Module],
+        (party, closure): (PartyId, CaseId),
+        key: [u8; 16],
+    ) -> Result<(), Silent> {
+        let ends = modules.iter().map(|module| async move {
+            let key = keyed(key)?;
+            let asking = self.net.asking();
+            asking.end_party(*module, party, closure, &key).await
+        });
+        let answers = together(ends).await.into_iter().zip(modules);
+        let silent = answers.filter(|(answer, _)| answer.is_err());
+        let silent: Vec<_> = silent.map(|(_, module)| *module).collect();
+        if silent.is_empty() {
+            Ok(())
+        } else {
+            Err(Silent(silent))
+        }
+    }
+}
+
 impl Leaving for Peers {
-    absent! { Err(Silent(HOLDING.to_vec())) =>
-        obligations(PartyId) -> Result<Vec<Obligation>, Silent>;
-        end(EndStep, PartyId, CaseId, [u8; 16], Option<Instant>) -> Result<(), Silent>;
+    /// Every module is asked at the same time. One that is silent leaves the whole question
+    /// open (`ONB-081`).
+    async fn obligations(&self, party: PartyId) -> Result<Vec<Obligation>, Silent> {
+        let asking = self.net.asking();
+        let all = HOLDING.iter().map(|of| asking.obligations(*of, party));
+        let (mut found, mut silent) = (Vec::new(), Vec::new());
+        for (answer, module) in together(all).await.into_iter().zip(HOLDING) {
+            match answer {
+                Ok(mut more) => found.append(&mut more),
+                Err(_) => silent.push(*module),
+            }
+        }
+        if silent.is_empty() {
+            Ok(found)
+        } else {
+            Err(Silent(silent))
+        }
     }
 
-    absent! { None =>
-        restrict(PartyId, CaseId, bool) -> Option<()>;
+    async fn restrict(&self, party: PartyId, closure: CaseId, on: bool) -> Option<()> {
+        let (party, case) = (party.to_string(), closure.to_string());
+        let wallets = self.net.wallets(json!({"partyId": party})).await.ok()?;
+        for wallet in wallets.iter().filter(|wallet| wallet.state != "CLOSED") {
+            let why = (LEAVING, Some(case.as_str()));
+            let done = self.net.stopped_for(&wallet.id, "BOTH", why, on);
+            done.await.ok()?;
+        }
+        Some(())
+    }
+
+    async fn end(
+        &self,
+        step: EndStep,
+        party: PartyId,
+        closure: CaseId,
+        key: [u8; 16],
+        history_until: Option<Instant>,
+    ) -> Result<(), Silent> {
+        let whom = (party, closure);
+        let silent = |module| move |_| Silent(vec![module]);
+        let id = party.to_string();
+        match step {
+            EndStep::Wallets => self.end_at(&[Module::Wallets], whom, key).await,
+            EndStep::Cards => self.end_at(&[Module::Cards], whom, key).await,
+            EndStep::Others => {
+                let others = HOLDING.iter().copied();
+                let others = others.filter(|of| !matches!(of, Module::Wallets | Module::Cards));
+                self.end_at(&others.collect::<Vec<_>>(), whom, key).await
+            }
+            EndStep::Sessions => {
+                let done = self.net.end_access(key, &id, LEAVING, None).await;
+                done.map_err(silent(Module::Identity))
+            }
+            EndStep::Party => {
+                let done = self.net.end_relationship(key, &id, LEAVING).await;
+                done.map_err(silent(Module::Parties))
+            }
+            EndStep::Deletion => {
+                if history_until.is_some() {
+                    // The history stays readable on the phones that are trusted (ONB-076).
+                    let done = self.net.end_access(key, &id, LEAVING, history_until).await;
+                    done.map_err(silent(Module::Identity))?;
+                }
+                let done = self.net.relationship_closed(key, &id).await;
+                done.map_err(silent(Module::Consent))
+            }
+        }
     }
 }
 

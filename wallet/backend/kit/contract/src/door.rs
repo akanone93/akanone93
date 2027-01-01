@@ -42,6 +42,12 @@ pub trait Door: Send + Sync {
     /// The declarations of the operations.
     fn operations(&self) -> &'static [Operation];
 
+    /// The operation with this full name, if the door has it.
+    fn holds(&self, full_name: &str) -> Option<&'static Operation> {
+        let mut all = self.operations().iter();
+        all.find(|one| one.full_name == full_name)
+    }
+
     /// Whether the door writes the record of a call of this operation that was answered. It
     /// does so in the transaction of the change; for every other call the program writes it.
     fn records_itself(&self, _: &Operation) -> bool {
@@ -57,6 +63,59 @@ pub trait Door: Send + Sync {
         operation: &str,
         request: Body,
     ) -> impl Future<Output = Result<Body, Halted>> + Send;
+
+    /// Carries out an operation that [`Door::holds`] has named.
+    fn call_held(
+        &self,
+        call: &Call,
+        operation: &'static Operation,
+        request: Body,
+    ) -> impl Future<Output = Result<Body, Halted>> + Send {
+        self.call(call, operation.name, request)
+    }
+}
+
+/// The interface of a module with one of those that many modules have
+/// ([`shared`](crate::shared)) beside it. An operation of the second is called by its full name,
+/// because both can have one of the same name.
+pub struct Beside<D, S>(pub D, pub S);
+
+impl<D: Door, S: Door> Door for Beside<D, S> {
+    fn operations(&self) -> &'static [Operation] {
+        self.0.operations()
+    }
+
+    fn holds(&self, full_name: &str) -> Option<&'static Operation> {
+        let second = self.1.holds(full_name);
+        second.or_else(|| self.0.holds(full_name))
+    }
+
+    fn records_itself(&self, operation: &Operation) -> bool {
+        if self.1.holds(operation.full_name).is_some() {
+            self.1.records_itself(operation)
+        } else {
+            self.0.records_itself(operation)
+        }
+    }
+
+    async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
+        if let Some(one) = self.1.holds(operation) {
+            return self.1.call_held(call, one, request).await;
+        }
+        match self.0.holds(operation) {
+            Some(one) => self.0.call_held(call, one, request).await,
+            None => self.0.call(call, operation, request).await,
+        }
+    }
+
+    async fn call_held(
+        &self,
+        call: &Call,
+        operation: &'static Operation,
+        request: Body,
+    ) -> Result<Body, Halted> {
+        self.call(call, operation.full_name, request).await
+    }
 }
 
 crate::module_errors! {

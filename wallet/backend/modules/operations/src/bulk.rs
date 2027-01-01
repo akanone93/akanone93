@@ -126,7 +126,7 @@ impl<P: Peers> OpsModule<P> {
         if approvers.is_empty() {
             return Err(invalid("action"));
         }
-        let role = self.role(principal, person).await?;
+        let role = self.role_among(principal, person, preparers).await?;
         if !preparers.contains(&role.as_str()) {
             return Err(Fault::General(GeneralError::NotAllowed));
         }
@@ -282,7 +282,7 @@ impl<P: Peers> OpsModule<P> {
             return Err(Fault::Own(OpsError::OwnDecision));
         }
         let &(_, _, approvers, _) = row_of(&found.2).ok_or(DAMAGED)?;
-        let role = self.role(principal, person).await?;
+        let role = self.role_among(principal, person, approvers).await?;
         if !approvers.contains(&role.as_str()) {
             return Err(Fault::General(GeneralError::NotAllowed));
         }

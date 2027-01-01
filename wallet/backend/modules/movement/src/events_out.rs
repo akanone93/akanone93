@@ -43,6 +43,7 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
             shortfall: stored
                 .shortfall
                 .map(|units| kit_money::Money::new(movement.amount.currency(), units)),
+            acted_by: stored.helper,
         }),
         MovementState::Refused => MovementEvent::Refused(MovementRefused {
             movement_id: movement.movement_id,

@@ -125,6 +125,8 @@ kit_db::queries! {
     /// Blocks the wallets of a person who has died and ends the rights in others.
     write PartyDeceased = "queries/party_deceased.sql":
         (&'a str, bool) -> (RowId, String, bool);
+    /// The hash of what an opening is based on.
+    read EvidenceHash = "queries/evidence_hash.sql": (&'a str) -> (Vec<u8>);
     /// Whether one of these persons has died.
     read Gone = "queries/gone.sql": (&'a [String]) -> (String);
     /// Locks a wallet that is to be closed.

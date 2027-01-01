@@ -202,6 +202,9 @@ impl Engine {
             channel: "system",
             principal: format!("module:{MODULE}"),
             key: None,
+            via: None,
+            acting: None,
+            helper: None,
         };
         let quoted = self.quote_in(tx, &asker, &item.request, None).await?;
         if !item.is(n, &quoted) {

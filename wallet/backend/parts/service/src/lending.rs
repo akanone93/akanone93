@@ -7,7 +7,9 @@
 use std::sync::Arc;
 
 use jiff::civil::Date;
+use kit_contract::Beside;
 use kit_contract::Module;
+use kit_contract::shared::{closure, wallet_use};
 use kit_db::Database;
 use kit_ids::{
     ApplicationId, CalendarDate, Clock as _, DeviceId, Instant, LoanId, MovementId, PartyId,
@@ -17,6 +19,7 @@ use kit_jobs::Step;
 use kit_money::Money;
 use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -340,10 +343,15 @@ pub(crate) async fn serve(
         module: lending::Storage,
         service: "wallet.v1.LendingService",
         operations: lending::OPERATIONS,
-        door: move |host| {
+        door: move |host: PerCall<lending::Storage>| {
             let held = module.now();
-            lending::DbDoor(held.0.clone(), host)
+            let shared = Beside(
+                closure::DbDoor(held.0.clone(), host.clone()),
+                wallet_use::DbDoor(held.0.clone(), host.clone()),
+            );
+            Beside(lending::DbDoor(held.0.clone(), host), shared)
         },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }

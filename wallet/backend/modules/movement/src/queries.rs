@@ -246,6 +246,15 @@ kit_db::queries! {
     read Refunded = "queries/refunded.sql": (RowId) -> (RowId);
     /// Keeps the terms of the claim of a quote.
     write PutClaim = "queries/put_claim.sql": (RowId, i64, bool) -> ();
+    /// What a helper has paid in a month.
+    read HelpedSum = "queries/helped_sum.sql": (RowId, &'a str) -> (String);
+    /// Notes the relation under which a quote was made.
+    write PutQuoteHelper = "queries/put_quote_helper.sql": (RowId, RowId, &'a str) -> ();
+    /// Counts a movement in the month of its relation; false if it does not fit.
+    write TakeHelp = "queries/take_help.sql":
+        (RowId, RowId, &'a str, &'a str, &'a str, i64) -> (bool);
+    /// Who has paid these movements for somebody else.
+    read HelpersOf = "queries/helpers_of.sql": (&'a [RowId]) -> (RowId, String);
     /// Opens the time of a claim; answers its end.
     write OpenClaim = "queries/open_claim.sql": (RowId, i64) -> (Option<i64>);
     /// Records who claims.

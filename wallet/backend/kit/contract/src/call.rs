@@ -47,14 +47,25 @@ enum Who {
         module: Module,
         purpose: &'static str,
         evidence: Evidence,
-        /// The role and, if not for oneself, the party of the person whose pass came along.
-        person: Option<(Caller, Option<ActingFor>)>,
+        /// The person whose pass came along.
+        person: Option<Behalf>,
         kept: Vec<KeptApproval>,
         /// The operation of the pass that came along.
         under: Option<&'static str>,
     },
     Connector(String),
     Public,
+}
+
+/// On whose behalf a module asks.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Behalf {
+    role: Caller,
+    /// The party for which the person acts, if not for oneself.
+    whom: Option<ActingFor>,
+    /// Where the person has signed in.
+    channel: Option<Channel>,
+    device: Option<Device>,
 }
 
 impl Principal {
@@ -162,7 +173,12 @@ impl Principal {
             Evidence::Nothing => Evidence::Session(session),
             _ => return None,
         };
-        *person = Some((role, whom));
+        *person = Some(Behalf {
+            role,
+            whom,
+            channel: None,
+            device: None,
+        });
         role.is_person().then_some(self)
     }
 
@@ -193,9 +209,9 @@ impl Principal {
     pub const fn person_role(&self) -> Option<Caller> {
         match &self.who {
             Who::Module {
-                person: Some((role, _)),
+                person: Some(behalf),
                 ..
-            } => Some(*role),
+            } => Some(behalf.role),
             Who::Person { .. }
             | Who::Module { .. }
             | Who::Staff(_)
@@ -250,13 +266,47 @@ impl Principal {
         }
     }
 
-    /// The same person with the device that the platform asserts. Changes nothing for others.
+    /// The same person with the device that the platform asserts, also where a module asks on
+    /// behalf of the person. Changes nothing for others.
     #[must_use]
     pub fn on_device(mut self, asserted: Device) -> Self {
-        if let Who::Person { device, .. } = &mut self.who {
-            *device = Some(asserted);
+        match &mut self.who {
+            Who::Person { device, .. } => *device = Some(asserted),
+            Who::Module {
+                person: Some(behalf),
+                ..
+            } => behalf.device = Some(asserted),
+            Who::Staff(_) | Who::Module { .. } | Who::Connector(_) | Who::Public => {}
         }
         self
+    }
+
+    /// The same module with the channel in which the person has signed in on whose behalf it
+    /// asks, from the checked pass. Changes nothing for others.
+    #[must_use]
+    pub fn signed_in_at(mut self, channel: Channel) -> Self {
+        if let Who::Module {
+            person: Some(behalf),
+            ..
+        } = &mut self.who
+        {
+            behalf.channel = Some(channel);
+        }
+        self
+    }
+
+    /// Where the person has signed in who asks, or on whose behalf a module asks. Nothing for
+    /// whoever is no person.
+    #[must_use]
+    pub const fn person_channel(&self) -> Option<Channel> {
+        match &self.who {
+            Who::Person { .. } => Some(self.channel),
+            Who::Module {
+                person: Some(behalf),
+                ..
+            } => behalf.channel,
+            Who::Staff(_) | Who::Module { .. } | Who::Connector(_) | Who::Public => None,
+        }
     }
 
     /// The same person, acting for somebody else. Changes nothing for others.
@@ -310,9 +360,9 @@ impl Principal {
         match &self.who {
             Who::Person { acting_for, .. } => acting_for.as_ref(),
             Who::Module {
-                person: Some((_, whom)),
+                person: Some(behalf),
                 ..
-            } => whom.as_ref(),
+            } => behalf.whom.as_ref(),
             Who::Staff(_) | Who::Module { .. } | Who::Connector(_) | Who::Public => None,
         }
     }
@@ -323,11 +373,15 @@ impl Principal {
         self.evidence().session().map(Session::phone_key)
     }
 
-    /// The device of the person.
+    /// The device of the person who asks, or on whose behalf a module asks.
     #[must_use]
     pub const fn device(&self) -> Option<Device> {
         match &self.who {
             Who::Person { device, .. } => *device,
+            Who::Module {
+                person: Some(behalf),
+                ..
+            } => behalf.device,
             Who::Staff(_) | Who::Module { .. } | Who::Connector(_) | Who::Public => None,
         }
     }

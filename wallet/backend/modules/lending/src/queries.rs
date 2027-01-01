@@ -152,4 +152,5 @@ queries! {
     read Obligations = "queries/obligations.sql": (&'a str,) -> (String, String);
     write WithdrawOpen = "queries/withdraw_open.sql": (&'a str,) -> ();
     write RemovalSent = "queries/removal_sent.sql": (&'a str,) -> ();
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

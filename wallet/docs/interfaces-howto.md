@@ -64,7 +64,7 @@ The real module implements the trait and runs `suite::run` with a `Bench`. Its `
 
 ## Interfaces outside the table "Operations"
 
-- `ClosureParticipant`, `StaffQueue` and `WalletUse` stand in `kit_contract::shared`, each with types, fake and suite. A row whose purpose is only such a name gets no rpc; the module implements the trait and brings its own samples (`closure.json`).
+- `ClosureParticipant`, `StaffQueue` and `WalletUse` stand in `kit_contract::shared`, each with types, fake and suite. A row whose purpose is only such a name gets no rpc; the module implements the trait and brings its own samples (`closure.json`). Its program serves them beside its own operations (`Beside`, `Common::serve_sharing`), and a caller asks them with `kit_program::shared`; who may ask whom stands in module-map.md §3.1.
 - `WalletProvider`, the only way to balances, is `wallets::provider`; its fake is `wallet-provider-fake`.
 - A new one is written like `modules/wallets/src/provider.rs`, with `interface!`, a suite and a fake.
 

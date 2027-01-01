@@ -81,6 +81,13 @@ impl<P: Peers> OpsModule<P> {
         if self.peers.digest(&written)[..] != kept.hash[..] {
             return Err(Fault::Own(OpsError::ProposalStale));
         }
+        // The door has checked who has signed; only this module knows the journal that both of
+        // them have to have signed (`OPS-062`).
+        let doubly = principal.staff_signatures();
+        if doubly.len() != 2 || doubly.iter().any(|one| one.digest[..] != kept.hash[..]) {
+            self.log(context, entry.refused("WLT-2509")).await?;
+            return Err(Fault::Own(OpsError::ProposalStale));
+        }
         let accounts = self
             .peers
             .accounts(principal, kept.currency, &kept.lines)

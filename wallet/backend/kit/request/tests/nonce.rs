@@ -10,13 +10,16 @@
 
 mod support;
 
-use kit_contract::Operation;
+use kit_contract::{Access, Approval, Caller, Effect, Module, Operation};
 use kit_db::{Cause, Context, DbError, IdempotencyKey, Migration, Owner as _, check_queries};
-use kit_request::{PASS_MIGRATION, Passed, UseFault, forget_passes, pass_checks, record};
+use kit_request::{PASS_MIGRATION, Part, Passed, UseFault, forget_passes, pass_checks, record};
 use kit_testdb::TestDb;
 use support::{BALANCE_READ, Make, NOW, POST, SUBMIT, World, at};
 
 kit_db::module!(Vouchers = "vouchers");
+
+const BY_STAFF: &[Access] = &[Access::new(Caller::Staff, &[Approval::FourEyes])];
+static APPROVE: Operation = support::op("ops.ApproveAction", Effect::Acts, BY_STAFF);
 
 const MIGRATIONS: &[Migration] = &[
     PASS_MIGRATION,
@@ -114,4 +117,37 @@ async fn a_nonce_counts_once() {
         .await;
     assert_eq!(removed, Ok::<_, DbError>(0));
     assert_eq!(Vouchers::MODULE.name(), "vouchers");
+}
+
+// Verifies: STF-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_staff_have_signed_leads_to_one_change() {
+    let db = TestDb::new(MIGRATIONS).await;
+    let world = World::new();
+    let browser = support::Signer::new();
+    let maker = || db.context("maker", "vouchers");
+    let content = |complete: &[u8]| {
+        let header = support::staff_signature("ops.ApproveAction", complete, 1, NOW + 60_000);
+        let content = header.split(';').next().unwrap();
+        kit_request::from_base64(content).unwrap()
+    };
+    let signed = |nonce, operation, complete: &[u8]| {
+        let pass = world.staff_pass("ops.ApproveAction", &browser, NOW, nonce);
+        let part = Part::home(Module::Operations).unwrap().name();
+        let found = world.check(&part, pass.as_bytes(), &APPROVE, NOW);
+        let mut passed = found.unwrap();
+        passed.sign(operation, &content(complete)).unwrap();
+        passed
+    };
+    let uses = async |passed, last| use_it(maker(), &passed, &APPROVE, key(last)).await;
+    // The repeat under the same key, with a pass of its own, and a second use of the content.
+    assert_eq!(uses(signed(1, &APPROVE, b"all"), 1).await, Ok(()));
+    assert_eq!(uses(signed(2, &APPROVE, b"all"), 1).await, Ok(()));
+    let again = uses(signed(3, &APPROVE, b"all"), 2).await;
+    assert_eq!(again, Err(UseFault::Used));
+    assert_eq!(uses(signed(4, &APPROVE, b"less"), 2).await, Ok(()));
+    // A content of another operation is noted where that one is carried out.
+    assert_eq!(uses(signed(5, &SUBMIT, b"all"), 3).await, Ok(()));
+    let broken = signed(6, &APPROVE, b"all").sign(&APPROVE, b"{}");
+    assert!(broken.is_err());
 }

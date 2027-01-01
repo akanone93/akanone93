@@ -459,13 +459,20 @@ fn two_staff_signatures_are_of_two_keys_over_one_content() {
     };
     let read = |header: &str, operation| staff_signatures(header, operation, at(NOW));
     let good = format!("{},{}", one(1, b"all"), one(2, b"all"));
-    let [first, second] = read(&good, &CONFIRM_PERSON).unwrap();
+    let both = read(&good, &CONFIRM_PERSON).unwrap();
+    assert_eq!(both.len(), 2);
+    let (first, second) = (both.first().unwrap(), both.last().unwrap());
     assert_eq!(first.digest, *proofs::Hash::of(b"all").as_bytes());
     assert_eq!(first.content, second.content);
     assert_ne!(first.credential, second.credential);
     assert!(!format!("{first:?}").contains("all"));
+    // One alone is one person: whether that is enough, its class says.
+    let alone = read(&one(1, b"all"), &CONFIRM_PERSON).unwrap();
+    assert_eq!(alone.len(), 1);
+    assert!(read(&one(1, b"all"), &BLOCK).is_err());
     let wrong = [
-        ("one alone", one(1, b"all")),
+        ("nothing", String::new()),
+        ("one and nothing", format!("{},", one(1, b"all"))),
         (
             "one key twice",
             format!("{},{}", one(1, b"all"), one(1, b"all")),

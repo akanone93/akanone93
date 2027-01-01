@@ -109,3 +109,8 @@ const ROWS: &[Row] = &[
 pub(crate) fn row_of(action: &str) -> Option<&'static Row> {
     ROWS.iter().find(|row| row.0 == action)
 }
+
+/// Every action with its class; a word after `:` names its direction.
+pub fn actions() -> impl Iterator<Item = (&'static str, i16)> {
+    ROWS.iter().map(|row| (row.0, row.3))
+}

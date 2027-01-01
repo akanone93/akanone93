@@ -32,6 +32,7 @@ message wallet.v1.PartyContactMatch
 message wallet.v1.PartyData
 message wallet.v1.PartyDocument
 message wallet.v1.PartyExternalAccount
+message wallet.v1.PartyHelp
 message wallet.v1.PartyHistoryEntry
 message wallet.v1.PartyIdentityNumber
 message wallet.v1.PartyMasked
@@ -250,6 +251,8 @@ wallet.v1.PartyExternalAccountKind.PARTY_EXTERNAL_ACCOUNT_KIND_BILLER_REFERENCE 
 wallet.v1.PartyExternalAccountKind.PARTY_EXTERNAL_ACCOUNT_KIND_CASH_PICKUP 3
 wallet.v1.PartyExternalAccountKind.PARTY_EXTERNAL_ACCOUNT_KIND_UNSPECIFIED 0
 wallet.v1.PartyExternalAccountKind.PARTY_EXTERNAL_ACCOUNT_KIND_WALLET_ABROAD 2
+wallet.v1.PartyHelp.most 1 optional Money
+wallet.v1.PartyHelp.payees 2 repeated string
 wallet.v1.PartyHistoryEntry.actor 5 string
 wallet.v1.PartyHistoryEntry.at 6 string
 wallet.v1.PartyHistoryEntry.evidence 4 repeated string
@@ -329,6 +332,7 @@ wallet.v1.PartyPhoneChangeState.PARTY_PHONE_CHANGE_STATE_REQUESTED 1
 wallet.v1.PartyPhoneChangeState.PARTY_PHONE_CHANGE_STATE_UNSPECIFIED 0
 wallet.v1.PartyRelation.end_reason 9 optional string
 wallet.v1.PartyRelation.from_ref 3 string
+wallet.v1.PartyRelation.help 10 optional PartyHelp
 wallet.v1.PartyRelation.kind 2 PartyRelationKind
 wallet.v1.PartyRelation.relation_id 1 string
 wallet.v1.PartyRelation.rights 5 repeated string
@@ -341,6 +345,7 @@ wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_BUSINESS_USER_OF 6
 wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_CASHIER_OF 5
 wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_DIRECTOR_OF 2
 wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_GUARDIAN_OF 7
+wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_HELPER_OF 13
 wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_JOINT_HOLDER_OF 8
 wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_MEMBER_OF 9
 wallet.v1.PartyRelationKind.PARTY_RELATION_KIND_NOMINEE_OF 10
@@ -416,6 +421,7 @@ wallet.v1.PartyServiceAddDocumentResponse.document_id 2 string
 wallet.v1.PartyServiceAddDocumentResponse.party_id 1 string
 wallet.v1.PartyServiceAddRelationRequest.evidence 7 repeated string
 wallet.v1.PartyServiceAddRelationRequest.from_ref 2 string
+wallet.v1.PartyServiceAddRelationRequest.help 9 optional PartyHelp
 wallet.v1.PartyServiceAddRelationRequest.kind 1 PartyRelationKind
 wallet.v1.PartyServiceAddRelationRequest.reason_code 8 optional string
 wallet.v1.PartyServiceAddRelationRequest.rights 4 repeated string
@@ -438,6 +444,7 @@ wallet.v1.PartyServiceChangePhoneResponse.state 1 PartyPhoneChangeState
 wallet.v1.PartyServiceCheckRightRequest.for_ref 2 string
 wallet.v1.PartyServiceCheckRightRequest.party_id 1 string
 wallet.v1.PartyServiceCheckRightRequest.right 3 string
+wallet.v1.PartyServiceCheckRightResponse.help 3 optional PartyHelp
 wallet.v1.PartyServiceCheckRightResponse.relation_id 1 string
 wallet.v1.PartyServiceCheckRightResponse.valid_to 2 optional string
 wallet.v1.PartyServiceClaimNumberRequest.claimant_id 1 string

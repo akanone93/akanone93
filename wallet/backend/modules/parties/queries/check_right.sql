@@ -1,6 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
-SELECT r.id, to_char(r.valid_to AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+SELECT r.id, to_char(r.valid_to AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), r.kind,
+    r.help_currency, r.help_most, coalesce(array_to_string(r.help_payees, ' '), '')
 FROM party.relation AS r
 JOIN party.party AS f ON f.id = r.from_party AND f.state = 'active'
 LEFT JOIN party.party AS t ON t.id = r.to_party

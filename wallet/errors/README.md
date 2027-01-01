@@ -7,7 +7,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Register of errors
 
-585 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
+586 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
 
 The tables state no class, advice or next step. Each module states all three for each of its errors, and there is no default. As JSON, `retry_after` is a number of whole seconds, a count a number, an amount an object with `currency_code` and `minor_units` as text, an instant text in UTC with milliseconds, names an array of at most 20 texts.
 
@@ -94,6 +94,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1119` | `EVIDENCE_MISSING` | Resolving without proof from the external system | — |  | (staff) |
 | `WLT-1120` | `PERMIT_REFUSED` | The guard did not permit the payment to leave | This payment could not be sent. Nothing was charged. Contact the bank and give the reference |  |  |
 | `WLT-1121` | `MANDATE_NOT_VALID` | The mandate has ended, belongs to another module, or the execution does not fit it | This standing order is no longer valid. Set it up again |  |  |
+| `WLT-1122` | `NOT_FOR_HELPER` | The acting person may not pay this payee, this type or this amount for the other person | This payment is not part of what you may do for this person |  |  |
 
 ## pricing-limits (`WLT-1200` to `WLT-1249`)
 
@@ -217,7 +218,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1453` | `CODE_LIMIT` | Too many codes | No more codes today. Try again at the time shown |  |  |
 | `WLT-1454` | `STEP_ORDER` | A step before its predecessor | Please finish the earlier step first |  |  |
 | `WLT-1455` | `CHECK_LIMIT` | Too many identity checks today | Try again tomorrow or visit a branch |  |  |
-| `WLT-1456` | `REMOTE_CHECK_NOT_POSSIBLE` | Device below `AL2` | This phone cannot be used for the check. An agent or branch can help |  |  |
+| `WLT-1456` | `REMOTE_CHECK_NOT_POSSIBLE` | Device below `AL2`, or a face without the consent `biometric_check` | This phone cannot be used for the check. An agent or branch can help |  |  |
 | `WLT-1457` | `IMAGE_NOT_USABLE` | Upload failed or image unreadable | The picture could not be used. Take it again |  |  |
 | `WLT-1458` | `SIGN_IN_INSTEAD` | A relationship already exists | A registration cannot be completed. Sign in or recover access |  |  |
 | `WLT-1459` | `LINK_NOT_POSSIBLE` | Bank data ambiguous or wrong | The account could not be linked automatically. Visit a branch |  |  |

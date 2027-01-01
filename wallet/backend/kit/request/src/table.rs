@@ -5,6 +5,7 @@
 //! modules, their parts and whom each may call are generated into `kit-contract`; here stand the
 //! rows of the module map that name programs of the edge. A test compares both with the document.
 
+use kit_contract::shared::{closure, queue, wallet_use};
 use kit_contract::{CALLS, Caller, Module, NAMED_PASSES, Operation};
 
 /// A program of the edge. It holds no module.
@@ -82,6 +83,44 @@ const PASSED_ON: &[(Module, Module)] = &[
     (Module::Agents, Module::Settlement),
     (Module::Trust, Module::Risk),
     (Module::Trust, Module::Operations),
+];
+
+/// The interfaces that many modules have, with the modules that have them (module map §3.1).
+/// Who calls one, its own declaration says.
+const SHARED: &[(&[Operation], &[Module])] = &[
+    (queue::OPERATIONS, &[Module::Operations]),
+    (
+        closure::OPERATIONS,
+        &[
+            Module::Wallets,
+            Module::Movement,
+            Module::Transfers,
+            Module::Payments,
+            Module::Cards,
+            Module::Lending,
+            Module::Savings,
+            Module::Agents,
+            Module::Merchants,
+            Module::Business,
+            Module::Marketplace,
+            Module::Support,
+            Module::Trust,
+            Module::Reach,
+        ],
+    ),
+    (
+        wallet_use::OPERATIONS,
+        &[
+            Module::Cards,
+            Module::Lending,
+            Module::Savings,
+            Module::Transfers,
+            Module::Payments,
+            Module::Agents,
+            Module::Merchants,
+            Module::Business,
+        ],
+    ),
 ];
 
 impl Part {
@@ -169,6 +208,26 @@ pub(crate) fn reads(from: Module, to: Module) -> bool {
     read.any(|name| module_of(name) == Some(to))
 }
 
+/// The operations of the shared interfaces that one module may call at another one.
+fn shared(from: Module, to: Module) -> impl Iterator<Item = &'static Operation> {
+    let at = SHARED.iter().filter(move |(_, have)| have.contains(&to));
+    let all = at.flat_map(|(operations, _)| operations.iter());
+    all.filter(move |one| one.access.iter().any(|a| a.modules.contains(&from)))
+}
+
+/// Whether a module may call this operation of a shared interface at another one. The called
+/// module stands above the calling one in the map, so this opens the interface and nothing else.
+#[must_use]
+pub fn shares(from: Module, to: Module, operation: &str) -> bool {
+    shared(from, to).any(|one| one.full_name == operation)
+}
+
+/// Whether a module calls any shared interface of another one.
+#[must_use]
+pub fn shares_any(from: Module, to: Module) -> bool {
+    shared(from, to).next().is_some()
+}
+
 /// Whether a module passes any call of a person on to another one.
 #[must_use]
 pub fn passes_to(via: Module, target: Module) -> bool {
@@ -237,7 +296,10 @@ fn fixed(from: Part, to: Part) -> bool {
     let read = from
         .homed()
         .any(|reader| to.homed().any(|read| reads(reader, read)));
-    registers || pin || reports || passed || read
+    let shared = from
+        .homed()
+        .any(|caller| to.homed().any(|callee| shares_any(caller, callee)));
+    registers || pin || reports || passed || read || shared
 }
 
 /// Whether a program may open a connection to another one. What is not listed is refused.

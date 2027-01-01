@@ -38,6 +38,7 @@ mod runs;
 mod statement;
 mod tell;
 mod terms;
+mod uses;
 
 pub use claims::{InsurerPayment, InsurerReference};
 pub use goal_money::{AtSubmission, GoalMovement};

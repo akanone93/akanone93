@@ -60,6 +60,7 @@ trust = { path = "../../modules/trust" }
 tokio = { version = "~1.54", default-features = false, features = ["rt"] }
 
 [dev-dependencies]
+staff = { path = "../../modules/staff" }
 standing = { path = "../standing", features = ["testing"] }
 kit-telemetry = { path = "../../kit/telemetry" }
 connectors = { path = "../../modules/connectors" }

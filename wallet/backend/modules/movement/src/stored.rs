@@ -18,7 +18,7 @@ use crate::engine::{Fault, row};
 use crate::exchange::Exchanged;
 use crate::payee::outside_kind;
 use crate::queries::ReversalOf;
-use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, Services, Travel, Uses};
+use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, HelpersOf, Services, Travel, Uses};
 use crate::quote::code;
 use crate::taxes::{TAX_MARK, Taxes, cut, taxes};
 use crate::{
@@ -78,6 +78,8 @@ pub(crate) struct Stored {
     pub(crate) shop: Option<crate::shop::Shop>,
     /// What the payer lacked and now owes.
     pub(crate) shortfall: Option<i64>,
+    /// The adult who has paid for the payer.
+    pub(crate) helper: Option<PartyId>,
 }
 
 fn instant(ms: i64) -> Result<Instant, Fault> {
@@ -222,6 +224,15 @@ pub(crate) async fn load(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<Store
     Ok(load_many(tx, &[row(id.to_bytes())]).await?.pop())
 }
 
+/// Names the adult who has paid, and for whom (PTY-123).
+fn acted_by(stored: &mut Stored, person: PartyId) -> Result<(), Fault> {
+    let owner = EntityRef::parse(&stored.party.to_string());
+    stored.movement.initiator.party_id = Some(person);
+    stored.movement.initiator.acting_for = Some(owner.map_err(|_| Fault::Damaged("party"))?);
+    stored.helper = Some(person);
+    Ok(())
+}
+
 /// Reads these movements with two statements, in the order of their IDs.
 pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stored>, Fault> {
     let found = tx.all::<Find>((ids,)).await?;
@@ -232,6 +243,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let uses = tx.all::<Uses>((ids,)).await?;
     let travel = tx.all::<Travel>((ids,)).await?;
     let services = tx.all::<Services>((ids,)).await?;
+    let helpers = tx.all::<HelpersOf>((ids,)).await?;
     let claims = tx.all::<ClaimsOf>((ids,)).await?;
     let shops = tx.all::<crate::queries::Shops>((ids,)).await?;
     let exchanges = tx.all::<Exchanges>((ids,)).await?;
@@ -258,6 +270,9 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
                 lifetime_ms: *lifetime_ms,
             });
             as_booked(&mut stored, *captured)?;
+        }
+        if let Some((_, person)) = helpers.iter().find(|one| one.0 == more.11) {
+            acted_by(&mut stored, party(person)?)?;
         }
         if let Some((_, merchant, account)) = shops.iter().find(|one| one.0 == more.11) {
             stored.shop = Some(crate::shop::Shop::read(*merchant, account)?);
@@ -377,6 +392,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         claim: None,
         service: None,
         shop: None,
+        helper: None,
         shortfall: None,
     })
 }

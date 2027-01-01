@@ -40,6 +40,7 @@ marketplace	service	expire_points	market.GetPoints	1 h	26 h	old points do not en
 marketplace	service	expire_requests	market.RequestPayment	1 min	1 h	old requests for payment stay open
 marketplace	service	forget_calls	market.RequestPayment	1 h	26 h	nothing; the list of used keys grows
 marketplace	service	pay_benefits	market.PutOffer	1 min	6 h	cashback and points do not come
+marketplace	service	queue_reviews	market.DecidePartner	10 s	1 h	applications of partners do not reach staff
 marketplace	service	report_points_value	market.GetPoints	1 h	26 h	nothing; the books miss the value of open points
 marketplace	service	send_marketing	market.PutOffer	1 min	26 h	offers are not announced
 marketplace	service	send_notices	market.RequestPayment	10 s	1 h	partners get no notices of payments

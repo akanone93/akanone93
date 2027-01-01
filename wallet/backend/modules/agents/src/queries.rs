@@ -32,6 +32,7 @@ kit_db::queries! {
     read PreparedBy = "queries/prepared_by.sql": (i64, &'a str) -> (bool,);
     write AcceptContract = "queries/accept_contract.sql": (i64, &'a str) -> (i64,);
     write Approve = "queries/approve.sql": (i64, &'a str, Option<i64>, Option<&'a str>) -> (i64,);
+    read SignersOf = "queries/signers_of.sql": (i64,) -> (Vec<String>,);
     read DepositOf = "queries/deposit_of.sql": (i64,) -> (Option<String>, Option<i64>, Option<String>);
     write SetDepositWallet = "queries/set_deposit_wallet.sql": (i64, &'a str) -> ();
     write PassTraining = "queries/pass_training.sql": (&'a str, i64) -> ();
@@ -117,6 +118,7 @@ kit_db::queries! {
     write RebalanceQuoted = "queries/rebalance_quoted.sql": (&'a str, &'a str, i64, &'a str) -> (i64,);
     write RebalanceMoved = "queries/rebalance_moved.sql": (&'a str, &'a str) -> (i64,);
     write RebalanceEnd = "queries/rebalance_end.sql": (At, i64) -> (i64,);
+    read RebalanceOutlet = "queries/rebalance_outlet.sql": (&'a str,) -> (String,);
     write RebalanceLate = "queries/rebalance_late.sql": (&'a str, &'a str, At, i64) -> (bool,);
     read CardOf = "queries/card_of.sql": (&'a str,) -> (bool,);
     write HandOutCard = "queries/hand_out_card.sql": (&'a str, &'a str, &'a str, &'a str, At) -> (String,);
@@ -152,4 +154,5 @@ kit_db::queries! {
     write LeaveAssisting = "queries/leave_assisting.sql": (&'a str,) -> ();
     write ForgetPreference = "queries/forget_preference.sql": (&'a str,) -> ();
     read RecentServices = "queries/recent_services.sql": (&'a str, &'a str, At, i64, i64) -> (String, String, String, i64, Option<String>);
+    read WalletUses = "queries/wallet_uses.sql": (&'a str,) -> (String, String, String);
 }

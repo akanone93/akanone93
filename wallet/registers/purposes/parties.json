@@ -595,7 +595,7 @@
         "parties"
       ],
       "operation": "party.AddRelation",
-      "purpose": "Relations",
+      "purpose": "Offer or record a relation",
       "readers": [
         "reporting"
       ]
@@ -630,7 +630,7 @@
         "parties"
       ],
       "operation": "party.AcceptRelation",
-      "purpose": "Relations",
+      "purpose": "Accept a relation",
       "readers": [
         "reporting"
       ]
@@ -665,7 +665,7 @@
         "parties"
       ],
       "operation": "party.EndRelation",
-      "purpose": "Relations",
+      "purpose": "End a relation",
       "readers": [
         "reporting"
       ]

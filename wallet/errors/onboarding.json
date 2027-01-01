@@ -68,7 +68,7 @@
     {
       "code": "WLT-1456",
       "reason": "REMOTE_CHECK_NOT_POSSIBLE",
-      "when": "Device below `AL2`",
+      "when": "Device below `AL2`, or a face without the consent `biometric_check`",
       "customer": "This phone cannot be used for the check. An agent or branch can help",
       "note": null,
       "described": false,

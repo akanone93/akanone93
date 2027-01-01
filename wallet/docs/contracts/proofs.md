@@ -105,7 +105,7 @@ The content is the member `content` in every interface. It is a canonical object
 | `act` | Code of what happens, from the table below |
 | `rows` | List of `key`, `type`, `value`; at most 10. All are shown, in this order |
 | `ref` | Quote, container, mandate, approval, session, registration or recovery ID |
-| `for` | Party ID of the person or company for whom somebody else confirms: the customer in `cash_hand_over`, and in every content that a second person signs (guardian, trusted person, second user of a company) the one for whom it is. Both signers sign these same bytes. Absent otherwise; never in `sign_in` and `view` |
+| `for` | Party ID of the person or company for whom somebody else confirms: the customer in `cash_hand_over`, and in every content that a second person signs (guardian, trusted person, second user of a company) the one for whom it is. Both signers sign these same bytes. Also where an adult pays for another adult ([parties](../modules/parties.md) §15.1): the payer. Absent otherwise; never in `sign_in` and `view` |
 | `hash` | SHA-256 of a document, file, tree of items or envelope, where there is one |
 | `until` | Instant after which the confirmation is void |
 
@@ -134,7 +134,7 @@ The rows of each act:
 
 | `act` | Used for | Rows: `key` (`type`) | USSD |
 |---|---|---|---|
-| All acts of the table above | One payment | `amount` (`amount`), `to_account` (`phone` or `account`), `to_name` (`name`), `name_check` (`code`), `charges` (`amount`), `total` (`amount`); with exchange `received` (`amount`), `rate` (`text`, for example `1 USD = 57.25 ETB`); `date` (`date`) where it is not today; `from` (`text`) where the person acts for a company, an outlet or a child | Yes |
+| All acts of the table above | One payment | `amount` (`amount`), `to_account` (`phone` or `account`), `to_name` (`name`), `name_check` (`code`), `charges` (`amount`), `total` (`amount`); with exchange `received` (`amount`), `rate` (`text`, for example `1 USD = 57.25 ETB`); `date` (`date`) where it is not today; `from` (`text`) where the person acts for a company, an outlet, a child or another adult | Yes |
 | `payment_file` | Container of payments | `count` (`number`), `total` (`amount`), `file` (`text`); `hash` is the root of the items (§5) | No |
 | `mandate` | Repeated payments | `to_account`, `to_name`, `most` (`amount`, largest amount of one execution), `schedule` (`schedule`) | No |
 | `loan_accept` | Contract of a loan | `amount` (`amount`), `total` (`amount`, to pay back), `last_day` (`date`); `hash` is the hash of the contract | Yes |
@@ -230,7 +230,7 @@ A pass is valid for 60 s and for the operation it names, with the calls to other
 
 **Without a token.** Two passes have no `token`: that of `identity.BlockAccess`, signed by a phone key, so that taking away works without sign-in, and that of `identity.CompleteSignIn`, signed by a browser key, because a sign-in by scanned code ends before there is a token. The member is left out, the key is that of `key`, and no other operation, no module and no other channel (the app for the first, `business` for the second) takes such a pass. It names nobody: `identity` finds the active phone key with this thumbprint itself, or compares the browser key with the one that began the sign-in.
 
-**What a part hands on.** Beside the person, the receiving part tells its module only what it has checked itself, never from a field of the request: that a browser key signed the pass (`chan` is `business`, or the token is of staff), the thumbprint of the phone key of a pass without a token, and the two staff signatures that came with the call (§4). A public operation is told nothing of who asks; `identity.CompleteSignIn` alone learns which browser key signed. A module that acts below the pass of a member of staff needs a line of the register, also for reading, and both signatures.
+**What a part hands on.** Beside the person, the receiving part tells its module only what it has checked itself, never from a field of the request: that a browser key signed the pass (`chan` is `business`, or the token is of staff), the thumbprint of the phone key of a pass without a token, and the staff signatures that came with the call (§4). A public operation is told nothing of who asks; `identity.CompleteSignIn` alone learns which browser key signed. A module that acts below the pass of a member of staff needs a line of the register, also for reading, and the signatures that its operation asks for.
 
 **Signed lists.** `identity` and `staff` tell every part what it needs to refuse, each in lists of its own. A list is a canonical object with a signature of the key of lists of its owner, which is installed in each part:
 
@@ -351,7 +351,13 @@ The challenge of the ceremony is `SHA-256("wallet staff 1" ‖ 0x00 ‖ nonce �
 
 A person signs a statement of two persons as follows: each signs the same payload with the own key, and both signatures travel as a list. The first is that of the person who has prepared it.
 
-Two signatures that come with a call travel beside the pass of a member of staff, separated by `,`, each as `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature` in base64url, joined by `;`. The receiving part refuses another number, two contents, one credential or nonce twice, a challenge that is not that of the content, a content outside its time, and an `op` that is neither the called operation nor registered below it. It holds no staff key list for the signatures themselves: the module that acts checks each signature, origin, right and person, and compares the digest.
+Signatures that come with a call travel beside the pass of a member of staff, separated by `,`, each as `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature` in base64url, joined by `;`: one for an operation of the class `S1`, two for every higher class. The receiving part refuses more than two, two contents, one credential or nonce twice, a challenge that is not that of the content, a content outside its time, and an `op` that is neither the called operation nor registered below it. Then it checks each signature, its origin, its key and the rights of its person against its own copy of the lists, and that the content is that of the very request. In the classes `S3` and `S4` one of the two is from the safety console; a content of the class `S4` that loosens something acts 24 h after `not_before`.
+
+The content of an operation is its request in the canonical form of §2.1: every member is a text or a list of texts, a mark or a number is its text, and a member inside another one is named by its path, such as `amount.minorUnits` or `checks.0.passed`. A request with an empty member has no content and is refused, because it would mean the same as one without that member. `ops.ApproveAction`, `ops.ApproveDecision` and `ops.ApproveBulk` carry out a change of another operation: their part checks the two persons, and the part of that operation compares the content with the request that reaches it.
+
+The `kind` of such a content follows from the operation: `config` for `config.*`, `policy` for `pricing.*`, `rebuild` for `migration.*`, `batch` for `settlement.*` without `ResolveException`, `reversal` for `Reverse…`, `stop_lift` for `Lift…`, `Unblock…` and `Resume…`, and `resolution` for every other one.
+
+A reason in writing that the request has no member for travels as a code in the header `wallet-reason`.
 
 The public keys come from the **staff key list**: entries of staff ID, credential ID, public key, rights that concern money or protection, first and last day. Each entry is added or ended by a content of the kind `access`. Each part that checks staff signatures keeps its own copy of the list and checks every new entry itself:
 

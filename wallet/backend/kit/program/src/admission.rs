@@ -7,15 +7,19 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::{Approved, Call, Caller, Channel, Code, Module, Operation, Principal, UuidText};
+use kit_contract::{
+    Approved, Call, Caller, Channel, Code, Module, Operation, PersonalText, Principal, STOPPING,
+    StaffSigned, UuidText, Value,
+};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, Instant};
 use kit_request::{
     EdgePart, LIST_OPERATIONS, Part, PassFault, Passed, Peer, Received, deadline, follows_at_edge,
-    registered, relays, staff_signatures,
+    from_base64, registered, relays, staff_signatures,
 };
 
 use crate::ground::{Asked, Audit, Showing};
+use crate::staffed::{Asks, Signers, alone, classes};
 
 /// The time of a call whose caller names none.
 pub(crate) const DEFAULT_TIME: Duration = Duration::from_secs(10);
@@ -34,6 +38,8 @@ pub(crate) struct Headers<'a> {
     pub(crate) network: Option<&'a str>,
     /// The ID of an approval granted on another phone (identity.md §4.7).
     pub(crate) approval: Option<&'a str>,
+    /// What a person of the staff has written as the reason, in base64url.
+    pub(crate) reason: Option<&'a str>,
 }
 
 /// A call that may be carried out.
@@ -75,39 +81,148 @@ fn named(peer: &Peer, headers: Headers<'_>) -> Result<Option<(Module, Principal)
     Ok(Some((module, peer.module(module, purpose)?)))
 }
 
+/// The longest reason.
+const LONGEST_REASON: usize = 2000;
+
+/// The reason of a call of the staff: what came beside the request, or its own member for it.
+/// It goes to the audit trail (`Approval::Reason`) and opens nothing.
+fn reason_of(headers: Headers<'_>, content: &[u8]) -> Result<Option<PersonalText>, Denied> {
+    let field = "reason";
+    let invalid = GeneralError::InvalidRequest { field };
+    let given = match headers.reason {
+        Some(header) if header.len() > LONGEST_REASON => return Err(invalid.into()),
+        Some(header) => {
+            let bytes = from_base64(header).ok_or(invalid)?;
+            Some(String::from_utf8(bytes).map_err(|_| invalid)?)
+        }
+        None => {
+            let request: Option<Value> = serde_json::from_slice(content).ok();
+            let member = |name| Some(request.as_ref()?.get(name)?.as_str()?.to_owned());
+            member("reason").or_else(|| member("reasonCode"))
+        }
+    };
+    Ok(given
+        .filter(|text| !text.trim().is_empty())
+        .map(PersonalText::new))
+}
+
+/// What a person of the staff brings beside the pass, checked.
+struct ByStaff {
+    /// The permissions of the lists that this program has checked (`STF-020`).
+    permissions: Vec<Code>,
+    signed: Vec<StaffSigned>,
+    signers: Signers,
+    reason: Option<PersonalText>,
+}
+
+impl ByStaff {
+    /// Reads and checks it. Signatures of a module that checks them itself are handed on also
+    /// where they are not those of this request; they then count as nobody's here.
+    fn of<A: Audit>(
+        audit: &A,
+        passed: &mut Passed,
+        operation: &'static Operation,
+        headers: Headers<'_>,
+        (content, now): (&[u8], Instant),
+    ) -> Result<Self, Denied> {
+        let signed = match headers.signatures {
+            None => Vec::new(),
+            Some(header) => staff_signatures(header, operation, now)?,
+        };
+        let signers = match passed.staff_person() {
+            Some(who) if !signed.is_empty() => audit.signers(&Asks {
+                who,
+                operation,
+                request: content,
+                signed: &signed,
+                now: u64::try_from(now.unix_millis()).unwrap_or(u64::MAX),
+            }),
+            _ => Signers::Nobody,
+        };
+        if let (Some(one), false) = (signed.first(), signers == Signers::Nobody) {
+            passed.sign(operation, &one.content)?;
+        }
+        Ok(Self {
+            permissions: audit.staff_rights(passed, operation),
+            signed,
+            signers,
+            reason: reason_of(headers, content)?,
+        })
+    }
+
+    /// The person of the pass, with the second one where there is one.
+    fn person(
+        self,
+        passed: &Passed,
+        operation: &'static Operation,
+        now: Instant,
+    ) -> Result<Principal, Denied> {
+        let name = operation.full_name;
+        let signs = alone(name) && !STOPPING.contains(&name);
+        if signs && self.signers == Signers::Nobody {
+            return Err(GeneralError::ApprovalRequired.into());
+        }
+        let second = match self.signers {
+            Signers::Two(other) => Some(other),
+            Signers::Nobody | Signers::Alone => None,
+        };
+        let principal = passed.staff(self.permissions, second, self.reason, now)?;
+        Ok(match <[StaffSigned; 2]>::try_from(self.signed) {
+            Ok(both) => principal.with_staff_signatures(both),
+            Err(_) => principal,
+        })
+    }
+
+    /// Who acts below the pass of a person of the staff (`ARC-087`, `OPS-031`). Reading needs
+    /// the permissions of the person. A change needs its line in the register and, unless it
+    /// only stops, the signatures of its class. What the document lets this module call itself
+    /// keeps the module as its caller, with the operation of the person.
+    fn below(
+        self,
+        passed: &Passed,
+        operation: &'static Operation,
+        (module, principal): (Module, Principal),
+        now: Instant,
+    ) -> Result<Principal, Denied> {
+        let refused = GeneralError::NotAllowed;
+        let (pass, called) = (passed.operation(), operation.full_name);
+        if operation.changes() && !registered(pass, called) {
+            return Err(refused.into());
+        }
+        let mut access = operation.access.iter();
+        if access.any(|one| one.modules.contains(&module)) {
+            return Ok(principal.under(pass).ok_or(refused)?);
+        }
+        let enough = match self.signers {
+            Signers::Two(_) => classes(called).is_some(),
+            Signers::Alone => alone(called),
+            // Where another direction of it needs signatures, its module demands them.
+            Signers::Nobody => STOPPING.contains(&called),
+        };
+        if operation.changes() && !enough {
+            return Err(refused.into());
+        }
+        self.person(passed, operation, now)
+    }
+}
+
 /// The principal of a checked pass, with what the request layer hands on beside it.
 fn principal_of(
     passed: &Passed,
     operation: &'static Operation,
     caller: Option<(Module, Principal)>,
-    (rights, permissions, approval): (Vec<Code>, Vec<Code>, Option<Approved>),
-    headers: Headers<'_>,
+    (rights, approval): (Vec<Code>, Option<Approved>),
+    staff: Option<ByStaff>,
     now: Instant,
 ) -> Result<Principal, Denied> {
-    let staff = passed.role() == Caller::Staff;
-    let signed = match headers.signatures {
-        None => None,
-        Some(header) if staff => Some(staff_signatures(header, operation, now)?),
-        Some(_) => return Err(PassFault::Signatures.into()),
-    };
-    let principal = match caller {
-        // Below the pass of a person of the staff a module acts only by a line of the register
-        // and with both signatures, which the module that is called checks itself. The
-        // permissions are those of the lists that this program has checked (`STF-020`).
-        Some(_) if staff => {
-            if signed.is_none() || !registered(passed.operation(), operation.full_name) {
-                return Err(GeneralError::NotAllowed.into());
-            }
-            passed.staff(permissions, now)?
-        }
-        None if staff => passed.staff(permissions, now)?,
-        Some((_, module)) => passed.on_behalf(module, rights, now)?,
-        None => passed.confirmed(rights, approval, now)?,
-    };
-    Ok(match signed {
-        Some(both) => principal.with_staff_signatures(both),
-        None => principal,
-    })
+    match (staff, caller) {
+        (Some(staff), caller) => match caller {
+            Some(module) => staff.below(passed, operation, module, now),
+            None => staff.person(passed, operation, now),
+        },
+        (None, Some((_, module))) => Ok(passed.on_behalf(module, rights, now)?),
+        (None, None) => Ok(passed.confirmed(rights, approval, now)?),
+    }
 }
 
 /// The sign-in of staff starts before there is anybody to pass: the portal brings these two
@@ -209,6 +324,16 @@ fn brings(module: Module, passed: &Passed, operation: &'static Operation) -> boo
     !named || package.is_some_and(|(package, _)| package == module.package())
 }
 
+/// The ID of an approval, which comes only beside the own pass of a person.
+fn own_approval(passed: Option<&Passed>, approval: &str) -> Result<ApprovalId, Denied> {
+    if passed.is_none_or(|pass| pass.role() == Caller::Staff) {
+        return Err(GeneralError::NotAllowed.into());
+    }
+    let field = "approval_id";
+    let invalid = |_| GeneralError::InvalidRequest { field };
+    Ok(ApprovalId::parse(approval).map_err(invalid)?)
+}
+
 pub(crate) async fn admit<A: Audit>(
     audit: &A,
     asked: &Asked,
@@ -241,7 +366,9 @@ pub(crate) async fn admit<A: Audit>(
     let module = caller.as_ref().map(|(module, _)| *module);
     let (principal, passed) = match headers.pass {
         // Staff signatures count only beside the pass of a person of the staff.
-        None if headers.signatures.is_some() => return Err(PassFault::Signatures.into()),
+        None if headers.signatures.is_some() || headers.reason.is_some() => {
+            return Err(PassFault::Signatures.into());
+        }
         None => {
             let (module, principal) = caller.ok_or(refused)?;
             if !asks_as_itself(module, operation.full_name) {
@@ -266,7 +393,7 @@ pub(crate) async fn admit<A: Audit>(
                 edge: None,
                 assertion: headers.assertion,
             };
-            let passed = audit.pass(asked, &received, now).await?;
+            let mut passed = audit.pass(asked, &received, now).await?;
             if handed && passed.operation() != operation.full_name {
                 return Err(refused.into());
             }
@@ -285,8 +412,16 @@ pub(crate) async fn admit<A: Audit>(
             } else {
                 None
             };
-            let held = (rights, audit.staff_rights(&passed, operation), approval);
-            let principal = principal_of(&passed, operation, caller, held, headers, now)?;
+            let staff = if passed.role() == Caller::Staff {
+                let own = (content, now);
+                Some(ByStaff::of(audit, &mut passed, operation, headers, own)?)
+            } else if headers.signatures.is_some() || headers.reason.is_some() {
+                return Err(PassFault::Signatures.into());
+            } else {
+                None
+            };
+            let held = (rights, approval);
+            let principal = principal_of(&passed, operation, caller, held, staff, now)?;
             (principal, Some(Arc::new(passed)))
         }
     };
@@ -302,16 +437,7 @@ pub(crate) async fn admit<A: Audit>(
         call = call.with_key(UuidText::parse(key).map_err(invalid)?);
     }
     if let Some(approval) = headers.approval {
-        // Only beside the own pass of a person.
-        let person = passed
-            .as_ref()
-            .is_some_and(|pass| pass.role() != Caller::Staff);
-        if !person {
-            return Err(refused.into());
-        }
-        let field = "approval_id";
-        let invalid = |_| GeneralError::InvalidRequest { field };
-        call = call.with_approval(ApprovalId::parse(approval).map_err(invalid)?);
+        call = call.with_approval(own_approval(passed.as_deref(), approval)?);
     }
     Ok(Admission {
         module,
@@ -386,74 +512,158 @@ mod tests {
         assert!(asks_as_itself(Module::Movement, "risk.DecideCase"));
     }
 
-    // Verifies: ARC-087, PRF-008.
-    #[test]
-    fn a_module_acts_below_a_pass_of_staff_only_with_both_signatures_and_a_line() {
+    /// An audit whose lists say this of every signature.
+    struct Says(Signers);
+
+    impl Audit for Says {
+        async fn record(&self, _: &Asked, _: crate::ground::Told) -> bool {
+            core::future::ready(false).await
+        }
+
+        fn staff_rights(&self, _: &Passed, _: &'static Operation) -> Vec<Code> {
+            vec![Code::parse("wallet.ops.action.approve").unwrap()]
+        }
+
+        fn signers(&self, asks: &Asks<'_>) -> Signers {
+            assert_eq!(asks.request, CONTENT);
+            self.0
+        }
+    }
+
+    const BY_MODULES: &[Access] = &[Access::modules(&[Module::Operations], &[])];
+    static CANCEL: Operation = op("movement.Cancel", Effect::Acts, BY_STAFF);
+    static BLOCK: Operation = op("identity.BlockAccess", Effect::Acts, BY_STAFF);
+    static LINK: Operation = op("risk.LinkCases", Effect::Writes, BY_STAFF);
+    static OPEN: Operation = op("staff.PrepareChange", Effect::Writes, BY_MODULES);
+
+    /// What becomes of a call with this pass in `part`: below `operations` or of the person.
+    fn outcome(
+        (pass, called, below): (&str, Module, bool),
+        operation: &'static Operation,
+        signers: Signers,
+        (signed, reason): (usize, Option<&str>),
+    ) -> Option<Principal> {
         let world = World::new();
         let browser = Signer::new();
-        let pass = world.staff_pass("ops.ApproveAction", &browser, NOW, 1);
-        let checked = |operation: &'static Operation| {
-            let setup = world.setup("identity");
-            let checker = kit_request::Checker {
-                setup: &setup,
-                keys: &world.keys,
-                registers: &world,
-            };
-            let received = Received {
-                pass: pass.as_bytes(),
-                operation,
-                content: CONTENT,
-                edge: None,
-                assertion: None,
-            };
-            checker.check(&received, at(NOW))
+        let text = world.staff_pass(pass, &browser, NOW, 1);
+        let setup = world.setup(&Part::home(called).unwrap().name());
+        let checker = kit_request::Checker {
+            setup: &setup,
+            keys: &world.keys,
+            registers: &world,
         };
-        let module = || {
-            let purpose = "ops.ApproveAction";
-            let principal = Principal::module(world.cell, Module::Operations, purpose);
-            Some((Module::Operations, principal.unwrap()))
+        let received = Received {
+            pass: text.as_bytes(),
+            operation,
+            content: CONTENT,
+            edge: None,
+            assertion: None,
         };
-        let later = NOW + 60_000;
-        let one = |credential| staff_signature("identity.ConfirmPerson", b"all", credential, later);
-        let both = format!("{},{}", one(1), one(2));
-        let headers = |signatures| Headers {
-            signatures,
+        let mut passed = checker.check(&received, at(NOW)).ok()?;
+        let name = operation.full_name;
+        let signatures = (1..3).map(|n| staff_signature(name, b"all", n, NOW + 60_000));
+        let signatures: Vec<String> = signatures.take(signed).collect();
+        let signatures = signatures.join(",");
+        let headers = Headers {
+            signatures: Some(signatures.as_str()).filter(|all| !all.is_empty()),
+            reason,
             ..Headers::default()
         };
-        let passed = checked(&CONFIRM).unwrap();
-        let of = |caller, signatures| {
-            let signatures = headers(signatures);
-            principal_of(
-                &passed,
-                &CONFIRM,
-                caller,
-                (Vec::new(), Vec::new(), None),
-                signatures,
-                at(NOW),
-            )
+        let own = (CONTENT, at(NOW));
+        let staff = ByStaff::of(&Says(signers), &mut passed, operation, headers, own).ok()?;
+        let module = Principal::module(world.cell, Module::Operations, "ops.ApproveAction");
+        let carrier = module.filter(|_| below).map(|m| (Module::Operations, m));
+        let none = (Vec::new(), None);
+        principal_of(&passed, operation, carrier, none, Some(staff), at(NOW)).ok()
+    }
+
+    fn other() -> kit_ids::StaffId {
+        kit_ids::StaffId::parse("stf_01jv000000e00800000000000c").unwrap()
+    }
+
+    // Verifies: ARC-087, PRF-008, STF-030.
+    #[test]
+    fn the_second_person_is_whom_the_lists_find_and_never_who_is_named() {
+        let of = |below, signers, signed| {
+            let pass = if below {
+                "ops.ApproveAction"
+            } else {
+                CONFIRM.full_name
+            };
+            let way = (pass, Module::Identity, below);
+            outcome(way, &CONFIRM, signers, (signed, None))
         };
-        let below = of(module(), Some(&both)).ok().unwrap();
-        assert_eq!(below.caller(), Caller::Staff);
-        assert_eq!(below.staff_signatures().len(), 2);
-        assert!(below.browser_key().is_some());
-        let direct = of(None, Some(&both)).ok().unwrap();
-        assert_eq!(direct.staff_signatures().len(), 2);
-        let alone = one(1);
-        for signatures in [None, Some(alone.as_str())] {
-            assert!(of(module(), signatures).is_err(), "{signatures:?}");
+        for below in [true, false] {
+            let found = of(below, Signers::Two(other()), 2).unwrap();
+            assert_eq!(found.caller(), Caller::Staff);
+            assert_eq!(found.staff_signatures().len(), 2);
+            assert!(found.browser_key().is_some());
+            let signed = found.evidence().signed().unwrap().clone();
+            assert_eq!(signed.second(), Some(other()));
+            assert!(signed.holds("wallet.ops.action.approve"));
         }
-        // A read without a line of the register: the pass belongs to it, the module does not.
-        if let Ok(read) = checked(&REVIEW) {
-            let signed = headers(None);
-            let found = principal_of(
-                &read,
-                &REVIEW,
-                module(),
-                (Vec::new(), Vec::new(), None),
-                signed,
-                at(NOW),
-            );
-            assert!(found.is_err());
+        // Signatures that the lists do not confirm go to the module, which finds no second
+        // person; without any the lists are not asked. Below another operation nothing goes on.
+        for (signed, lists) in [(0, Signers::Two(other())), (2, Signers::Nobody)] {
+            let found = of(false, lists, signed).unwrap();
+            assert_eq!(found.evidence().signed().unwrap().second(), None);
+            assert_eq!(found.staff_signatures().len(), signed);
+            assert!(of(true, lists, signed).is_none());
+        }
+    }
+
+    // Verifies: ARC-087, OPS-031, OPS-036.
+    #[test]
+    fn below_staff_a_change_needs_its_line_its_class_and_its_signatures() {
+        let below = |operation, called| {
+            move |signers, signed| {
+                let way = ("ops.PrepareAction", called, true);
+                outcome(way, operation, signers, (signed, None))
+            }
+        };
+        // One signature for the class S1, none for what only stops.
+        let cancel = below(&CANCEL, Module::Movement);
+        assert!(cancel(Signers::Nobody, 0).is_none());
+        assert!(cancel(Signers::Nobody, 1).is_none());
+        assert!(cancel(Signers::Alone, 1).is_some());
+        assert!(below(&BLOCK, Module::Identity)(Signers::Nobody, 0).is_some());
+        // A change without a line, whatever was signed.
+        assert!(below(&LINK, Module::Risk)(Signers::Two(other()), 2).is_none());
+        // What only modules may call keeps its caller, with the operation of the person.
+        let opened = below(&OPEN, Module::Staff)(Signers::Nobody, 0).unwrap();
+        assert_eq!(opened.calling_module(), Some(Module::Operations));
+        assert_eq!(opened.pass_operation(), Some("ops.PrepareAction"));
+        // A read needs the permissions of the person and nothing else.
+        let read = below(&REVIEW, Module::Identity)(Signers::Nobody, 0).unwrap();
+        assert!(read.evidence().signed().is_some());
+        // The person alone is held to the class too.
+        let way = ("movement.Cancel", Module::Movement, false);
+        assert!(outcome(way, &CANCEL, Signers::Nobody, (1, None)).is_none());
+    }
+
+    // Verifies: STF-030, REC-010.
+    #[test]
+    fn the_reason_is_what_came_beside_the_request_or_its_own_member() {
+        let of = |content: &[u8], reason| {
+            let headers = Headers {
+                reason,
+                ..Headers::default()
+            };
+            reason_of(headers, content).ok()
+        };
+        let is = |found: Option<Option<PersonalText>>, text: Option<&str>| {
+            found == Some(text.map(|text| PersonalText::new(text.to_owned())))
+        };
+        let words = "d3JvbmcgcGVyc29u";
+        let own = br#"{"reason":"lost","reasonCode":"code"}"#;
+        assert!(is(of(b"{}", Some(words)), Some("wrong person")));
+        assert!(is(of(own, Some(words)), Some("wrong person")));
+        assert!(is(of(own, None), Some("lost")));
+        assert!(is(of(br#"{"reasonCode":"code"}"#, None), Some("code")));
+        assert!(is(of(br#"{"reason":" "}"#, None), None));
+        assert!(is(of(b"x", None), None));
+        for broken in ["%", "_w", &"A".repeat(2004)] {
+            assert!(of(own, Some(broken)).is_none(), "{broken}");
         }
     }
 

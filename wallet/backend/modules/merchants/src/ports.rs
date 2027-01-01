@@ -300,12 +300,15 @@ pub trait Outside: Send + Sync {
         staff: StaffId,
         party: PartyId,
     ) -> impl Future<Output = Answer<bool>> + Send;
-    /// `wallet.Open` of the kind `merchant`; the same again gives the same wallet.
+    /// `wallet.Open` of the kind `merchant`; the same again gives the same wallet. The evidence
+    /// are the two of the staff who approved the contract, or the application whose terms the
+    /// smallest merchants accept.
     fn open_wallet(
         &self,
         owner: PartyId,
         merchant: MerchantId,
         currency: &str,
+        evidence: &[String],
     ) -> impl Future<Output = Answer<WalletId>> + Send;
     /// What the merchant has.
     fn funds(

@@ -7,6 +7,9 @@
 use core::future::Future;
 use std::sync::Arc;
 
+use kit_contract::Beside;
+use kit_contract::shared::queue::QueueKind;
+use kit_contract::shared::{closure, wallet_use};
 use kit_contract::{FilePart, Module, Token, Value, Wire as _};
 use kit_db::Database;
 use kit_ids::{
@@ -16,6 +19,7 @@ use kit_ids::{
 use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -228,6 +232,7 @@ impl Outside for Peers {
         owner: PartyId,
         merchant: MerchantId,
         currency: &str,
+        evidence: &[String],
     ) -> Answer<WalletId> {
         let (owner, merchant) = (owner.to_string(), merchant.to_string());
         let opening = Opening {
@@ -238,6 +243,7 @@ impl Outside for Peers {
             party: Some(&owner),
             owner_kind: "merchant",
             level: "none",
+            evidence,
         };
         let key = step(&["open_wallet", &merchant, currency]).map_err(down)?;
         let made = self.net.open_wallet(&key, &opening).await.map_err(down)?;
@@ -270,11 +276,15 @@ impl Outside for Peers {
                     Err(fault) => Err(fault),
                 }
             }
-            // The queues of staff, the texts of `messages` and the disputes have no operation
-            // for this module.
-            Errand::Review { .. } | Errand::Tell { .. } | Errand::Dispute { .. } => {
-                Err(NotDone::NotSent)
+            Errand::Review { merchant, reason } => {
+                let work = crate::net::review(QueueKind::MerchantReview, merchant, reason, name);
+                match work {
+                    Some(item) => self.net.asking().queue_put(item).await,
+                    None => Err(NotDone::NotSent),
+                }
             }
+            // The texts of `messages` and the disputes have no operation for this module.
+            Errand::Tell { .. } | Errand::Dispute { .. } => Err(NotDone::NotSent),
         };
         done.map_err(down)
     }
@@ -331,7 +341,15 @@ pub(crate) async fn serve(
         module: merchants::Storage,
         service: "wallet.v1.MerchantService",
         operations: merchants::OPERATIONS,
-        door: move |host| merchants::DbDoor(module.now(), host),
+        door: move |host: PerCall<merchants::Storage>| {
+            let held = module.now();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(merchants::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }

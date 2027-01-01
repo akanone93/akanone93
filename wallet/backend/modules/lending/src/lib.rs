@@ -59,6 +59,7 @@ mod signing_off;
 mod staffing;
 mod submit;
 mod upkeep;
+mod uses;
 mod wide;
 
 pub use codes::CodeKey;

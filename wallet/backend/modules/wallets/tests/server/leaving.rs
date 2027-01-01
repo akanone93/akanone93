@@ -52,8 +52,25 @@ fn open_wallets(world: &World) -> String {
     count.trim().to_owned()
 }
 
+/// What is tied to every wallet of the person that is open.
+async fn ties_of(world: &World, party: PartyId) -> Result<wallets::Ties, GeneralError> {
+    let owned = world.db.ask(&format!(
+        "SELECT string_agg(encode(uuid_send(id), 'hex'), ' ') FROM wallet.wallet \
+         WHERE state <> 'closed' AND owner_ref = '{party}'"
+    ));
+    let id = |hex: &str| {
+        let bytes = u128::from_str_radix(hex, 16).unwrap().to_be_bytes();
+        WalletId::from_bytes(bytes).unwrap()
+    };
+    let owned: Vec<WalletId> = owned.split_whitespace().map(id).collect();
+    world.wallets.ties(&owned, None).await
+}
+
 async fn close_all(world: &World, party: PartyId) -> Result<usize, Fault> {
-    world.run(async |w, tx| w.close_all(tx, party).await).await
+    let ties = ties_of(world, party).await.map_err(Fault::General)?;
+    world
+        .run(async |w, tx| w.close_all(tx, party, &ties).await)
+        .await
 }
 
 fn free(world: &World) -> Wallets {
@@ -69,8 +86,10 @@ async fn a_person_leaves_with_every_wallet_or_none() {
     // While the uses are unknown nothing is listed as free and nothing is closed.
     assert!(close_all(&world, party).await.is_err());
     world.wallets = free(&world);
+    let ties = ties_of(&world, party).await;
+    let ties = ties.unwrap();
     let listed = world
-        .run(async |w, tx| w.obligations(tx, party).await)
+        .run(async |w, tx| w.obligations(tx, party, &ties).await)
         .await
         .unwrap();
     assert_eq!(
@@ -90,6 +109,8 @@ async fn a_person_leaves_with_every_wallet_or_none() {
         .unwrap();
 
     // A stop after each step leaves everything open; the repeat then closes all.
+    let ties = ties_of(&world, party).await;
+    let ties = ties.unwrap();
     let mut steps = 0;
     loop {
         let broken = Wallets::new(
@@ -108,7 +129,7 @@ async fn a_person_leaves_with_every_wallet_or_none() {
         let done = world
             .context()
             .transaction(Cause::operation("wallet.Test"), async |tx| {
-                broken.close_all(tx, party).await
+                broken.close_all(tx, party, &ties).await
             })
             .await;
         match done {
@@ -303,8 +324,9 @@ async fn in_the_level_safe_a_block_is_taken_and_nothing_is_undone() {
         .await;
     reduced(woken);
     reduced(close_all(&world, party).await.map(|_| ()));
+    let ties = world.wallets.ties(&[empty], None).await.unwrap();
     let closed = world
-        .run(async |w, tx| w.close(tx, empty, 1, &code("wish")).await)
+        .run(async |w, tx| w.close(tx, empty, 1, &code("wish"), &ties).await)
         .await;
     reduced(closed);
     // The second block acts, and balances stay readable.

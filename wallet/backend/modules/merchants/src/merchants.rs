@@ -123,10 +123,15 @@ impl<O: Outside> MerchantModule<O> {
         }
         let party = read_id(text(&facts, "partyId")?)?;
         let currency = text(&facts, "currency")?;
+        let evidence = facts.get("opening").and_then(Value::as_array);
+        let evidence: Vec<String> = evidence
+            .and_then(|all| all.iter().map(|one| one.as_str().map(Into::into)).collect())
+            .ok_or(DAMAGED)?;
         self.sending("merchants.OpenWallet");
+        let merchant_id = read_id(merchant)?;
         let wallet = self
             .outside
-            .open_wallet(party, read_id(merchant)?, currency);
+            .open_wallet(party, merchant_id, currency, &evidence);
         let wallet = wallet.await?;
         let work = Work {
             name: "activate",

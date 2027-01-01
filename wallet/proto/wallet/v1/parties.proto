@@ -205,7 +205,7 @@ service PartyService {
       ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
-      approval: APPROVAL_REQUIREMENT_REQUIRED
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
       effect: EFFECT_WRITES
       act: ["change:party_relation:text"]
       steps: ["add_relation"]
@@ -235,7 +235,7 @@ service PartyService {
       ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
-      approval: APPROVAL_REQUIREMENT_REQUIRED
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
       effect: EFFECT_WRITES
       act: ["change:party_relation_end:code"]
       steps: ["end_relation"]
@@ -624,6 +624,8 @@ enum PartyRelationKind {
   PARTY_RELATION_KIND_SUPER_AGENT_OF = 11;
   // Trusted person of.
   PARTY_RELATION_KIND_TRUSTED_PERSON_OF = 12;
+  // An adult who acts for another adult until a chosen end.
+  PARTY_RELATION_KIND_HELPER_OF = 13;
 }
 
 // State of a relation.
@@ -1026,8 +1028,18 @@ message PartyHistoryEntry {
   string at = 6;
 }
 
+// What an adult who acts for another adult may pay (PTY-121).
+message PartyHelp {
+  // Largest sum of a calendar month. Without it nothing is paid.
+  optional Money most = 1;
+  // Payees that the owner has named: a saved payee, a merchant or a party. Type: entity.
+  repeated string payees = 2;
+}
+
 // A relation between two parties or a party and an outlet.
 message PartyRelation {
+  // What a helper may pay; absent for every other kind.
+  optional PartyHelp help = 10;
   // The relation. Type: rel_.
   string relation_id = 1;
   // Kind.
@@ -1490,6 +1502,8 @@ message PartyServiceAddRelationRequest {
   repeated string evidence = 7;
   // Reason; staff must give one. Type: code.
   optional string reason_code = 8;
+  // What a helper may pay; refused for every other kind.
+  optional PartyHelp help = 9;
 }
 
 // Answer of AddRelation.
@@ -1564,6 +1578,8 @@ message PartyServiceCheckRightResponse {
   string relation_id = 1;
   // Until when the relation holds. Type: instant.
   optional string valid_to = 2;
+  // What a helper may pay; absent for every other kind.
+  optional PartyHelp help = 3;
 }
 
 // Request of SetOwnership.

@@ -313,6 +313,7 @@ enum WalletErrorCode {
   movementEvidenceMissing('WLT-1119', 'movement', 'EVIDENCE_MISSING'),
   movementPermitRefused('WLT-1120', 'movement', 'PERMIT_REFUSED'),
   movementMandateNotValid('WLT-1121', 'movement', 'MANDATE_NOT_VALID'),
+  movementNotForHelper('WLT-1122', 'movement', 'NOT_FOR_HELPER'),
   pricingLimitsLimitPerPayment('WLT-1200', 'pricing-limits', 'LIMIT_PER_PAYMENT'),
   pricingLimitsLimitPeriodAmount('WLT-1201', 'pricing-limits', 'LIMIT_PERIOD_AMOUNT'),
   pricingLimitsLimitPeriodCount('WLT-1202', 'pricing-limits', 'LIMIT_PERIOD_COUNT'),

@@ -12,7 +12,8 @@ use kit_contract::testing::Ask;
 use kit_contract::{
     Body, Call, Caller, Declared, Door, EntityRef, Halted, Module, Operation, enter, leave,
 };
-use kit_db::{Cause, Tx, Work};
+use kit_db::{Cause, Work};
+use kit_errors::GeneralError;
 use kit_ids::{Instant, MovementId};
 use wallets::{
     NativeWallets, OPERATIONS, Uses, WalletApi, WalletHoldReason, WalletObstacle, Wallets, op,
@@ -333,18 +334,18 @@ impl Door for Real {
 pub(crate) struct Cards(pub(crate) bool);
 
 impl Uses for Cards {
-    fn of<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
+    fn of(
+        &self,
         wallet: kit_ids::WalletId,
-    ) -> Work<'t, Option<Vec<WalletObstacle>>, kit_db::DbError> {
+        _: Option<Module>,
+    ) -> Work<'_, Vec<WalletObstacle>, GeneralError> {
         let used = self.0 && wallet.to_string() == sample("wal", "01");
         let card = WalletObstacle {
             kind: crate::world::code("card"),
             reference: Some(EntityRef::parse(&sample("crd", "01")).unwrap()),
             next_step: crate::world::code("cards/close"),
         };
-        Box::pin(async move { Ok(Some(if used { vec![card] } else { Vec::new() })) })
+        Box::pin(async move { Ok(if used { vec![card] } else { Vec::new() }) })
     }
 }
 

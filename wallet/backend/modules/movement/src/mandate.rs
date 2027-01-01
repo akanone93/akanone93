@@ -428,6 +428,9 @@ impl Engine {
                     channel: "system",
                     principal: format!("module:{module}"),
                     key: None,
+                    via: Some(module),
+                    acting: None,
+                    helper: None,
                 };
                 let answer = self.quote_in(tx, &asker, request, None).await?;
                 // Nobody is there to give the stronger approval.
@@ -485,6 +488,9 @@ impl Engine {
             channel: "system",
             principal: format!("module:{module}"),
             key: None,
+            via: Some(module),
+            acting: None,
+            helper: None,
         };
         // The movement has no approval of its own; the ID that stands for it is new.
         let proof = Proof {

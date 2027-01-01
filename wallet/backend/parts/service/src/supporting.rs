@@ -8,6 +8,7 @@ use core::future::{Future, ready};
 use core::time::Duration;
 use std::sync::Arc;
 
+use kit_contract::shared::queue::QueueItem;
 use kit_contract::{Code, Language};
 use kit_ids::{CalendarDate, Clock as _, MovementId, PartyId, ServiceNoticeId, SystemClock};
 use kit_money::Money;
@@ -203,6 +204,14 @@ impl support::Ports for Settled {
     fn alert(&self, alert: Alert) -> impl Future<Output = Option<()>> + Send {
         self.alerts.raise(alarm(&alert));
         ready(Some(()))
+    }
+
+    async fn queue_case(&self, item: QueueItem) -> Option<()> {
+        self.net.asking().queue_put(item).await.ok()
+    }
+
+    async fn withdraw_case(&self, item: Code) -> Option<()> {
+        self.net.asking().queue_withdraw(item).await.ok()
     }
 
     async fn notice_over(

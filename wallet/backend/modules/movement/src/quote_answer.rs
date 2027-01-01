@@ -85,8 +85,10 @@ impl Drawn<'_> {
         &'a self,
         quote: &'a str,
         until: &'a str,
+        whom: Option<(&'a str, &'a str)>,
     ) -> Result<Payment<'a>, Fault> {
         Ok(Payment {
+            whom,
             act: act(self.request.movement_type.as_str()),
             quote,
             until,

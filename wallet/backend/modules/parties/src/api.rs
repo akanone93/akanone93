@@ -91,6 +91,26 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    async fn add_relation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AddRelation>,
+        request: AddRelationRequest,
+    ) -> Result<AddRelationResponse, Refusal<PartyError>> {
+        let done = self.add_relation_in(tx, admitted, &request).await;
+        done.map_err(refusal)
+    }
+
+    async fn end_relation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndRelation>,
+        request: EndRelationRequest,
+    ) -> Result<EndRelationResponse, Refusal<PartyError>> {
+        let done = self.end_relation_in(tx, admitted, &request).await;
+        done.map_err(refusal)
+    }
+
     async fn create(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -351,9 +371,7 @@ impl PartyApi for Parties {
 
     passes! {
         <DbStore as Store>::Transaction<'_>:
-        add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation, add_relation_in;
         accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation, accept_relation_in;
-        end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation, end_relation_in;
         add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument, add_document_in;
         set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership, set_ownership_in;
         put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee, put_nominee_in;

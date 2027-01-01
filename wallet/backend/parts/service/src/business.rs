@@ -13,6 +13,8 @@ use business::{
     Others, OutsideAccount, Parcel, Quoted, ReminderPlan, Secrets, Settings, Statement, Taken,
     TaxRule, Unavailable,
 };
+use kit_contract::Beside;
+use kit_contract::shared::{closure, wallet_use};
 use kit_contract::{EntityRef, KeptApproval, Masked, Module};
 use kit_db::{Database, Tx, Work};
 use kit_errors::GeneralError;
@@ -23,6 +25,7 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -169,6 +172,7 @@ impl Others for Peers {
                 party: Some(&organisation),
                 owner_kind: "organisation",
                 level: "none",
+                evidence: &[application.to_owned()],
             };
             let key = step(&["open_wallet", application]).map_err(down)?;
             let made = self.net.open_wallet(&key, &opening).await.map_err(down)?;
@@ -364,9 +368,17 @@ pub(crate) async fn serve(
         module: business::Storage,
         service: "wallet.v1.BusinessService",
         operations: business::OPERATIONS,
-        door: move |host| business::DbDoor(module.now(), host),
+        door: move |host: PerCall<business::Storage>| {
+            let held = module.now();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(business::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }
 
 #[cfg(test)]

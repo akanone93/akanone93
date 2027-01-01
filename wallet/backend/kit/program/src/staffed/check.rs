@@ -17,12 +17,12 @@ use serde_json::Value;
 /// The right of an access administrator (staff.md §10).
 pub(crate) const ADMINISTERS: &str = "wallet.staff.rights";
 /// `staff.loosenWait`, the shortest that the document allows.
-const LOOSEN_WAIT_MS: u64 = 24 * 60 * 60 * 1000;
+pub(super) const LOOSEN_WAIT_MS: u64 = 24 * 60 * 60 * 1000;
 /// Bit 0: the person was present. Bit 2: the authenticator has checked the person.
 const PRESENT_AND_CHECKED: u8 = 0x05;
 
 /// The relying party and the two web origins of the cell.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Site {
     pub(crate) relying_party: String,
     pub(crate) portal: String,
@@ -158,23 +158,56 @@ fn content_of(entry: &Value, stated: &Stated, now: u64) -> Option<StaffContent> 
     fits.then_some(content)
 }
 
-/// Who has signed, and whether at the safety console; nothing for a signature that does not
-/// hold.
-struct Signed {
-    person: RowId,
+/// Who has signed, and whether at the safety console.
+pub(super) struct Signed {
+    pub(super) person: RowId,
     credential: Vec<u8>,
     nonce: Vec<u8>,
-    console: bool,
+    pub(super) console: bool,
+}
+
+/// One signature as it was given.
+pub(super) struct Given<'a> {
+    pub(super) nonce: &'a [u8],
+    pub(super) credential: &'a [u8],
+    pub(super) authenticator: &'a [u8],
+    pub(super) client: &'a [u8],
+    pub(super) signature: &'a [u8],
+}
+
+impl Signed {
+    /// Two persons with two keys.
+    pub(super) fn apart(&self, other: &Self) -> bool {
+        self.person != other.person
+            && self.credential != other.credential
+            && self.nonce != other.nonce
+    }
 }
 
 fn signature(value: &Value, content: &StaffContent, site: &Site, keys: &Keys) -> Option<Signed> {
     let bytes = |name: &str| from_base64(value.get(name)?.as_str()?);
-    let credential = bytes("credentialId")?;
-    let (person, public) = keys.get(&credential)?;
-    let nonce = bytes("nonce")?;
-    let challenge = content.challenge(nonce.as_slice().try_into().ok()?).ok()?;
+    let given = Given {
+        nonce: &bytes("nonce")?,
+        credential: &bytes("credentialId")?,
+        authenticator: &bytes("authenticatorData")?,
+        client: &bytes("clientDataJson")?,
+        signature: &bytes("signature")?,
+    };
+    holds(&given, content, site, keys)
+}
+
+/// The signer, if the signature is one of a live key over exactly this content, made at the
+/// portal or the console of this cell by a person who was present; nothing otherwise.
+pub(super) fn holds(
+    given: &Given<'_>,
+    content: &StaffContent,
+    site: &Site,
+    keys: &Keys,
+) -> Option<Signed> {
+    let (person, public) = keys.get(given.credential)?;
+    let challenge = content.challenge(given.nonce.try_into().ok()?).ok()?;
     let challenge = to_base64url(challenge.as_bytes());
-    let client = bytes("clientDataJson")?;
+    let client = given.client;
     let starts = |origin: &str| {
         let start = format!(
             r#"{{"type":"webauthn.get","challenge":"{challenge}","origin":"{origin}","crossOrigin":false"#
@@ -188,7 +221,7 @@ fn signature(value: &Value, content: &StaffContent, site: &Site, keys: &Keys) ->
     if !console && !starts(&site.portal) {
         return None;
     }
-    let data = bytes("authenticatorData")?;
+    let data = given.authenticator;
     let party = digest(&SHA256, site.relying_party.as_bytes());
     let marked = data.len() >= 37
         && data.starts_with(party.as_ref())
@@ -198,15 +231,15 @@ fn signature(value: &Value, content: &StaffContent, site: &Site, keys: &Keys) ->
     if !marked {
         return None;
     }
-    let mut signed = data;
-    signed.extend_from_slice(digest(&SHA256, &client).as_ref());
+    let mut signed = data.to_vec();
+    signed.extend_from_slice(digest(&SHA256, client).as_ref());
     UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, public)
-        .verify(&signed, &bytes("signature")?)
+        .verify(&signed, given.signature)
         .ok()?;
     Some(Signed {
         person: *person,
-        credential,
-        nonce,
+        credential: given.credential.to_vec(),
+        nonce: given.nonce.to_vec(),
         console,
     })
 }
@@ -235,9 +268,7 @@ pub(crate) fn passes(
         return false;
     };
     !stated.rights.is_empty()
-        && first.person != second.person
-        && first.credential != second.credential
-        && first.nonce != second.nonce
+        && first.apart(second)
         && (first.console || second.console)
         && [first, second]
             .into_iter()

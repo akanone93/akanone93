@@ -171,7 +171,7 @@ kit_db::queries! {
     /// Stores a relation.
     write AddRelationRow = "queries/add_relation.sql": (
         RowId, &'a str, RowId, &'a str, &'a str, Option<RowId>, &'a [String], &'a str,
-        Option<&'a str>, Option<&'a [u8]>, &'a str
+        Option<&'a str>, Option<&'a [u8]>, &'a str, Option<&'a [String]>
     ) -> (String);
     /// Changes the state of a relation.
     write MoveRelation = "queries/move_relation.sql":
@@ -179,7 +179,7 @@ kit_db::queries! {
     /// One relation.
     read ReadRelation = "queries/read_relation.sql": (RowId) -> (
         RowId, String, String, String, String, String, String, Option<String>,
-        Option<String>, bool
+        Option<String>, bool, Option<String>, Option<i64>, String
     );
     /// Whether a proposal is older than its lifetime.
     read Lapsed = "queries/lapsed.sql": (RowId, i64, &'a str) -> (bool);
@@ -187,11 +187,12 @@ kit_db::queries! {
     read ListRelationRows = "queries/list_relations.sql": (&'a str, Option<&'a str>, RowId, i64)
         -> (
             RowId, String, String, String, String, String, String, Option<String>,
-            Option<String>, bool
+            Option<String>, bool, Option<String>, Option<i64>, String
         );
     /// The relation that gives a right now.
     read CheckRightRow = "queries/check_right.sql":
-        (RowId, &'a str, &'a str, &'a str) -> (RowId, Option<String>);
+        (RowId, &'a str, &'a str, &'a str)
+        -> (RowId, Option<String>, String, Option<String>, Option<i64>, String);
     /// Ends relations that lapsed or ran out.
     write EndDue = "queries/end_due.sql":
         (&'a str, i64) -> (RowId, String, String, String, String);

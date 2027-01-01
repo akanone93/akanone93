@@ -653,6 +653,8 @@ message MovementContent {
   optional string hash = 5;
   // Time after which it is void. Type: instant.
   string until = 6;
+  // For whom somebody else confirms; absent where a person confirms for themself. Type: entity.
+  optional string for = 7;
 }
 
 // What the phone has shown.

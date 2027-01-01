@@ -166,11 +166,13 @@ impl CardProcessor for Fakes {
 
     fn raise_dispute<'a>(&'a self, filing: &'a Filing) -> Later<'a, Said<Filed>> {
         if !self.get().down {
+            assert!(filing.amount.minor_units() > 0 && !filing.clearing.is_empty());
             self.get().filed.insert(filing.key.clone());
         }
         ready(self.said(Filed {
             reference: format!("ref-{}", filing.key),
-            deadline: Instant::from_unix_millis(NOW + 20 * 86_400_000).unwrap(),
+            deadline: Instant::from_unix_millis(NOW + 20 * 86_400_000).ok(),
+            complete: filing.evidence.is_empty(),
         }))
     }
 

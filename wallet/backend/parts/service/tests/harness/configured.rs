@@ -150,6 +150,7 @@ impl Configured {
             home,
             service: "wallet.v1.ConfigService",
             operations: configuration::OPERATIONS,
+            shared: &[],
             door: move |_: Asked| door.clone(),
             audit: Unrecorded,
             source: Arc::new(source),

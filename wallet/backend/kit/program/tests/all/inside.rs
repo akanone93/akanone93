@@ -103,6 +103,7 @@ async fn the_way_inside_a_program_opens_nothing_that_a_connection_would_not() {
         home,
         service: SERVICE,
         operations: OPERATIONS,
+        shared: &[],
         door: move |_: Asked| door.clone(),
         audit: records.clone(),
         source: source.clone(),

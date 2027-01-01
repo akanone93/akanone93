@@ -92,7 +92,7 @@ pub async fn record_refusal<M: Owner>(
     refused: Refused<'_>,
 ) -> Result<(), DbError> {
     let records = refused.records(operation);
-    let cause = Cause::operation(operation.full_name);
+    let cause = Cause::operation(operation.stored_name());
     journal.write_alone(context, module, cause, &records).await
 }
 

@@ -123,13 +123,17 @@ impl Engine {
             if request.mandate.is_none() && is_owed(request.movement_type.as_str()) {
                 return self.quote_owed(ctx, module.name(), &request).await;
             }
-            return self.quote_mandate(ctx, module.name(), &request).await;
+            // With the pass of a customer a module asks for the offer that the customer sees.
+            if request.mandate.is_some() || admitted.principal().person_role().is_none() {
+                return self.quote_mandate(ctx, module.name(), &request).await;
+            }
         }
-        let customer = Customer::of(admitted)?;
+        let customer = Customer::behind(admitted)?;
         if request.mandate.is_some() {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        let asker = customer.asker();
+        let mut asker = customer.asker();
+        self.asked_help(&mut asker).await?;
         let ends = [&request.source, &request.destination];
         let named: Vec<_> = ends
             .iter()
@@ -170,6 +174,9 @@ impl Engine {
             }
             if matches!(d.name, PAYMENT | REFUND) {
                 return self.merchants.is_some() && customer.key.is_some();
+            }
+            if crate::goal::direction(d.name).is_some() {
+                return crate::goal::startable(d.name, customer);
             }
             matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
                 // Without a person at it only what a mandate for a payee outside carries.
@@ -249,6 +256,8 @@ impl Engine {
         let received = arrives.unwrap_or(priced.price.receiver_gets);
         let expected = self.expected(name, received, new.now)?;
         let pays = priced.price.source_pays;
+        self.helper_allows(tx, customer, request, (&to, pays))
+            .await?;
         Self::enough(tx, shop.as_ref(), (source, available), pays).await?;
         let ends = ((source, destination), (customer.party, to.owner));
         let judged = self
@@ -276,6 +285,7 @@ impl Engine {
             discount,
             request,
             to,
+            payer_name: from.name,
             priced,
             wallets: (source, destination),
             version: definition.version,
@@ -363,8 +373,12 @@ impl Engine {
         drawn: &Drawn<'_>,
     ) -> Result<QuoteResponse, Fault> {
         let (id_text, until) = (drawn.new.id.to_string(), drawn.new.expires.to_string());
-        let payment = drawn.payment(&id_text, &until)?;
+        let (owner, name) = (customer.party.to_string(), &drawn.payer_name);
+        let whom = customer.helper.as_ref();
+        let whom = whom.map(|_| (owner.as_str(), name.as_str()));
+        let payment = drawn.payment(&id_text, &until, whom)?;
         drawn.insert(tx, customer, &canonical(&payment)).await?;
+        Self::keep_helper(tx, customer, row(drawn.new.id.to_bytes())).await?;
         if let Some(discount) = drawn.discount {
             Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
         }
@@ -449,6 +463,8 @@ pub(crate) struct Drawn<'r> {
     pub(crate) shop: Option<ShopTerms>,
     pub(crate) request: &'r QuoteRequest,
     pub(crate) to: Receiver,
+    /// The name of the payer, for a person who pays for them.
+    pub(crate) payer_name: String,
     pub(crate) priced: Priced,
     pub(crate) wallets: (WalletId, RowId),
     pub(crate) version: u32,

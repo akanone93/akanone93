@@ -3,7 +3,6 @@
 
 //! The steps of the start of this program.
 
-use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -55,8 +54,6 @@ pub(crate) struct Service {
     /// The release in force; nothing for `operations` in a test cell whose file names no server
     /// of it, where the delivered values count.
     standing: Option<Standing>,
-    /// Where `risk` listens, for `operations`.
-    risk: Option<SocketAddr>,
     /// The folder of the text packs, for `messages`.
     texts: Option<PathBuf>,
 }
@@ -69,25 +66,15 @@ fn configured(settings: &Settings) -> Result<Service, StartFault> {
         .ok_or(ConfigFault::Invalid("module", "a module of this program"))?;
     let part = Part::home(*module);
     let part = part.ok_or(ConfigFault::Invalid("module", "a module with a part"))?;
-    let risk = match module {
-        Module::Operations if settings.text("risk.address").is_ok() => {
-            Some(settings.address("risk.address")?)
-        }
-        _ => None,
-    };
     let common = Common::read(settings, part, user)?;
     Ok(Service {
         module: *module,
-        reach: match module {
-            Module::Operations => Reach::default(),
-            _ => Reach::read(settings, *module)?,
-        },
+        reach: Reach::read(settings, *module)?,
         own: Own::read(settings)?,
         standing: match module {
             Module::Operations => Standing::given(settings, &common)?,
             _ => Some(Standing::read(settings, &common)?),
         },
-        risk,
         common,
         texts: match (module, settings.text(TEXTS)) {
             (Module::Messages, Ok(_)) => Some(settings.path(TEXTS)?),
@@ -229,8 +216,7 @@ impl Program for Service {
         let files: Vec<PathBuf> = files.iter().cloned().chain(texts).collect();
         let mut rules = self.common.rules(&files);
         if let Some(network) = rules.network.as_mut() {
-            let risk = self.risk.iter().map(SocketAddr::port);
-            network.connect.extend(risk.chain(self.reach.ports()));
+            network.connect.extend(self.reach.ports());
             let configuration = self.standing.iter().map(Standing::port);
             network.connect.extend(configuration);
         }
@@ -248,7 +234,7 @@ impl Program for Service {
         let net = Net::new(&self.common, self.module, self.reach, random.clone())?;
         let alerts = self.common.alerts(self.module, &random)?;
         let Some(standing) = self.standing else {
-            let (common, around) = (self.common, (None, self.risk));
+            let (common, around) = (self.common, (None, net));
             let work = crate::operating::serve(common, database, &keys, random, around);
             return Box::pin(work).await;
         };
@@ -263,7 +249,8 @@ impl Program for Service {
             texts: self.texts,
         };
         if self.module == Module::Operations {
-            let around = (Some(around), self.risk);
+            let net = around.net.clone();
+            let around = (Some(around), net);
             let work = crate::operating::serve(self.common, database, &keys, random, around);
             return Box::pin(work).await;
         }

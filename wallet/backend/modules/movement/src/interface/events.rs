@@ -40,6 +40,8 @@ kit_contract::message! {
         relation: Option<super::MovementRelation>,
         /// Part that the source did not have and now owes.
         shortfall: Option<kit_money::Money>,
+        /// The adult who has paid for the payer; absent where the payer paid.
+        acted_by: Option<kit_ids::PartyId>,
     }
     /// movement.failed: final without money moved, because it could not be carried out.
     pub struct MovementFailed {

@@ -104,13 +104,14 @@ Fields marked `personal` are encrypted with a data key of the party (§4): names
 | Field | Type | Notes |
 |---|---|---|
 | `id` | `rel_` | |
-| `kind` | `owner_of`, `director_of`, `operates_outlet`, `assistant_of`, `cashier_of`, `business_user_of`, `guardian_of`, `joint_holder_of`, `member_of`, `nominee_of`, `super_agent_of`, `trusted_person_of` | |
+| `kind` | `owner_of`, `director_of`, `operates_outlet`, `assistant_of`, `cashier_of`, `business_user_of`, `guardian_of`, `joint_holder_of`, `member_of`, `nominee_of`, `super_agent_of`, `trusted_person_of`, `helper_of` | |
 | `from`, `to` | `pty_` or outlet ID | `from` holds the role towards `to` |
-| `rights` | set of codes | Given by the owning service, for example `view`, `operate`, `approve`, `manage`; `trusted_person_of` has only `confirm_payment` |
+| `rights` | set of codes | Given by the owning service, for example `view`, `operate`, `approve`, `manage`; `trusted_person_of` has only `confirm_payment`, `helper_of` only those of §15.1 |
 | `valid_from`, `valid_to` | instant | `valid_to` may be empty |
 | `evidence` | references | `personal` |
 | `state` | state of §3.2 | |
 | `end_reason` | code | |
+| `help` | money, up to 20 entity IDs | Only for `helper_of`: the largest sum of a calendar month and the payees that the owner has named |
 
 ### 2.8 Beneficial owner
 
@@ -461,14 +462,14 @@ For example a daughter who pays the bills of her father. The function is off by 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-120` | An adult **MUST** be able to let another adult see the own wallets, or see them and act, until a chosen end. The relation **MUST** become `active` only after `approve+` of the owner and the acceptance of the other; both **MUST** be identified persons. | E, S | High | SPEC |
-| `PTY-121` | The rights **MUST** be chosen one by one from a closed list: see, pay named payees, pay up to an amount. Rights to change PIN, phones, contacts, limits or relations **MUST NOT** be on it. | S | High | SPEC |
-| `PTY-122` | Where a court or a signed document gives the right to act, staff **MUST** enter it with the document by two persons, and the rights and the end **MUST** be those of the document. | S, I | High | SPEC |
-| `PTY-123` | The acting person **MUST** use the own sign-in and the own approval for every action. Record, receipt and message **MUST** name both persons. | S, E | High | SPEC |
-| `PTY-124` | The owner **MUST** be told of every payment made for them, **MUST** see everything the other has done, and **MUST** be able to end the relation at once with a session only. | E | High | SPEC |
-| `PTY-125` | The acting person **MUST NOT** be able to pay themself or a party they hold a role in, unless the owner has named exactly this payee. | S | High | SPEC |
-| `PTY-126` | When the relation ends, one of both dies or is restricted, or the document expires, every right **MUST** end at once and every open approval of the acting person **MUST** become void. | I, F | High | SPEC |
-| `PTY-127` | Payments of the acting person **MUST** count in the limits of the owner and in the amount of the relation, also when several arrive at the same moment. | P | High | SPEC |
+| `PTY-120` | An adult **MUST** be able to let another adult see the own wallets, or see them and act, until a chosen end. The relation **MUST** become `active` only after `approve+` of the owner and the acceptance of the other; both **MUST** be identified persons. | E, S | High | WIP |
+| `PTY-121` | The rights **MUST** be chosen one by one from a closed list: see, pay named payees, pay up to an amount. Rights to change PIN, phones, contacts, limits or relations **MUST NOT** be on it. | S | High | WIP |
+| `PTY-122` | Where a court or a signed document gives the right to act, staff **MUST** enter it with the document by two persons, and the rights and the end **MUST** be those of the document. | S, I | High | WIP |
+| `PTY-123` | The acting person **MUST** use the own sign-in and the own approval for every action. Record, receipt and message **MUST** name both persons. | S, E | High | WIP |
+| `PTY-124` | The owner **MUST** be told of every payment made for them, **MUST** see everything the other has done, and **MUST** be able to end the relation at once with a session only. | E | High | WIP |
+| `PTY-125` | The acting person **MUST NOT** be able to pay themself or a party they hold a role in, unless the owner has named exactly this payee. | S | High | WIP |
+| `PTY-126` | When the relation ends, one of both dies or is restricted, or the document expires, every right **MUST** end at once and every open approval of the acting person **MUST** become void. | I, F | High | WIP |
+| `PTY-127` | Payments of the acting person **MUST** count in the limits of the owner and in the amount of the relation, also when several arrive at the same moment. | P | High | WIP |
 
 
 ## 6. Operations
@@ -487,7 +488,9 @@ For example a daughter who pays the bills of her father. The function is off by 
 | `party.ClaimNumber`, `party.ConfirmNumber` | `system`, `customer` | Reassigned number | `session` |
 | `party.DecideNumberClaim` | `staff` | Give or keep the number | `four-eyes+reason` |
 | `party.ListCases` | `staff` | Open duplicates, number claims and reports of death with their deadline | `permission` |
-| `party.AddRelation`, `party.AcceptRelation`, `party.EndRelation` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `approve`, `permission+reason` |
+| `party.AddRelation` | `system`, `customer`, `business`, `agent`, `staff` | Offer or record a relation | `approve`, `approve+` for `helper_of`, `permission+reason`, `four-eyes+reason` for `helper_of` |
+| `party.AcceptRelation` | `system`, `customer`, `business`, `agent`, `staff` | Accept a relation | `approve`, `permission+reason` |
+| `party.EndRelation` | `system`, `customer`, `business`, `agent`, `staff` | End a relation | `session`, `approve` for every kind but `helper_of`, `permission+reason` |
 | `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `permission` |
 | `party.CheckRight` | `system` | Whether a party may act for another | `none` |
 | `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |
@@ -565,6 +568,7 @@ For example a daughter who pays the bills of her father. The function is off by 
 | `party.claimHolderPeriod` | 14 d | 3–90 d | Country, Institution | Four-eyes |
 | `party.claimCheckLifetime` | 30 d | 7–90 d | Institution | Four-eyes |
 | `party.relationProposalLifetime` | 30 d | 1–180 d | Institution | Live |
+| `party.helperMaxDays` | 0 | 0–1 825 d | Institution | Four-eyes |
 | `party.documentReminderDays` | 30 d | 7–180 d | Country, Institution | Live |
 | `party.documentGrace` | 30 d | 0–180 d | Country, Institution | Four-eyes |
 | `party.contactMatchRequestMax` | 500 | 1–2 000 | Institution | Four-eyes |
@@ -672,6 +676,10 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | The mark of `PTY-109` is one per person, sealed with the key of the person, and removing it leaves no copy; the history does not name it | It says nothing about a cause, but a reader could guess one | ADR |
 | Staff who enter the mark give the reference of the consent; staff may remove it without one, because removing never harms | `PTY-109` | New requirement |
 | `party.GetCare` is open to the person, `support` and `trust` only; every other module is refused by the contract, and a wrong purpose raises an alert | `PTY-110` | ADR |
+| A helper (`helper_of`) is offered by the owner with `approve+` or entered by two of the staff from a document, which is active at once. Sum, payees, rights and end never change afterwards: another agreement is another relation. Without `party.helperMaxDays` nobody gets one; the end of a document is not bounded by it | `PTY-120` to `PTY-122`: what the owner has approved is what counts | `party.keep_help` |
+| The rights of a helper have names of their own (`help.…`), and no other kind may carry them | `view` or `manage` would open to a helper what was made for guardians and companies | ADR |
+| A helper pays no bill and sends nothing to an account outside | Nobody can tell whose account at a biller or another institution it is, so `PTY-125` could not be kept | A confirmed holder of the account |
+| The owner and the helper end the relation with a session; every other kind needs an approval as before | `PTY-124` | — |
 
 ## 15. Fields registered for modules
 
@@ -694,3 +702,15 @@ The table is configuration of the release. A module reads no field that is not l
 | `support` | masked values; `phone` to call back; own texts; the mark that more care is needed | `support_case`, `own_records`; `more_care` for the mark alone |
 | `trust` | the mark that more care is needed | `more_care` |
 | `report` | fields named in a regulatory report, through an export job | `regulatory_report` |
+
+### 15.1 What an adult who acts for another adult may do
+
+A closed list. An operation that is not in it refuses such a person, also one that only reads. The program of each part holds the list (`OF_HELPERS`) and asks `party.CheckRight` for every call.
+
+| Right of a helper | What it opens | Which |
+|---|---|---|
+| `help.view` | See the wallets of the owner with balance and entries; every relation has it | `wallet.List`, `wallet.Get`, `wallet.GetBalance`, `wallet.ListEntries`, `movement.Get` |
+| `help.pay_named` | Pay the payees that the owner has named, within the sum of the calendar month | `transfer.Prepare`, `movement.Quote`, `movement.Submit` |
+| `help.pay` | Pay any payee within the same sum, except the acting person and parties in which that person holds a role | The same |
+
+Payments of these rights are transfers to another wallet and payments to a merchant. Everything else stays with the owner: cash, exchange, money to an institution outside, bills, standing orders and money between the own wallets.

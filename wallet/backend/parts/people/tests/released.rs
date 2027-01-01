@@ -108,7 +108,8 @@ async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
     let stored = "SELECT coalesce(string_agg(text_id || ' ' || text_version || ' ' || mode, ',' \
         ORDER BY effective_from), '') FROM consent.terms";
     let until = async |wanted: &str| {
-        for _ in 0..900 {
+        // The configuration is asked once a minute, and beside other suites this takes longer.
+        for _ in 0..1_800 {
             if db.ask(stored) == wanted {
                 return;
             }

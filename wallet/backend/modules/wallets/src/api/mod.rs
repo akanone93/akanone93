@@ -150,7 +150,8 @@ macro_rules! read {
 }
 
 macro_rules! act {
-    ($me:ident, $ctx:ident, $admitted:ident, $request:ident, $method:ident, $read:expr) => {{
+    ($me:ident, $ctx:ident, $admitted:ident, $request:ident, $method:ident, $read:expr
+        $(, $more:expr)?) => {{
         let to_read = $read;
         let cause_name = concat!("wallet.", stringify!($method));
         let cause = Cause::operation(cause_name);
@@ -164,7 +165,7 @@ macro_rules! act {
                     tx,
                     $admitted,
                     request,
-                    wallets.$method(tx, $admitted, request)
+                    wallets.$method(tx, $admitted, request $(, $more)?)
                 )
             })
         });
@@ -398,7 +399,10 @@ impl WalletApi for NativeWallets {
         request: CloseRequest,
     ) -> Result<CloseResponse, Halt<WalletError>> {
         let read = record(&request.wallet_id);
-        act!(self, ctx, admitted, request, closing_for, read)
+        // A repeat gets its first answer also while another module is silent.
+        let closing = admitted.principal().calling_module();
+        let ties = &self.wallets.ties(&[request.wallet_id], closing).await;
+        act!(self, ctx, admitted, request, closing_for, read, ties)
     }
 
     async fn put_statement(

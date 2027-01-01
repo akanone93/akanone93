@@ -6,6 +6,8 @@
 use core::future::Future;
 use std::sync::Arc;
 
+use kit_contract::Beside;
+use kit_contract::shared::{closure, wallet_use};
 use kit_contract::{Admitted, Declared, Halted, Module, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
@@ -14,6 +16,7 @@ use kit_jobs::Step;
 use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::ask::{NotDone, confirmation};
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -605,7 +608,15 @@ pub(crate) async fn serve(
         module: payments::Storage,
         service: "wallet.v1.PaymentService",
         operations: payments::OPERATIONS,
-        door: move |host| payments::DbDoor(module.now().0.clone(), host),
+        door: move |host: PerCall<payments::Storage>| {
+            let held = module.now().0.clone();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(payments::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }

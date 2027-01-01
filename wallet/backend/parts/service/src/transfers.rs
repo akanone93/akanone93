@@ -7,6 +7,8 @@
 use core::future::Future;
 use std::sync::Arc;
 
+use kit_contract::Beside;
+use kit_contract::shared::{closure, wallet_use};
 use kit_contract::{Admitted, Halted, Module, Names, Refused, Value, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
@@ -15,6 +17,7 @@ use kit_jobs::Step;
 use kit_money::Currency;
 use kit_program::ask::{NotDone, confirmation};
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -658,9 +661,17 @@ pub(crate) async fn serve(
         module: transfers::Storage,
         service: "wallet.v1.TransferService",
         operations: transfers::OPERATIONS,
-        door: move |host| transfers::DbDoor(module.now(), host),
+        door: move |host: PerCall<transfers::Storage>| {
+            let held = module.now();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(transfers::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }
 
 /// Whether the country keeps a register of reported accounts.

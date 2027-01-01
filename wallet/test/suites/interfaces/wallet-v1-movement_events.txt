@@ -27,6 +27,7 @@ wallet.v1.MovementCancelled.movement_type 3 string
 wallet.v1.MovementCancelled.quote_id 2 optional string
 wallet.v1.MovementCancelled.state 4 MovementState
 wallet.v1.MovementCancelled.structured_reference 6 optional string
+wallet.v1.MovementCompleted.acted_by 17 optional string
 wallet.v1.MovementCompleted.amount 7 Money
 wallet.v1.MovementCompleted.channel 5 string
 wallet.v1.MovementCompleted.charges 12 repeated MovementCharge

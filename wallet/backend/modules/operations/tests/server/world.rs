@@ -16,7 +16,7 @@ use kit_contract::EntityRef;
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{
     Admitted, Call, Code, Declared, Masked, Module, PersonalText, Principal, Refused, Signed,
-    UuidText,
+    StaffSigned, UuidText,
 };
 use kit_db::Context;
 use kit_errors::GeneralError;
@@ -396,7 +396,12 @@ impl Peers for Others {
         20
     }
 
-    async fn role_of(&self, _: &Principal, person: StaffId) -> Result<Option<Code>, Down> {
+    async fn role_of(
+        &self,
+        _: &Principal,
+        person: StaffId,
+        _: &[&str],
+    ) -> Result<Option<Code>, Down> {
         let person = person.to_string();
         let own = self
             .roles
@@ -481,11 +486,20 @@ pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
 }
 
 /// A request that two persons stand behind.
+pub(crate) fn twice<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
+    twice_over(person, rights, [0; 32])
+}
+
+/// A request that two persons stand behind, who have signed a content with this digest.
 #[allow(
     clippy::disallowed_methods,
     reason = "the test builds the evidence that the request layer would"
 )]
-pub(crate) fn twice<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
+pub(crate) fn twice_over<O: Declared>(
+    person: &str,
+    rights: &[&str],
+    digest: [u8; 32],
+) -> Admitted<O> {
     let rights = rights.iter().map(|right| Code::parse(right).unwrap());
     let signed = Signed::proven(StaffId::parse(person).unwrap(), rights)
         .with_reason(PersonalText::new("work".to_owned()))
@@ -493,10 +507,41 @@ pub(crate) fn twice<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
         .unwrap();
     let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
-    let asked = Call::new(Principal::staff(cell, signed), deadline)
+    let asked = Call::new(over(Principal::staff(cell, signed), digest), deadline)
         .with_key(fresh_key())
         .with_features([O::OPERATION.feature]);
     Admitted::check(&asked).unwrap()
+}
+
+impl World {
+    /// The digest of the journal that an adjustment keeps; of nothing for one that is not there.
+    pub(crate) fn kept_digest(&self, id: &str) -> [u8; 32] {
+        let asked = format!(
+            "SELECT encode(preview_hash, 'hex') FROM operations.adjustment WHERE id = '{id}'"
+        );
+        let found = self.db.psql("postgres", &[&asked]).unwrap();
+        let mut digest = [0; 32];
+        for (at, byte) in digest.iter_mut().enumerate() {
+            let two = found.trim().get(at * 2..at * 2 + 2);
+            *byte = two.map_or(0, |two| u8::from_str_radix(two, 16).unwrap());
+        }
+        digest
+    }
+}
+
+/// The principal with the signatures of two persons over a content with this digest, as the
+/// request layer hands them on.
+pub(crate) fn over(principal: Principal, digest: [u8; 32]) -> Principal {
+    let signed = |mark: u8| StaffSigned {
+        content: b"sample".to_vec(),
+        digest,
+        nonce: [mark; 32],
+        credential: vec![mark],
+        authenticator_data: vec![mark],
+        client_data_json: vec![mark],
+        signature: vec![mark],
+    };
+    principal.with_staff_signatures([signed(1), signed(2)])
 }
 
 #[allow(

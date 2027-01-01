@@ -32,6 +32,10 @@ enum Step<A> {
     Confirm(Box<Row>, Box<Controls>, i64),
 }
 
+fn currency_of(row: &Row) -> Result<Currency, Fault> {
+    Currency::parse(&row.currency).map_err(|_| Fault::Damaged("currency"))
+}
+
 impl CardModule {
     pub(crate) fn maximum_of(&self, row: &Row) -> [Option<i64>; 3] {
         let products = self.parts.products.all();
@@ -248,8 +252,7 @@ impl CardModule {
             if let (Some(limit), Some(most)) = (limit, most)
                 && *limit > most
             {
-                let currency = Currency::parse(&row.currency);
-                let currency = currency.map_err(|_| Fault::Damaged("currency"))?;
+                let currency = currency_of(row)?;
                 let maximum = Money::new(currency, most);
                 return Err(refused(CardError::CardLimitMax { maximum }));
             }
@@ -307,7 +310,10 @@ impl CardModule {
         let card_ref = row.processor_ref.as_deref().ok_or(Fault::Damaged("card"))?;
         let processor = &self.parts.processor;
         let said = processor
-            .set_controls(card_ref, &for_processor(&wanted, self.stand_in_of(&row)))
+            .set_controls(
+                card_ref,
+                &for_processor(&wanted, currency_of(&row)?, self.stand_in_of(&row)),
+            )
             .await;
         if said != Said::Done(()) {
             self.push_controls(ctx, &row.id).await?;
@@ -379,7 +385,10 @@ impl CardModule {
         settle(&mut stored, self.now_ms());
         let processor = &self.parts.processor;
         if processor
-            .set_controls(&card_ref, &for_processor(&stored, self.stand_in_of(&row)))
+            .set_controls(
+                &card_ref,
+                &for_processor(&stored, currency_of(&row)?, self.stand_in_of(&row)),
+            )
             .await
             != Said::Done(())
         {

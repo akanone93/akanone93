@@ -180,7 +180,7 @@ impl<P: Peers> OpsModule<P> {
             name_part.unwrap_or_default()
         );
         let once = Once::new(peers, admitted, asked.as_bytes())?;
-        let role = peers.role_of(pass, person).await?;
+        let role = peers.role_of(pass, person, &[]).await?;
         let entry = self
             .entry(pass, OPERATION, role.as_ref())
             .reason(kind_word(request.kind));

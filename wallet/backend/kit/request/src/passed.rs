@@ -7,7 +7,8 @@
 use core::fmt;
 
 use kit_contract::{
-    ActingFor, Approved, Caller, Channel, Code, EntityRef, Hash, Principal, Session, Signed,
+    ActingFor, Approved, Caller, Channel, Code, EntityRef, Hash, Operation, PersonalText,
+    Principal, Session, Signed,
 };
 use kit_ids::{CellId, Instant, PartyId, SessionId, StaffId};
 use proofs::{Role, SignInWay, Word as _};
@@ -93,6 +94,12 @@ pub struct Passed {
     )]
     nonce: [u8; 16],
     made: i64,
+    /// Hash and end of the content that two persons have signed for this request.
+    #[cfg_attr(
+        not(feature = "store"),
+        expect(dead_code, reason = "only a part with tables notes what was signed")
+    )]
+    signed: Option<([u8; 32], i64)>,
 }
 
 pub(crate) fn hex(hash: proofs::Hash) -> Result<Hash, PassFault> {
@@ -122,6 +129,7 @@ impl Passed {
             content,
             nonce,
             made,
+            signed: None,
         }
     }
 
@@ -343,7 +351,7 @@ impl Passed {
         module
             .for_person(session, self.token.role, self.whom(rights))
             .and_then(|principal| principal.under(&self.op))
-            .map(|principal| self.handed(principal))
+            .map(|principal| self.handed(principal.signed_in_at(self.token.channel)))
             .ok_or(PassFault::Token)
     }
 
@@ -356,13 +364,18 @@ impl Passed {
         }
     }
 
-    /// The person of the staff with the permissions of the signed lists.
+    /// The person of the staff with the permissions of the signed lists. `second` is the other
+    /// person whose signature over this request this part has checked itself, and `reason` what
+    /// the person has written.
     ///
     /// # Errors
-    /// `Time` after the life of the pass, `Token` for a pass of another person.
+    /// `Time` after the life of the pass, `Token` for a pass of another person, `Signatures`
+    /// for the same person twice.
     pub fn staff(
         &self,
         permissions: impl IntoIterator<Item = Code>,
+        second: Option<StaffId>,
+        reason: Option<PersonalText>,
         now: Instant,
     ) -> Result<Principal, PassFault> {
         self.fresh(now)?;
@@ -371,10 +384,43 @@ impl Passed {
         };
         #[expect(
             clippy::disallowed_methods,
-            reason = "the request layer, after the check of token and pass"
+            reason = "the request layer, after the check of token, pass and signatures"
         )]
-        let signed = Signed::proven(staff, permissions);
+        let signed = {
+            let one = Signed::proven(staff, permissions);
+            match second {
+                Some(second) => one.proven_twice(second).ok_or(PassFault::Signatures)?,
+                None => one,
+            }
+        };
+        let signed = match reason {
+            Some(reason) => signed.with_reason(reason),
+            None => signed,
+        };
         Ok(self.handed(Principal::staff(self.cell, signed)))
+    }
+
+    /// Notes the content that staff have signed for this request, so that it counts once as the
+    /// nonce of the pass does (`STF-036`). A content of another operation is noted where that
+    /// one is carried out.
+    ///
+    /// # Errors
+    /// `Signatures` for what is no content of staff.
+    pub fn sign(&mut self, operation: &Operation, content: &[u8]) -> Result<(), PassFault> {
+        let refused = PassFault::Signatures;
+        let read = proofs::StaffContent::read(content).map_err(|_| refused)?;
+        if read.op.as_str() == operation.full_name {
+            let until = i64::try_from(read.expires.as_millis()).map_err(|_| refused)?;
+            self.signed = Some((*proofs::Hash::of(content).as_bytes(), until));
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "store")]
+    pub(crate) fn signed(&self) -> Option<([u8; 16], [u8; 16], i64)> {
+        let (hash, until) = self.signed?;
+        let (first, last) = hash.split_at(16);
+        Some((first.try_into().ok()?, last.try_into().ok()?, until))
     }
 }
 

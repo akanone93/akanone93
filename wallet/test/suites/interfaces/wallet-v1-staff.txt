@@ -112,6 +112,7 @@ wallet.v1.StaffAssignmentEntry.assignment 1 StaffAssignment
 wallet.v1.StaffAssignmentEntry.content 3 string
 wallet.v1.StaffAssignmentEntry.rights 2 repeated string
 wallet.v1.StaffAssignmentEntry.signatures 4 repeated StaffSignature
+wallet.v1.StaffAssignmentEntry.unit 5 string
 wallet.v1.StaffChange.acts_at 15 optional string
 wallet.v1.StaffChange.amount 9 optional Money
 wallet.v1.StaffChange.change_class 8 StaffChangeClass

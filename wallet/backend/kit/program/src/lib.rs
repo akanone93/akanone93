@@ -25,6 +25,8 @@ mod purposed;
 pub mod relay;
 pub mod rights;
 pub mod server;
+pub mod shared;
+pub mod signed;
 pub mod signing;
 pub mod staffed;
 mod stopped;

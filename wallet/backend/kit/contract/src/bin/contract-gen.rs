@@ -51,6 +51,8 @@ mod registers;
 mod render;
 #[path = "contract-gen/rights.rs"]
 mod rights;
+#[path = "contract-gen/signing.rs"]
+mod signing;
 #[path = "contract-gen/tables.rs"]
 mod tables;
 
@@ -126,6 +128,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     let mut changing = Vec::new();
     let mut operations = calls::Operations::new();
     let mut edge = declared::Declared::default();
+    let mut signing = signing::Signing::read(&output::load(&root.join(signing::DOCUMENT))?)?;
     for interface in &interfaces {
         let home = document::home(&interface.module);
         let holder = home.map_or(interface.module.as_str(), |home| home.module);
@@ -148,6 +151,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
             }
         }
         known(&document, interface, holder, &mut operations);
+        signing.add(&document, interface);
         registers::render(&document, &mut files)?;
         render::render(&document, interface, &mut files)?;
         if home.is_none() {
@@ -164,6 +168,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     declared.check(&acts)?;
     declared.render(&mut files)?;
     edge.render(&mut files)?;
+    signing.render(&mut files)?;
     if check {
         output::check(root, &files)?;
     } else {

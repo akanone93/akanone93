@@ -5,10 +5,11 @@
 
 use kit_contract::shared::closure::{Obligation, ObligationKind};
 use kit_contract::{Code, EntityRef, UuidText};
-use kit_db::{RowId, Tx};
+use kit_db::{Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{HoldId, JournalId, MovementId, PartyId, WalletId};
 
+use crate::endings::Ties;
 use crate::moved::uuid_text;
 use crate::queries::{CloseLeaving, LockOf, Obligations, Owned, ReturnedToClosed};
 use crate::unclaimed_rows::{damaged, wallet_id};
@@ -36,16 +37,48 @@ fn obligation(kind: &str, item: RowId) -> Result<Obligation, Fault> {
     })
 }
 
+/// A use of a wallet as something that keeps its owner.
+fn tied(use_of: WalletObstacle) -> Obligation {
+    Obligation {
+        kind: match use_of.kind.as_str() {
+            "card" => ObligationKind::Card,
+            "loan" => ObligationKind::Loan,
+            "group" => ObligationKind::Group,
+            _ => ObligationKind::Other,
+        },
+        reference: use_of.reference,
+        action: use_of.next_step,
+    }
+}
+
 impl Wallets {
+    /// What the other modules have tied to the open wallets of a person now.
+    ///
+    /// # Errors
+    /// While the uses are unknown: never an empty list.
+    pub(crate) async fn ties_of(&self, ctx: &mut Context, party: PartyId) -> Result<Ties, Fault> {
+        let name = party.to_string();
+        let owned = ctx
+            .read_boxed(|rx| {
+                let name = &name;
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<Owned>((name,)).await?) })
+            })
+            .await?;
+        let wallets = owned.into_iter().map(|(wallet,)| wallet_id(wallet));
+        let wallets = wallets.collect::<Result<Vec<_>, _>>()?;
+        self.ties(&wallets, None).await.map_err(Fault::General)
+    }
+
     /// What is to be settled before the person can leave: in the wallets and, for each wallet,
     /// what other modules have tied to it.
     ///
     /// # Errors
-    /// `FeatureDisabled` while the uses of other modules are unknown: never an empty list.
+    /// `ChangedMeanwhile` for a wallet that was opened since the other modules were asked.
     pub async fn obligations(
         &self,
         tx: &mut Tx<'_>,
         party: PartyId,
+        ties: &Ties,
     ) -> Result<Vec<Obligation>, Fault> {
         let name = party.to_string();
         let mut all = Vec::new();
@@ -54,25 +87,9 @@ impl Wallets {
             all.push(obligation(&kind, item)?);
         }
         for (wallet,) in tx.all::<Owned>((&name,)).await? {
-            all.extend(self.used(tx, wallet_id(wallet)?).await?);
+            all.extend(ties.of(wallet_id(wallet)?)?.iter().cloned().map(tied));
         }
         Ok(all)
-    }
-
-    async fn used(&self, tx: &mut Tx<'_>, wallet: WalletId) -> Result<Vec<Obligation>, Fault> {
-        let used = self.uses.of(tx, wallet).await?;
-        let used = used.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
-        let one = |use_of: WalletObstacle| Obligation {
-            kind: match use_of.kind.as_str() {
-                "card" => ObligationKind::Card,
-                "loan" => ObligationKind::Loan,
-                "group" => ObligationKind::Group,
-                _ => ObligationKind::Other,
-            },
-            reference: use_of.reference,
-            action: use_of.next_step,
-        };
-        Ok(used.into_iter().map(one).collect())
     }
 
     /// Closes every wallet of a person who leaves, all in this transaction: all or none. A
@@ -80,12 +97,18 @@ impl Wallets {
     ///
     /// # Errors
     /// `ReducedService` in `safe`; `WalletInUse` with everything but money; `WLT-1010` of the
-    /// ledger if money is left; `FeatureDisabled` while the uses are unknown.
-    pub async fn close_all(&self, tx: &mut Tx<'_>, party: PartyId) -> Result<usize, Fault> {
+    /// ledger if money is left; `ChangedMeanwhile` for a wallet that was opened since the other
+    /// modules were asked.
+    pub async fn close_all(
+        &self,
+        tx: &mut Tx<'_>,
+        party: PartyId,
+        ties: &Ties,
+    ) -> Result<usize, Fault> {
         self.not_reduced(tx).await?;
         let locked = tx.all::<LockOf>((&party.to_string(),)).await?;
         let mut obstacles = Vec::new();
-        for one in self.obligations(tx, party).await? {
+        for one in self.obligations(tx, party, ties).await? {
             // The ledger says that money is left, with its own code.
             if one.kind == ObligationKind::Balance && one.action.as_str() != "wallet.Claim" {
                 continue;

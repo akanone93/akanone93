@@ -8,7 +8,7 @@
 
 use core::future::Future;
 
-use kit_contract::{Admitted, Caller, Declared, Effect, Refused};
+use kit_contract::{ActingFor, Admitted, Caller, Declared, Effect, Refused};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
@@ -25,8 +25,8 @@ pub struct Wish<'a> {
     pub person: &'a str,
     /// The party for which the person acts.
     pub whom: &'a str,
-    /// The right of the relation that `party.CheckRight` is asked for: `view`, `operate` or
-    /// `manage`.
+    /// The right of the relation that `party.CheckRight` is asked for: `view`, `operate`,
+    /// `manage`, or the right of an adult who pays for another one.
     pub relation: &'static str,
     /// The names of the tables of rights that the session holds, one of which is enough;
     /// empty for a guardian.
@@ -73,6 +73,14 @@ fn relation<O: Declared>(rights: &[&'static str]) -> &'static str {
     }
 }
 
+/// The right of an adult who pays for another adult (parties.md §15.1). Only for the offer of
+/// a payment: everything that lasts stays with the owner.
+fn of_helper<O: Declared>(acting: &ActingFor, caller: Caller) -> Option<&'static str> {
+    let offers = O::OPERATION.full_name == "transfer.Prepare" && caller == Caller::Customer;
+    let mut pays = ["help.pay", "help.pay_named"].into_iter();
+    pays.find(|right| offers && acting.holds(right))
+}
+
 impl<O: Outside> TransferModule<O> {
     /// The party whose payees, requests, schedules, splits and recalls the call is about: the
     /// person, or the company, shop or child for which the person may act.
@@ -108,7 +116,7 @@ impl<O: Outside> TransferModule<O> {
         let wish = Wish {
             person: &person,
             whom: &whom,
-            relation: relation::<Op>(&rights),
+            relation: of_helper::<Op>(acting, caller).unwrap_or_else(|| relation::<Op>(&rights)),
             rights,
             wallet: touches.wallet,
             amount: touches.amount,

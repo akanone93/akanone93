@@ -187,4 +187,5 @@ kit_db::queries! {
     read PaymentsOpen = "queries/payments_open.sql": () -> (String);
     read QuoteOfPolicy = "queries/quote_of_policy.sql": (RowId) -> (String);
     read HeldOf = "queries/held_of.sql": (RowId) -> (String);
+    read WalletUses = "queries/wallet_uses.sql": (RowId) -> (String, String, String);
 }

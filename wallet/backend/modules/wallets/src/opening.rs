@@ -114,6 +114,8 @@ fn holders(opening: &Opening) -> Result<Holders, Fault> {
     let owner = PartyId::parse(&opening.owner.to_string()).ok();
     let child = opening.purpose == WalletPurpose::Child;
     let joint = opening.purpose == WalletPurpose::Joint;
+    // The contract is the evidence of a deposit: the agent has confirmed it, and two of the staff.
+    let deposit = opening.purpose == WalletPurpose::Deposit;
     for (nth, proposed) in opening.holders.iter().enumerate() {
         let twice = opening.holders.iter().take(nth);
         let fits = match proposed.right {
@@ -141,7 +143,7 @@ fn holders(opening: &Opening) -> Result<Holders, Fault> {
         return Err(refused("evidence"));
     }
     if let Some(owner) = owner {
-        if !child && confirmed != Some(owner) {
+        if !child && !deposit && confirmed != Some(owner) {
             return Err(refused("evidence"));
         }
         all.add(owner, "owner", None, true);
@@ -153,12 +155,13 @@ fn holders(opening: &Opening) -> Result<Holders, Fault> {
 pub(crate) fn account_code(kind: WalletKind) -> Result<&'static str, Fault> {
     match kind {
         WalletKind::Customer => Ok("2000"),
+        WalletKind::Pot => Ok("2010"),
         WalletKind::Group => Ok("2020"),
         WalletKind::AgentFloat => Ok("2100"),
         WalletKind::Merchant => Ok("2200"),
         WalletKind::Company => Ok("2300"),
-        // Pots, points and test wallets have rules of their own that are not built.
-        WalletKind::Pot | WalletKind::Points | WalletKind::Technical => Err(refused("kind")),
+        // Points and test wallets have rules of their own that are not built.
+        WalletKind::Points | WalletKind::Technical => Err(refused("kind")),
     }
 }
 

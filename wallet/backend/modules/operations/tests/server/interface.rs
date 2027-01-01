@@ -16,7 +16,7 @@ use kit_ids::Instant;
 use operations::{OPERATIONS, OpsApi, Root, op};
 use tokio::sync::OnceCell;
 
-use crate::world::{HOUSE, WALLET, World};
+use crate::world::{HOUSE, WALLET, World, over};
 use kit_money::Currency;
 use operations::AdjustmentLine;
 
@@ -374,6 +374,22 @@ macro_rules! acts {
     }};
 }
 
+/// The call, for an adjustment with the two signatures over the journal that it keeps.
+fn signed(door: &Real, call: &Call, operation: &str) -> Call {
+    if operation != "ApproveAdjustment" {
+        return call.clone();
+    }
+    // The suite signs for the only adjustment that it has put there.
+    let principal = over(call.principal().clone(), door.world.kept_digest(FIRST));
+    let features = OPERATIONS.iter().map(|operation| operation.feature);
+    let signed = Call::new(principal, call.deadline())
+        .with_features(features.filter(|feature| call.has_feature(feature)));
+    match call.key() {
+        Some(key) => signed.with_key(key.clone()),
+        None => signed,
+    }
+}
+
 macro_rules! door {
     ($($effect:ident $op:ident $method:ident;)+) => {
         async fn ask(
@@ -382,6 +398,8 @@ macro_rules! door {
             operation: &str,
             request: Body,
         ) -> Result<Body, Halted> {
+            let signed = Box::new(signed(door, call, operation));
+            let call = &*signed;
             match operation {
                 $(stringify!($op) => $effect!(door, call, request, $op, $method),)+
                 other => panic!("no operation {other}"),

@@ -12,7 +12,7 @@
 
 use kit_contract::testing::{Ask, COMPANY};
 use kit_contract::{
-    ActingFor, Admitted, Body, Call, Caller, Channel, Declared, EntityRef, Halted, Principal,
+    ActingFor, Admitted, Body, Call, Caller, Channel, Code, Declared, EntityRef, Halted, Principal,
     UuidText, Wire, enter, leave,
 };
 use kit_db::{Cause, DbError};
@@ -68,17 +68,23 @@ fn keyed(call: &Call, key: u32) -> Call {
     clippy::disallowed_methods,
     reason = "the test stands for the request layer"
 )]
-/// A guardian who acts for a child; no table of rights speaks of children.
-fn guardian<O: Declared>(key: u32) -> Call {
+/// Somebody who acts for the child or the adult `CHILD` with these rights.
+fn acting<O: Declared>(key: u32, rights: &[&str]) -> Call {
     let base = Ask::new(O::OPERATION, Caller::Customer).unwrap();
     let base = base.call().unwrap();
     let of = base.principal();
     let session = of.evidence().session().unwrap().clone();
     let person = Principal::person(of.cell(), Channel::App, Caller::Customer, session, None);
-    let child = ActingFor::proven(EntityRef::parse(CHILD).unwrap(), Vec::new());
+    let rights = rights.iter().map(|right| Code::parse(right).unwrap());
+    let child = ActingFor::proven(EntityRef::parse(CHILD).unwrap(), rights);
     let person = person.unwrap().on_device(of.device().unwrap());
     let call = Call::new(person.acting(child), base.deadline());
     keyed(&call.with_features([O::OPERATION.feature]), key)
+}
+
+/// A guardian who acts for a child; no table of rights speaks of children.
+fn guardian<O: Declared>(key: u32) -> Call {
+    acting::<O>(key, &[])
 }
 
 /// Enters an operation as the part does; the answer, or the code.
@@ -379,4 +385,31 @@ async fn a_guardian_acts_for_a_child_only_after_the_check_of_the_right() {
     let body = json!({"findableBy": "TRANSFER_FINDABLE_NOBODY"});
     let refused = changes!(world, &call, body, SetFindable, set_findable);
     assert_eq!(refused.unwrap_err(), "WLT-0004");
+}
+
+// Verifies: PTY-121, PTY-123.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_helper_gets_an_offer_for_the_owner_and_nothing_that_lasts() {
+    let world = world().await;
+    world.around.state().may_act = Some(true);
+    for (nth, right) in (0..).zip(["help.pay", "help.pay_named"]) {
+        let call = acting::<op::Prepare>(nth, &["help.view", right]);
+        let offer = enters!(world, &call, quoted(7), Prepare, prepare);
+        drop(offer);
+        let wish = world.around.state().wishes.last().unwrap().clone();
+        let asked = (&wish["whom"], &wish["relation"]);
+        assert_eq!(asked, (&json!(CHILD), &json!(right)));
+    }
+    // A payee, a schedule or a request would last: the question is that for a guardian, which
+    // `parties` answers with no for the relation of a helper.
+    let call = acting::<op::AddPayee>(3, &["help.pay"]);
+    let body = json!({"receiver": payer()});
+    drop(enters!(world, &call, body, AddPayee, add_payee));
+    let wish = world.around.state().wishes.last().unwrap().clone();
+    assert_eq!(wish["relation"], json!("operate"));
+    // And without a yes of `parties` there is no offer either.
+    world.around.state().may_act = Some(false);
+    let call = acting::<op::Prepare>(4, &["help.pay"]);
+    let refused = enters!(world, &call, quoted(7), Prepare, prepare);
+    assert_eq!(refused.unwrap_err(), "WLT-1318");
 }

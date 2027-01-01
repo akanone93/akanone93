@@ -140,6 +140,7 @@ wallet.v1.MovementContainerItem.number 1 uint32
 wallet.v1.MovementContainerItem.reason 4 optional string
 wallet.v1.MovementContainerItem.state 2 MovementState
 wallet.v1.MovementContent.act 2 string
+wallet.v1.MovementContent.for 7 optional string
 wallet.v1.MovementContent.hash 5 optional string
 wallet.v1.MovementContent.ref 4 string
 wallet.v1.MovementContent.rows 3 repeated MovementContentRow

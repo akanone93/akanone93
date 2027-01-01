@@ -11,25 +11,30 @@ mod clearing;
 mod pack;
 mod pockets;
 mod prices;
+mod ties;
 
 use std::sync::Arc;
 
-use kit_contract::Module;
+use kit_contract::shared::closure;
+use kit_contract::{Beside, Module};
 use kit_db::Database;
 use kit_ids::Random;
 use kit_program::config::{ConfigFault, Settings};
+use kit_program::ground::PerCall;
 use kit_program::part::{Common, Offer};
 use kit_program::run::StartFault;
 use kit_request::Part;
 use ledger::Ledger;
 use pricing_limits::PricingModule;
 use settlement::SettlementModule;
+use ties::Tied;
 use wallets::{NativeWallets, Wallets};
 
 pub use clearing::Clearing;
 pub use pack::{PACK_KEYS, Packs};
 pub use pockets::pockets;
 pub use prices::{HomeRules, Levels, Prices};
+pub use ties::TIE_KEYS;
 
 /// Where each module serves and tells its health. All of them are needed: a module without an
 /// address would be missing without a word.
@@ -62,6 +67,7 @@ pub struct Books {
     wallets: Common,
     pricing: Common,
     settlement: Common,
+    tied: Tied,
 }
 
 fn common(
@@ -78,7 +84,7 @@ fn common(
 }
 
 impl Books {
-    /// Reads [`KEYS`] beside the settings of every program; `user` is the sign-in of the program
+    /// Reads [`KEYS`] and [`TIE_KEYS`] beside the settings of every program; `user` is the sign-in of the program
     /// at the database.
     ///
     /// # Errors
@@ -93,6 +99,7 @@ impl Books {
                 Module::Settlement,
                 ["settlement.listen", "settlement.health"],
             )?,
+            tied: Tied::read(settings)?,
         })
     }
 
@@ -101,6 +108,11 @@ impl Books {
         let all = [&self.ledger, &self.wallets, &self.pricing, &self.settlement];
         all.into_iter()
             .flat_map(|common| [common.listen.port(), common.health.port()])
+    }
+
+    /// The ports to which it connects beside those of every program.
+    pub fn asked(&self) -> impl Iterator<Item = u16> {
+        self.tied.ports()
     }
 
     /// Serves the four modules until the signal to stop. It ends with the first that cannot.
@@ -142,6 +154,7 @@ impl Books {
         let told = alerts(&self.settlement, Module::Settlement)?;
         self.settlement
             .delivers::<settlement::SettlementEvent>(&database, &told)?;
+        let wallets = wallets.with_uses(self.tied.open(&self.wallets)?);
         let (books, pockets) = (Arc::new(ledger), Arc::new(NativeWallets::new(wallets)));
         let (pricing, batches) = (Arc::new(pricing), Arc::new(settlement));
         let ledger = Offer {
@@ -156,8 +169,12 @@ impl Books {
             module: wallets::Storage,
             service: "wallet.v1.WalletService",
             operations: wallets::OPERATIONS,
-            door: move |host| wallets::DbDoor(pockets.clone(), host),
+            door: move |host: PerCall<wallets::Storage>| {
+                let leaving = closure::DbDoor(pockets.clone(), host.clone());
+                Beside(wallets::DbDoor(pockets.clone(), host), leaving)
+            },
         };
+        let ending = &[closure::OPERATIONS];
         let prices = Offer {
             database: database.clone(),
             module: pricing_limits::Storage,
@@ -175,7 +192,10 @@ impl Books {
         let idle = std::future::pending;
         tokio::try_join!(
             Box::pin(self.ledger.serve(ledger, random.clone(), idle())),
-            Box::pin(self.wallets.serve(wallets, random.clone(), idle())),
+            Box::pin(
+                self.wallets
+                    .serve_sharing(wallets, ending, random.clone(), idle())
+            ),
             Box::pin(self.pricing.serve(prices, random.clone(), idle())),
             Box::pin(self.settlement.serve(clearing, random, idle())),
         )?;

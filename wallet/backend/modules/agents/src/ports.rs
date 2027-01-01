@@ -289,6 +289,17 @@ pub struct Customer {
     pub masked: kit_ids::Masked,
 }
 
+/// What somebody of the staff has to look at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Look {
+    /// The ID of the agent, the outlet, the quote or the wallet.
+    pub about: String,
+    /// Why, a code.
+    pub reason: &'static str,
+    /// The whole finding. The same finding is the same work, and a later one is another.
+    pub finding: String,
+}
+
 /// The other modules. The program connects them; tests have their own.
 pub trait Outside: Send + Sync {
     /// The settings and classes.
@@ -335,11 +346,13 @@ pub trait Outside: Send + Sync {
         actor: PartyId,
         reference: &str,
     ) -> impl Future<Output = Answer<bool>> + Send;
-    /// `wallet.Open`; the same owner and purpose give the same wallet.
+    /// `wallet.Open`; the same owner and purpose give the same wallet. The evidence of it are
+    /// the two of the staff who approved the contract.
     fn open_wallet(
         &self,
         owner: &str,
         purpose: Purpose,
+        signers: &[String],
     ) -> impl Future<Output = Answer<WalletId>> + Send;
     /// `wallet.SetRestriction`: both sides of a float, the debit of a deposit; or lifts it.
     fn restrict(
@@ -404,8 +417,8 @@ pub trait Outside: Send + Sync {
         agent: PartyId,
         content: &str,
     ) -> impl Future<Output = Answer<String>> + Send;
-    /// An item of the queue `agent_review`; the same subject again adds nothing.
-    fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send;
+    /// An item of the queue `agent_review`; the same work again adds nothing.
+    fn review(&self, look: &Look) -> impl Future<Output = Answer<()>> + Send;
     /// `party.PutExternalAccount` of a payer; gives the reference.
     fn keep_payer(
         &self,

@@ -8,8 +8,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::Module;
 use kit_contract::shared::queue::QueueItem;
+use kit_contract::{Code, Module};
 use kit_db::Database;
 use kit_ids::{CellId, PartyId, Random, SystemClock};
 use kit_jobs::Step;
@@ -27,6 +27,7 @@ use migration::{
 use standing::{Chosen, Live};
 
 use crate::around::Around;
+use crate::net::Net;
 
 const REGISTER: &str = include_str!("../../../../registers/settings/migration.json");
 
@@ -125,12 +126,22 @@ fn unknown<'a, T: Send + 'a>() -> Work<'a, T> {
     Box::pin(std::future::ready(Err(PortError::Unknown)))
 }
 
-impl migration::Desk for Absent {
-    fn put<'a>(&'a self, _: &'a QueueItem) -> Work<'a, ()> {
-        unknown()
+/// The queue of staff, which another program keeps.
+struct Desk(Arc<Net>);
+
+impl migration::Desk for Desk {
+    fn put<'a>(&'a self, item: &'a QueueItem) -> Work<'a, ()> {
+        Box::pin(async move {
+            let put = self.0.asking().queue_put(item.clone());
+            put.await.map_err(|_| PortError::Unknown)
+        })
     }
-    fn withdraw<'a>(&'a self, _: &'a str) -> Work<'a, ()> {
-        unknown()
+    fn withdraw<'a>(&'a self, id: &'a str) -> Work<'a, ()> {
+        Box::pin(async move {
+            let id = Code::parse(id).map_err(|_| PortError::Unknown)?;
+            let gone = self.0.asking().queue_withdraw(id);
+            gone.await.map_err(|_| PortError::Unknown)
+        })
     }
 }
 
@@ -261,6 +272,7 @@ pub(crate) async fn serve(
         values: around.live(REGISTER, |_, chosen, _| Ok(Values::read(chosen)?))?,
         cell: common.home.cell,
     };
+    let net = around.net.clone();
     let absent = Arc::new(Absent(around.alerts.clone()));
     let keys = Keys::new(&keys.mark, &keys.seal);
     let module = Arc::new(MigrationModule::new(
@@ -271,7 +283,7 @@ pub(crate) async fn serve(
         // No copy of the cell and no owner of an object can be reached: every run stops here.
         Environments::default(),
         Ports {
-            desk: absent.clone(),
+            desk: Arc::new(Desk(net)),
             old: absent.clone(),
             new: absent.clone(),
             launch: absent.clone(),

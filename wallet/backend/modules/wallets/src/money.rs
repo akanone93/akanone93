@@ -19,7 +19,7 @@ use crate::moved::Paid;
 use crate::queries::{
     AccountsOfWallets, CheckUse, FindHold, IsHolder, NoteHold, WalletsOfAccounts,
 };
-use crate::{Fault, WalletError, WalletHoldReason, WalletSides, Wallets};
+use crate::{Fault, WalletError, WalletHoldReason, WalletKind, WalletSides, Wallets};
 
 /// Where one line of a posting stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,6 +44,8 @@ pub struct Line {
 /// One consistent state of a wallet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Balance {
+    /// The kind of the wallet.
+    pub kind: WalletKind,
     /// What is booked.
     pub booked: Money,
     /// Sum of the active holds.
@@ -298,12 +300,22 @@ impl Wallets {
         let balance = self.ledger.get_balance(&mut *tx, &request).await?.balance;
         let sides = self.blocked_sides(tx, row.id).await?;
         Ok(Balance {
+            kind: WalletKind::of(&row.kind).ok_or(Fault::Damaged("kind"))?,
             booked: balance.booked,
             held: balance.held,
             available: balance.available,
             blocked_sides: sides.ok_or(Fault::Damaged("sides"))?,
             as_of: balance.as_of,
         })
+    }
+
+    /// The number of a wallet.
+    ///
+    /// # Errors
+    /// `NotFound`.
+    pub async fn number(&self, tx: &mut Tx<'_>, wallet: WalletId) -> Result<String, Fault> {
+        let row = self.find(tx, RowId::new(wallet.to_bytes())).await?;
+        Ok(row.number)
     }
 
     /// The balance for a person: who holds no active place sees the same as for a wallet that

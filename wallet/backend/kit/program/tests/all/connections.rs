@@ -125,6 +125,7 @@ impl World {
             home: home(SERVER),
             service: SERVICE,
             operations: OPERATIONS,
+            shared: &[],
             door: move |_: Asked| door.clone(),
             audit: records.clone(),
             source,

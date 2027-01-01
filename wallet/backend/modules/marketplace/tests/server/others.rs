@@ -36,6 +36,7 @@ pub(crate) struct Said {
     pub(crate) served: BTreeMap<(String, u32), String>,
     pub(crate) refused_rights: BTreeSet<&'static str>,
     pub(crate) queued: Vec<QueueItem>,
+    pub(crate) queue_silent: bool,
     pub(crate) alerts: Vec<Alert>,
     /// Scopes to which `consent` says no.
     pub(crate) withheld: BTreeSet<MarketScope>,
@@ -91,6 +92,7 @@ impl Others {
             served: BTreeMap::new(),
             refused_rights: BTreeSet::new(),
             queued: Vec::new(),
+            queue_silent: false,
             alerts: Vec::new(),
             withheld: BTreeSet::new(),
             taken_back: BTreeSet::new(),
@@ -327,8 +329,12 @@ impl Company for Others {
         done(!self.said().refused_rights.contains(right))
     }
 
-    fn queue<'t>(&'t self, _: &'t mut Tx<'_>, item: &'t QueueItem) -> Work<'t, (), DbError> {
-        self.said().queued.push(item.clone());
+    fn queue<'a>(&'a self, item: &'a QueueItem) -> Work<'a, (), Unavailable> {
+        let mut said = self.said();
+        if said.queue_silent {
+            return Box::pin(core::future::ready(Err(Unavailable)));
+        }
+        said.queued.push(item.clone());
         done(())
     }
 

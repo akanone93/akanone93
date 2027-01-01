@@ -146,6 +146,8 @@ pub(crate) struct Opening<'a> {
     pub(crate) party: Option<&'a str>,
     pub(crate) owner_kind: &'a str,
     pub(crate) level: &'a str,
+    /// What the person, or two of the staff, have done for it; without it nothing is opened.
+    pub(crate) evidence: &'a [String],
 }
 
 impl Net {
@@ -261,6 +263,7 @@ impl Net {
             "ownerRef": opening.owner,
             "ownerKind": opening.owner_kind,
             "level": opening.level,
+            "evidence": opening.evidence,
         });
         if let (Some(party), Some(fields)) = (opening.party, body.as_object_mut()) {
             fields.insert("partyId".to_owned(), party.into());
@@ -294,7 +297,18 @@ impl Net {
         reason: &str,
         on: bool,
     ) -> Result<(), NotDone> {
-        let standing = self.restrictions(wallet, reason).await?;
+        self.stopped_for(wallet, side, (reason, None), on).await
+    }
+
+    /// As [`Net::stopped`] for one case: the stop of another case is never touched.
+    pub(crate) async fn stopped_for(
+        &self,
+        wallet: &str,
+        side: &str,
+        (reason, case): (&str, Option<&str>),
+        on: bool,
+    ) -> Result<(), NotDone> {
+        let standing = self.restrictions(wallet, reason, case).await?;
         if !on {
             for restriction in standing {
                 let key = step(&["lift", &restriction])?;
@@ -307,14 +321,22 @@ impl Net {
             return Ok(());
         }
         let key = self.fresh().ok_or(NotDone::NotSent)?;
-        let body = json!({"walletId": wallet, "source": "WALLET_RESTRICTION_SOURCE_SERVICE",
+        let mut body = json!({"walletId": wallet, "source": "WALLET_RESTRICTION_SOURCE_SERVICE",
             "side": format!("WALLET_RESTRICTION_SIDE_{side}"), "reasonCode": reason,
             "reasonClass": reason});
+        if let (Some(case), Some(fields)) = (case, body.as_object_mut()) {
+            fields.insert("orderRef".to_owned(), case.into());
+        }
         self.act(SET_RESTRICTION, &key, body).await.map(|_| ())
     }
 
-    /// The active stops of a service on a wallet with this reason.
-    async fn restrictions(&self, wallet: &str, reason: &str) -> Result<Vec<String>, NotDone> {
+    /// The active stops of a service on a wallet with this reason, and of this case alone.
+    async fn restrictions(
+        &self,
+        wallet: &str,
+        reason: &str,
+        case: Option<&str>,
+    ) -> Result<Vec<String>, NotDone> {
         let answer = self.read(GET_WALLET, json!({"walletId": wallet})).await?;
         let rows = answer.get("restrictions").and_then(Value::as_array);
         let rows = rows.map_or(&[][..], Vec::as_slice).iter();
@@ -322,6 +344,7 @@ impl Net {
             text(row, "source").as_deref() == Some("WALLET_RESTRICTION_SOURCE_SERVICE")
                 && text(row, "state").as_deref() == Some("WALLET_RESTRICTION_STATE_ACTIVE")
                 && text(row, "reasonCode").as_deref() == Some(reason)
+                && case.is_none_or(|case| text(row, "orderRef").as_deref() == Some(case))
         });
         own.map(|row| text(row, "id"))
             .collect::<Option<_>>()

@@ -317,6 +317,8 @@ pub(crate) fn rules_giving(
         "network_debit",
         "p2p_transfer",
         "own_transfer",
+        "savings_contribution",
+        "savings_withdrawal",
         "bank_transfer_out",
         "instant_out",
         "bill_payment",
@@ -401,6 +403,8 @@ pub(crate) fn rules_giving(
         rules: vec![
             rule("p2p", "p2p_transfer", vec![charge]),
             rule("own", "own_transfer", Vec::new()),
+            rule("goal-in", "savings_contribution", Vec::new()),
+            rule("goal-out", "savings_withdrawal", Vec::new()),
             rule("airtime", "airtime_purchase", Vec::new()),
             rule("fx", "fx_conversion", Vec::new()),
             rule(

@@ -3,8 +3,15 @@
 
 //! The part of the module in closing a customer (`CRD-077`).
 
-use kit_contract::shared::closure::{Obligation, ObligationKind};
+use core::time::Duration;
+
+use kit_contract::shared::closure::{
+    CloseRequest, CloseResponse, ClosureParticipant, ListObligationsRequest,
+    ListObligationsResponse, Obligation, ObligationKind, op,
+};
+use kit_contract::{Admitted, DbStore, Halt, NoError, Refusal};
 use kit_db::Context;
+use kit_errors::GeneralError;
 use kit_ids::PartyId;
 use serde_json::json;
 
@@ -98,4 +105,38 @@ impl CardModule {
         .map_err(|_: Fault| CardError::ProcessorUnavailable)?;
         self.remove_tokens_of(ctx, party).await
     }
+}
+
+impl ClosureParticipant for CardModule {
+    type Store = DbStore;
+
+    async fn list_obligations(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListObligations>,
+        request: ListObligationsRequest,
+    ) -> Result<ListObligationsResponse, Refusal<NoError>> {
+        let obligations = self.obligations(ctx, request.party_id).await;
+        Ok(ListObligationsResponse {
+            obligations: obligations.map_err(|_| again())?,
+        })
+    }
+
+    async fn close(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Close>,
+        request: CloseRequest,
+    ) -> Result<CloseResponse, Halt<NoError>> {
+        // The function of the module has the same name and is the one that is called.
+        let ended = Self::close(self, ctx, request.party_id).await;
+        ended.map_err(|_| again())?;
+        Ok(CloseResponse {})
+    }
+}
+
+/// Nothing is ended yet, or nobody knows: who closes asks again.
+fn again() -> Refusal<NoError> {
+    let after = Duration::from_secs(60);
+    Refusal::from(GeneralError::DependencyUnavailable { after })
 }

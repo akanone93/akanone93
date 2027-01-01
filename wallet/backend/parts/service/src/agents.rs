@@ -8,10 +8,13 @@ use core::future::Future;
 use std::sync::Arc;
 
 use agents::{
-    AgentModule, Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Notice,
+    AgentModule, Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Look, Notice,
     Outside, PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Supervision, Unanswered,
     Values,
 };
+use kit_contract::Beside;
+use kit_contract::shared::queue::QueueKind;
+use kit_contract::shared::{closure, wallet_use};
 use kit_contract::{Module, PersonalText, Principal, Token};
 use kit_db::Database;
 use kit_ids::{
@@ -21,6 +24,7 @@ use kit_ids::{
 use kit_money::Money;
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::ground::PerCall;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -196,7 +200,6 @@ impl Outside for Peers {
         owes(PartyId) -> Answer<bool>;
         pay_commission(&str, PartyId, Money) -> Answer<Option<MovementId>>;
         statement(PartyId, &str) -> Answer<String>;
-        review(&str) -> Answer<()>;
         keep_payer(&PersonalText, &str, &PersonalText) -> Answer<String>;
         shares_number(PartyId, &[PartyId]) -> Answer<bool>;
         credit_commission(ApplicationId, PartyId, OutletId) -> Answer<Option<Credit>>;
@@ -239,7 +242,12 @@ impl Outside for Peers {
         self.net.let_go(kind, (from, to)).await.map_err(down)
     }
 
-    async fn open_wallet(&self, owner: &str, purpose: Purpose) -> Answer<WalletId> {
+    async fn open_wallet(
+        &self,
+        owner: &str,
+        purpose: Purpose,
+        signers: &[String],
+    ) -> Answer<WalletId> {
         let word = match purpose {
             Purpose::Float => "FLOAT",
             Purpose::Deposit => "DEPOSIT",
@@ -252,10 +260,18 @@ impl Outside for Peers {
             party: owner.starts_with("pty_").then_some(owner),
             owner_kind: "agent",
             level: "none",
+            evidence: signers,
         };
         let key = step(&["open_wallet", word, owner]).map_err(down)?;
         let made = self.net.open_wallet(&key, &opening).await.map_err(down)?;
         WalletId::parse(&made.id).map_err(|_| Unanswered)
+    }
+
+    async fn review(&self, look: &Look) -> Answer<()> {
+        let kind = QueueKind::AgentReview;
+        let item = crate::net::review(kind, &look.about, look.reason, &look.finding);
+        let put = self.net.asking().queue_put(item.ok_or(Unanswered)?);
+        put.await.map_err(down)
     }
 
     async fn restrict(&self, wallet: WalletId, purpose: Purpose, on: bool) -> Answer<()> {
@@ -358,7 +374,15 @@ pub(crate) async fn serve(
         module: agents::Storage,
         service: "wallet.v1.AgentService",
         operations: agents::OPERATIONS,
-        door: move |host| agents::DbDoor(module.now(), host),
+        door: move |host: PerCall<agents::Storage>| {
+            let held = module.now();
+            let shared = Beside(
+                closure::DbDoor(held.clone(), host.clone()),
+                wallet_use::DbDoor(held.clone(), host.clone()),
+            );
+            Beside(agents::DbDoor(held, host), shared)
+        },
     };
-    Box::pin(common.serve(offer, random, work)).await
+    let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
+    Box::pin(common.serve_sharing(offer, shared, random, work)).await
 }

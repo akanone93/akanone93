@@ -13,8 +13,8 @@ use crate::core::{Agent, changed_state, code, read_id, tell};
 use crate::fault::{DAMAGED, Fault};
 use crate::queries::{
     CanGoOn, DepositOf, LockAgent, Narrowed, OpenReady, OutletsOf, ResumeDue, SetDepositWallet,
-    SetFloatWallet, SetRestricted, SetState, TrainingDone, Unactivated, UnbindEverywhere,
-    Unrestricted,
+    SetFloatWallet, SetRestricted, SetState, SignersOf, TrainingDone, Unactivated,
+    UnbindEverywhere, Unrestricted,
 };
 use crate::{AgentEvent, AgentModule, AgentRegistered, Answer, Outside, Purpose, Unanswered};
 
@@ -45,9 +45,10 @@ impl<O: Outside> AgentModule<O> {
                     "float",
                     Moment::BeforeSending,
                 ));
+                let signers = self.signers(ctx, agent.row).await?;
                 let wallet = self
                     .outside
-                    .open_wallet(&outlet, Purpose::Float)
+                    .open_wallet(&outlet, Purpose::Float, &signers)
                     .await?
                     .to_string();
                 self.boundaries.step_boundary(Boundary::new(
@@ -65,6 +66,16 @@ impl<O: Outside> AgentModule<O> {
             }
         }
         self.activate(ctx, &agent).await
+    }
+
+    /// The two of the staff who approved the contract.
+    async fn signers(&self, ctx: &mut Context, row: i64) -> Result<Vec<String>, Fault> {
+        let found = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<SignersOf>((row,)).await?) })
+            })
+            .await?;
+        found.map(|(signers,)| signers).ok_or(DAMAGED)
     }
 
     /// The deposit wallet is restricted against debit and watched until it holds the amount.
@@ -88,7 +99,10 @@ impl<O: Outside> AgentModule<O> {
                 "deposit",
                 Moment::BeforeSending,
             ));
-            self.outside.open_wallet(&party, Purpose::Deposit).await?
+            let signers = self.signers(ctx, row).await?;
+            self.outside
+                .open_wallet(&party, Purpose::Deposit, &signers)
+                .await?
         };
         self.boundaries.step_boundary(Boundary::new(
             "agent.Advance",

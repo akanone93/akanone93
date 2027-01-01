@@ -77,7 +77,7 @@ pub trait Outside: Consents + People + Notices + Engine + Campaigns + Send + Syn
     fn served(&self, mini_app: MiniAppId, version: u32) -> Work<'_, Option<Hash>, Unavailable>;
 }
 
-/// The modules that share the database: `business` and `operations`.
+/// The modules `business` and `operations`.
 pub trait Company: Send + Sync {
     /// Whether the person holds the right for the organisation (business.md §10.2).
     fn holds<'a>(
@@ -86,8 +86,8 @@ pub trait Company: Send + Sync {
         person: PartyId,
         right: &'static str,
     ) -> Work<'a, bool, Unavailable>;
-    /// Puts work for staff into its queue, in the transaction in which the reason arises.
-    fn queue<'t>(&'t self, tx: &'t mut Tx<'_>, item: &'t QueueItem) -> Work<'t, (), DbError>;
+    /// Puts work for staff into its queue. The same item again changes nothing.
+    fn queue<'a>(&'a self, item: &'a QueueItem) -> Work<'a, (), Unavailable>;
     /// Tells staff at once, in the transaction of the reason.
     fn alert<'t>(&'t self, tx: &'t mut Tx<'_>, alert: Alert) -> Work<'t, (), DbError>;
 }

@@ -183,7 +183,7 @@ impl<P: Peers> OpsModule<P> {
         if class > 0 && !self.peers.settings_in_force() {
             return Err(Down.into());
         }
-        let role = self.role(principal, person).await?;
+        let role = self.role_among(principal, person, preparers).await?;
         let subject = request.subject_id.to_string();
         let entry = self
             .entry(principal, PREPARE, Some(&role))
@@ -349,7 +349,7 @@ impl<P: Peers> OpsModule<P> {
             return Ok(());
         }
         let preparer = StaffId::parse(&kept.preparer).map_err(|_| DAMAGED)?;
-        let role = self.role(principal, preparer).await?;
+        let role = self.role_among(principal, preparer, kept.spec.1).await?;
         let now = self
             .peers
             .state_of(principal, kept.spec.0, &kept.subject)

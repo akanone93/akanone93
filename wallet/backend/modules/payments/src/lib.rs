@@ -35,6 +35,7 @@ mod seal;
 mod shop;
 mod text;
 mod tokens;
+mod uses;
 
 pub use autoclose::PaymentObligation;
 pub use catalogue::check_biller;

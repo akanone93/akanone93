@@ -26,6 +26,7 @@ mod receipt;
 mod refunds;
 mod selling;
 mod tend;
+mod uses;
 mod values;
 
 pub use interface::*;
@@ -77,6 +78,11 @@ pub const MIGRATIONS: &[Migration] = &[
         445,
         "0445_merchants_reading",
         include_str!("../../../migrations/0445_merchants_reading.sql"),
+    ),
+    Migration::new(
+        507,
+        "0507_merchants_opening",
+        include_str!("../../../migrations/0507_merchants_opening.sql"),
     ),
 ];
 

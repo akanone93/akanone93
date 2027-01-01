@@ -52,6 +52,7 @@ pub use peers::{
     StaffOutcome, Visibility,
 };
 pub use ports::{Alarms, Record, Watch};
+pub use sensitive::actions;
 pub use system::{System, SystemValue};
 
 kit_db::module!(

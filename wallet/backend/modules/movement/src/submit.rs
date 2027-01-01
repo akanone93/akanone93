@@ -120,21 +120,17 @@ impl Engine {
             }
             return self.submit_mandate(ctx, admitted, &request).await;
         }
-        let customer = Customer::of(admitted)?;
+        let customer = Customer::or_helper(admitted)?;
         let proof = proof(admitted)?;
         if !request.proofs.is_empty() {
             // The approval is that of the call; a second one is not taken on trust.
             return Err(Fault::invalid("proofs"));
         }
         let key = key_of(admitted.key())?;
+        let mut asker = customer.asker();
+        self.asked_help(&mut asker).await?;
         let movement = self
-            .accept(
-                ctx,
-                (&customer.asker(), &proof),
-                key,
-                &request,
-                "movement.Submit",
-            )
+            .accept(ctx, (&asker, &proof), key, &request, "movement.Submit")
             .await?;
         Ok(SubmitResponse {
             movement,
@@ -255,7 +251,12 @@ impl Engine {
                 window,
             ))
             .await?;
-        stored(answer)
+        let found = stored(answer)?;
+        // The repeat of a key is the movement that is counted already.
+        if found == id {
+            self.take_help(tx, asker, row(id.to_bytes())).await?;
+        }
+        Ok(found)
     }
 
     /// A movement as it now stands.

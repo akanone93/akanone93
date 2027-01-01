@@ -3,9 +3,15 @@
 
 //! The part of the module in closing a customer (MER-087).
 
-use kit_contract::shared::closure::{Obligation, ObligationKind};
-use kit_contract::{Code, EntityRef};
+use core::time::Duration;
+
+use kit_contract::shared::closure::{
+    CloseRequest, CloseResponse, ClosureParticipant, ListObligationsRequest,
+    ListObligationsResponse, Obligation, ObligationKind, op,
+};
+use kit_contract::{Admitted, Code, DbStore, EntityRef, Halt, NoError, Refusal};
 use kit_db::Context;
+use kit_errors::GeneralError;
 use kit_ids::PartyId;
 use serde_json::{Value, json};
 
@@ -73,4 +79,39 @@ impl<O: Outside> MerchantModule<O> {
         self.run_errands(ctx).await?;
         Ok(true)
     }
+}
+
+impl<O: Outside> ClosureParticipant for MerchantModule<O> {
+    type Store = DbStore;
+
+    async fn list_obligations(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListObligations>,
+        request: ListObligationsRequest,
+    ) -> Result<ListObligationsResponse, Refusal<NoError>> {
+        let obligations = self
+            .owed(ctx, request.party_id)
+            .await
+            .map_err(|_| again())?;
+        Ok(ListObligationsResponse { obligations })
+    }
+
+    async fn close(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Close>,
+        request: CloseRequest,
+    ) -> Result<CloseResponse, Halt<NoError>> {
+        match self.leave(ctx, request.party_id).await {
+            Ok(true) => Ok(CloseResponse {}),
+            Ok(false) | Err(_) => Err(again().into()),
+        }
+    }
+}
+
+/// Nothing is ended yet, or nobody knows: who closes asks again.
+fn again() -> Refusal<NoError> {
+    let after = Duration::from_secs(60);
+    Refusal::from(GeneralError::DependencyUnavailable { after })
 }

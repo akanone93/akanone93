@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use kit_contract::{Caller, Channel, Declared};
+use kit_contract::{Caller, Channel, Declared, Module};
 use kit_db::{DbError, RowId};
 use kit_errors::codes::settlement::Settlement;
 use kit_errors::{Class, GeneralError, ModuleError, Retry, Statement};
@@ -142,6 +142,8 @@ pub struct Engine {
     /// Who the claimant of a phone number is, as `transfers` says.
     pub(crate) merchants: Option<std::sync::Arc<dyn crate::Merchants>>,
     pub(crate) claims: Option<Arc<dyn crate::Claims>>,
+    /// What an adult may pay for another adult.
+    pub(crate) helpers: Option<Arc<dyn crate::Helpers>>,
     /// The port of each module that owns a service, given once.
     pub(crate) services: Arc<[std::sync::OnceLock<Arc<dyn crate::Service>>; 4]>,
     #[cfg(feature = "crash")]
@@ -160,6 +162,7 @@ impl Engine {
             arrivals: None,
             confirmers: None,
             claims: None,
+            helpers: None,
             merchants: None,
             services: Arc::default(),
             boundaries: kit_flow::Boundaries::default(),
@@ -229,31 +232,63 @@ impl Engine {
 
 /// The signed-in customer of a call, in the app.
 pub(crate) struct Customer {
+    /// Whose money it is.
     pub(crate) party: PartyId,
+    /// The signed-in person, if that is an adult who acts for `party`.
+    pub(crate) acting: Option<PartyId>,
     pub(crate) session: SessionId,
     pub(crate) device: DeviceId,
     pub(crate) phone_key: String,
+    /// The module that asks on behalf of the customer.
+    pub(crate) via: Option<&'static str>,
 }
 
 impl Customer {
     /// Only a customer in the app, acting for nobody else, can pay here; every other caller
     /// is refused until its own rules are built.
     pub(crate) fn of<O: Declared>(admitted: &kit_contract::Admitted<O>) -> Result<Self, Fault> {
-        let principal = admitted.principal();
-        if principal.caller() != Caller::Customer || principal.acting_for().is_some() {
+        if admitted.principal().calling_module().is_some() {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        if principal.channel() != Channel::App {
+        if admitted.principal().acting_for().is_some() {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        Self::behind(admitted)
+    }
+
+    /// The same, also for an adult who pays for another adult (PTY-123).
+    pub(crate) fn or_helper<O: Declared>(
+        admitted: &kit_contract::Admitted<O>,
+    ) -> Result<Self, Fault> {
+        if admitted.principal().calling_module().is_some() {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        Self::behind(admitted)
+    }
+
+    /// The same, also where a module such as `transfers` asks on behalf of the customer whose
+    /// pass this part has checked itself. Only for what changes nothing for the customer: an
+    /// offer, which the one who asked for it alone can accept.
+    pub(crate) fn behind<O: Declared>(admitted: &kit_contract::Admitted<O>) -> Result<Self, Fault> {
+        let principal = admitted.principal();
+        let role = principal.person_role().unwrap_or(principal.caller());
+        let owner = crate::help::helped(admitted)?;
+        if role != Caller::Customer {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        if principal.person_channel() != Some(Channel::App) {
             return Err(MovementError::TypeNotAvailable.into());
         }
         let session = admitted.evidence().session();
         let session = session.ok_or(Fault::General(GeneralError::NotAuthenticated))?;
         let device = principal.device().ok_or(Fault::invalid("device"))?;
         Ok(Self {
-            party: session.party(),
+            party: owner.unwrap_or(session.party()),
+            acting: owner.map(|_| session.party()),
             session: session.id(),
             device: device.id,
             phone_key: session.phone_key().as_str().to_owned(),
+            via: principal.calling_module().map(Module::name),
         })
     }
 }
@@ -270,6 +305,11 @@ pub(crate) struct Asker {
     pub(crate) principal: String,
     /// The phone key of a customer's session; nothing for a module.
     pub(crate) key: Option<String>,
+    /// The module that asks, by itself or on behalf of the customer.
+    pub(crate) via: Option<&'static str>,
+    /// The adult who acts for `party`; before a payment it is asked what this one may do.
+    pub(crate) acting: Option<PartyId>,
+    pub(crate) helper: Option<crate::help::Helper>,
 }
 
 impl Customer {
@@ -279,8 +319,15 @@ impl Customer {
             session: row(self.session.to_bytes()),
             device: self.device.to_string(),
             channel: "app",
-            principal: format!("customer:{}", self.party),
+            // A key names one intention of one person for one owner.
+            principal: match self.acting {
+                Some(person) => format!("customer:{person}:{}", self.party),
+                None => format!("customer:{}", self.party),
+            },
             key: Some(self.phone_key.clone()),
+            via: self.via,
+            acting: self.acting,
+            helper: None,
         }
     }
 }
@@ -326,6 +373,18 @@ impl Engine {
         wallet: WalletId,
         out: bool,
     ) -> Result<Money, Fault> {
+        let found = self.holding(tx, party, wallet, out).await?;
+        Ok(found.available)
+    }
+
+    /// The same with kind and number of the wallet.
+    pub(crate) async fn holding(
+        &self,
+        tx: &mut kit_db::Tx<'_>,
+        party: PartyId,
+        wallet: WalletId,
+        out: bool,
+    ) -> Result<wallets::Balance, Fault> {
         use wallets::WalletSides;
         let balance = match self.parts.wallets.balance_for(tx, party, wallet).await {
             Err(wallets::Fault::General(_)) => {
@@ -344,7 +403,7 @@ impl Engine {
             WalletSides::None => false,
         };
         match (blocked, out) {
-            (false, _) => Ok(balance.available),
+            (false, _) => Ok(balance),
             (true, true) => Err(MovementError::SourceNotUsable.into()),
             (true, false) => Err(MovementError::DestinationNotUsable.into()),
         }
@@ -360,6 +419,11 @@ impl Engine {
         source: WalletId,
         destination: RowId,
     ) -> Result<(Money, WalletFacts, Receiver), Fault> {
+        if let Some(into) = crate::goal::direction(movement_type) {
+            let wallet = WalletId::from_bytes(*destination.as_bytes());
+            let wallet = wallet.map_err(|_| Fault::Damaged("wallet"))?;
+            return self.goal_ends(tx, into, party, (source, wallet)).await;
+        }
         // A person holds no merchant wallet by `wallets`: `shop_terms` has asked `merchants`.
         let available = if movement_type == crate::shop::REFUND {
             self.merchant_funds(tx, source).await?

@@ -352,6 +352,8 @@ kit_contract::message! {
         content: kit_contract::Base64,
         /// Signatures on the content.
         signatures: Vec<super::StaffSignature>,
+        /// Branch or team of the person, for the records of colleagues; no right follows from it.
+        unit: kit_contract::Code,
     }
     /// One recorded step of an emergency access.
     pub struct StaffEmergencyStep {

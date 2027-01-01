@@ -13,7 +13,7 @@ use serde_json::json;
 use crate::disputes::{Dispute, keep_dispute, locked_dispute, tell_dispute};
 use crate::module::{CardModule, clean, connector, transaction};
 use crate::ports::{BookKind, Booked, Booking, Filing, Said};
-use crate::queries::{DisputeByRef, DueDisputes};
+use crate::queries::{DisputeByRef, DisputedClearing, DueDisputes};
 use crate::reversal::amount_of;
 use crate::store::{Fault, Once, Row, message, not_found};
 use crate::{HandleDisputeChangeRequest, HandleDisputeChangeResponse, op};
@@ -145,6 +145,20 @@ impl CardModule {
         .await
     }
 
+    /// The cleared payment that is disputed, by its reference at the processor.
+    async fn clearing_of(&self, ctx: &mut Context, d: &Dispute) -> Result<Option<String>, Fault> {
+        let (card, movement) = (d.card_id.clone(), d.movement_id.clone());
+        let connector = d.connector.clone();
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
+            let which = (card.clone(), movement.clone(), connector.clone());
+            Box::pin(async move {
+                let which = (which.0.as_str(), which.1.as_str(), which.2.as_str());
+                Ok(tx.optional::<DisputedClearing>(which).await?.map(|f| f.0))
+            })
+        })
+        .await
+    }
+
     async fn file(&self, ctx: &mut Context, id: &str) -> Result<(), Fault> {
         let (row, d) = self.dispute_now(ctx, id).await?;
         if !d.unsent {
@@ -161,13 +175,15 @@ impl CardModule {
                 return Ok(());
             }
         } else if d.state == "raised" {
-            let Some(card_ref) = row.processor_ref else {
+            let clearing = self.clearing_of(ctx, &d).await?;
+            let (Some(card_ref), Some(clearing)) = (row.processor_ref, clearing) else {
                 return Ok(());
             };
             let filing = Filing {
                 key: d.id.clone(),
                 card_ref,
-                movement: d.movement_id.clone(),
+                clearing,
+                amount: amount_of(&d.currency, d.amount_minor)?,
                 reason: d.reason.clone(),
                 answers: d.answers.clone(),
                 evidence: d.evidence.clone(),
@@ -176,7 +192,10 @@ impl CardModule {
                 Said::Done(filed) => {
                     "with_processor".clone_into(&mut next.state);
                     next.reference = Some(filed.reference);
-                    next.deadline_ms = Some(filed.deadline.unix_millis());
+                    next.deadline_ms = filed.deadline.map(kit_ids::Instant::unix_millis);
+                    if !filed.complete {
+                        self.parts.alerts.raise("card.evidenceByHand", &d.card_id);
+                    }
                 }
                 Said::Refused => self.parts.alerts.raise("card.disputeRefused", &d.card_id),
                 Said::Unconfirmed => return Ok(()),

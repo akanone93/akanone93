@@ -38,14 +38,15 @@ mod shifts;
 mod status;
 mod supervision;
 mod termination;
+mod uses;
 mod values;
 
 pub use interface::*;
 pub use menu::RecentService;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Notice, Outside, PayOut,
-    PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered,
+    Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Look, Notice, Outside,
+    PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered,
 };
 pub use values::{Class, Narrowing, Supervision, Values};
 

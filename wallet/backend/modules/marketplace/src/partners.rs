@@ -14,9 +14,9 @@ use crate::module::{one_row, read_answer, two_staff};
 use crate::once::Once;
 use crate::ports::Organisation;
 use crate::queries::{
-    ActivatePartner, ApprovePartner, BeginEnd, CheckPartner, EndPartner, InsertPartner,
-    ListPartners, LockPartner, PartnerApps, PartnerOwner, PartnerRecord, PutContacts,
-    RetirePartner, RetirePartnerRolling, ReviewPartner,
+    ActivatePartner, AddReview, ApprovePartner, BeginEnd, CheckPartner, CloseReview, EndPartner,
+    InsertPartner, ListPartners, LockPartner, PartnerApps, PartnerOwner, PartnerRecord,
+    PutContacts, RetirePartner, RetirePartnerRolling, ReviewPartner, WaitingReviews,
 };
 use crate::standing::{removed, status_changed};
 use crate::{
@@ -145,21 +145,50 @@ impl MarketModule {
         .await
     }
 
-    /// Puts the application into the queue `partner_review` (`MKT-002`).
+    /// Leaves the application for the queue `partner_review` (`MKT-002`).
     async fn to_review(&self, tx: &mut Tx<'_>, id: &str, party: PartyId) -> Result<(), Fault> {
-        let text = |t: &str| Code::parse(t).map_err(|_| Fault::Damaged("queue item"));
-        let item = QueueItem {
-            id: text(&format!("partner_review:{id}"))?,
-            kind: QueueKind::PartnerReview,
-            subject_id: EntityRef::parse(id).map_err(|_| Fault::Damaged("partner"))?,
-            party_id: Some(party),
-            priority: QueuePriority::Normal,
-            deadline_at: None,
-            reason_code: text("application")?,
-        };
-        self.company.queue(tx, &item).await?;
+        tx.run::<AddReview>((id, &party.to_string())).await?;
         tx.run::<CheckPartner>((id,)).await?;
         Ok(())
+    }
+
+    /// Puts what waits into the queue of staff, at most 100 in one run, and says how many it
+    /// took. What the queue does not take stays and is offered again.
+    ///
+    /// # Errors
+    /// Those of the database.
+    pub async fn queue_reviews(&self, ctx: &mut Context) -> Result<usize, Fault> {
+        let waiting = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<WaitingReviews>((100,)).await?) })
+            })
+            .await?;
+        let mut taken = 0_usize;
+        for (id, party) in waiting {
+            self.boundaries.step_boundary(Boundary::new(
+                "market.queueReviews",
+                "put",
+                Moment::BeforeSending,
+            ));
+            if self.company.queue(&item(&id, &party)?).await.is_err() {
+                continue;
+            }
+            self.boundaries.step_boundary(Boundary::new(
+                "market.queueReviews",
+                "close",
+                Moment::BeforeChange,
+            ));
+            ctx.transaction_boxed(Cause::job("market.queueReviews"), |tx| {
+                let id = &id;
+                Box::pin(async move {
+                    tx.run::<CloseReview>((id,)).await?;
+                    Ok::<_, Fault>(())
+                })
+            })
+            .await?;
+            taken = taken.saturating_add(1);
+        }
+        Ok(taken)
     }
 
     pub(crate) async fn decide(
@@ -467,4 +496,17 @@ impl MarketModule {
             _ => Err(Fault::not_found()),
         }
     }
+}
+
+fn item(id: &str, party: &str) -> Result<QueueItem, Fault> {
+    let text = |t: &str| Code::parse(t).map_err(|_| Fault::Damaged("queue item"));
+    Ok(QueueItem {
+        id: text(&format!("partner_review:{id}"))?,
+        kind: QueueKind::PartnerReview,
+        subject_id: EntityRef::parse(id).map_err(|_| Fault::Damaged("partner"))?,
+        party_id: Some(PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?),
+        priority: QueuePriority::Normal,
+        deadline_at: None,
+        reason_code: text("application")?,
+    })
 }

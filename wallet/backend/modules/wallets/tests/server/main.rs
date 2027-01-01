@@ -23,6 +23,7 @@ mod money;
 mod numbers;
 mod opening;
 mod pack;
+mod passes;
 mod provider;
 mod replacement;
 mod rules;

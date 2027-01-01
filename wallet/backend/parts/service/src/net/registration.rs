@@ -3,15 +3,17 @@
 
 //! What only the registration of a customer asks of `parties`, `risk` and `messages`.
 
+use kit_contract::Wire as _;
 use kit_contract::{UuidText, Value};
+use kit_ids::Instant;
 use kit_program::ask::NotDone;
 use serde_json::json;
 
 use configuration::terms::Version;
 
 use super::{
-    CREATE_PARTY, FIND_BY_VALUE, GIVE_CONSENT, Net, SCREEN, SEND, SET_LEVEL, SET_STATUS, text,
-    unread,
+    BLOCK_ACCESS, CONFIRM_CLOSED, CREATE_PARTY, FIND_BY_VALUE, GIVE_CONSENT, Net, SCREEN, SEND,
+    SET_LEVEL, SET_STATUS, keyed, text, unread,
 };
 
 /// The reason that stands with every change of a registration.
@@ -133,6 +135,46 @@ impl Net {
         self.act(SET_STATUS, key, active(party)).await.map(|_| ())
     }
 
+    /// Ends the relationship with a party. Again it changes nothing.
+    pub(crate) async fn end_relationship(
+        &self,
+        key: [u8; 16],
+        party: &str,
+        reason: &str,
+    ) -> Result<(), NotDone> {
+        let body = json!({"partyId": party, "state": "PARTY_STATE_CLOSED", "reasonCode": reason});
+        let done = self.act(SET_STATUS, &keyed(key)?, body).await;
+        done.map(drop)
+    }
+
+    /// Ends all access of a person; with `until` the trusted phones may read up to then.
+    pub(crate) async fn end_access(
+        &self,
+        key: [u8; 16],
+        party: &str,
+        reason: &str,
+        until: Option<Instant>,
+    ) -> Result<(), NotDone> {
+        let mut body = json!({"partyId": party, "reasonCode": reason});
+        if let (Some(until), Some(fields)) = (until, body.as_object_mut()) {
+            fields.insert("readUntil".to_owned(), until.write());
+        }
+        let answer = self.act(BLOCK_ACCESS, &keyed(key)?, body).await?;
+        answer.get("access").map(drop).ok_or_else(unread)
+    }
+
+    /// Reports to the module of the data that the relationship is over, so that deletion
+    /// begins.
+    pub(crate) async fn relationship_closed(
+        &self,
+        key: [u8; 16],
+        party: &str,
+    ) -> Result<(), NotDone> {
+        let body = json!({"partyId": party});
+        let done = self.act(CONFIRM_CLOSED, &keyed(key)?, body).await;
+        done.map(drop)
+    }
+
     /// Sets a level, such as `level1`.
     pub(crate) async fn set_level(
         &self,
@@ -170,8 +212,6 @@ impl Net {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
-
-    use kit_contract::Wire as _;
 
     use super::*;
 

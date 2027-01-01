@@ -290,7 +290,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | `CRD-010` | When a customer requests a card, the module **MUST** check the product, the level of the party, the funding source and the number of live cards against `card.maxPerPerson`, and **MUST** refuse with `WLT-1901` or `WLT-1902` as fits. | U, I | Medium | WIP |
 | `CRD-011` | The name on a card **MUST** be formed from the verified name read with `party.Get`, in Latin letters, at most 21 characters. If the full name is longer or not Latin, then the module **MUST** offer the permitted shortened or transliterated forms; a free name **MUST** be refused with `WLT-1903`. | U, E | High | WIP |
-| `CRD-012` | A physical card **MUST** be delivered to a verified address or a branch of the institution; another place **MUST** be refused with `WLT-1904`. | U, S | High | WIP |
+| `CRD-012` | A physical card **MUST** be delivered to a verified address or a branch of the institution; another place **MUST** be refused with `WLT-1904`. The branches that give out cards stand in `card.branches`. | U, S | High | WIP |
 | `CRD-013` | Where a fee applies, the module **MUST** quote it with `movement.Quote` as type `fee` with `service_step` and show it before approval. It **MUST** move the card to `approved` when the fee is reserved, have it booked when the processor has accepted the card, and end the reservation when the card is `cancelled` before that. | I, E | High | WIP |
 | `CRD-014` | When a card request is repeated with the same key, the module **MUST** return the first card and **MUST NOT** issue a second one; the call to `card_processor.IssueCard` **MUST** carry the card ID as its unique key. | I, F | High | WIP |
 | `CRD-015` | When a virtual card is `approved`, the module **MUST** make it `active` at once and publish `card.issued` and `card.activated`. | E | Medium | WIP |
@@ -469,6 +469,7 @@ Staff operations carry the permission of §10.
 | `card.secureSessionLifetime` | 60 s | 30–120 s | Installation | Restart |
 | `card.singleUseLifetime` | 24 h | 1 h–7 d | Product | Four-eyes |
 | `card.limitDefaults` | per product | not above the country pack | Product, Customer | Four-eyes |
+| `card.branches` | none | codes of branches, up to 1,000 | Institution | Four-eyes |
 | `card.delayedCategories` | gambling | any list, not less than the country pack | Country, Institution | Four-eyes |
 | `card.categoryUnlockDelay` | 24 h | country minimum – 72 h | Country, Institution | Four-eyes |
 | `card.temporaryMaxDuration` | 30 d | 1–90 d | Institution | Live |
@@ -563,6 +564,9 @@ Card search and detail with block and release, authorisations and debts, process
 | A late clearing is always booked and becomes a debt | The scheme obliges the issuer to pay | — |
 | Provisional credit is taken back by an ordinary `card_payment` movement | Only delivered movement types are used | New movement type in `movement` |
 | SMS alone is never a default for online approval | SIM takeover | `card.onlineFallback` with the country pack |
+| The documents of a dispute do not travel with it: staff are told (`card.evidenceByHand`) and hand them in at the processor | The documents lie in the store of files, which `service` does not read | `CRD-072` |
+| What is set at the processor is sent under a new key each time; only what makes something new (a card, a dispute, an answer to an approval) keeps its key | The first answer to an old key would stand for a state that was changed since | `CRD-014` |
+| The processor knows a holder by a keyed hash of the party, made for it alone | No other system outside can join what two of them know | — |
 | A repeat of a request or replacement goes on with the same card; its answer is kept after the steps at the processor | A repeat never makes a second card, also after a stop | `CRD-014` |
 | A yes that is not written in time is reversed and never sent, unless a repeat of the call was already told yes | A late approval must not exist on one side only | `CRD-042` |
 | A reversal of an unknown authorisation is refused, so that the processor sends it again | Nothing is released on a guess | `CRD-044` |

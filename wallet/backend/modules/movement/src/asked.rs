@@ -51,6 +51,7 @@ pub(crate) fn claim_content(
 ) -> Result<(String, MovementContent), Fault> {
     let amount = stored.movement.received;
     let payment = Payment {
+        whom: None,
         act: "payment_claim",
         quote: &stored.movement.movement_id.to_string(),
         until: &until.to_string(),
@@ -245,7 +246,16 @@ impl Engine {
         let found = tx.optional::<FindQuote>((row(quote.to_bytes()),)).await?;
         let found = found.ok_or(Fault::Damaged("quote"))?;
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
+        let owner = stored.party.to_string();
+        let payer = match stored.helper {
+            Some(_) => {
+                let facts = self.parts.directory.wallet(tx, stored.source).await?;
+                Some(facts.ok_or(MovementError::SourceNotUsable)?.name)
+            }
+            None => None,
+        };
         let payment = Payment {
+            whom: payer.as_deref().map(|name| (owner.as_str(), name)),
             exchange: stored.exchange_shown(),
             act: act(movement.movement_type.as_str()),
             quote: &quote.to_string(),

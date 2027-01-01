@@ -234,6 +234,9 @@ ops.DecideItem	wallet.SetRestriction
 ops.DecideItem	ledger.PlaceHold
 # ops.PrepareAction: ports.rs prepare_change
 ops.PrepareAction	staff.PrepareChange
+# ops.PrepareAction: peers.rs end_change: the change of an earlier action that is stale
+ops.PrepareAction	staff.ObjectChange
+ops.PrepareAction	staff.WithdrawChange
 # ops.PrepareAction: peers.rs act: an action of class 0 or 1 of sensitive.rs
 ops.PrepareAction	card.Block
 ops.PrepareAction	card.Cancel

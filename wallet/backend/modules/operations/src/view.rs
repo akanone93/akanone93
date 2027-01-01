@@ -81,7 +81,17 @@ impl<P: Peers> OpsModule<P> {
 
     /// The role under which the person works; without one, nothing of a customer is done.
     pub(crate) async fn role(&self, principal: &Principal, person: StaffId) -> Result<Code, Fault> {
-        let role = self.peers.role_of(principal, person).await?;
+        self.role_among(principal, person, &[]).await
+    }
+
+    /// The same for work that only these roles do.
+    pub(crate) async fn role_among(
+        &self,
+        principal: &Principal,
+        person: StaffId,
+        wanted: &[&str],
+    ) -> Result<Code, Fault> {
+        let role = self.peers.role_of(principal, person, wanted).await?;
         role.ok_or(Fault::General(GeneralError::NotAllowed))
     }
 

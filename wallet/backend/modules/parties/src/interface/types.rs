@@ -136,6 +136,8 @@ kit_contract::codes! {
         SuperAgentOf = "PARTY_RELATION_KIND_SUPER_AGENT_OF", "super_agent_of";
         /// Trusted person of.
         TrustedPersonOf = "PARTY_RELATION_KIND_TRUSTED_PERSON_OF", "trusted_person_of";
+        /// An adult who acts for another adult until a chosen end.
+        HelperOf = "PARTY_RELATION_KIND_HELPER_OF", "helper_of";
     }
     /// State of a relation.
     pub enum PartyRelationState {
@@ -487,8 +489,17 @@ kit_contract::message! {
         /// Time.
         at: kit_ids::Instant,
     }
+    /// What an adult who acts for another adult may pay (PTY-121).
+    pub struct PartyHelp {
+        /// Largest sum of a calendar month. Without it nothing is paid.
+        most: Option<kit_money::Money>,
+        /// Payees that the owner has named: a saved payee, a merchant or a party.
+        payees: Vec<kit_contract::EntityRef>,
+    }
     /// A relation between two parties or a party and an outlet.
     pub struct PartyRelation {
+        /// What a helper may pay; absent for every other kind.
+        help: Option<super::PartyHelp>,
         /// The relation.
         relation_id: kit_ids::RelationId,
         /// Kind.
@@ -909,6 +920,8 @@ kit_contract::message! {
         evidence: Vec<kit_contract::PersonalText>,
         /// Reason; staff must give one.
         reason_code: Option<kit_contract::Code>,
+        /// What a helper may pay; refused for every other kind.
+        help: Option<super::PartyHelp>,
     }
     /// Answer of `AddRelation`.
     pub struct AddRelationResponse {
@@ -974,6 +987,8 @@ kit_contract::message! {
         relation_id: kit_ids::RelationId,
         /// Until when the relation holds.
         valid_to: Option<kit_ids::Instant>,
+        /// What a helper may pay; absent for every other kind.
+        help: Option<super::PartyHelp>,
     }
     /// Request of `SetOwnership`.
     pub struct SetOwnershipRequest {

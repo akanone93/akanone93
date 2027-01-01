@@ -57,6 +57,8 @@ impl Movement {
     pub const PERMIT_REFUSED: Self = Self(Registered::plain(Code::registered(1120, "PERMIT_REFUSED")));
     /// `WLT-1121` `MANDATE_NOT_VALID`.
     pub const MANDATE_NOT_VALID: Self = Self(Registered::plain(Code::registered(1121, "MANDATE_NOT_VALID")));
+    /// `WLT-1122` `NOT_FOR_HELPER`.
+    pub const NOT_FOR_HELPER: Self = Self(Registered::plain(Code::registered(1122, "NOT_FOR_HELPER")));
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -79,6 +81,7 @@ impl Movement {
         Code::registered(1119, "EVIDENCE_MISSING"),
         Code::registered(1120, "PERMIT_REFUSED"),
         Code::registered(1121, "MANDATE_NOT_VALID"),
+        Code::registered(1122, "NOT_FOR_HELPER"),
     ];
 
     /// The code without its values.

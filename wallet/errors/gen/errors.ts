@@ -207,6 +207,7 @@ export const walletErrorCodes = {
     EVIDENCE_MISSING: 'WLT-1119',
     PERMIT_REFUSED: 'WLT-1120',
     MANDATE_NOT_VALID: 'WLT-1121',
+    NOT_FOR_HELPER: 'WLT-1122',
   },
   pricing_limits: {
     LIMIT_PER_PAYMENT: 'WLT-1200',
@@ -864,6 +865,7 @@ export const walletErrors: ReadonlyMap<WalletErrorCode, WalletErrorEntry> = new 
   ['WLT-1119', { module: 'movement', reason: 'EVIDENCE_MISSING', fallback: null }],
   ['WLT-1120', { module: 'movement', reason: 'PERMIT_REFUSED', fallback: 'This payment could not be sent. Nothing was charged. Contact the bank and give the reference' }],
   ['WLT-1121', { module: 'movement', reason: 'MANDATE_NOT_VALID', fallback: 'This standing order is no longer valid. Set it up again' }],
+  ['WLT-1122', { module: 'movement', reason: 'NOT_FOR_HELPER', fallback: 'This payment is not part of what you may do for this person' }],
   ['WLT-1200', { module: 'pricing-limits', reason: 'LIMIT_PER_PAYMENT', fallback: null }],
   ['WLT-1201', { module: 'pricing-limits', reason: 'LIMIT_PERIOD_AMOUNT', fallback: null }],
   ['WLT-1202', { module: 'pricing-limits', reason: 'LIMIT_PERIOD_COUNT', fallback: null }],
