@@ -526,7 +526,7 @@ Server calls of partners carry the partner signature of `MKT-121`; `none` means 
 | `market.referralMinAmount` | country value | above zero | Country, Institution | Four-eyes |
 | `market.referralWindow` | 30 d | 7–180 d | Institution | Four-eyes |
 | `market.endRefundDays` | 60 d | 14–180 d | Country, Institution | Four-eyes |
-| `market.paidPlacesMax` | 1 | 0–3, for each list; 0 switches paid places off | Institution | Live |
+| `market.paidPlacesMax` | 0 | 0–3, for each list; 0 switches paid places off | Institution | Live |
 | `market.rankingRule` | listed | each of `newest` and `youngest` at most once | Institution | Dated |
 
 ## 10. Permissions

@@ -8,6 +8,8 @@ agent.AddOutlet	party.AddRelation
 agent.Apply	party.AddRelation
 # agent.ApproveContract: ports.rs Outside::relate, for the agent above
 agent.ApproveContract	party.AddRelation
+# agent.ApproveContract: W-0037 A-05: no approval without a screening (AGT-003)
+agent.ApproveContract	risk.Screen
 # agent.BindDevice: ports.rs Outside::open_wallet, the next step of the agent (advance.rs)
 agent.BindDevice	wallet.Open
 # agent.BindDevice: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)

@@ -159,6 +159,7 @@ impl Peers {
             reference: Some(&ask.purchase_id),
             mandate,
             parent: None,
+            own: false,
         };
         let found = self.net.quote(&keyed(key)?, &body).await?;
         let quote = found

@@ -175,6 +175,18 @@
       "condition": null,
       "connectors": [],
       "modules": [
+        "support",
+        "trust"
+      ],
+      "operation": "movement.GetForCase",
+      "purpose": "Type, amount, time, state, both parties and whether the money went back, for a case or a report of fraud; below the pass of a person only a movement of this person, a receiver only once the money has arrived (W-0037)",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
         "trust"
       ],
       "operation": "movement.Cancel",
@@ -339,6 +351,7 @@
     "movement.Get",
     "movement.GetByReference",
     "movement.GetState",
+    "movement.GetForCase",
     "movement.List",
     "movement.Cancel",
     "movement.DecideApproval",

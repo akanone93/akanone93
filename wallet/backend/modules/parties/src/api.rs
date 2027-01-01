@@ -16,22 +16,22 @@ use crate::{
     AddDocumentRequest, AddDocumentResponse, AddRelationRequest, AddRelationResponse,
     CancelDeathRequest, CancelDeathResponse, CancelPhoneChangeRequest, CancelPhoneChangeResponse,
     ChangePhoneRequest, ChangePhoneResponse, CheckRightRequest, CheckRightResponse,
-    ClaimNumberRequest, ClaimNumberResponse, ConfirmNumberRequest, ConfirmNumberResponse,
-    CreateRequest, CreateResponse, DecideDuplicateRequest, DecideDuplicateResponse,
-    DecideNumberClaimRequest, DecideNumberClaimResponse, DeletePrivateRequest,
-    DeletePrivateResponse, EndCareRequest, EndCareResponse, EndRelationRequest,
-    EndRelationResponse, EraseRequest, EraseResponse, ExportRequest, ExportResponse, Fault,
-    FindByValueRequest, FindByValueResponse, GetCareRequest, GetCareResponse,
-    GetExternalAccountRequest, GetExternalAccountResponse, GetHistoryRequest, GetHistoryResponse,
-    GetMaskedRequest, GetMaskedResponse, GetNoteRequest, GetNoteResponse, GetRequest, GetResponse,
-    ListCasesRequest, ListCasesResponse, ListRelationsRequest, ListRelationsResponse,
-    MatchContactsRequest, MatchContactsResponse, MergeRequest, MergeResponse, Parties, PartyApi,
-    PartyError, PartyState, PutExternalAccountRequest, PutExternalAccountResponse,
-    PutNomineeRequest, PutNomineeResponse, PutNoteRequest, PutNoteResponse, ReportDeathRequest,
-    ReportDeathResponse, SearchByNameRequest, SearchByNameResponse, SetCareRequest,
-    SetCareResponse, SetIdentityNumberRequest, SetIdentityNumberResponse, SetLevelRequest,
-    SetLevelResponse, SetOwnershipRequest, SetOwnershipResponse, SetStatusRequest,
-    SetStatusResponse, UpdateRequest, UpdateResponse, op,
+    ClaimNumberRequest, ClaimNumberResponse, CompareNameRequest, CompareNameResponse,
+    ConfirmNumberRequest, ConfirmNumberResponse, CreateRequest, CreateResponse,
+    DecideDuplicateRequest, DecideDuplicateResponse, DecideNumberClaimRequest,
+    DecideNumberClaimResponse, DeletePrivateRequest, DeletePrivateResponse, EndCareRequest,
+    EndCareResponse, EndRelationRequest, EndRelationResponse, EraseRequest, EraseResponse,
+    ExportRequest, ExportResponse, Fault, FindByValueRequest, FindByValueResponse, GetCareRequest,
+    GetCareResponse, GetExternalAccountRequest, GetExternalAccountResponse, GetHistoryRequest,
+    GetHistoryResponse, GetMaskedRequest, GetMaskedResponse, GetNoteRequest, GetNoteResponse,
+    GetRequest, GetResponse, ListCasesRequest, ListCasesResponse, ListRelationsRequest,
+    ListRelationsResponse, MatchContactsRequest, MatchContactsResponse, MergeRequest,
+    MergeResponse, Parties, PartyApi, PartyError, PartyState, PutExternalAccountRequest,
+    PutExternalAccountResponse, PutNomineeRequest, PutNomineeResponse, PutNoteRequest,
+    PutNoteResponse, ReportDeathRequest, ReportDeathResponse, SearchByNameRequest,
+    SearchByNameResponse, SetCareRequest, SetCareResponse, SetIdentityNumberRequest,
+    SetIdentityNumberResponse, SetLevelRequest, SetLevelResponse, SetOwnershipRequest,
+    SetOwnershipResponse, SetStatusRequest, SetStatusResponse, UpdateRequest, UpdateResponse, op,
 };
 
 /// How a refusal or failure reaches the caller.
@@ -340,6 +340,7 @@ impl PartyApi for Parties {
         Context:
         get(GetRequest) -> GetResponse = Get, get_in;
         get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked, get_masked_in;
+        compare_name(CompareNameRequest) -> CompareNameResponse = CompareName, compare_name_in;
         get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory, history_in;
         list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations, list_relations_in;
         match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts, match_contacts_in;

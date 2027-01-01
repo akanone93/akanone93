@@ -68,22 +68,28 @@ fn one_time(number: &str, code: &str) -> Value {
 }
 
 /// The acceptance of a text on the screen of a registration, which is its proof.
-fn accepted(party: &str, text: &Version, language: &str, application: &str) -> Value {
-    json!({"partyId": party, "purpose": "CONSENT_PURPOSE_TERMS", "textId": text.text.as_str(),
+fn accepted(
+    (party, purpose): (&str, &str),
+    (text, language): (&Version, &str),
+    application: &str,
+) -> Value {
+    let purpose = format!("CONSENT_PURPOSE_{}", purpose.to_ascii_uppercase());
+    json!({"partyId": party, "purpose": purpose, "textId": text.text.as_str(),
         "textVersion": text.version.as_str(), "language": language,
         "method": "CONSENT_METHOD_TICK", "proofRef": application, "scope": []})
 }
 
 impl Net {
-    /// Records that these terms were accepted in a registration.
-    pub(crate) async fn accept_terms(
+    /// Records that this text was accepted in a registration, for its one purpose.
+    pub(crate) async fn accept(
         &self,
         key: &UuidText,
         party: &str,
-        (text, language): (&Version, &str),
+        purpose: &str,
+        shown: (&Version, &str),
         application: &str,
     ) -> Result<(), NotDone> {
-        let body = accepted(party, text, language, application);
+        let body = accepted((party, purpose), shown, application);
         self.act(GIVE_CONSENT, key, body).await.map(|_| ())
     }
 
@@ -189,8 +195,10 @@ mod tests {
             languages: ["en".to_owned()].into(),
         };
         let application = "app_01jv000000e00800000000000a";
-        let given = accepted(party, &text, "en", application);
-        consent::GiveRequest::accept(given).unwrap();
+        for purpose in ["terms", "biometric_check"] {
+            let given = accepted((party, purpose), (&text, "en"), application);
+            consent::GiveRequest::accept(given).unwrap();
+        }
         risk::ScreenRequest::accept(screening(party)).unwrap();
         ::messages::SendRequest::accept(one_time("+12025550199", "123456")).unwrap();
     }

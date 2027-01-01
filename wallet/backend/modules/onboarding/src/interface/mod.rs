@@ -23,6 +23,8 @@ kit_contract::interface! {
         acts SubmitStep(operations::SUBMIT_STEP) fn submit_step(SubmitStepRequest) -> SubmitStepResponse;
         /// State and next step of an application.
         reads GetApplication(operations::GET_APPLICATION) fn get_application(GetApplicationRequest) -> GetApplicationResponse;
+        /// Whose an application is, its kind and where it stands, for the module that goes on with it.
+        reads GetStanding(operations::GET_STANDING) fn get_standing(GetStandingRequest) -> GetStandingResponse;
         /// State and next step to go on with an application.
         reads Resume(operations::RESUME) fn resume(ResumeRequest) -> ResumeResponse;
         /// Abandons an application.

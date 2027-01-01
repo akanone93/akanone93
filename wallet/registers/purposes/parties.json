@@ -209,6 +209,17 @@
       "condition": null,
       "connectors": [],
       "modules": [
+        "transfers"
+      ],
+      "operation": "party.CompareName",
+      "purpose": "Compare a typed name with the registered one (`TRF-011`, `TRF-012`): the same, nearly the same with the right name, or another one without it",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
         "wallets",
         "movement",
         "consent",
@@ -1107,6 +1118,7 @@
     "party.Create",
     "party.Get",
     "party.GetMasked",
+    "party.CompareName",
     "party.GetHistory",
     "party.FindByValue",
     "party.SearchByName",

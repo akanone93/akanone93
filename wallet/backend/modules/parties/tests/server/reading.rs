@@ -4,7 +4,7 @@
 //! Reading personal data.
 
 use kit_contract::{Caller, Module, Value};
-use parties::{PartyApi, Settings, op};
+use parties::{PartyApi, PartyNameResult, Settings, op};
 
 use crate::world::{World, admitted, request, system, told, write};
 
@@ -170,4 +170,43 @@ async fn staff_reach_their_daily_limit_also_at_the_same_time() {
          AND reason_code = 'call_back' AND fields = '{phone}'",
     );
     assert_eq!(done, "1");
+}
+
+// Verifies: TRF-011 (I, S), TRF-012 (S), PTY-040 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_typed_name_is_compared_and_the_right_one_told_only_when_nearly_known() {
+    let world = World::new().await;
+    let party = with_phone(&world, "Abebe", "+251911000002").await;
+    let compare = |party: &str, name: &str| {
+        Value::from_iter([("partyId", Value::from(party)), ("name", Value::from(name))])
+    };
+    let who = || admitted::<op::CompareName>(Caller::System, Module::Transfers, None).unwrap();
+    for (typed, result, told) in [
+        ("abebe BEKELE", PartyNameResult::Match, None),
+        (
+            "Abebe Bekelle",
+            PartyNameResult::CloseMatch,
+            Some("Abebe Bekele"),
+        ),
+        ("Abebe", PartyNameResult::NoMatch, None),
+        ("Kebede Alemu", PartyNameResult::NoMatch, None),
+    ] {
+        let found = read!(world, compare_name, who(), compare(&party, typed)).unwrap();
+        assert_eq!(found.result, result, "{typed}");
+        let right = found.right_name.as_ref().map(crate::world::text);
+        assert_eq!(right.as_deref(), told, "{typed}");
+    }
+    // Every look at the name is recorded, whatever came out.
+    let seen = "SELECT count(*) FROM party.reading WHERE operation = 'party.CompareName'";
+    assert_eq!(world.sql(seen), "4");
+    for empty in [" . ", "a b c d e f g h i j k l m"] {
+        let refused = read!(world, compare_name, who(), compare(&party, empty)).unwrap_err();
+        assert!(refused.contains("WLT-1301"), "{empty}: {refused}");
+    }
+    let nobody = compare("pty_01jv000000e00800000000000g", "Abebe Bekele");
+    let refused = read!(world, compare_name, who(), nobody).unwrap_err();
+    assert!(refused.contains("WLT-1300"), "{refused}");
+    // No other module and no person compares.
+    assert!(admitted::<op::CompareName>(Caller::System, Module::Payments, None).is_none());
+    assert!(admitted::<op::CompareName>(Caller::Customer, Module::Identity, None).is_none());
 }

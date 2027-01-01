@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use kit_contract::{Code, EntityRef, Module};
 use kit_db::{Database, Tx};
-use kit_ids::{Clock as _, PartyId, Random, SystemClock};
+use kit_ids::{Clock as _, MovementId, PartyId, Random, SystemClock, WalletId};
 use kit_jobs::Step;
 use kit_money::Money;
 use kit_program::ask::OnWork;
@@ -23,12 +23,12 @@ use reach::window::{Asked, Portfolio};
 use reach::{Configuration, GapSettings, LanguageEntry, UssdSettings, WindowSettings};
 use standing::{Chosen, House};
 use trust::{
-    KeepRules, NoticeLimits, ProtectionOrder, Protective, ReportAction, ReportDone, ReportOrder,
-    ReportSettings, StepDone, StepOrder, TrustStep, TrustWarningCode,
+    KeepRules, NoticeLimits, PaymentFacts, ProtectionOrder, Protective, Receiver, ReportAction,
+    ReportDone, ReportOrder, ReportSettings, StepDone, StepOrder, TrustStep, TrustWarningCode,
 };
 
 use crate::around::Around;
-use crate::net::Net;
+use crate::net::{Facts, Net};
 use crate::supporting::{Settled, settings};
 
 /// How many persons one page of a job holds.
@@ -101,9 +101,14 @@ impl trust::ReportPorts for Trusted {
         ready(Some(self.reports))
     }
 
-    /// The case goes to `risk`, and a lost phone to `identity`. Every other step waits and is
-    /// tried again: what is about a payment needs `movement`, which does not answer yet, and
-    /// the end of other sessions needs the session of the report, which is not stored.
+    async fn payment(&self, movement: MovementId) -> Option<Option<PaymentFacts>> {
+        let found = self.net.facts(&movement.to_string()).await.ok()?;
+        Some(found.as_ref().and_then(paid))
+    }
+
+    /// The case goes to `risk`, a lost phone to `identity` and a recall, below the pass of the
+    /// person who reports, to `transfers`. Every other step waits and is tried again; the end
+    /// of other sessions needs the session of the report, which is not stored.
     async fn act(&self, order: &ReportOrder) -> Option<ReportDone> {
         match order.action {
             ReportAction::Case => {
@@ -114,9 +119,41 @@ impl trust::ReportPorts for Trusted {
                 let blocked = self.net.block_phone(order).await;
                 blocked.ok().map(|()| ReportDone::Done)
             }
+            ReportAction::Recall => {
+                let asked = self.net.recall(order).await.ok()?;
+                Some(asked.map_or(ReportDone::Done, ReportDone::NotPossible))
+            }
             _ => None,
         }
     }
+}
+
+/// A payment as a report takes it; nothing for money that no customer has paid.
+fn paid(facts: &Facts) -> Option<PaymentFacts> {
+    let wallet = facts.receiver_ref.as_ref().map(ToString::to_string);
+    let receiver = match (facts.receiver, wallet) {
+        (Some(party), Some(wallet)) => {
+            WalletId::parse(&wallet)
+                .ok()
+                .map(|wallet| Receiver::Inside {
+                    party,
+                    wallet,
+                    person: facts.destination == "WALLET",
+                    first: !facts.paid_before,
+                })
+        }
+        (None, Some(account)) => Some(Receiver::Outside(account)),
+        _ => None,
+    };
+    let completed = facts.state == "COMPLETED";
+    Some(PaymentFacts {
+        payer: facts.payer?,
+        amount: facts.amount,
+        made_at: facts.created_at,
+        completed_at: facts.final_at.filter(|_| completed),
+        returned: facts.returned,
+        receiver,
+    })
 }
 
 impl trust::Ports for Trusted {

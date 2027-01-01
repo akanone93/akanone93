@@ -478,6 +478,7 @@ For example a daughter who pays the bills of her father. The function is off by 
 | `party.Create` | `system` | Create a person or organisation in `prospect` | `none` |
 | `party.Get` | `system`, `customer`, `staff` | Full values of registered fields for a purpose | `session`, `permission+reason` |
 | `party.GetMasked` | `system`, `customer`, `agent`, `merchant`, `business`, `staff` | Masked view | `session`, `permission` |
+| `party.CompareName` | `system` (`transfers`) | Compare a typed name with the registered one (`TRF-011`, `TRF-012`): the same, nearly the same with the right name, or another one without it | `none` |
 | `party.GetHistory` | `staff` | Changes of a field with source, evidence, person and time; old values masked | `permission` |
 | `party.FindByValue`, `party.SearchByName` | `system`, `staff` | Look up by keyed hash | `permission+reason` |
 | `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason`, `four-eyes+reason` for verified data |
@@ -687,7 +688,7 @@ The table is configuration of the release. A module reads no field that is not l
 | `transfer`, `payment` | masked `name_display`; own outside accounts and texts | `payee_confirmation`, `own_records` |
 | `movement` | outside account of the instruction | `instruction` |
 | `card` | `name_display`, `address`, `phone` | `card_issue` |
-| `lending` | name parts, `date_of_birth`, `identity_number`, `address`, `phone` | `credit_application` |
+| `lending` | name parts, `date_of_birth`, `identity_number`, `address`, `phone`, `segment` | `credit_application` |
 | `agent`, `merchant`, `business` | masked `name_display`; for their organisation legal name, registration number, activity code, `address`; own outside accounts and texts | `counterparty`, `agreement`, `own_records` |
 | `savings`, `market`, `insight` | masked `name_display`, `language`, `segment`; own texts | `membership`, `offer`, `own_records` |
 | `support` | masked values; `phone` to call back; own texts; the mark that more care is needed | `support_case`, `own_records`; `more_care` for the mark alone |

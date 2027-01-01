@@ -197,22 +197,26 @@ impl Consents for Peers {
         party: PartyId,
         application: ApplicationId,
         language: Option<&str>,
-        what: &str,
-        terms: bool,
+        purpose: &str,
+        version: &str,
     ) -> Option<()> {
         let known = self.known.now();
-        let text = known.country.terms(&known.house, SystemClock.now())?;
+        let text = (known.country).text(purpose, &known.house, SystemClock.now())?;
         let language = language.filter(|language| text.speaks(language))?;
-        if !terms || text.version.as_str() != what {
+        if text.version.as_str() != version {
             return None;
         }
         let application = application.to_string();
-        let key = step(&["terms", &application, text.text.as_str(), what]).ok()?;
+        let key = step(&[purpose, &application, text.text.as_str(), version]).ok()?;
         let party = party.to_string();
-        let done = self
-            .net
-            .accept_terms(&key, &party, (text, language), &application);
+        let done = (self.net).accept(&key, &party, purpose, (text, language), &application);
         done.await.ok()
+    }
+
+    async fn agreed(&self, party: PartyId, purpose: &str) -> Option<bool> {
+        let (party, purpose) = (party.to_string(), purpose.to_ascii_uppercase());
+        let said = self.net.consented(&party, &purpose, None, &[]);
+        said.await.ok()
     }
 }
 

@@ -185,6 +185,23 @@ pub fn passes_on(via: Module, operation: &str) -> bool {
     listed && (target != Module::Operations || operation == "ops.ListViews")
 }
 
+/// Whether a program hands on this operation of a person, because one of its modules does.
+#[must_use]
+pub fn relays(from: Part, operation: &str) -> bool {
+    from.homed().any(|via| passes_on(via, operation))
+}
+
+/// Whether a program at the edge fetches the signed lists of this owner (proofs.md §2.4): each
+/// one of the sessions that it serves, and `callback` none.
+#[must_use]
+pub fn follows_at_edge(edge: Edge, owner: Module) -> bool {
+    match edge {
+        Edge::Api | Edge::Business => owner == Module::Identity,
+        Edge::Portal => owner == Module::Staff,
+        Edge::Callback | Edge::Ussd => false,
+    }
+}
+
 /// Whether a program of the edge brings calls to a module itself (module map §4).
 #[must_use]
 pub fn edge_reaches(edge: Edge, module: Module) -> bool {
@@ -380,7 +397,7 @@ const NEWS: &[(Module, &[Module])] = &[
     ),
     (Module::Accounts, &[Module::Parties]),
     (Module::Agents, &[Module::Onboarding, Module::Movement]),
-    (Module::Business, &[Module::Parties]),
+    (Module::Business, &[Module::Onboarding, Module::Parties]),
     (Module::Lending, &[Module::Parties, Module::Movement]),
     (Module::Insights, &[Module::Consent, Module::Parties]),
     (

@@ -223,6 +223,9 @@ pub struct QuoteAsk {
     pub amount: Money,
     /// The reference of the network, where the payment answers its request (`TRF-066`).
     pub network_reference: Option<String>,
+    /// Whether the money stays with the customer or goes back to whom it belongs: terms that
+    /// were not accepted never stop it (`CNS-031`).
+    pub own: bool,
 }
 
 /// What `movement` answered.

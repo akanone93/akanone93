@@ -34,6 +34,7 @@ mod events_out;
 mod examples;
 mod exchange;
 mod expected;
+mod facts;
 mod governance;
 mod holders;
 mod interface;
@@ -230,6 +231,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         501,
         "0501_movement_send_window",
         include_str!("../../../migrations/0501_movement_send_window.sql"),
+    ),
+    kit_db::Migration::new(
+        504,
+        "0504_movement_money_missing",
+        include_str!("../../../migrations/0504_movement_money_missing.sql"),
     ),
 ];
 

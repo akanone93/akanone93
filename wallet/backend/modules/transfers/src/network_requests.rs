@@ -123,6 +123,7 @@ impl<O: Outside> TransferModule<O> {
             .await?;
         Ok(Plan {
             ask: QuoteAsk {
+                own: false,
                 movement_type: movement_type.to_owned(),
                 source: source.end,
                 destination: Endpoint {

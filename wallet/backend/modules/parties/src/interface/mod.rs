@@ -21,6 +21,8 @@ kit_contract::interface! {
         reads Get(operations::GET) fn get(GetRequest) -> GetResponse;
         /// A party with values masked by the server.
         reads GetMasked(operations::GET_MASKED) fn get_masked(GetMaskedRequest) -> GetMaskedResponse;
+        /// Whether a typed name is that of a party.
+        reads CompareName(operations::COMPARE_NAME) fn compare_name(CompareNameRequest) -> CompareNameResponse;
         /// Changes of fields, old values masked.
         reads GetHistory(operations::GET_HISTORY) fn get_history(GetHistoryRequest) -> GetHistoryResponse;
         /// Parties that have a value, found by its keyed hash.

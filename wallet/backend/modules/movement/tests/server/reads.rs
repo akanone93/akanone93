@@ -5,14 +5,17 @@
 
 use kit_contract::suite::request;
 use kit_contract::testing::admitted;
-use kit_contract::{Caller, Declared, Halt, Refusal, Token};
+use kit_contract::{
+    Admitted, Call, Caller, Declared, Halt, Hash, Module, Principal, Refusal, Session, Token,
+};
 use kit_errors::GeneralError;
+use kit_ids::{CellId, Instant, MovementId};
 use movement::{
-    CASES, Fault, GetByReferenceRequest, GetRequest, ListRequest, ListResponse, Movement,
-    MovementApi, MovementError, MovementPayer, MovementState, op,
+    CASES, Fault, GetByReferenceRequest, GetForCaseRequest, GetRequest, ListRequest, ListResponse,
+    Movement, MovementApi, MovementError, MovementFacts, MovementPayer, MovementState, op,
 };
 
-use crate::world::{Person, World, key};
+use crate::world::{CELL, Person, World, key};
 
 async fn pair(world: &World) -> (Person, Person) {
     (world.person(50_000).await, world.person(0).await)
@@ -243,4 +246,120 @@ async fn what_a_later_step_builds_is_off() {
     later!(world, off, Caller::Staff,
         cancel Cancel "staff cancel with a reason"
     );
+}
+
+async fn facts(
+    world: &World,
+    by: Module,
+    person: Option<&Person>,
+    movement: MovementId,
+) -> Result<MovementFacts, Fault> {
+    let home = CellId::parse(CELL).unwrap();
+    let mut principal = Principal::module(home, by, by.purposes()[0]).unwrap();
+    if let Some(person) = person {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the test stands for the request layer"
+        )]
+        let session = Session::proven(
+            person.session,
+            person.party,
+            Hash::parse(&"ab".repeat(32)).unwrap(),
+        );
+        principal = principal
+            .for_person(session, Caller::Customer, None)
+            .unwrap();
+    }
+    let deadline = Instant::parse("2030-01-01T00:00:00.000Z").unwrap();
+    let call = Call::new(principal, deadline);
+    let admitted = Admitted::<op::GetForCase>::check(&call).unwrap();
+    let wanted = GetForCaseRequest {
+        movement_id: movement,
+    };
+    let mut ctx = world.context();
+    let answer = world.engine.get_for_case(&mut ctx, &admitted, wanted);
+    answer.await.map(|answer| answer.facts)
+}
+
+fn none(answer: &Result<MovementFacts, Fault>) -> bool {
+    matches!(answer, Err(Fault::General(GeneralError::NotFound)))
+}
+
+// Verifies: SUP-060 (S), MOV-090 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_case_gets_the_facts_of_an_own_payment_and_of_no_other() {
+    let world = World::new().await;
+    let (alice, bob) = pair(&world).await;
+    let carol = world.person(0).await;
+    let first = world.pay(&alice, bob.wallet, 1_000).await.movement_id;
+    world.at("2026-03-10T10:00:00.000Z");
+    let paid = world.pay(&alice, bob.wallet, 2_000).await.movement_id;
+
+    for who in [None, Some(&alice), Some(&bob)] {
+        let found = facts(&world, Module::Support, who, paid).await.unwrap();
+        assert_eq!(found.payer_party_id, Some(alice.party));
+        assert_eq!(found.receiver_party_id, Some(bob.party));
+        assert_eq!(found.amount.minor_units(), 2_000);
+        assert_eq!(found.state, MovementState::Completed);
+        assert!(found.paid_before && !found.returned && !found.money_missing);
+        // Which wallet it was, support has no use for.
+        assert_eq!(found.receiver_ref, None);
+    }
+    let found = facts(&world, Module::Trust, Some(&alice), first).await;
+    let found = found.unwrap();
+    assert!(!found.paid_before, "the first payment to this receiver");
+    let wallet = found.receiver_ref.unwrap().to_string();
+    assert_eq!(wallet, bob.wallet.to_string());
+    // Somebody else's payment and none at all are answered alike.
+    assert!(none(
+        &facts(&world, Module::Support, Some(&carol), paid).await
+    ));
+    let unknown = MovementId::new(&*world.clock, &*world.random);
+    assert!(none(&facts(&world, Module::Support, None, unknown).await));
+}
+
+// Verifies: SUP-071 (F), MOV-090 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn money_is_missing_only_while_a_hold_or_a_booking_still_stands() {
+    let world = World::new().await;
+    let (alice, bob) = pair(&world).await;
+    let quote = world.quote(&alice, bob.wallet, 1_000).await.unwrap();
+    let screen = &world.outside.screen;
+    screen.store(1, std::sync::atomic::Ordering::SeqCst);
+    let refused = world.submit(&alice, &quote, key(1), true).await.unwrap();
+    screen.store(0, std::sync::atomic::Ordering::SeqCst);
+    let of = |who, movement| facts(&world, Module::Support, who, movement);
+    let found = of(Some(&alice), refused.movement_id).await.unwrap();
+    assert_eq!(found.state, MovementState::Refused);
+    assert!(!found.money_missing);
+    // The receiver learns nothing of a payment that never came.
+    assert!(none(&of(Some(&bob), refused.movement_id).await));
+
+    // Sent out, refused by the network, and the hold is free in the same transaction.
+    world
+        .outside
+        .sea
+        .shut
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let sent = world.send_out(&alice, 2_000).await;
+    world.at("2027-05-01T09:00:00.000Z");
+    world.turn_day("2027-05-01").await;
+    world.work().await;
+    assert_eq!(world.state_of(&sent), "failed");
+    let found = of(None, sent.movement_id).await.unwrap();
+    assert_eq!(found.receiver_party_id, None, "the money was to go outside");
+    assert!(!found.money_missing);
+    // The same movement with a hold that nobody has freed.
+    let id = crate::sea::uuid(sent.movement_id);
+    let active =
+        format!("UPDATE ledger.hold SET state = 'active', released = 0 WHERE movement_id = '{id}'");
+    let change = [
+        "BEGIN",
+        "ALTER TABLE ledger.hold DISABLE TRIGGER USER",
+        &active,
+        "COMMIT",
+    ];
+    world.db.psql("postgres", &change).unwrap();
+    let found = of(None, sent.movement_id).await.unwrap();
+    assert!(found.money_missing);
 }

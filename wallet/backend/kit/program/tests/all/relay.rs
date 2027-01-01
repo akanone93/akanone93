@@ -79,7 +79,7 @@ async fn listed() -> TestDb {
 
 // Verifies: ARC-087, PLT-070.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_call_is_handed_on_once_with_its_pass_and_refused_by_the_module_behind() {
+async fn a_call_is_handed_on_with_its_pass_and_the_module_behind_acts_for_the_person() {
     let cell = Cell::new("relay").await;
     let (front, behind) = (
         Part::home(Module::Accounts).unwrap(),
@@ -91,7 +91,7 @@ async fn a_call_is_handed_on_once_with_its_pass_and_refused_by_the_module_behind
     let named = (BEHIND, operations(), None);
     let door = move |_| acts.clone();
     let target = cell.running(&books, behind, persons(&cell, "engine"), named, door);
-    let target = target.await;
+    let behind_it = target.await;
 
     let own = cell
         .authority
@@ -100,7 +100,7 @@ async fn a_call_is_handed_on_once_with_its_pass_and_refused_by_the_module_behind
     let source = Arc::new(FolderSource::new(folder));
     let clock = Arc::new(SystemClock);
     let asking = Asking::new(Module::Accounts, cell.home(front), source, clock);
-    let asking = asking.reaching(Module::Movement, target.address, BEHIND);
+    let asking = asking.reaching(Module::Movement, behind_it.address, BEHIND);
     let relay = Relay::new(Module::Accounts, asking);
     let relay = relay.with(Module::Movement, BEHIND, operations());
     let named = (FRONT, &[][..], Some(Arc::new(relay)));
@@ -131,17 +131,36 @@ async fn a_call_is_handed_on_once_with_its_pass_and_refused_by_the_module_behind
     fresh();
     let good = pass("movement.Quote");
     let (status, answer) = cell.send(&to, sent(&good)).await.unwrap();
-    // Both programs have checked the pass. The one behind takes a person from a program of the
-    // edge only, until question A-15 is answered; its refusal comes back, and nothing acted.
-    assert_eq!(status, 403, "{answer}");
-    assert_eq!(seen.load(Ordering::SeqCst), 0);
-    assert_eq!(books.ask(REFUSED), "1", "it came there and was refused");
+    // Both programs have checked the pass, and the one behind acts for the person (`ARC-087`).
+    // The stand-in counts and then knows nothing.
+    assert_eq!(status, 404, "{answer}");
+    assert_eq!(seen.load(Ordering::SeqCst), 1);
 
     // The service in front changes nothing, so a repeat goes on to the module that acts: only
     // there a pass counts once (`PRF-016`).
     fresh();
-    assert_eq!(cell.send(&to, sent(&good)).await.unwrap().0, 403);
-    assert_eq!(books.ask(REFUSED), "2");
+    assert_eq!(cell.send(&to, sent(&good)).await.unwrap().0, 404);
+    assert_eq!(seen.load(Ordering::SeqCst), 2);
+
+    // At the module behind, a program brings a person only by the table, and never with
+    // signatures of staff.
+    let straight = |from, signed| Sent {
+        from: Part::home(from).unwrap(),
+        signed,
+        ..sent(&good)
+    };
+    fresh();
+    let refused = [
+        straight(Module::Transfers, None),
+        straight(Module::Accounts, Some("a;b;c")),
+    ];
+    for one in refused {
+        assert_eq!(cell.send(&behind_it, one).await.unwrap().0, 403);
+    }
+    let listed = straight(Module::Accounts, None);
+    assert_eq!(cell.send(&behind_it, listed).await.unwrap().0, 404);
+    assert_eq!(seen.load(Ordering::SeqCst), 3);
+    let refused = books.ask(REFUSED);
 
     // A pass for another operation, and one over another content, end in front.
     let other = pass("movement.Get");
@@ -161,8 +180,8 @@ async fn a_call_is_handed_on_once_with_its_pass_and_refused_by_the_module_behind
     };
     let (status, _) = cell.send(&to, bare).await.unwrap();
     assert_eq!(status, 403);
-    assert_eq!(seen.load(Ordering::SeqCst), 0);
-    assert_eq!(books.ask(REFUSED), "2", "none of them was handed on");
+    assert_eq!(seen.load(Ordering::SeqCst), 3);
+    assert_eq!(books.ask(REFUSED), refused, "none of them was handed on");
 }
 
 // Verifies: ARC-087.

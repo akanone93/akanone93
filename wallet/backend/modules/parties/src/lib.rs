@@ -10,6 +10,7 @@
 
 mod api;
 mod care;
+mod comparing;
 mod contacts;
 mod history;
 mod interface;

@@ -21,6 +21,8 @@ onboarding.LinkCustomer	party.AddRelation
 onboarding.LinkCustomer	party.PutExternalAccount
 # onboarding.LinkCustomer: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
 onboarding.LinkCustomer	ledger.OpenAccount
+# onboarding.LinkCustomer: W-0037 A-08: the number of the bank customer (ONB-032)
+onboarding.LinkCustomer	party.SetIdentityNumber
 # onboarding.RequestClosure: ports.rs Leaving::restrict, set
 onboarding.RequestClosure	wallet.SetRestriction
 # onboarding.RequestClosure: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
@@ -40,3 +42,5 @@ onboarding.SubmitStep	consent.Give
 onboarding.SubmitStep	party.AddRelation
 # onboarding.SubmitStep: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
 onboarding.SubmitStep	ledger.OpenAccount
+# onboarding.SubmitStep: W-0037 A-08: the number that the register confirmed (ONB-021)
+onboarding.SubmitStep	party.SetIdentityNumber

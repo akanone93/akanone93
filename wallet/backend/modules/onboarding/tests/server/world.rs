@@ -37,7 +37,7 @@ pub(crate) const OTHER_STAFF: &str = testing::OTHER_STAFF;
 pub(crate) const SECOND_STAFF: &str = "stf_01jv000000e00800000000000k";
 pub(crate) const DEVICE: &str = "dev_01jv000000e00800000000000d";
 pub(crate) const OTHER_DEVICE: &str = "dev_01jv000000e00800000000000e";
-const CELL: &str = "cel_01jv000000e00800000000000c";
+pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 const JPEG: &[u8] = &[0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4];
 
 /// The steps of the journey that the tests run.
@@ -67,6 +67,10 @@ pub(crate) struct State {
     pub(crate) codes: Vec<String>,
     pub(crate) notices: Vec<Notice>,
     pub(crate) parties: BTreeMap<ApplicationId, PartyId>,
+    /// The person gave every consent before this application.
+    pub(crate) agreed_before: bool,
+    /// `consent` does not answer.
+    pub(crate) consent_silent: bool,
     pub(crate) registered: Vec<Identity>,
     pub(crate) holders: BTreeMap<String, PartyId>,
     pub(crate) levels: BTreeMap<PartyId, String>,
@@ -246,11 +250,25 @@ impl Consents for Fake {
         _: PartyId,
         _: ApplicationId,
         _: Option<&str>,
-        what: &str,
-        terms: bool,
+        purpose: &str,
+        version: &str,
     ) -> Option<()> {
-        self.state().consents.push((what.to_owned(), terms));
+        let mut state = self.state();
+        if state.consent_silent {
+            return None;
+        }
+        let given = match purpose {
+            "terms" => (version.to_owned(), true),
+            purpose => (purpose.to_owned(), false),
+        };
+        state.consents.push(given);
         Some(())
+    }
+
+    async fn agreed(&self, _: PartyId, purpose: &str) -> Option<bool> {
+        let state = self.state();
+        let given = state.consents.iter().any(|(what, _)| what == purpose);
+        (!state.consent_silent).then_some(given || state.agreed_before)
     }
 }
 
@@ -467,7 +485,9 @@ pub(crate) fn pack() -> Pack {
         review_fallback_level: "level1".to_owned(),
         languages: owned(&["en"]),
         terms_version: "t1".to_owned(),
-        purposes: owned(&["marketing", "statistics"]),
+        purposes: ["marketing", "statistics", "biometric_check"]
+            .map(|purpose| (purpose.to_owned(), "2".to_owned()))
+            .to_vec(),
         minimum_age: 18,
         minor: Some(MinorRule {
             lowest_age: 12,
@@ -747,7 +767,8 @@ impl World {
     pub(crate) fn data(step: &str, number: &str) -> Option<OnboardingStepData> {
         let value = match step {
             "terms" => serde_json::json!({"terms": {"termsVersion": "t1"}}),
-            "consents" => serde_json::json!({"consents": {"purposes": ["statistics"]}}),
+            "consents" => serde_json::json!({"consents": {
+                "purposes": ["statistics", "biometric_check"], "textVersions": ["2", "2"]}}),
             "personal_data" => serde_json::json!({"person": {
                 "name": {"displayName": "Typed Name"}, "dateOfBirth": "1990-01-01"}}),
             "register" => serde_json::json!({"identity": {"identityNumber": number}}),

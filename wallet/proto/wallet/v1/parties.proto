@@ -48,6 +48,15 @@ service PartyService {
       effect: EFFECT_READS
     };
   }
+  // Whether a typed name is that of a party.
+  rpc CompareName(PartyServiceCompareNameRequest) returns (PartyServiceCompareNameResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Changes of fields, old values masked.
   rpc GetHistory(PartyServiceGetHistoryRequest) returns (PartyServiceGetHistoryResponse) {
     option (declaration) = {
@@ -749,6 +758,18 @@ enum PartyRestrictionSource {
   PARTY_RESTRICTION_SOURCE_COURT_ORDER = 3;
 }
 
+// How a typed name compares with the registered one.
+enum PartyNameResult {
+  // Not given; refused.
+  PARTY_NAME_RESULT_UNSPECIFIED = 0;
+  // The same name.
+  PARTY_NAME_RESULT_MATCH = 1;
+  // Nearly the same.
+  PARTY_NAME_RESULT_CLOSE_MATCH = 2;
+  // Another name.
+  PARTY_NAME_RESULT_NO_MATCH = 3;
+}
+
 // Kind of a value that is looked up.
 enum PartyValueKind {
   // Not given; refused.
@@ -1167,6 +1188,22 @@ message PartyServiceGetMaskedRequest {
 message PartyServiceGetMaskedResponse {
   // The party.
   PartyMasked party = 1;
+}
+
+// Request of CompareName.
+message PartyServiceCompareNameRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // The name as it was typed. Type: personal.
+  string name = 2;
+}
+
+// Answer of CompareName.
+message PartyServiceCompareNameResponse {
+  // How they compare.
+  PartyNameResult result = 1;
+  // The registered name, only for a close match. Type: personal.
+  optional string right_name = 2;
 }
 
 // Request of GetHistory.

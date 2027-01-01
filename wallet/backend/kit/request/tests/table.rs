@@ -329,3 +329,21 @@ fn only_a_program_at_the_edge_says_where_a_request_came_from() {
     // An address in clear text is no hash and goes no further.
     assert!(kit_request::network(&peer("api"), Some("192.0.2.7")).is_err());
 }
+
+/// A list of ended sessions goes to the programs that serve those persons, and to no other.
+// Verifies: IDN-054.
+#[test]
+fn each_edge_fetches_only_the_lists_of_the_sessions_that_it_serves() {
+    for (edge, owner) in [
+        (EdgePart::Api, Some(Module::Identity)),
+        (EdgePart::Business, Some(Module::Identity)),
+        (EdgePart::Portal, Some(Module::Staff)),
+        (EdgePart::Callback, None),
+        (EdgePart::Ussd, None),
+    ] {
+        for module in Module::ALL {
+            let follows = kit_request::follows_at_edge(edge, *module);
+            assert_eq!(follows, Some(*module) == owner, "{edge:?} {module:?}");
+        }
+    }
+}

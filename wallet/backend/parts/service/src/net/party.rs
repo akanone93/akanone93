@@ -5,13 +5,14 @@
 
 use kit_contract::Value;
 use kit_contract::Wire as _;
-use kit_program::ask::NotDone;
+use kit_errors::codes::consent::Consent;
+use kit_program::ask::{NotDone, person};
 use serde_json::json;
 
 use super::{
-    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, END_RELATION, FIND_BY_VALUE, GET_ACCOUNT, GET_CARE,
-    GET_MASKED, GET_NOTE, GET_PARTY, GET_RATING, LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT,
-    PUT_NOTE, keyed, step, text, unread,
+    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, COMPARE_NAME, END_RELATION, FIND_BY_VALUE,
+    GET_ACCOUNT, GET_CARE, GET_MASKED, GET_NOTE, GET_PARTY, GET_RATING, LIST_RELATIONS, Net,
+    OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed, step, text, unread,
 };
 
 /// What everybody may see of a party.
@@ -424,6 +425,38 @@ impl Net {
         Ok(own.and_then(|row| text(row, "value")))
     }
 
+    /// How a typed name compares with the registered one of a party.
+    pub(crate) async fn compare_name(&self, party: &str, name: &str) -> Result<Alike, NotDone> {
+        let body = json!({"partyId": party, "name": name});
+        let answer = self.read(COMPARE_NAME, body).await?;
+        let result = text(&answer, "result").ok_or_else(unread)?;
+        match result.as_str() {
+            "PARTY_NAME_RESULT_MATCH" => Ok(Alike::Same),
+            "PARTY_NAME_RESULT_CLOSE_MATCH" => {
+                let right = text(&answer, "rightName").ok_or_else(unread)?;
+                Ok(Alike::Nearly(right))
+            }
+            "PARTY_NAME_RESULT_NO_MATCH" => Ok(Alike::Other),
+            _ => Err(unread()),
+        }
+    }
+
+    /// Nothing that moves money is begun for a person who has not accepted terms whose day has
+    /// passed (`CNS-031`, `WLT-1503`). A plan of a job was agreed earlier and goes on; without
+    /// an answer nothing is begun.
+    pub(crate) async fn may_begin(&self) -> Result<(), NotDone> {
+        let Some(person) = person() else {
+            return Ok(());
+        };
+        if self
+            .consented(&person.to_string(), "TERMS", None, &[])
+            .await?
+        {
+            return Ok(());
+        }
+        Err(NotDone::Refused(Terms::NotAccepted.into()))
+    }
+
     /// Whether the party has consented to this purpose; `purpose` as in `GUARDIAN_CONSENT`.
     pub(crate) async fn consented(
         &self,
@@ -441,6 +474,22 @@ impl Net {
         // `false` is left out of an answer.
         Ok(answer.get("allowed").and_then(Value::as_bool) == Some(true))
     }
+}
+
+kit_contract::module_errors! {
+    /// What `consent` has answered with a no, as its register names it.
+    pub enum Terms(Consent) {
+        /// The day of the new terms has passed.
+        NotAccepted = TERMS_NOT_ACCEPTED, FailedPrecondition, No;
+    }
+}
+
+/// What a comparison of names says.
+pub(crate) enum Alike {
+    Same,
+    /// With the right name.
+    Nearly(String),
+    Other,
 }
 
 /// The most pages that one question reads.

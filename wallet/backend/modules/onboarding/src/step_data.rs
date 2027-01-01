@@ -27,9 +27,18 @@ pub(crate) fn written(pack: &Pack, step: &str, data: &OnboardingStepData) -> Res
             x.write()
         }
         ("consents", D::Consents(x)) => {
-            let known = |p: &kit_contract::Code| pack.purposes.iter().any(|k| k == p.as_str());
-            if !x.purposes.iter().all(known) {
-                return Err(Fault::invalid("purposes"));
+            if x.purposes.len() != x.text_versions.len() {
+                return Err(Fault::invalid("text_versions"));
+            }
+            for (purpose, shown) in x.purposes.iter().zip(&x.text_versions) {
+                let offered = pack
+                    .purposes
+                    .iter()
+                    .find(|(known, _)| known == purpose.as_str());
+                let (_, current) = offered.ok_or(Fault::invalid("purposes"))?;
+                if current != shown.as_str() {
+                    return Err(Fault::invalid("text_versions"));
+                }
             }
             x.write()
         }

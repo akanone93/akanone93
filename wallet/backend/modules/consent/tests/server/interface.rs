@@ -211,16 +211,20 @@ impl Bench for Database {
 /// only, and who else may call `consent.SubmitPart` is not decided (the note says so). Every
 /// sample asks as `consent` for the part of `messages`, so it is refused. The test fails if the
 /// list is no longer exact, in either direction.
-const UNDECIDED: [&str; 11] = [
+const UNDECIDED: [&str; 15] = [
     "a part is delivered: WLT-0005 instead of an answer",
     "the same part again: WLT-0005 instead of an answer",
     "a part of an unknown request: refused with WLT-0005 instead of WLT-1510",
+    "consent.SubmitPart: the module cards: is declared and refused with WLT-0005",
     "consent.SubmitPart: the module consent: is declared and refused with WLT-0005",
     "consent.SubmitPart: the module insights: is declared and refused with WLT-0005",
     "consent.SubmitPart: the module lending: is declared and refused with WLT-0005",
     "consent.SubmitPart: the module marketplace: is declared and refused with WLT-0005",
     "consent.SubmitPart: the module migration: is declared and refused with WLT-0005",
     "consent.SubmitPart: the module onboarding: is declared and refused with WLT-0005",
+    "consent.SubmitPart: the module payments: is declared and refused with WLT-0005",
+    "consent.SubmitPart: the module savings: is declared and refused with WLT-0005",
+    "consent.SubmitPart: the module transfers: is declared and refused with WLT-0005",
     "consent.SubmitPart: the bench reports no effect of an answered change",
     "consent.SubmitPart: two at the same time do not get one answer",
 ];

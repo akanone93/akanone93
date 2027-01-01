@@ -13,8 +13,8 @@ use kit_db::{Cause, Context, DbError, Owner};
 use kit_events::News;
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{
-    CalendarDate, CaseId, FraudReportId, Instant, MovementId, PartnerId, PartyId, QuoteId,
-    RelationId,
+    ApplicationId, CalendarDate, CaseId, FraudReportId, Instant, MovementId, PartnerId, PartyId,
+    QuoteId, RelationId,
 };
 use kit_money::Money;
 use kit_program::ask::OnWork;
@@ -256,28 +256,42 @@ fn completed(fact: Fact<'_>) -> Option<bool> {
 }
 
 /// The access of a user ends with the relation to the company (business.md §3.2), and a company
-/// whose organisation is restricted orders nothing until it is so no longer (§3.1).
+/// whose organisation is restricted orders nothing until it is so no longer (§3.1). A company
+/// that has finished its registration gets its account (`BUS-001`).
 pub(crate) fn to_business(module: Arc<Live<business::BusinessModule>>) -> Arc<dyn Inbox> {
-    taker(business::Storage, move |ctx, fact| {
-        let module = module.now();
-        Box::pin(async move {
-            match fact.name {
-                "party.relationEnded" => {
-                    let relation: RelationId = fact.id("relationId")?;
-                    module.relation_ended(ctx, relation).await.ok()
+    asking(
+        business::Storage,
+        "business.ListAccounts",
+        move |ctx, fact| {
+            let module = module.now();
+            Box::pin(async move {
+                match fact.name {
+                    "onboarding.completed" => {
+                        if fact.word("kind") != Some("ONBOARDING_KIND_BUSINESS") {
+                            return Some(());
+                        }
+                        let application: ApplicationId = fact.id("applicationId")?;
+                        let (application, party) = (application.to_string(), fact.id("partyId")?);
+                        let done = module.company_onboarded(ctx, &application, party).await;
+                        done.ok()
+                    }
+                    "party.relationEnded" => {
+                        let relation: RelationId = fact.id("relationId")?;
+                        module.relation_ended(ctx, relation).await.ok()
+                    }
+                    "party.statusChanged" => {
+                        let (Some(party), state) = fact.state()? else {
+                            return Some(());
+                        };
+                        // Only the state `active` ends the restriction; an unknown one begins it.
+                        let restricted = state != "active";
+                        module.party_restricted(ctx, party, restricted).await.ok()
+                    }
+                    _ => Some(()),
                 }
-                "party.statusChanged" => {
-                    let (Some(party), state) = fact.state()? else {
-                        return Some(());
-                    };
-                    // Only the state `active` ends the restriction; an unknown one begins it.
-                    let restricted = state != "active";
-                    module.party_restricted(ctx, party, restricted).await.ok()
-                }
-                _ => Some(()),
-            }
-        })
-    })
+            })
+        },
+    )
 }
 
 /// The end of the consent or of the person deletes the results (insights.md §3).

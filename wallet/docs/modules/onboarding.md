@@ -303,6 +303,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `onboarding.Start` | `customer` | Start or resume a new application | `none` |
 | `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none` for `customer`, `session` for `agent`, `permission` |
 | `onboarding.GetApplication`, `Resume` | `customer`, `agent`, `staff` | State and next step | `session`, `permission` |
+| `onboarding.GetStanding` | `system` (`agents`, `merchants`, `business`) | Whose an application is, its kind and its state; of an organisation also who acts for it and its proven owners. Each module learns only of its own kind (W-0037) | `none` |
 | `onboarding.CancelApplication` | `customer` | Set `abandoned` | `session` |
 | `onboarding.LinkCustomer` | `customer`, `staff` | Link an existing bank customer | `none`, `four-eyes+reason` |
 | `onboarding.StartUpgrade` | `customer` | Raise the level | `session` |
@@ -343,7 +344,7 @@ Before sign-in, a token bound to the application and device, issued after the ph
 | `WLT-1453` | `CODE_LIMIT` | Too many codes | No more codes today. Try again at the time shown |
 | `WLT-1454` | `STEP_ORDER` | A step before its predecessor | Please finish the earlier step first |
 | `WLT-1455` | `CHECK_LIMIT` | Too many identity checks today | Try again tomorrow or visit a branch |
-| `WLT-1456` | `REMOTE_CHECK_NOT_POSSIBLE` | Device below `AL2` | This phone cannot be used for the check. An agent or branch can help |
+| `WLT-1456` | `REMOTE_CHECK_NOT_POSSIBLE` | Device below `AL2`, or a face without the consent `biometric_check` | This phone cannot be used for the check. An agent or branch can help |
 | `WLT-1457` | `IMAGE_NOT_USABLE` | Upload failed or image unreadable | The picture could not be used. Take it again |
 | `WLT-1458` | `SIGN_IN_INSTEAD` | A relationship already exists | A registration cannot be completed. Sign in or recover access |
 | `WLT-1459` | `LINK_NOT_POSSIBLE` | Bank data ambiguous or wrong | The account could not be linked automatically. Visit a branch |
@@ -442,6 +443,8 @@ Review queue `identity_review`, application detail with images, assisted registr
 | Decision | Reason | How to change it |
 |---|---|---|
 | A module that does not answer is named to staff once for each closing, `flow.staffAfter` after the closing began; the closing asks it again in every run | `ONB-081`; a message in each run would bury the others | — |
+| The acceptance of the terms stands with `consent` before the first look-up in a register; where it cannot be recorded, nobody is asked | `CNS-001`, `ONB-042`: whoever asks somebody else about a person rests on the contract with that person ([W-0037](../adr/w-0037-answers-to-the-sheet.md), A-16) | `allowed_to_ask` in `activate.rs` |
+| A picture of a face is neither kept nor checked without the consent `biometric_check` in the version of the text that was shown; without it the answer is `WLT-1456`, and an outlet or a branch helps | `IDN-024`, `CNS-005`: a consent is free only beside another way | The purposes that a registration offers: `OFFERED` in `parts/service/src/journeys.rs` |
 | A duplicate ends as `refused` only after the identity proof | Earlier disclosure would let anyone test who is a customer (`ARC-062`) | — |
 | USSD shows a masked name only after identity number and date of birth both match | A number alone would reveal names to a guesser | Country pack may require a further datum |
 | Obligations are reported through `ClosureParticipant`, declared in a shared crate | The module may not call services that depend on it | Change the module map |

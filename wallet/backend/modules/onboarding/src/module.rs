@@ -18,13 +18,14 @@ use crate::{
     CancelApplicationResponse, CancelClosureRequest, CancelClosureResponse,
     DecideApplicationRequest, DecideApplicationResponse, GetApplicationRequest,
     GetApplicationResponse, GetClosureRequest, GetClosureResponse, GetMeasuresRequest,
-    GetMeasuresResponse, GetRequirementsRequest, GetRequirementsResponse, LinkCustomerRequest,
-    LinkCustomerResponse, ListApplicationsRequest, ListApplicationsResponse, ListClosuresRequest,
-    ListClosuresResponse, ListJourneysRequest, ListJourneysResponse, OnboardingApi,
-    OnboardingError, OpenImageRequest, OpenImageResponse, PutJourneyRequest, PutJourneyResponse,
-    RequestClosureRequest, RequestClosureResponse, ResumeRequest, ResumeResponse,
-    StartAssistedRequest, StartAssistedResponse, StartRequest, StartResponse, StartUpgradeRequest,
-    StartUpgradeResponse, SubmitStepRequest, SubmitStepResponse, op,
+    GetMeasuresResponse, GetRequirementsRequest, GetRequirementsResponse, GetStandingRequest,
+    GetStandingResponse, LinkCustomerRequest, LinkCustomerResponse, ListApplicationsRequest,
+    ListApplicationsResponse, ListClosuresRequest, ListClosuresResponse, ListJourneysRequest,
+    ListJourneysResponse, OnboardingApi, OnboardingError, OpenImageRequest, OpenImageResponse,
+    PutJourneyRequest, PutJourneyResponse, RequestClosureRequest, RequestClosureResponse,
+    ResumeRequest, ResumeResponse, StartAssistedRequest, StartAssistedResponse, StartRequest,
+    StartResponse, StartUpgradeRequest, StartUpgradeResponse, SubmitStepRequest,
+    SubmitStepResponse, op,
 };
 
 /// The module over its database and the modules around it.
@@ -129,6 +130,7 @@ impl<P: Ports> OnboardingApi for OnboardingModule<P> {
     built!(acts start(Start, StartRequest) -> StartResponse = start_application);
     built!(acts submit_step(SubmitStep, SubmitStepRequest) -> SubmitStepResponse = submit);
     built!(reads get_application(GetApplication, GetApplicationRequest) -> GetApplicationResponse = application);
+    built!(reads get_standing(GetStanding, GetStandingRequest) -> GetStandingResponse = standing_of);
     built!(reads resume(Resume, ResumeRequest) -> ResumeResponse = resumed);
     built!(writes cancel_application(CancelApplication, CancelApplicationRequest) -> CancelApplicationResponse = cancel);
     built!(writes start_upgrade(StartUpgrade, StartUpgradeRequest) -> StartUpgradeResponse = upgrade);

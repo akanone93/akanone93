@@ -109,6 +109,15 @@ service MovementService {
       effect: EFFECT_READS
     };
   }
+  // Facts of one movement for a case or a report of fraud; below the pass of a person only an own one.
+  rpc GetForCase(MovementServiceGetForCaseRequest) returns (MovementServiceGetForCaseResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Movements of the caller, for staff by one filter, in pages.
   rpc List(MovementServiceListRequest) returns (MovementServiceListResponse) {
     option (declaration) = {
@@ -1185,6 +1194,53 @@ message MovementServiceGetStateResponse {
   optional MovementStanding standing = 1;
   // Whether a movement can still follow; false once there is one or the quote has ended.
   bool may_follow = 2;
+}
+
+// What a case of support or a report of fraud rests on: no charge, no note and no name.
+message MovementFacts {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Type. Type: code.
+  string movement_type = 2;
+  // State.
+  MovementState state = 3;
+  // Whether the result is known.
+  MovementOutcome outcome = 4;
+  // Amount.
+  Money amount = 5;
+  // Whose money it was; absent for money that came from outside. Type: pty_.
+  optional string payer_party_id = 6;
+  // Who received it; absent for money that went outside. Type: pty_.
+  optional string receiver_party_id = 7;
+  // From where.
+  MovementEndpointKind source_kind = 8;
+  // To where.
+  MovementEndpointKind destination_kind = 9;
+  // When it was stored. Type: instant.
+  string created_at = 10;
+  // When it became final. Type: instant.
+  optional string final_at = 11;
+  // Whether all of it has gone back.
+  bool returned = 12;
+  // Whether the payer had paid this receiver before.
+  bool paid_before = 13;
+  // Wallet or account outside that received it; only for `trust`, whose report has the money
+  // kept. Type: entity.
+  optional string receiver_ref = 14;
+  // Whether it ended without success and money of the payer is still held or booked.
+  bool money_missing = 15;
+}
+
+// Request of GetForCase.
+message MovementServiceGetForCaseRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of GetForCase.
+message MovementServiceGetForCaseResponse {
+  // Its facts.
+  MovementFacts facts = 1;
 }
 
 // Request of List.

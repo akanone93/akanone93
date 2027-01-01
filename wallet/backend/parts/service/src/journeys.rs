@@ -203,6 +203,10 @@ fn law(chosen: &Chosen) -> Result<(Vec<String>, Vec<String>, u16), ConfigFault> 
     Ok((chosen.law_words("levels.used"), registers, least))
 }
 
+/// The purposes that a registration asks for, each where the release holds its text. None of
+/// them is needed for a wallet (`CNS-005`): without the one for the face an outlet helps.
+const OFFERED: [&str; 1] = ["biometric_check"];
+
 impl Country {
     /// Reads the country of a release.
     ///
@@ -237,7 +241,12 @@ impl Country {
     /// The terms in force at this moment, if everybody can read them: a text that lacks a
     /// language of the institution is offered to nobody.
     pub(crate) fn terms(&self, house: &House, now: Instant) -> Option<&Version> {
-        let text = self.texts.on("terms", house.now(now).0)?;
+        self.text("terms", house, now)
+    }
+
+    /// The text in force for this purpose, on the same condition.
+    pub(crate) fn text(&self, purpose: &str, house: &House, now: Instant) -> Option<&Version> {
+        let text = self.texts.on(purpose, house.now(now).0)?;
         let read = self.languages.iter().all(|language| text.speaks(language));
         (read && !self.languages.is_empty()).then_some(text)
     }
@@ -260,8 +269,13 @@ impl Country {
             languages: self.languages.clone(),
             // No request can name an empty version, so that without terms the step stays open.
             terms_version: terms.map_or_default(|text| text.version.as_str().to_owned()),
-            // The step does not say which version of a text was shown, so that none is asked for.
-            purposes: Vec::new(),
+            purposes: OFFERED
+                .iter()
+                .filter_map(|purpose| {
+                    let text = self.text(purpose, house, now)?;
+                    Some(((*purpose).to_owned(), text.version.as_str().to_owned()))
+                })
+                .collect(),
             minimum_age: self.minimum_age,
             // Nobody proves a guardian yet.
             minor: None,

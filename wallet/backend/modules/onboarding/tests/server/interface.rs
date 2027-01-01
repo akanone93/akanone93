@@ -122,6 +122,7 @@ impl Real {
             "PutJourney" => writes!(self, call, request, PutJourney, put_journey),
             "ListJourneys" => acts!(self, call, request, ListJourneys, list_journeys),
             "GetMeasures" => acts!(self, call, request, GetMeasures, get_measures),
+            "GetStanding" => acts!(self, call, request, GetStanding, get_standing),
             _ => Err(Halted::from(
                 Refusal::<OnboardingError>::from(GeneralError::NotFound).pass(),
             )),

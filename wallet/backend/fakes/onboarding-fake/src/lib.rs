@@ -13,6 +13,7 @@ kit_contract::fake! {
         acts Start fn start(StartRequest) -> StartResponse;
         acts SubmitStep fn submit_step(SubmitStepRequest) -> SubmitStepResponse;
         reads GetApplication fn get_application(GetApplicationRequest) -> GetApplicationResponse;
+        reads GetStanding fn get_standing(GetStandingRequest) -> GetStandingResponse;
         reads Resume fn resume(ResumeRequest) -> ResumeResponse;
         writes CancelApplication fn cancel_application(CancelApplicationRequest) -> CancelApplicationResponse;
         acts LinkCustomer fn link_customer(LinkCustomerRequest) -> LinkCustomerResponse;

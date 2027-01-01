@@ -9,14 +9,17 @@ use core::time::Duration;
 use std::sync::Arc;
 
 use kit_contract::{Code, Language};
-use kit_ids::{CalendarDate, Clock as _, PartyId, ServiceNoticeId, SystemClock};
+use kit_ids::{CalendarDate, Clock as _, MovementId, PartyId, ServiceNoticeId, SystemClock};
 use kit_money::Money;
 use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
 use standing::{Chosen, House};
-use support::{Alert, Calendar, Deadline, DisputeSettings, KindRule, Settings, Team, TrickedRule};
+use support::{
+    Alert, Calendar, Deadline, DisputeSettings, DisputedMovement, KindRule, Settings,
+    SystemMovement, Team, TrickedRule,
+};
 
-use crate::net::{Filled, Net, step};
+use crate::net::{Facts, Filled, Net, step};
 
 const DAY: u64 = 86_400;
 const HOUR: u64 = 3_600;
@@ -69,7 +72,112 @@ const fn alarm(alert: &Alert) -> &'static str {
     }
 }
 
+/// The dispute kinds of §15 that fit a type of movement; none for what no person started.
+/// `not_delivered` is opened by the system alone, and the module refuses it from a person.
+fn kinds(movement_type: &str) -> &'static [&'static str] {
+    match movement_type {
+        "p2p_transfer" | "claim_transfer" | "bank_transfer_out" | "instant_out"
+        | "account_transfer" | "remit_out" | "bulk_payment" => &[
+            "not_me",
+            "tricked",
+            "wrong_amount",
+            "twice",
+            "not_received",
+            "failed_but_charged",
+            "wrong_receiver",
+        ],
+        "cash_in" => &["cash_wrong_at_agent", "wrong_amount", "twice"],
+        "cash_out" => &[
+            "not_me",
+            "tricked",
+            "no_cash_from_agent",
+            "cash_wrong_at_agent",
+            "twice",
+            "failed_but_charged",
+        ],
+        "bill_payment" | "airtime_purchase" | "prepaid_purchase" | "partner_payment" => &[
+            "not_me",
+            "tricked",
+            "wrong_amount",
+            "twice",
+            "not_delivered",
+            "failed_but_charged",
+            "wrong_receiver",
+        ],
+        "merchant_payment" | "card_payment" => &[
+            "not_me",
+            "tricked",
+            "wrong_amount",
+            "twice",
+            "failed_but_charged",
+            "goods_or_service",
+            "refund_missing",
+        ],
+        "card_withdrawal" => &["not_me", "atm_no_cash", "twice", "failed_but_charged"],
+        "network_debit" => &["not_me", "wrong_amount", "twice", "failed_but_charged"],
+        "card_topup" | "loan_repayment" | "savings_contribution" => {
+            &["not_me", "wrong_amount", "twice", "failed_but_charged"]
+        }
+        _ => &[],
+    }
+}
+
+/// A payment as the module takes it. Of what the person has told about a lost phone or card,
+/// `movement` knows nothing, so nothing is said of it.
+fn disputed(facts: &Facts, asks: Option<PartyId>) -> Option<DisputedMovement> {
+    let parsed = kinds(&facts.movement_type)
+        .iter()
+        .map(|kind| Code::parse(kind));
+    let other = if asks == facts.payer {
+        facts.receiver
+    } else {
+        facts.payer
+    };
+    Some(DisputedMovement {
+        amount: facts.amount,
+        created_at: facts.created_at,
+        kinds: parsed.collect::<Result<_, _>>().ok()?,
+        other_party: other.filter(|other| Some(*other) != asks),
+        pending: !facts.known,
+        at_agent: matches!(facts.movement_type.as_str(), "cash_in" | "cash_out"),
+        reported_at: None,
+        outside: matches!(facts.destination.as_str(), "EXTERNAL_ACCOUNT" | "PARTNER"),
+    })
+}
+
 impl support::DisputePorts for Settled {
+    /// `movement` answers only for a payment of the person whose pass goes along.
+    async fn disputed_movement(
+        &self,
+        owner: &str,
+        movement: MovementId,
+    ) -> Option<Option<DisputedMovement>> {
+        let found = self.net.facts(&movement.to_string()).await.ok()?;
+        let Some(facts) = found else {
+            return Some(None);
+        };
+        let owner = PartyId::parse(owner).ok()?;
+        if ![facts.payer, facts.receiver].contains(&Some(owner)) {
+            return Some(None);
+        }
+        disputed(&facts, Some(owner)).map(Some)
+    }
+
+    async fn event_movement(&self, movement: MovementId) -> Option<Option<SystemMovement>> {
+        let found = self.net.facts(&movement.to_string()).await.ok()?;
+        let Some((facts, party)) = found.and_then(|facts| {
+            let party = facts.payer?;
+            Some((facts, party))
+        }) else {
+            return Some(None);
+        };
+        Some(Some(SystemMovement {
+            party,
+            movement: disputed(&facts, Some(party))?,
+            unpaid: facts.known && facts.money_missing,
+        }))
+    }
+
     async fn needs_care(&self, party: PartyId) -> Option<bool> {
         self.net.needs_care(&party.to_string()).await.ok()
     }

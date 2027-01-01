@@ -9,6 +9,10 @@
       "only": null
     },
     {
+      "module": "business",
+      "only": null
+    },
+    {
       "module": "operations",
       "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
@@ -18,13 +22,28 @@
     }
   ],
   "module": "onboarding",
-  "operations": [],
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "business",
+        "merchants"
+      ],
+      "operation": "onboarding.GetStanding",
+      "purpose": "Whose an application is, its kind and its state; of an organisation also who acts for it and its proven owners. Each module learns only of its own kind (W-0037)",
+      "readers": []
+    }
+  ],
   "purposes": [
     "onboarding.GetRequirements",
     "onboarding.Start",
     "onboarding.SubmitStep",
     "onboarding.GetApplication",
     "onboarding.Resume",
+    "onboarding.GetStanding",
     "onboarding.CancelApplication",
     "onboarding.LinkCustomer",
     "onboarding.StartUpgrade",

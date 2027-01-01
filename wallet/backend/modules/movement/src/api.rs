@@ -16,12 +16,13 @@ use crate::{
     ApproveOnlineCardRequest, ApproveOnlineCardResponse, ApproveWithPinRequest,
     ApproveWithPinResponse, CancelRequest, CancelResponse, DecideApprovalRequest,
     DecideApprovalResponse, EndMandateRequest, EndMandateResponse, GetByReferenceRequest,
-    GetByReferenceResponse, GetContainerRequest, GetContainerResponse, GetRequest, GetResponse,
-    GetStateRequest, GetStateResponse, ListRequest, ListResponse, MovementApi, MovementError,
-    PutMandateRequest, PutMandateResponse, QuoteRequest, QuoteResponse, ReceivePaymentRequest,
-    ReceivePaymentResponse, ReplayRequest, ReplayResponse, ReportResultRequest,
-    ReportResultResponse, ResolveRequest, ResolveResponse, ReverseRequest, ReverseResponse,
-    SubmitContainerRequest, SubmitContainerResponse, SubmitRequest, SubmitResponse, op,
+    GetByReferenceResponse, GetContainerRequest, GetContainerResponse, GetForCaseRequest,
+    GetForCaseResponse, GetRequest, GetResponse, GetStateRequest, GetStateResponse, ListRequest,
+    ListResponse, MovementApi, MovementError, PutMandateRequest, PutMandateResponse, QuoteRequest,
+    QuoteResponse, ReceivePaymentRequest, ReceivePaymentResponse, ReplayRequest, ReplayResponse,
+    ReportResultRequest, ReportResultResponse, ResolveRequest, ResolveResponse, ReverseRequest,
+    ReverseResponse, SubmitContainerRequest, SubmitContainerResponse, SubmitRequest,
+    SubmitResponse, op,
 };
 
 const LATER: GeneralError = GeneralError::FeatureDisabled;
@@ -242,6 +243,17 @@ impl MovementApi for Engine {
         request: GetStateRequest,
     ) -> Result<GetStateResponse, Refusal<MovementError>> {
         Engine::get_state(self, ctx, admitted, request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn get_for_case(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetForCase>,
+        request: GetForCaseRequest,
+    ) -> Result<GetForCaseResponse, Refusal<MovementError>> {
+        Engine::get_for_case(self, ctx, admitted, request)
             .await
             .map_err(refusal)
     }

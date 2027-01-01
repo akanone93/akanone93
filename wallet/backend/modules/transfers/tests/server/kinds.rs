@@ -213,3 +213,47 @@ async fn a_payment_to_a_bank_without_the_data_of_the_law_is_never_quoted() {
     law(&world, &["any:any:payee.town"]);
     assert!(world.prepare(5, payment(number(2), 500)).await.is_ok());
 }
+
+/// A payment to an account at a bank under this name.
+fn named(name: &str, minor: i64) -> Value {
+    let mut body = payment(account("BANKA"), minor);
+    let all = body.as_object_mut().unwrap();
+    all.insert("name".to_owned(), name.into());
+    body
+}
+
+// Verifies: CNS-031 (S, E).
+#[tokio::test(flavor = "multi_thread")]
+async fn with_open_terms_money_goes_only_between_the_own_accounts() {
+    let world = World::new().await;
+    world.around.state().engine = Engine::TermsOpen;
+    world.around.state().names = Names::Offers;
+    // To another person, and to a bank account whose typed name is not the own one.
+    let other = named("Abeba Bekele", 500);
+    for (key, body) in [(1, payment(number(2), 500)), (2, other)] {
+        let refused = world.prepare(key, body).await;
+        assert_eq!(code(refused), "WLT-1503", "{key}");
+    }
+    assert_eq!(world.count("prepared"), 0);
+
+    // Between the own wallets, and to the account at a bank that carries the own name.
+    world.prepare(3, payment(number(3), 500)).await.unwrap();
+    assert!(world.around.state().asks.last().unwrap().own);
+    let own = world.around.state().people.first().unwrap().name.clone();
+    let mine = named(&own, 700);
+    let paid = world.prepare(4, mine.clone()).await.unwrap();
+    assert!(world.around.state().asks.last().unwrap().own);
+    // A repeat is the same payment and no new question about the name.
+    let asked = |world: &World| {
+        let state = world.around.state();
+        state.calls.iter().filter(|c| **c == "compare_name").count()
+    };
+    let before = asked(&world);
+    let again = world.prepare(4, mine.clone()).await.unwrap();
+    assert_eq!(again.quote.quote_id, paid.quote.quote_id);
+    assert_eq!(asked(&world), before);
+    // Nobody compares the names: then it is not known to be the own account.
+    world.around.state().names = Names::Down;
+    let refused = world.prepare(5, named(&own, 800)).await;
+    assert_eq!(code(refused), "WLT-1503");
+}

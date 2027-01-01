@@ -245,7 +245,7 @@ A pass is valid for 60 s and for the operation it names, with the calls to other
 
 What has ended is what `identity.WatchEnded` names; a part keeps it for 10 min after it was last told, longer than any token lives. An owner publishes more often than every 5 s, also without an entry: a part refuses every person of an owner whose last list is older than that.
 
-**Delivery of lists.** The owner signs a list and keeps its bytes with its number and time in its own database, in one transaction; rows are only added, and those older than 20 min are removed. A list has at most 48 KiB. Each part fetches from a number on, over the connections between the parts, with `identity.WatchEnded` and `staff.WatchLists`, and reads nothing before it has checked the signature, owner, cell and environment. These two calls are taken from every program other than an edge on its certificate alone, without a purpose rule and without a record of success.
+**Delivery of lists.** The owner signs a list and keeps its bytes with its number and time in its own database, in one transaction; rows are only added, and those older than 20 min are removed. A list has at most 48 KiB. Each part fetches from a number on, over the connections between the parts, with `identity.WatchEnded` and `staff.WatchLists`, and reads nothing before it has checked the signature, owner, cell and environment. These two calls are taken on its certificate alone from every program other than an edge, and at the edge from those that serve the persons of the list: `api` and `business` for `identity`, `portal` for `staff` ([W-0037](../adr/w-0037-answers-to-the-sheet.md)), without a purpose rule and without a record of success.
 
 ### 2.5 Confirmation on USSD
 

@@ -6,6 +6,7 @@
 //! field; a field that is missing or unknown makes no answer.
 
 mod connector;
+mod facts;
 mod message;
 mod movement;
 mod party;
@@ -31,9 +32,10 @@ use kit_program::run::StartFault;
 use kit_request::passes_to;
 
 pub(crate) use connector::{Class, Kind, Outward, Said};
+pub(crate) use facts::{Applied, Facts};
 pub(crate) use message::Filled;
 pub(crate) use movement::{End, Look, MandateBody, QuoteBody, Quoted, Standing};
-pub(crate) use party::{Masked, Outside, Text};
+pub(crate) use party::{Alike, Masked, Outside, Text};
 pub(crate) use settlement::Days;
 pub(crate) use wallet::{Held, Line, Opening, Wallet};
 
@@ -60,6 +62,7 @@ called! {
     QUOTE = "movement.Quote", Movement, true;
     SUBMIT = "movement.Submit", Movement, true;
     GET_STATE = "movement.GetState", Movement, false;
+    GET_FOR_CASE = "movement.GetForCase", Movement, false;
     PUT_MANDATE = "movement.PutMandate", Movement, true;
     END_MANDATE = "movement.EndMandate", Movement, true;
     APPROVE_ONLINE = "movement.ApproveOnlineCard", Movement, true;
@@ -88,6 +91,7 @@ called! {
     GET_CARE = "party.GetCare", Parties, false;
     CALL_DIRECT = "connector.CallDirect", Connectors, true;
     CHECK_CONSENT = "consent.Check", Consent, false;
+    COMPARE_NAME = "party.CompareName", Parties, false;
     GIVE_CONSENT = "consent.Give", Consent, true;
     OPEN_CASE = "risk.OpenCase", Risk, true;
     SCREEN = "risk.Screen", Risk, true;
@@ -100,6 +104,8 @@ called! {
     SET_PROTECTION = "risk.SetProtection", Risk, true;
     END_SESSION = "identity.EndSession", Identity, true;
     BLOCK_ACCESS = "identity.BlockAccess", Identity, true;
+    GET_STANDING = "onboarding.GetStanding", Onboarding, false;
+    REQUEST_RECALL = "transfer.RequestRecall", Transfers, true;
 }
 
 /// The modules that a program can be told to reach, with the name of their service.
@@ -140,6 +146,16 @@ const REACHED: &[(Module, &str, &str)] = &[
         Module::Merchants,
         "merchants.address",
         "wallet.v1.MerchantService",
+    ),
+    (
+        Module::Onboarding,
+        "onboarding.address",
+        "wallet.v1.OnboardingService",
+    ),
+    (
+        Module::Transfers,
+        "transfers.address",
+        "wallet.v1.TransferService",
     ),
     (
         Module::Settlement,
@@ -277,7 +293,7 @@ impl Net {
     }
 
     pub(crate) async fn read(&self, called: Called, body: Value) -> Result<Value, NotDone> {
-        self.asking.call(called, None, &body, READING).await
+        Box::pin(self.asking.call(called, None, &body, READING)).await
     }
 
     pub(crate) async fn act(
@@ -286,7 +302,7 @@ impl Net {
         key: &UuidText,
         body: Value,
     ) -> Result<Value, NotDone> {
-        self.asking.call(called, Some(key), &body, CHANGE).await
+        Box::pin(self.asking.call(called, Some(key), &body, CHANGE)).await
     }
 
     /// A key that nobody has used.
@@ -379,6 +395,9 @@ mod tests {
             ::messages::OPERATIONS,
             ::settlement::OPERATIONS,
             identity::OPERATIONS,
+            onboarding::OPERATIONS,
+            transfers::OPERATIONS,
+            operations::OPERATIONS,
         ];
         for called in ALL {
             let mut all = owners.iter().flat_map(|own| own.iter());

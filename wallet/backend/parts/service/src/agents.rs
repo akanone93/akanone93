@@ -187,10 +187,8 @@ impl Outside for Peers {
     }
 
     absent! { Err(Unanswered) =>
-        application(ApplicationId) -> Answer<Option<Application>>;
         serves_elsewhere(PartyId) -> Answer<bool>;
         own_record(StaffId, PartyId) -> Answer<bool>;
-        screened_clear(PartyId) -> Answer<bool>;
         registered_number(PartyId, &str) -> Answer<bool>;
         course(&str) -> Answer<Option<Course>>;
         grade(&str, &[(String, String)]) -> Answer<Option<u32>>;
@@ -206,6 +204,23 @@ impl Outside for Peers {
         send_balance(&str, PartyId, OutletId) -> Answer<bool>;
         pay_out(&PayOut) -> Answer<PayOutcome>;
         quote(QuoteAsk) -> Answer<Option<Quote>>;
+    }
+
+    async fn application(&self, id: ApplicationId) -> Answer<Option<Application>> {
+        let found = self.net.applied(&id.to_string()).await.map_err(down)?;
+        Ok(found.and_then(|found| {
+            Some(Application {
+                party: found.party?,
+                open_agent_application: found.counts(),
+            })
+        }))
+    }
+
+    /// A new screening for each asking: a name may have come on a list since.
+    async fn screened_clear(&self, party: PartyId) -> Answer<bool> {
+        let key = self.net.fresh().ok_or(Unanswered)?;
+        let clear = self.net.screened(&key, &party.to_string()).await;
+        clear.map_err(down)
     }
 
     async fn has_right(&self, actor: PartyId, on: &str, right: &str) -> Answer<bool> {

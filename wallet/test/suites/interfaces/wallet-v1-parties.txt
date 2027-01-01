@@ -13,6 +13,7 @@ enum wallet.v1.PartyDuplicateState
 enum wallet.v1.PartyExternalAccountKind
 enum wallet.v1.PartyKind
 enum wallet.v1.PartyLevel
+enum wallet.v1.PartyNameResult
 enum wallet.v1.PartyNameScript
 enum wallet.v1.PartyNoteKind
 enum wallet.v1.PartyNumberDecision
@@ -58,6 +59,8 @@ message wallet.v1.PartyServiceCheckRightRequest
 message wallet.v1.PartyServiceCheckRightResponse
 message wallet.v1.PartyServiceClaimNumberRequest
 message wallet.v1.PartyServiceClaimNumberResponse
+message wallet.v1.PartyServiceCompareNameRequest
+message wallet.v1.PartyServiceCompareNameResponse
 message wallet.v1.PartyServiceConfirmNumberRequest
 message wallet.v1.PartyServiceConfirmNumberResponse
 message wallet.v1.PartyServiceCreateRequest
@@ -286,6 +289,10 @@ wallet.v1.PartyName.preferred 7 optional string
 wallet.v1.PartyName.script 1 PartyNameScript
 wallet.v1.PartyName.source 9 optional string
 wallet.v1.PartyName.verified 8 bool
+wallet.v1.PartyNameResult.PARTY_NAME_RESULT_CLOSE_MATCH 2
+wallet.v1.PartyNameResult.PARTY_NAME_RESULT_MATCH 1
+wallet.v1.PartyNameResult.PARTY_NAME_RESULT_NO_MATCH 3
+wallet.v1.PartyNameResult.PARTY_NAME_RESULT_UNSPECIFIED 0
 wallet.v1.PartyNameScript.PARTY_NAME_SCRIPT_LATIN 1
 wallet.v1.PartyNameScript.PARTY_NAME_SCRIPT_LOCAL 2
 wallet.v1.PartyNameScript.PARTY_NAME_SCRIPT_UNSPECIFIED 0
@@ -360,6 +367,7 @@ wallet.v1.PartyService rpc CancelPhoneChange ( PartyServiceCancelPhoneChangeRequ
 wallet.v1.PartyService rpc ChangePhone ( PartyServiceChangePhoneRequest ) returns ( PartyServiceChangePhoneResponse )
 wallet.v1.PartyService rpc CheckRight ( PartyServiceCheckRightRequest ) returns ( PartyServiceCheckRightResponse )
 wallet.v1.PartyService rpc ClaimNumber ( PartyServiceClaimNumberRequest ) returns ( PartyServiceClaimNumberResponse )
+wallet.v1.PartyService rpc CompareName ( PartyServiceCompareNameRequest ) returns ( PartyServiceCompareNameResponse )
 wallet.v1.PartyService rpc ConfirmNumber ( PartyServiceConfirmNumberRequest ) returns ( PartyServiceConfirmNumberResponse )
 wallet.v1.PartyService rpc Create ( PartyServiceCreateRequest ) returns ( PartyServiceCreateResponse )
 wallet.v1.PartyService rpc DecideDuplicate ( PartyServiceDecideDuplicateRequest ) returns ( PartyServiceDecideDuplicateResponse )
@@ -437,6 +445,10 @@ wallet.v1.PartyServiceClaimNumberRequest.number 2 string
 wallet.v1.PartyServiceClaimNumberRequest.proof 3 string
 wallet.v1.PartyServiceClaimNumberResponse.deadline_at 2 string
 wallet.v1.PartyServiceClaimNumberResponse.state 1 PartyClaimState
+wallet.v1.PartyServiceCompareNameRequest.name 2 string
+wallet.v1.PartyServiceCompareNameRequest.party_id 1 string
+wallet.v1.PartyServiceCompareNameResponse.result 1 PartyNameResult
+wallet.v1.PartyServiceCompareNameResponse.right_name 2 optional string
 wallet.v1.PartyServiceConfirmNumberRequest.claimant_id 2 string
 wallet.v1.PartyServiceConfirmNumberRequest.holder_id 1 string
 wallet.v1.PartyServiceConfirmNumberRequest.still_holder 3 bool

@@ -77,7 +77,7 @@ pub struct Peer {
     follows_only: bool,
 }
 
-/// The operations that give the signed lists. Every program of the cell that is no edge may
+/// The operations that give the signed lists. Every program of the cell that serves persons may
 /// ask them by its certificate alone: every part must know what has ended (`IDN-054`).
 pub const LIST_OPERATIONS: [&str; 2] = ["identity.WatchEnded", "staff.WatchLists"];
 

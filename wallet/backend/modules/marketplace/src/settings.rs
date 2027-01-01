@@ -147,7 +147,7 @@ impl Settings {
             referral_min_amount: None,
             partner_address: None,
             end_refund_days: 60,
-            paid_places_max: 1,
+            paid_places_max: 0,
             ranking_rules: Vec::new(),
             points_currency,
         }

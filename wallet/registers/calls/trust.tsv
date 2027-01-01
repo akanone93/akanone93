@@ -13,6 +13,8 @@ trust.AddToReport	wallet.SetRestriction
 trust.AddToReport	ledger.PlaceHold
 # trust.AddToReport: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
 trust.AddToReport	ledger.ReleaseHold
+# trust.AddToReport: W-0037 A-10: the money is asked back, reason fraud (trust §4.5)
+trust.AddToReport	transfer.RequestRecall
 # trust.AnswerInvitation: ports.rs Ports::protect
 trust.AnswerInvitation	risk.SetProtection
 # trust.AnswerWarning: ports.rs Ports::record_answer
@@ -43,6 +45,8 @@ trust.ReportFor	wallet.SetRestriction
 trust.ReportFor	ledger.PlaceHold
 # trust.ReportFor: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
 trust.ReportFor	ledger.ReleaseHold
+# trust.ReportFor: W-0037 A-10: the money is asked back, reason fraud (trust §4.5)
+trust.ReportFor	transfer.RequestRecall
 # trust.ReportFraud: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
 trust.ReportFraud	card.Freeze
 trust.ReportFraud	identity.EndSession
@@ -60,6 +64,8 @@ trust.ReportFraud	wallet.SetRestriction
 trust.ReportFraud	ledger.PlaceHold
 # trust.ReportFraud: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
 trust.ReportFraud	ledger.ReleaseHold
+# trust.ReportFraud: W-0037 A-10: the money is asked back, reason fraud (trust §4.5)
+trust.ReportFraud	transfer.RequestRecall
 # trust.SetEmergencyStop: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
 trust.SetEmergencyStop	card.Freeze
 trust.SetEmergencyStop	identity.EndSession

@@ -3,6 +3,7 @@
 
 //! What the program is made of: its settings, its keys and the way to the part `connector`.
 
+use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -10,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use kit_contract::Module;
-use kit_ids::{CellId, SystemClock};
+use kit_ids::{CellId, Random, SystemClock, SystemRandom};
 use kit_request::{EdgePart, Home, Part};
 use kit_sandbox::{Network, Rules};
 use kit_wire::base64;
@@ -86,6 +87,20 @@ fn reply(body: &[u8]) -> Option<Reply> {
     })
 }
 
+/// A new key of a request, as the interface writes one.
+fn key(random: &dyn Random) -> String {
+    let mut once = [0; 16];
+    random.fill(&mut once);
+    let mut key = String::new();
+    for (place, byte) in once.iter().enumerate() {
+        if matches!(place, 4 | 6 | 8 | 10) {
+            key.push('-');
+        }
+        let _written = write!(key, "{byte:02x}");
+    }
+    key
+}
+
 impl Onward for ToConnector {
     async fn hand(&self, handed: Handed) -> Option<Reply> {
         let place = Place {
@@ -94,13 +109,15 @@ impl Onward for ToConnector {
             service: "wallet.v1.ConnectorService",
         };
         let body = handed.request.to_string();
+        // One key for one arrival: the part itself knows a message that its sender repeats.
+        let key = key(&SystemRandom);
         let request = Request {
             operation: "ReceiveCallback",
             module: None,
             purpose: "",
             body: body.as_bytes(),
             time: ANSWER,
-            headers: &[],
+            headers: &[("wallet-key", key.as_str())],
         };
         let (source, time) = (self.source.clone(), self.time.clone());
         // Whether a message that got no answer was stored is not known: the sender repeats it,

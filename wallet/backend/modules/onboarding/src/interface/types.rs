@@ -227,8 +227,10 @@ kit_contract::message! {
     }
     /// The consents the applicant gives; none is pre-ticked.
     pub struct OnboardingConsents {
-        /// Purposes consented.
+        /// Purposes consented, each by an action of its own.
         purposes: Vec<kit_contract::Code>,
+        /// The version of the text shown for each purpose, in the same order.
+        text_versions: Vec<kit_contract::Code>,
     }
     /// The name of a person in the parts the country uses.
     pub struct OnboardingName {
@@ -479,6 +481,31 @@ kit_contract::message! {
     pub struct GetApplicationResponse {
         /// The application.
         application: super::OnboardingApplication,
+    }
+    /// An application as another module may know it: nothing that was typed or shown in it.
+    pub struct OnboardingStanding {
+        /// The application.
+        id: kit_ids::ApplicationId,
+        /// Kind.
+        kind: super::OnboardingKind,
+        /// State.
+        state: super::OnboardingState,
+        /// Whose it is, once the party exists.
+        party_id: Option<kit_ids::PartyId>,
+        /// Of an organisation: who acts for it.
+        acting_party_id: Option<kit_ids::PartyId>,
+        /// Of an organisation: the owners whose checks have passed. At most 100.
+        owner_ids: Vec<kit_ids::PartyId> [100],
+    }
+    /// Request of `GetStanding`.
+    pub struct GetStandingRequest {
+        /// The application.
+        application_id: kit_ids::ApplicationId,
+    }
+    /// Answer of `GetStanding`.
+    pub struct GetStandingResponse {
+        /// Where it stands.
+        standing: super::OnboardingStanding,
     }
     /// Request of Resume.
     pub struct ResumeRequest {

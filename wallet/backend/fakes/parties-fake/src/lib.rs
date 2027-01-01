@@ -12,6 +12,7 @@ kit_contract::fake! {
         writes Create fn create(CreateRequest) -> CreateResponse;
         reads Get fn get(GetRequest) -> GetResponse;
         reads GetMasked fn get_masked(GetMaskedRequest) -> GetMaskedResponse;
+        reads CompareName fn compare_name(CompareNameRequest) -> CompareNameResponse;
         reads GetHistory fn get_history(GetHistoryRequest) -> GetHistoryResponse;
         reads FindByValue fn find_by_value(FindByValueRequest) -> FindByValueResponse;
         reads SearchByName fn search_by_name(SearchByNameRequest) -> SearchByNameResponse;

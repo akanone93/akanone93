@@ -103,7 +103,9 @@ impl Installation {
         values: &str,
     ) -> Self {
         let server = Part::home(module).unwrap();
-        let own_folder = format!("{}-{}", module.name(), db.ask("SELECT current_database()"));
+        // Other test programs run beside this one and count their databases from one too.
+        let (base, program) = (db.ask("SELECT current_database()"), std::process::id());
+        let own_folder = format!("{}-{base}-{program}", module.name());
         let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(own_folder);
         let authority = Authority::new();
         let own = authority.issue(&[&home(server).identity(server)], NOW);

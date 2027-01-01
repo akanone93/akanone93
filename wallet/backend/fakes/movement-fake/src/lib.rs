@@ -15,6 +15,7 @@ kit_contract::fake! {
         reads Get fn get(GetRequest) -> GetResponse;
         reads GetByReference fn get_by_reference(GetByReferenceRequest) -> GetByReferenceResponse;
         reads GetState fn get_state(GetStateRequest) -> GetStateResponse;
+        reads GetForCase fn get_for_case(GetForCaseRequest) -> GetForCaseResponse;
         reads List fn list(ListRequest) -> ListResponse;
         acts Cancel fn cancel(CancelRequest) -> CancelResponse;
         acts DecideApproval fn decide_approval(DecideApprovalRequest) -> DecideApprovalResponse;

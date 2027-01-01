@@ -19,7 +19,6 @@ agents	quote_stands
 agents	recent_services
 agents	watch_float
 business	awaits_approval
-business	company_onboarded
 business	company_owners_changed
 business	debit_reported
 business	line_reported

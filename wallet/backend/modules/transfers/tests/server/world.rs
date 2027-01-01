@@ -83,6 +83,8 @@ pub(crate) enum Engine {
     Full,
     /// A limit of the customer is reached.
     OverLimit,
+    /// New terms were not accepted in time: only what stays with the customer is quoted.
+    TermsOpen,
 }
 
 #[derive(Clone, Copy)]

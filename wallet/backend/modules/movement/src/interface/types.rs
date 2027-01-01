@@ -755,6 +755,49 @@ kit_contract::message! {
         /// Whether a movement can still follow; false once there is one or the quote has ended.
         may_follow: bool,
     }
+    /// What a case of support or a report of fraud rests on: no charge, no note and no name.
+    pub struct MovementFacts {
+        /// The movement.
+        movement_id: kit_ids::MovementId,
+        /// Type.
+        movement_type: kit_contract::Code,
+        /// State.
+        state: super::MovementState,
+        /// Whether the result is known.
+        outcome: super::MovementOutcome,
+        /// Amount.
+        amount: kit_money::Money,
+        /// Whose money it was; absent for money that came from outside.
+        payer_party_id: Option<kit_ids::PartyId>,
+        /// Who received it; absent for money that went outside.
+        receiver_party_id: Option<kit_ids::PartyId>,
+        /// From where.
+        source_kind: super::MovementEndpointKind,
+        /// To where.
+        destination_kind: super::MovementEndpointKind,
+        /// When it was stored.
+        created_at: kit_ids::Instant,
+        /// When it became final.
+        final_at: Option<kit_ids::Instant>,
+        /// Whether all of it has gone back.
+        returned: bool,
+        /// Whether the payer had paid this receiver before.
+        paid_before: bool,
+        /// Wallet or account outside that received it; only for `trust`, whose report has the money kept.
+        receiver_ref: Option<kit_contract::EntityRef>,
+        /// Whether it ended without success and money of the payer is still held or booked.
+        money_missing: bool,
+    }
+    /// Request of `GetForCase`.
+    pub struct GetForCaseRequest {
+        /// The movement.
+        movement_id: kit_ids::MovementId,
+    }
+    /// Answer of `GetForCase`.
+    pub struct GetForCaseResponse {
+        /// Its facts.
+        facts: super::MovementFacts,
+    }
     /// Request of List.
     pub struct ListRequest {
         /// Only of this quote.

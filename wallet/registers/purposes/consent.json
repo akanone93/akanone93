@@ -9,7 +9,23 @@
       "only": null
     },
     {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "cards",
+      "only": null
+    },
+    {
       "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
       "only": null
     },
     {
@@ -42,7 +58,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",
@@ -61,7 +81,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",
@@ -80,7 +104,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",
@@ -99,7 +127,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",
@@ -118,7 +150,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",
@@ -137,7 +173,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",
@@ -156,7 +196,11 @@
       "modules": [
         "messages",
         "onboarding",
+        "transfers",
+        "payments",
+        "cards",
         "lending",
+        "savings",
         "marketplace",
         "insights",
         "migration",

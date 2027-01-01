@@ -152,13 +152,22 @@ impl Outside for Peers {
         self.net.right(&person, place, right).await.map_err(down)
     }
 
+    async fn application(&self, application: ApplicationId) -> Answer<Option<Application>> {
+        let found = self.net.applied(&application.to_string()).await;
+        Ok(found.map_err(down)?.and_then(|found| {
+            Some(Application {
+                party: found.party?,
+                for_merchant: found.counts(),
+            })
+        }))
+    }
+
     async fn known(&self, party: PartyId) -> Answer<bool> {
         let found = self.net.masked(&party.to_string()).await.map_err(down)?;
         Ok(found.is_some_and(|party| party.active() && party.level > 0))
     }
 
     absent! { Err(Unanswered) =>
-        application(ApplicationId) -> Answer<Option<Application>>;
         own_record(StaffId, PartyId) -> Answer<bool>;
         funds(MerchantId, Option<WalletId>) -> Answer<Funds>;
         pay_out(&str, MerchantId) -> Answer<()>;

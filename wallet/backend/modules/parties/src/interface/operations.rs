@@ -72,6 +72,25 @@ pub(super) const GET_MASKED: Operation = Operation {
     takes_id: true,
 };
 
+/// `party.CompareName`.
+#[rustfmt::skip]
+pub(super) const COMPARE_NAME: Operation = Operation {
+    name: "CompareName",
+    full_name: "party.CompareName",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Transfers], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `party.GetHistory`.
 #[rustfmt::skip]
 pub(super) const GET_HISTORY: Operation = Operation {

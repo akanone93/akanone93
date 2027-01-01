@@ -347,7 +347,7 @@ where
         let work = async {
             match header(&ctx, "wallet-pass").zip(passed.as_deref()) {
                 Some((pass, checked)) => {
-                    let named = OnWork::passed(checked.operation(), pass);
+                    let named = OnWork::passed(checked.operation(), pass, checked.party());
                     let named = named.confirmed(operation.confirmation, &request);
                     named.during(work).await
                 }

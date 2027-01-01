@@ -5,7 +5,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # W-0035 Questions that the documents answer, and rows for four products
 
-**Status:** Accepted for the first table, whose answers stand in accepted documents. The rows of the second table are proposed until the maintainer answers Q-17 of the [sheet](../../notes/questions-1.md).
+**Status:** Accepted for the first table, whose answers stand in accepted documents. The rows of the second table were proposed and count since [W-0037](w-0037-answers-to-the-sheet.md).
 
 ## Context
 

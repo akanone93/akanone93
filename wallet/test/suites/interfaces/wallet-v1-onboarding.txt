@@ -44,6 +44,8 @@ message wallet.v1.OnboardingServiceGetMeasuresRequest
 message wallet.v1.OnboardingServiceGetMeasuresResponse
 message wallet.v1.OnboardingServiceGetRequirementsRequest
 message wallet.v1.OnboardingServiceGetRequirementsResponse
+message wallet.v1.OnboardingServiceGetStandingRequest
+message wallet.v1.OnboardingServiceGetStandingResponse
 message wallet.v1.OnboardingServiceLinkCustomerRequest
 message wallet.v1.OnboardingServiceLinkCustomerResponse
 message wallet.v1.OnboardingServiceListApplicationsRequest
@@ -68,6 +70,7 @@ message wallet.v1.OnboardingServiceStartUpgradeRequest
 message wallet.v1.OnboardingServiceStartUpgradeResponse
 message wallet.v1.OnboardingServiceSubmitStepRequest
 message wallet.v1.OnboardingServiceSubmitStepResponse
+message wallet.v1.OnboardingStanding
 message wallet.v1.OnboardingStep
 message wallet.v1.OnboardingStepData
 message wallet.v1.OnboardingStepMeasure
@@ -120,6 +123,7 @@ wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_CLOSING 3
 wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_UNSPECIFIED 0
 wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_WAITING 1
 wallet.v1.OnboardingConsents.purposes 1 repeated string
+wallet.v1.OnboardingConsents.text_versions 2 repeated string
 wallet.v1.OnboardingDecision.ONBOARDING_DECISION_APPROVE 1
 wallet.v1.OnboardingDecision.ONBOARDING_DECISION_FURTHER_STEP 3
 wallet.v1.OnboardingDecision.ONBOARDING_DECISION_REFUSE 2
@@ -213,6 +217,7 @@ wallet.v1.OnboardingService rpc GetApplication ( OnboardingServiceGetApplication
 wallet.v1.OnboardingService rpc GetClosure ( OnboardingServiceGetClosureRequest ) returns ( OnboardingServiceGetClosureResponse )
 wallet.v1.OnboardingService rpc GetMeasures ( OnboardingServiceGetMeasuresRequest ) returns ( OnboardingServiceGetMeasuresResponse )
 wallet.v1.OnboardingService rpc GetRequirements ( OnboardingServiceGetRequirementsRequest ) returns ( OnboardingServiceGetRequirementsResponse )
+wallet.v1.OnboardingService rpc GetStanding ( OnboardingServiceGetStandingRequest ) returns ( OnboardingServiceGetStandingResponse )
 wallet.v1.OnboardingService rpc LinkCustomer ( OnboardingServiceLinkCustomerRequest ) returns ( OnboardingServiceLinkCustomerResponse )
 wallet.v1.OnboardingService rpc ListApplications ( OnboardingServiceListApplicationsRequest ) returns ( OnboardingServiceListApplicationsResponse )
 wallet.v1.OnboardingService rpc ListClosures ( OnboardingServiceListClosuresRequest ) returns ( OnboardingServiceListClosuresResponse )
@@ -257,6 +262,8 @@ wallet.v1.OnboardingServiceGetRequirementsResponse.documents 4 repeated Onboardi
 wallet.v1.OnboardingServiceGetRequirementsResponse.reason_code 2 optional string
 wallet.v1.OnboardingServiceGetRequirementsResponse.steps 3 repeated OnboardingJourneyStep
 wallet.v1.OnboardingServiceGetRequirementsResponse.target_level 1 string
+wallet.v1.OnboardingServiceGetStandingRequest.application_id 1 string
+wallet.v1.OnboardingServiceGetStandingResponse.standing 1 OnboardingStanding
 wallet.v1.OnboardingServiceLinkCustomerRequest.bank_reference 4 optional string
 wallet.v1.OnboardingServiceLinkCustomerRequest.factor 2 OnboardingLinkFactor
 wallet.v1.OnboardingServiceLinkCustomerRequest.factor_proof 5 optional string
@@ -334,6 +341,12 @@ wallet.v1.OnboardingServiceSubmitStepResponse.etag 5 string
 wallet.v1.OnboardingServiceSubmitStepResponse.next_step 3 optional string
 wallet.v1.OnboardingServiceSubmitStepResponse.state 1 OnboardingState
 wallet.v1.OnboardingServiceSubmitStepResponse.step_status 2 OnboardingStepStatus
+wallet.v1.OnboardingStanding.acting_party_id 5 optional string
+wallet.v1.OnboardingStanding.id 1 string
+wallet.v1.OnboardingStanding.kind 2 OnboardingKind
+wallet.v1.OnboardingStanding.owner_ids 6 repeated string
+wallet.v1.OnboardingStanding.party_id 4 optional string
+wallet.v1.OnboardingStanding.state 3 OnboardingState
 wallet.v1.OnboardingState.ONBOARDING_STATE_ABANDONED 8
 wallet.v1.OnboardingState.ONBOARDING_STATE_APPROVED 5
 wallet.v1.OnboardingState.ONBOARDING_STATE_CHECKING 3

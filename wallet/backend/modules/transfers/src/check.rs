@@ -112,6 +112,14 @@ impl<O: Outside> TransferModule<O> {
         })
     }
 
+    /// The name that the customer typed for this check.
+    pub(crate) async fn typed_name(&self, check: &Stored) -> Result<Option<String>, Fault> {
+        match &check.checked_ref {
+            Some(reference) => self.note(reference).await.map(Some),
+            None => Ok(None),
+        }
+    }
+
     async fn note(&self, reference: &str) -> Result<String, Fault> {
         let texts = self.outside.notes(&[reference]).await?;
         texts

@@ -20,6 +20,7 @@ kit_events::published!(OnboardingEvent: source = "onboarding", module = crate::S
     "risk" => ["onboarding.levelReached.v1"],
     "agents" => ["onboarding.completed.v1", "onboarding.refused.v1", "onboarding.expired.v1"],
     "merchants" => ["onboarding.completed.v1", "onboarding.refused.v1", "onboarding.expired.v1"],
+    "business" => ["onboarding.completed.v1"],
     "messages" => [
         "onboarding.completed.v1",
         "onboarding.reviewNeeded.v1",

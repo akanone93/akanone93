@@ -5,6 +5,8 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Sheet of questions 1 (FWA-01, decision D-11 of the readiness plan)
 
+**All answered on 2027-01-01 in [W-0037](../docs/adr/w-0037-answers-to-the-sheet.md).** The sheet stays as the record of what was asked.
+
 Only what the documents leave open. "As recommended" is a full answer, for all or for single numbers. Until
 an answer stands here the operation concerned stays refused. What the documents did answer stands in
 [W-0035](../docs/adr/w-0035-answers-and-four-products.md).

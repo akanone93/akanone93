@@ -31,8 +31,8 @@ use transfers::{
 use crate::around::Around;
 use crate::banks::{self, Banks, Timetable};
 use crate::net::{
-    self, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, Text, halted, keyed, minted,
-    step, text, unsettled,
+    self, Alike, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, Text, halted, keyed,
+    minted, step, text, unsettled,
 };
 use standing::absent;
 use standing::{Chosen, House};
@@ -162,6 +162,7 @@ impl Peers {
                 reference: ask.network_reference.as_deref(),
                 mandate: None,
                 parent: None,
+                own: ask.own,
             };
             let found = self.net.quote(&keyed(key)?, &body).await?;
             quoted(ask, &found).ok_or_else(net::unread)
@@ -266,7 +267,15 @@ impl Parties for Peers {
         self.person_of(found, wallets).map(Some).ok_or(Down)
     }
 
-    absent! { Ok(Checked::NotOffered) => compare_name(&str, &str) -> Answered<Checked>; }
+    /// The name that the customer typed is the right one where both are the same.
+    async fn compare_name(&self, party: &str, name: &str) -> Answered<Checked> {
+        let found = self.net.compare_name(party, name).await.map_err(down)?;
+        Ok(match found {
+            Alike::Same => Checked::Match(None),
+            Alike::Nearly(right) => Checked::CloseMatch(right),
+            Alike::Other => Checked::NoMatch(None),
+        })
+    }
 
     async fn put_external_account(
         &self,
@@ -499,6 +508,7 @@ impl Mandates for Peers {
                 reference: None,
                 mandate: Some((&ask.mandate_id, ask.execution)),
                 parent: None,
+                own: false,
             };
             let found = self.net.quote(&keyed(key)?, &body).await?;
             found.id().ok_or_else(net::unread)

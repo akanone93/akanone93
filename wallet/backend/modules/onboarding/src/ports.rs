@@ -30,7 +30,7 @@ pub struct Pack {
     /// Version of the terms that are in force.
     pub terms_version: String,
     /// Purposes of consent that may be asked for.
-    pub purposes: Vec<String>,
+    pub purposes: Vec<(String, String)>,
     /// Lowest age of a new customer, in years.
     pub minimum_age: u16,
     /// The rule for minors; `None` where the country allows none.
@@ -279,16 +279,20 @@ pub trait Wallets {
 
 /// The module `consent`.
 pub trait Consents {
-    /// Records the acceptance of the terms of this version, or one consent (`ONB-042`), in the
-    /// language that the applicant chose; nothing if they chose none.
+    /// Records the acceptance of a text for one purpose in the version shown (`ONB-042`), in
+    /// the language that the applicant chose; nothing if they chose none. The terms are the
+    /// purpose `terms`.
     fn give(
         &self,
         party: PartyId,
         application: ApplicationId,
         language: Option<&str>,
-        what: &str,
-        terms: bool,
+        purpose: &str,
+        version: &str,
     ) -> impl Future<Output = Option<()>> + Send;
+
+    /// Whether this person consents to the purpose now; nothing if that cannot be said.
+    fn agreed(&self, party: PartyId, purpose: &str) -> impl Future<Output = Option<bool>> + Send;
 }
 
 /// A message to the applicant. No message states a reason, list or rule.

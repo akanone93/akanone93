@@ -15,6 +15,7 @@ use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Declared, Effect, Module, Operation, UuidText, Value, Wire};
 use kit_errors::{Class, Failure, Handed, Received, Unresolved};
 use kit_flow::{Boundaries, Boundary, Moment};
+use kit_ids::PartyId;
 use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call, passes_on};
 
 use crate::client::{self, CallFault, Request, Target};
@@ -64,6 +65,14 @@ pub struct OnWork {
     operation: String,
     pass: Option<Arc<str>>,
     confirmation: Option<Arc<Value>>,
+    party: Option<PartyId>,
+}
+
+/// The person whose checked pass the work in hand rests on; nothing for a job, an event or a
+/// person of the staff.
+#[must_use]
+pub fn person() -> Option<PartyId> {
+    OnWork::now()?.party
 }
 
 /// The confirmation that the request in hand carries, to be handed on with a mandate. It is
@@ -81,15 +90,17 @@ impl OnWork {
             operation: name.to_owned(),
             pass: None,
             confirmation: None,
+            party: None,
         }
     }
 
     /// The work for the person whose checked pass names this operation.
-    pub(crate) fn passed(operation: &str, pass: &str) -> Self {
+    pub(crate) fn passed(operation: &str, pass: &str, party: Option<PartyId>) -> Self {
         Self {
             operation: operation.to_owned(),
             pass: Some(pass.into()),
             confirmation: None,
+            party,
         }
     }
 
@@ -387,7 +398,9 @@ impl Asking {
             return Err(NoAnswer::NotSent);
         }
         let body = relayed.request;
-        self.sent(relayed.to, operation.name, body, question, relayed.headers)
+        // The person calls, not this module: it states no name and no purpose of its own.
+        let as_whom = (None, relayed.headers);
+        self.sent(relayed.to, operation.name, body, question, as_whom)
             .await
     }
 
@@ -405,7 +418,8 @@ impl Asking {
             return Err(NoAnswer::NotSent);
         }
         let body = serde_json::to_vec(request).map_err(|_| NoAnswer::NotSent)?;
-        self.sent(to, name, &body, question, &[]).await
+        let as_whom = (Some(self.module), &[][..]);
+        self.sent(to, name, &body, question, as_whom).await
     }
 
     async fn sent(
@@ -414,7 +428,7 @@ impl Asking {
         name: &str,
         body: &[u8],
         question: Question<'_>,
-        more: &[(&str, &str)],
+        (module, more): (Option<Module>, &[(&str, &str)]),
     ) -> Result<client::Answer, NoAnswer> {
         let target = self.targets.get(&to).ok_or(NoAnswer::NotSent)?;
         let mut headers = more.to_vec();
@@ -426,8 +440,8 @@ impl Asking {
         }
         let wire = Request {
             operation: name,
-            module: Some(self.module),
-            purpose: question.purpose,
+            module,
+            purpose: module.map_or("", |_| question.purpose),
             body,
             time: question.time.min(MOST_TIME),
             headers: &headers,
@@ -502,7 +516,7 @@ mod tests {
     async fn work_in_hand_goes_with_its_task_and_ends_with_it() {
         assert!(OnWork::now().is_none());
         let named = OnWork::purpose("lending.RunDayEnd").during(async {
-            let inner = OnWork::passed("transfer.CreateSchedule", "pass")
+            let inner = OnWork::passed("transfer.CreateSchedule", "pass", None)
                 .confirmed("confirmation", b"{\"confirmation\":{\"key\":\"k\"}}")
                 .during(async {
                     assert_eq!(confirmation(), Some(json!({"key": "k"})));

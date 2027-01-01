@@ -3,14 +3,16 @@
 
 //! Minors and organisations, and what an attacker tries.
 
-use kit_contract::{Assurance, Wire};
-use kit_ids::{ApplicationId, PartyId};
+use kit_contract::{Admitted, Assurance, Module, Principal, Wire};
+use kit_ids::{ApplicationId, CellId, PartyId};
 use onboarding::{
-    Business, OnboardingApi, OnboardingDecision, OnboardingDocumentKind, StartRequest, op,
+    Business, GetStandingRequest, OnboardingApi, OnboardingDecision, OnboardingDocumentKind,
+    OnboardingStanding, OnboardingState, StartRequest, op,
 };
 
 use crate::world::{
-    DEVICE, FIRST_STAFF, MINE, PHONE, Phone, STEPS, THEIRS, World, picture, refused_with, text,
+    CELL, DEVICE, FIRST_STAFF, MINE, PHONE, Phone, STEPS, THEIRS, World, picture, refused_with,
+    text,
 };
 
 const NUMBER: &str = "4000000001";
@@ -24,6 +26,21 @@ fn guardian() -> Phone {
         level: Assurance::Al3,
         party: Some(PartyId::parse(kit_contract::testing::OTHER_PERSON).unwrap()),
     }
+}
+
+async fn standing(
+    world: &World,
+    by: Module,
+    id: ApplicationId,
+) -> Result<OnboardingStanding, String> {
+    let cell = CellId::parse(CELL).unwrap();
+    let principal = Principal::module(cell, by, by.purposes()[0]).unwrap();
+    let admitted = Admitted::<op::GetStanding>::check(&world.call(principal)).unwrap();
+    let request = GetStandingRequest { application_id: id };
+    let mut context = world.context();
+    let answer = world.module.get_standing(&mut context, &admitted, request);
+    let answer = answer.await.map_err(|refusal| format!("{refusal:?}"));
+    answer.map(|answer| answer.standing)
 }
 
 async fn start(
@@ -184,6 +201,33 @@ fn business(owners: &[&str], representatives: &[&str]) -> Business {
     }
 }
 
+/// The module of the kind learns whose it is and who owns it; no other module does, and nothing
+/// of a person who has applied.
+async fn only_the_module_of_the_kind_learns(
+    world: &World,
+    id: ApplicationId,
+    people: &[ApplicationId; 2],
+    representative: Phone,
+) {
+    let found = standing(world, Module::Business, id).await.unwrap();
+    assert_eq!(found.state, OnboardingState::Completed);
+    let company = found.party_id.unwrap().to_string();
+    assert_eq!(company, world.column(id, "party_id"));
+    assert_eq!(found.acting_party_id, representative.party);
+    let party = |owner: &ApplicationId| PartyId::parse(&world.column(*owner, "party_id"));
+    let mut owners: Vec<PartyId> = people.iter().map(|one| party(one).unwrap()).collect();
+    owners.sort_unstable();
+    assert_eq!(found.owner_ids, owners);
+    for (by, of) in [
+        (Module::Merchants, id),
+        (Module::Agents, id),
+        (Module::Business, people[0]),
+    ] {
+        let refused = standing(world, by, of).await;
+        refused_with(refused, "NOT_FOUND");
+    }
+}
+
 // Verifies: ONB-063.
 #[tokio::test]
 async fn an_organisation_needs_every_owner_and_a_proven_representative() {
@@ -286,4 +330,6 @@ async fn an_organisation_needs_every_owner_and_a_proven_representative() {
     let told = "SELECT count(*) FROM onboarding.kit_outbox \
                 WHERE kind = 'onboarding.completed.v1' AND data LIKE '%BUSINESS%'";
     assert_eq!(world.db.ask(told), "1");
+
+    only_the_module_of_the_kind_learns(&world, id, &[person, other], representative).await;
 }

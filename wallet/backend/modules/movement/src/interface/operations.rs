@@ -142,6 +142,25 @@ pub(super) const GET_STATE: Operation = Operation {
     takes_id: true,
 };
 
+/// `movement.GetForCase`.
+#[rustfmt::skip]
+pub(super) const GET_FOR_CASE: Operation = Operation {
+    name: "GetForCase",
+    full_name: "movement.GetForCase",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Support, Module::Trust], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `movement.List`.
 #[rustfmt::skip]
 pub(super) const LIST: Operation = Operation {

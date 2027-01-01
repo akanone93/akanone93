@@ -79,8 +79,6 @@ support	DisputePorts	arrived_movement
 support	DisputePorts	ask_other_side
 support	DisputePorts	carry_out
 support	DisputePorts	claim_share
-support	DisputePorts	disputed_movement
-support	DisputePorts	event_movement
 support	DisputePorts	evidence
 support	DisputePorts	pay_claim
 support	DisputePorts	protect
@@ -132,7 +130,6 @@ trust	Ports	source_of
 trust	Ports	warnings_too_common
 trust	ReportPorts	caller_proved
 trust	ReportPorts	ended
-trust	ReportPorts	payment
 trust	ReportPorts	staff_related
 wallets	Alarm	bank_share
 wallets	FirstPart	proof

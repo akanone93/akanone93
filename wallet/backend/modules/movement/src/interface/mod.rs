@@ -27,6 +27,8 @@ kit_contract::interface! {
         reads GetByReference(operations::GET_BY_REFERENCE) fn get_by_reference(GetByReferenceRequest) -> GetByReferenceResponse;
         /// State, outcome and reason of a movement for the module that asked for its quote.
         reads GetState(operations::GET_STATE) fn get_state(GetStateRequest) -> GetStateResponse;
+        /// Facts of one movement for a case or a report of fraud; below the pass of a person only an own one.
+        reads GetForCase(operations::GET_FOR_CASE) fn get_for_case(GetForCaseRequest) -> GetForCaseResponse;
         /// Movements of the caller, for staff by one filter, in pages.
         reads List(operations::LIST) fn list(ListRequest) -> ListResponse;
         /// Stops a movement before it is sent. Where a service is being given, its module decides.

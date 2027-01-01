@@ -6,7 +6,7 @@
 //! The declarations of the operations of `onboarding`.
 
 #[rustfmt::skip]
-use kit_contract::{Access, Approval, Assurance, Caller, Effect, Heavier, Operation};
+use kit_contract::{Access, Approval, Assurance, Caller, Effect, Heavier, Module, Operation};
 
 /// `onboarding.GetRequirements`.
 #[rustfmt::skip]
@@ -80,6 +80,25 @@ pub(super) const GET_APPLICATION: Operation = Operation {
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
     permissions: &["wallet.onboarding.view"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `onboarding.GetStanding`.
+#[rustfmt::skip]
+pub(super) const GET_STANDING: Operation = Operation {
+    name: "GetStanding",
+    full_name: "onboarding.GetStanding",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Agents, Module::Business, Module::Merchants], &[Approval::None]),
+    ],
+    permissions: &[],
     feature: "",
     assurance: Assurance::Al0,
     steps: &[],

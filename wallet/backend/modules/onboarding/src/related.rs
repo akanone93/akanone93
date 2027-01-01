@@ -36,7 +36,7 @@ fn acting(admitted: &Admitted<op::Start>) -> Result<PartyId, Fault> {
 }
 
 /// Keyed hashes of identity numbers, as hex.
-fn list(of: &Value, name: &str) -> Vec<String> {
+pub(crate) fn list(of: &Value, name: &str) -> Vec<String> {
     let found = of.get(name).and_then(Value::as_array);
     let found = found.map_or(&[][..], Vec::as_slice);
     found

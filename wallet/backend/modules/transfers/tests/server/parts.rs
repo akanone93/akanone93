@@ -4,6 +4,7 @@
 //! The answers of the parts around the module, as the tests play them.
 
 use kit_contract::{Admitted, Halted, Refusal, Refused, Wire};
+use kit_errors::codes::consent::Consent;
 use kit_errors::codes::pricing_limits::PricingLimits;
 use kit_errors::{GeneralError, UnknownCode, Unresolved};
 use kit_ids::Instant;
@@ -212,6 +213,9 @@ impl Around {
                 };
                 return Err(Refusal::from(reached).into());
             }
+            Engine::TermsOpen if !ask.own => {
+                return Err(Refusal::from(Terms::NotAccepted).into());
+            }
             Engine::Unknown => {
                 let movement = MovementId::parse("mov_01m8qedc00e008000000000001").unwrap();
                 let code = UnknownCode::DEADLINE_EXCEEDED;
@@ -340,6 +344,14 @@ fn quote(ask: &QuoteAsk, number: u32, amount: Money, received: Money) -> Transfe
         "content": {"version": "v1", "act": act, "ref": id, "until": NOW},
     });
     TransferQuote::accept(value).unwrap()
+}
+
+kit_contract::module_errors! {
+    /// The refusal of whoever asks for a quote while terms are open.
+    pub enum Terms(Consent) {
+        /// The day of the new terms has passed.
+        NotAccepted = TERMS_NOT_ACCEPTED, FailedPrecondition, No;
+    }
 }
 
 kit_contract::module_errors! {

@@ -152,6 +152,7 @@ kit_db::queries! {
     /// Notes the structured reference of a quote.
     write NoteReference = "queries/note_reference.sql": (RowId, &'a str) -> (bool);
     /// Whether this source has completed a payment to this destination.
+    read CaseFacts = "queries/case_facts.sql": (RowId) -> (bool, bool);
     read KnownPayee = "queries/known_payee.sql": (RowId, RowId) -> (bool);
     /// A quote by its ID.
     read FindQuote = "queries/find_quote.sql": (RowId) -> (

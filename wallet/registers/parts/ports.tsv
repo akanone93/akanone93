@@ -38,7 +38,6 @@ service/src/accounts.rs	bank_accounts
 service/src/accounts.rs	movement
 service/src/accounts.rs	rate
 service/src/accounts.rs	render
-service/src/agents.rs	application
 service/src/agents.rs	course
 service/src/agents.rs	credit_commission
 service/src/agents.rs	grade
@@ -50,14 +49,12 @@ service/src/agents.rs	pay_out
 service/src/agents.rs	quote
 service/src/agents.rs	registered_number
 service/src/agents.rs	review
-service/src/agents.rs	screened_clear
 service/src/agents.rs	send_balance
 service/src/agents.rs	serves_elsewhere
 service/src/agents.rs	shares_number
 service/src/agents.rs	statement
 service/src/agents.rs	use_payer_code
 service/src/agents.rs	verified_account
-service/src/business.rs	application
 service/src/business.rs	cancel
 service/src/business.rs	deliver
 service/src/business.rs	end_sessions
@@ -160,7 +157,6 @@ service/src/marketplace.rs	reward
 service/src/marketplace.rs	served
 service/src/marketplace.rs	terms
 service/src/marketplace.rs	ties
-service/src/merchants.rs	application
 service/src/merchants.rs	book_card
 service/src/merchants.rs	card
 service/src/merchants.rs	charge_customer
@@ -225,7 +221,6 @@ service/src/savings.rs	reserve
 service/src/savings.rs	submit
 service/src/savings.rs	ussd_pin
 service/src/transfers.rs	cancel_remittance
-service/src/transfers.rs	compare_name
 service/src/transfers.rs	corridors
 service/src/transfers.rs	credit_return
 service/src/transfers.rs	keep_receiver

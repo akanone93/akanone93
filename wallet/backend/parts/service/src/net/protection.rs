@@ -3,12 +3,12 @@
 
 //! What `trust` has others do for a stop, a report and the own protection of a person.
 
-use kit_contract::UuidText;
+use kit_contract::{Code, UuidText};
 use kit_program::ask::NotDone;
 use serde_json::{Map, Value, json};
 use trust::{ProtectionOrder, ReportOrder, StepOrder};
 
-use super::{BLOCK_ACCESS, END_SESSION, Net, SET_PROTECTION, step, text, unread};
+use super::{BLOCK_ACCESS, END_SESSION, Net, REQUEST_RECALL, SET_PROTECTION, step, text, unread};
 
 /// The whole protection of a person as `risk` takes it: what is not named would stay as it was.
 fn held(order: &ProtectionOrder) -> Value {
@@ -70,6 +70,23 @@ impl Net {
         let body = json!({"partyId": order.party.to_string(), "reasonCode": "phone_stolen"});
         let answer = self.act(BLOCK_ACCESS, &key, body).await?;
         answer.get("access").map(drop).ok_or_else(unread)
+    }
+
+    /// Asks the money of one payment back, for the reason `fraud`. The code is why it cannot be
+    /// asked back, as `transfers` says it.
+    pub(crate) async fn recall(&self, order: &ReportOrder) -> Result<Option<Code>, NotDone> {
+        let movement = order.movement.ok_or(NotDone::NotSent)?.to_string();
+        let key = step(&["recall", &order.key])?;
+        let body = json!({"movementId": movement, "reason": "fraud"});
+        match self.act(REQUEST_RECALL, &key, body).await {
+            Ok(answer) => answer.get("recall").map(|_| None).ok_or_else(unread),
+            // Only what the module itself says of this payment ends the step.
+            Err(NotDone::Refused(why)) if (1800..1850).contains(&why.code().number()) => {
+                let code = Code::parse(&why.code().reason().to_lowercase());
+                code.map(Some).map_err(|_| unread())
+            }
+            Err(fault) => Err(fault),
+        }
     }
 
     /// Hands the protection of a person to `risk`, which decides itself whether it is looser

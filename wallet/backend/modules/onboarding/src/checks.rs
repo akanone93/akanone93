@@ -82,6 +82,7 @@ impl<P: Ports> OnboardingModule<P> {
         if step != "register" && !self.ports.certified() {
             return Err(OnboardingError::CheckNotAvailable.into());
         }
+        self.allowed_to_ask(ctx, id, step).await?;
         let claimed = match data {
             OnboardingStepData::Identity(x) if step == "register" => {
                 let number = x.identity_number.reveal_for(&Within).clone();

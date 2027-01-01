@@ -29,7 +29,7 @@ serve them beside its own interface. The request is in the letter box.
 Connectors that `parts/service` asks itself, each named by a setting: `connector.payment_network` (list of banks, accounts,
 receive codes), `connector.registry` (reported accounts, organisations) and `connector.biller` (catalogue, references,
 bills, operators). Without the setting the other side counts as absent. What is left in the list below waits for the
-engine, for an answer on the sheet (A-09, A-11, A-16) or for an operation that no module has; a card at the till is not
+engine, or for an operation that no module has; a card at the till is not
 started either, because nobody books the charged card yet.
 
 The ports that nobody answers stand in `registers/parts/ports.tsv`, and a test compares it with the source. It is the
@@ -273,9 +273,9 @@ what came beside them without a change, and gives back the answer. `parts/servic
 whose address its file names (`movement.address`, `wallets.address`, `pricing.address`, `settlement.address`,
 `risk.address`, `operations.address`). A pass counts once in the module that changes something, not in front (`PRF-016`).
 
-**Closed until A-15:** the module behind takes a person without a calling module only from a program at the edge, so every
-such call ends with "not allowed". `kit/program/tests/all/relay.rs` holds this state; its first status changes with the
-answer. An approval of a person reaches the module only after the same answer.
+**Open since A-15 (W-0037):** the module behind takes the person only when the service in front names itself and the
+register lets that module relay this operation (`relays` in `kit-request`); the pass is checked a second time there.
+`kit/program/tests/all/relay.rs` holds both sides: the way that is open and every one that stays shut.
 
 ## Faults of the catalogue with a test (HRD-14, 2027-01-01)
 

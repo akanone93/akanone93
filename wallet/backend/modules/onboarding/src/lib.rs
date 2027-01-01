@@ -29,6 +29,7 @@ mod review_approval;
 mod rules;
 mod secrets;
 mod staff;
+mod standing;
 mod start;
 mod step_data;
 mod submit;

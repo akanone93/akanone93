@@ -239,6 +239,15 @@ kit_contract::codes! {
         /// A court order.
         CourtOrder = "PARTY_RESTRICTION_SOURCE_COURT_ORDER", "court_order";
     }
+    /// How a typed name compares with the registered one.
+    pub enum PartyNameResult {
+        /// The same name.
+        Match = "PARTY_NAME_RESULT_MATCH", "match";
+        /// Nearly the same.
+        CloseMatch = "PARTY_NAME_RESULT_CLOSE_MATCH", "close_match";
+        /// Another name.
+        NoMatch = "PARTY_NAME_RESULT_NO_MATCH", "no_match";
+    }
     /// Kind of a value that is looked up.
     pub enum PartyValueKind {
         /// Phone number.
@@ -627,6 +636,20 @@ kit_contract::message! {
     pub struct GetMaskedResponse {
         /// The party.
         party: super::PartyMasked,
+    }
+    /// Request of `CompareName`.
+    pub struct CompareNameRequest {
+        /// The party.
+        party_id: kit_ids::PartyId,
+        /// The name as it was typed.
+        name: kit_contract::PersonalText,
+    }
+    /// Answer of `CompareName`.
+    pub struct CompareNameResponse {
+        /// How they compare.
+        result: super::PartyNameResult,
+        /// The registered name, only for a close match.
+        right_name: Option<kit_contract::PersonalText>,
     }
     /// Request of `GetHistory`.
     pub struct GetHistoryRequest {

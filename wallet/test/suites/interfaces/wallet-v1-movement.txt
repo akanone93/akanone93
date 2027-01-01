@@ -23,6 +23,7 @@ message wallet.v1.MovementContentRow
 message wallet.v1.MovementDetails
 message wallet.v1.MovementEndpoint
 message wallet.v1.MovementEvidence
+message wallet.v1.MovementFacts
 message wallet.v1.MovementInitiator
 message wallet.v1.MovementItem
 message wallet.v1.MovementItemPath
@@ -53,6 +54,8 @@ message wallet.v1.MovementServiceGetByReferenceRequest
 message wallet.v1.MovementServiceGetByReferenceResponse
 message wallet.v1.MovementServiceGetContainerRequest
 message wallet.v1.MovementServiceGetContainerResponse
+message wallet.v1.MovementServiceGetForCaseRequest
+message wallet.v1.MovementServiceGetForCaseResponse
 message wallet.v1.MovementServiceGetRequest
 message wallet.v1.MovementServiceGetResponse
 message wallet.v1.MovementServiceGetStateRequest
@@ -186,6 +189,21 @@ wallet.v1.MovementEvidence.to_name 9 optional string
 wallet.v1.MovementEvidenceMethod.MOVEMENT_EVIDENCE_METHOD_PIN 2
 wallet.v1.MovementEvidenceMethod.MOVEMENT_EVIDENCE_METHOD_SIGNATURE 1
 wallet.v1.MovementEvidenceMethod.MOVEMENT_EVIDENCE_METHOD_UNSPECIFIED 0
+wallet.v1.MovementFacts.amount 5 Money
+wallet.v1.MovementFacts.created_at 10 string
+wallet.v1.MovementFacts.destination_kind 9 MovementEndpointKind
+wallet.v1.MovementFacts.final_at 11 optional string
+wallet.v1.MovementFacts.money_missing 15 bool
+wallet.v1.MovementFacts.movement_id 1 string
+wallet.v1.MovementFacts.movement_type 2 string
+wallet.v1.MovementFacts.outcome 4 MovementOutcome
+wallet.v1.MovementFacts.paid_before 13 bool
+wallet.v1.MovementFacts.payer_party_id 6 optional string
+wallet.v1.MovementFacts.receiver_party_id 7 optional string
+wallet.v1.MovementFacts.receiver_ref 14 optional string
+wallet.v1.MovementFacts.returned 12 bool
+wallet.v1.MovementFacts.source_kind 8 MovementEndpointKind
+wallet.v1.MovementFacts.state 3 MovementState
 wallet.v1.MovementInitiator.acting_for 4 optional string
 wallet.v1.MovementInitiator.channel 8 string
 wallet.v1.MovementInitiator.device_id 7 optional string
@@ -340,6 +358,7 @@ wallet.v1.MovementService rpc EndMandate ( MovementServiceEndMandateRequest ) re
 wallet.v1.MovementService rpc Get ( MovementServiceGetRequest ) returns ( MovementServiceGetResponse )
 wallet.v1.MovementService rpc GetByReference ( MovementServiceGetByReferenceRequest ) returns ( MovementServiceGetByReferenceResponse )
 wallet.v1.MovementService rpc GetContainer ( MovementServiceGetContainerRequest ) returns ( MovementServiceGetContainerResponse )
+wallet.v1.MovementService rpc GetForCase ( MovementServiceGetForCaseRequest ) returns ( MovementServiceGetForCaseResponse )
 wallet.v1.MovementService rpc GetState ( MovementServiceGetStateRequest ) returns ( MovementServiceGetStateResponse )
 wallet.v1.MovementService rpc List ( MovementServiceListRequest ) returns ( MovementServiceListResponse )
 wallet.v1.MovementService rpc PutMandate ( MovementServicePutMandateRequest ) returns ( MovementServicePutMandateResponse )
@@ -382,6 +401,8 @@ wallet.v1.MovementServiceGetContainerRequest.after 2 optional uint32
 wallet.v1.MovementServiceGetContainerRequest.container_id 1 string
 wallet.v1.MovementServiceGetContainerResponse.container 1 MovementContainer
 wallet.v1.MovementServiceGetContainerResponse.lines 2 repeated MovementContainerItem
+wallet.v1.MovementServiceGetForCaseRequest.movement_id 1 string
+wallet.v1.MovementServiceGetForCaseResponse.facts 1 MovementFacts
 wallet.v1.MovementServiceGetRequest.movement_id 1 string
 wallet.v1.MovementServiceGetResponse.details 1 MovementDetails
 wallet.v1.MovementServiceGetStateRequest.lookup 1 MovementLookup

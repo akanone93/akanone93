@@ -5,7 +5,7 @@
 //! Nothing is submitted, approved or booked here. What movement does not carry yet, it
 //! refuses, and the refusal is passed on.
 
-use kit_contract::Admitted;
+use kit_contract::{Admitted, Refused};
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, QuoteId};
@@ -18,7 +18,7 @@ use crate::check::{Stored, needs_confirmation, typed};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
 use crate::module::TransferModule;
 use crate::once::Once;
-use crate::ports::{Endpoint, Outside, QuoteAsk, Quoted, Wallet};
+use crate::ports::{Checked, Endpoint, Outside, QuoteAsk, Quoted, Wallet};
 use crate::queries::{InsertPrepared, Instant as InstantPayments, PreparedOf};
 use crate::quoted::{marker, verify, warnings};
 use crate::receiver::{Details, Found, Looking, Target};
@@ -29,6 +29,8 @@ use crate::{
 };
 
 const NAME: &str = "transfer.Prepare";
+/// The code of `consent` for terms whose day has passed.
+const TERMS_NOT_ACCEPTED: u16 = 1503;
 
 /// Where the money comes from, after it was checked to be the sender's.
 pub(crate) struct Source {
@@ -58,6 +60,11 @@ pub(crate) fn wallet_end(wallet: &str) -> Endpoint {
     }
 }
 
+/// Whether another part has refused because terms were not accepted.
+fn terms_open(refused: &Refused) -> bool {
+    refused.failure.code().number() == TERMS_NOT_ACCEPTED
+}
+
 /// The type between wallets and accounts of the same customer (TRF-022).
 fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
     if !wallet.may_receive {
@@ -73,6 +80,7 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
     };
     Ok(Plan {
         ask: QuoteAsk {
+            own: movement_type == "own_transfer",
             network_reference: None,
             movement_type: movement_type.to_owned(),
             source: source.end,
@@ -127,7 +135,7 @@ impl<O: Outside> TransferModule<O> {
         }
         let source = self.source(&party, &request.source, request.amount).await?;
         // The payer of a request need not name the receiver: the request holds the wallet.
-        let plan = match &asked {
+        let mut plan = match &asked {
             Some(asked) if request.receiver.is_none() && request.abroad.is_none() => {
                 let amount = request.amount;
                 self.asked_plan(ctx, &once, &party, source, asked, amount)
@@ -138,7 +146,7 @@ impl<O: Outside> TransferModule<O> {
         if let Some(asked) = &asked {
             asked.fits(&plan.ask)?;
         }
-        let quoted = self.ask_movement(admitted, &once, &plan).await?;
+        let quoted = self.ask_begun(admitted, &once, &party, &mut plan).await?;
         self.record(ctx, &party, &plan, &quoted.quote).await?;
         if let Some(claim) = &plan.claim {
             let quote = quoted.quote.quote_id.to_string();
@@ -305,6 +313,7 @@ impl<O: Outside> TransferModule<O> {
         };
         Ok(Plan {
             ask: QuoteAsk {
+                own: false,
                 network_reference: None,
                 movement_type: movement_type.to_owned(),
                 source: source.end,
@@ -366,6 +375,40 @@ impl<O: Outside> TransferModule<O> {
         let quoted = self.outside.quote(admitted, key, &plan.ask).await?;
         verify(&quoted, plan)?;
         Ok(quoted)
+    }
+
+    /// Asks for the quote. Where the terms were not accepted, a payment to the own account at a
+    /// bank stays possible: the customer has typed the own name for it, and the bank has not
+    /// said another one (`CNS-031`).
+    async fn ask_begun(
+        &self,
+        admitted: &Admitted<op::Prepare>,
+        once: &Once,
+        party: &str,
+        plan: &mut Plan,
+    ) -> Result<Quoted, Fault> {
+        let refused = match self.ask_movement(admitted, once, plan).await {
+            Err(Fault::Passed(refused)) if terms_open(&refused) => refused,
+            other => return other,
+        };
+        let to_bank = plan.ask.destination.kind == "bank_account";
+        let check = plan
+            .check
+            .as_ref()
+            .filter(|check| to_bank && !plan.ask.own && !needs_confirmation(check.result));
+        let typed = match check {
+            Some(check) => self.typed_name(check).await?,
+            None => None,
+        };
+        let same = match &typed {
+            Some(name) => self.outside.compare_name(party, name).await,
+            None => Ok(Checked::NotOffered),
+        };
+        if !matches!(same, Ok(Checked::Match(_))) {
+            return Err(Fault::Passed(refused));
+        }
+        plan.ask.own = true;
+        self.ask_movement(admitted, once, plan).await
     }
 
     /// Stores what the quote was asked for. A quote that already stands for something else
@@ -478,6 +521,7 @@ impl<O: Outside> TransferModule<O> {
         };
         let plan = Plan {
             ask: QuoteAsk {
+                own: first.get("own").and_then(Value::as_bool) == Some(true),
                 network_reference: text("network").map(str::to_owned),
                 movement_type: need("type")?.to_owned(),
                 source: end("from")?,

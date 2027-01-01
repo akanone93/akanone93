@@ -53,6 +53,15 @@ service OnboardingService {
       effect: EFFECT_READS
     };
   }
+  // Whose an application is, its kind and where it stands, for the module that goes on with it.
+  rpc GetStanding(OnboardingServiceGetStandingRequest) returns (OnboardingServiceGetStandingResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // State and next step to go on with an application.
   rpc Resume(OnboardingServiceResumeRequest) returns (OnboardingServiceResumeResponse) {
     option (declaration) = {
@@ -489,8 +498,10 @@ message OnboardingTerms {
 
 // The consents the applicant gives; none is pre-ticked.
 message OnboardingConsents {
-  // Purposes consented. Type: code.
+  // Purposes consented, each by an action of its own. Type: code.
   repeated string purposes = 1;
+  // The version of the text shown for each purpose, in the same order. Type: code.
+  repeated string text_versions = 2;
 }
 
 // The name of a person in the parts the country uses.
@@ -798,6 +809,35 @@ message OnboardingServiceGetApplicationRequest {
 message OnboardingServiceGetApplicationResponse {
   // The application.
   OnboardingApplication application = 1;
+}
+
+// An application as another module may know it: nothing that was typed or shown in it.
+message OnboardingStanding {
+  // The application. Type: app_.
+  string id = 1;
+  // Kind.
+  OnboardingKind kind = 2;
+  // State.
+  OnboardingState state = 3;
+  // Whose it is, once the party exists. Type: pty_.
+  optional string party_id = 4;
+  // Of an organisation: who acts for it. Type: pty_.
+  optional string acting_party_id = 5;
+  // Of an organisation: the owners whose checks have passed. At most 100. Type:
+  // pty_.
+  repeated string owner_ids = 6;
+}
+
+// Request of GetStanding.
+message OnboardingServiceGetStandingRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of GetStanding.
+message OnboardingServiceGetStandingResponse {
+  // Where it stands.
+  OnboardingStanding standing = 1;
 }
 
 // Request of Resume.

@@ -29,7 +29,7 @@ use kit_program::run::StartFault;
 use standing::Chosen;
 
 use crate::around::Around;
-use crate::net::{Filled, Net, Opening, step};
+use crate::net::{Applied, Filled, Net, Opening, step};
 use standing::absent_boxed;
 
 /// Everything around `business`.
@@ -131,15 +131,27 @@ impl Engine for Peers {
 }
 
 impl Others for Peers {
-    // Applications and sign-ins are not told to this module, and `parties` changes no rights
+    // Sign-ins are not told to this module, and `parties` changes no rights
     // of a relation that stands.
     absent_boxed! { Err(Unavailable) =>
-        application(&'a str) -> Work<'a, Application, Unavailable>;
         sync_relation(RelationId, &'a [&'static str]) -> Work<'a, (), Unavailable>;
         end_sessions(PartyId, PartyId) -> Work<'a, (), Unavailable>;
     }
     absent_boxed! { Err(Denied::Unavailable) =>
         ussd_proof(PartyId, ApprovalId, &'a str) -> Work<'a, (), Denied>;
+    }
+
+    /// Only a completed application opens a company. `onboarding` holds no region of it.
+    fn application<'a>(&'a self, application: &'a str) -> Work<'a, Application, Unavailable> {
+        Box::pin(async move {
+            let found = self.net.applied(application).await.map_err(down)?;
+            let found = found.filter(Applied::completed).ok_or(Unavailable)?;
+            Ok(Application {
+                organisation: found.party.ok_or(Unavailable)?,
+                owners: found.owners,
+                region: None,
+            })
+        })
     }
 
     fn open_wallet<'a>(

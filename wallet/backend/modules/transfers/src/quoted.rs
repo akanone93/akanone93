@@ -84,6 +84,7 @@ pub(crate) fn marker(plan: &Plan, quote: &str) -> String {
         "check": plan.check.as_ref().map(|c| c.id.clone()),
         "batch": plan.next_batch,
         "looked_up": plan.looked_up,
+        "own": ask.own,
     })
     .to_string()
 }

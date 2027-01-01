@@ -71,6 +71,6 @@ pub use recorded::{Refused, record_refusal, use_pass, use_purpose};
 #[cfg(feature = "store")]
 pub use register::{PASS_MIGRATION, UseFault, forget_passes, pass_checks, record};
 pub use table::{
-    Edge as EdgePart, Part, belongs, edge_reaches, hands_on, may_call, passes_on, passes_to,
-    permits, registered, senders_to,
+    Edge as EdgePart, Part, belongs, edge_reaches, follows_at_edge, hands_on, may_call, passes_on,
+    passes_to, permits, registered, relays, senders_to,
 };

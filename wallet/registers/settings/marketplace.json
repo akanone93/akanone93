@@ -246,7 +246,7 @@
     {
       "bounds": "0–3, for each list; 0 switches paid places off",
       "change": "Live",
-      "default": "1",
+      "default": "0",
       "keys": [
         "market.paidPlacesMax"
       ],

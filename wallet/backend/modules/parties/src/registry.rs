@@ -107,6 +107,7 @@ fn of_money(module: Module) -> Option<Entry> {
                 "identity_number",
                 "address",
                 "phone",
+                "segment",
             ],
             &["credit_application"],
         ),

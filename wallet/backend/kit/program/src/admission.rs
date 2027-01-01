@@ -11,8 +11,8 @@ use kit_contract::{Approved, Call, Caller, Channel, Code, Module, Operation, Pri
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, Instant};
 use kit_request::{
-    EdgePart, LIST_OPERATIONS, Part, PassFault, Passed, Peer, Received, deadline, registered,
-    staff_signatures,
+    EdgePart, LIST_OPERATIONS, Part, PassFault, Passed, Peer, Received, deadline, follows_at_edge,
+    registered, relays, staff_signatures,
 };
 
 use crate::ground::{Asked, Audit, Showing};
@@ -115,6 +115,39 @@ fn principal_of(
 /// without its line in a document.
 const PUBLIC_FROM_PORTAL: [&str; 2] = ["staff.BeginSignIn", "staff.FinishSignIn"];
 
+/// The one operation that the program of the addresses for messages from outside calls (module
+/// map §4). It serves no person and runs no module: the message goes in as what the gate itself
+/// has heard, and the signature of its sender is checked there.
+const FROM_OUTSIDE: &str = "connector.ReceiveCallback";
+
+/// The admission of a message from outside, and of nothing else that this program might ask.
+fn from_outside(
+    peer: Peer,
+    operation: &'static Operation,
+    headers: Headers<'_>,
+    now: Instant,
+) -> Result<Admission, Denied> {
+    let refused = GeneralError::NotAllowed;
+    if operation.full_name != FROM_OUTSIDE || peer.follows_only() {
+        return Err(refused.into());
+    }
+    let principal = Principal::module(peer.cell(), Module::Connectors, FROM_OUTSIDE);
+    let wanted = headers.timeout.and_then(|v| v.parse().ok());
+    let until = deadline(wanted.map(Duration::from_millis), DEFAULT_TIME, now);
+    let mut call = Call::new(principal.ok_or(refused)?, until);
+    if let Some(key) = headers.key {
+        let field = "idempotency_key";
+        let invalid = |_| GeneralError::InvalidRequest { field };
+        call = call.with_key(UuidText::parse(key).map_err(invalid)?);
+    }
+    Ok(Admission {
+        module: None,
+        call,
+        passed: None,
+        follows: false,
+    })
+}
+
 /// The admission of such a call, which learns nothing of who asks.
 fn public(
     peer: Peer,
@@ -168,6 +201,14 @@ async fn shown<A: Audit>(
     Ok(audit.approval(passed, operation, &showing).await)
 }
 
+/// Whether this module may bring this pass: a pass that the operation names only if it is one of
+/// the own operations of the module.
+fn brings(module: Module, passed: &Passed, operation: &'static Operation) -> bool {
+    let named = operation.named_passes().next().is_some();
+    let package = passed.operation().split_once('.');
+    !named || package.is_some_and(|(package, _)| package == module.package())
+}
+
 pub(crate) async fn admit<A: Audit>(
     audit: &A,
     asked: &Asked,
@@ -185,6 +226,14 @@ pub(crate) async fn admit<A: Audit>(
     if peer.follows_only() {
         return Err(refused.into());
     }
+    if peer.part() == Part::Edge(EdgePart::Callback) {
+        let clean = bare && headers.assertion.is_none() && headers.approval.is_none();
+        return if clean && headers.network.is_none() {
+            from_outside(peer, operation, headers, now)
+        } else {
+            Err(refused.into())
+        };
+    }
     if bare && headers.assertion.is_none() && PUBLIC_FROM_PORTAL.contains(&operation.full_name) {
         return public(peer, operation, headers, now);
     }
@@ -201,8 +250,13 @@ pub(crate) async fn admit<A: Audit>(
             (principal, None)
         }
         Some(pass) => {
-            // Without a module, only a program of the edge brings a person.
-            if caller.is_none() && !matches!(peer.part(), kit_request::Part::Edge(_)) {
+            // Without a module, a program of the edge brings a person, or a service hands one on
+            // by the table: then only for the operation that the pass itself names, and never
+            // with signatures of staff.
+            let edge = matches!(peer.part(), Part::Edge(_));
+            let handed = caller.is_none() && !edge;
+            if handed && (!relays(peer.part(), operation.full_name) || headers.signatures.is_some())
+            {
                 return Err(refused.into());
             }
             let received = Received {
@@ -213,22 +267,18 @@ pub(crate) async fn admit<A: Audit>(
                 assertion: headers.assertion,
             };
             let passed = audit.pass(asked, &received, now).await?;
+            if handed && passed.operation() != operation.full_name {
+                return Err(refused.into());
+            }
             let rights = match passed.acting_for() {
                 None => Vec::new(),
                 Some(_) => audit.rights(&passed, operation).await.ok_or(refused)?,
             };
             // A named pass is brought by the module of its operation and by nobody else.
-            let named = operation.named_passes().next().is_some();
             if let Some((module, _)) = &caller
-                && named
+                && !brings(*module, &passed, operation)
             {
-                let package = passed
-                    .operation()
-                    .split_once('.')
-                    .map(|(package, _)| package);
-                if package != Some(module.package()) {
-                    return Err(refused.into());
-                }
+                return Err(refused.into());
             }
             let approval = if caller.is_none() && passed.role() != Caller::Staff {
                 shown(audit, &passed, operation, headers, content).await?
@@ -284,15 +334,17 @@ fn asks_as_itself(module: Module, operation: &str) -> bool {
 /// the owner has signed, and the handler gives nothing beside it.
 fn follower(peer: Peer, operation: &'static Operation, now: Instant) -> Result<Admission, Denied> {
     let refused = GeneralError::NotAllowed;
-    if matches!(peer.part(), kit_request::Part::Edge(_)) {
-        return Err(refused.into());
-    }
     let package = operation
         .full_name
         .split_once('.')
         .map(|(package, _)| package);
     let mut modules = Module::ALL.iter().copied();
     let owner = modules.find(|module| Some(module.package()) == package);
+    if let Part::Edge(edge) = peer.part()
+        && !owner.is_some_and(|owner| follows_at_edge(edge, owner))
+    {
+        return Err(refused.into());
+    }
     let principal = owner.and_then(|owner| {
         let cell = peer.cell();
         Principal::module(cell, owner, operation.full_name)
@@ -402,6 +454,107 @@ mod tests {
                 at(NOW),
             );
             assert!(found.is_err());
+        }
+    }
+
+    struct Cert(Vec<String>);
+
+    impl kit_request::Certificate for Cert {
+        fn names(&self) -> &[String] {
+            &self.0
+        }
+        fn not_before(&self) -> Instant {
+            at(NOW)
+        }
+        fn not_after(&self) -> Instant {
+            at(NOW + 3_600_000)
+        }
+    }
+
+    /// The program of the edge as the part `connector` sees it.
+    fn edge(edge: EdgePart) -> Peer {
+        let home = kit_request::Home {
+            cell: World::new().cell,
+            env: proofs::Env::Test,
+            part: Part::home(Module::Connectors).unwrap(),
+        };
+        let certificate = Cert(vec![home.identity(Part::Edge(edge))]);
+        kit_request::admit(&certificate, home, at(NOW)).unwrap()
+    }
+
+    struct Nobody;
+
+    impl Audit for Nobody {
+        async fn record(&self, _: &Asked, _: crate::ground::Told) -> bool {
+            core::future::ready(false).await
+        }
+    }
+
+    // Verifies: ARC-004, CNX-030.
+    #[tokio::test]
+    async fn a_message_from_outside_goes_in_by_its_one_door_and_by_no_other() {
+        const TO_GATE: &[Access] = &[Access::modules(&[Module::Connectors], &[])];
+        static RECEIVE: Operation = op("connector.ReceiveCallback", Effect::Acts, TO_GATE);
+        static DELIVER: Operation = op("connector.Deliver", Effect::Acts, TO_GATE);
+        static LISTS: Operation = op("identity.WatchEnded", Effect::Reads, TO_GATE);
+        let asked = Asked {
+            principal: String::new(),
+            hash: [0; 32],
+            trace: [0; 16],
+            deadline: kit_db::Deadline::after(DEFAULT_TIME),
+            passed: None,
+            used: Arc::default(),
+        };
+        let ask = |operation: &'static Operation, headers: Headers<'static>| {
+            let peer = edge(EdgePart::Callback);
+            admit(&Nobody, &asked, operation, peer, headers, b"{}", at(NOW))
+        };
+        let plain = Headers {
+            key: Some("01890a5d-ac96-774b-bcce-b302099a8057"),
+            ..Headers::default()
+        };
+        let taken = ask(&RECEIVE, plain).await.ok().unwrap();
+        let principal = taken.call.principal();
+        assert_eq!(principal.calling_module(), Some(Module::Connectors));
+        assert_eq!(principal.purpose(), Some("connector.ReceiveCallback"));
+        assert!(principal.party().is_none() && taken.passed.is_none());
+        assert!(taken.call.key().is_some());
+        for operation in [&DELIVER, &LISTS] {
+            assert!(
+                ask(operation, plain).await.is_err(),
+                "{}",
+                operation.full_name
+            );
+        }
+        // It speaks for no module, person, staff or network.
+        for more in [
+            Headers {
+                module: Some("connectors"),
+                purpose: Some("connector.Deliver"),
+                ..plain
+            },
+            Headers {
+                pass: Some("pass"),
+                ..plain
+            },
+            Headers {
+                signatures: Some("a,b"),
+                ..plain
+            },
+            Headers {
+                assertion: Some("a"),
+                ..plain
+            },
+            Headers {
+                network: Some("a"),
+                ..plain
+            },
+            Headers {
+                approval: Some("a"),
+                ..plain
+            },
+        ] {
+            assert!(ask(&RECEIVE, more).await.is_err());
         }
     }
 }

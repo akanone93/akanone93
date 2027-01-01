@@ -634,3 +634,69 @@ async fn open_image(
         .await
         .map_err(|stop| format!("{stop:?}"))
 }
+
+// Verifies: CNS-001 (F), ONB-042 (S, E).
+#[tokio::test(flavor = "multi_thread")]
+async fn nobody_is_looked_up_before_the_acceptance_of_the_terms_is_recorded() {
+    let world = World::new().await;
+    let id = world.begun(MINE, PHONE).await;
+    world.give_until(MINE, id, NUMBER, "register").await;
+    assert_eq!(world.fake.state().consents.len(), 0);
+    world.fake.state().consent_silent = true;
+    let data = || World::data("register", NUMBER);
+    let refused = world.submit(MINE, id, "register", data()).await;
+    refused_with(refused, "DEPENDENCY_UNAVAILABLE");
+    assert!(!world.fake.state().calls.contains(&"register"));
+    let begun = "SELECT count(*) FROM onboarding.verification";
+    assert_eq!(world.db.ask(begun), "0");
+
+    world.fake.state().consent_silent = false;
+    world.submit(MINE, id, "register", data()).await.unwrap();
+    let state = world.fake.state();
+    assert_eq!(state.consents, [("t1".to_owned(), true)]);
+    assert!(state.calls.contains(&"register"));
+}
+
+// Verifies: IDN-024 (S), CNS-004 (E), CNS-005 (E).
+#[tokio::test(flavor = "multi_thread")]
+async fn without_the_consent_of_its_person_no_face_is_kept_or_checked() {
+    let world = World::new().await;
+    let id = world.begun(MINE, PHONE).await;
+    let give = |json: serde_json::Value| world.submit(MINE, id, "consents", Some(text(&json)));
+    world.give_until(MINE, id, NUMBER, "consents").await;
+    // A consent names the version that was shown, and only what may be asked for.
+    for (purposes, versions) in [
+        (&["biometric_check"][..], &[][..]),
+        (&["biometric_check"], &["1"]),
+        (&["location"], &["2"]),
+    ] {
+        let wrong = serde_json::json!({"consents": {
+            "purposes": purposes, "textVersions": versions}});
+        refused_with(give(wrong).await, "INVALID_REQUEST");
+    }
+    // Nothing ticked is an answer too, and registration goes on.
+    give(serde_json::json!({"consents": {"purposes": [], "textVersions": []}}))
+        .await
+        .unwrap();
+    for step in ["personal_data", "register"] {
+        let data = World::data(step, NUMBER);
+        world.submit(MINE, id, step, data).await.unwrap();
+    }
+    let refused = world.submit(MINE, id, "face", Some(selfie())).await;
+    refused_with(refused, "REMOTE_CHECK_NOT_POSSIBLE");
+    let kept = "SELECT count(*) FROM onboarding.document";
+    assert_eq!(world.db.ask(kept), "0");
+    assert!(!world.fake.state().calls.contains(&"face"));
+    // Silence is no yes.
+    world.fake.state().consent_silent = true;
+    let refused = world.submit(MINE, id, "face", Some(selfie())).await;
+    refused_with(refused, "DEPENDENCY_UNAVAILABLE");
+    world.fake.state().consent_silent = false;
+    // Who consents later, by an own action at `consent`, goes on.
+    world.fake.state().agreed_before = true;
+    world
+        .submit(MINE, id, "face", Some(selfie()))
+        .await
+        .unwrap();
+    assert_eq!(world.db.ask(kept), "1");
+}

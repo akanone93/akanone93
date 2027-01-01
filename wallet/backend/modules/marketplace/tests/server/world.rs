@@ -49,6 +49,7 @@ pub(crate) fn settings() -> Settings {
     let currency = Currency::parse("XAF").unwrap();
     let points = Currency::parse_points("XPA").unwrap();
     let mut settings = Settings::new(Money::new(currency, 100_000), points);
+    settings.paid_places_max = 1;
     settings.referral_min_amount = Some(Money::new(currency, 100));
     settings.partner_address = Some("https://partners.example".to_owned());
     settings.test_addresses = vec!["https://test.example".to_owned()];

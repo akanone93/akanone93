@@ -24,6 +24,9 @@ pub(crate) struct QuoteBody<'a> {
     pub(crate) mandate: Option<(&'a str, u32)>,
     /// The parent movement and the word of the relation, such as `REFUNDS`.
     pub(crate) parent: Option<(&'a str, &'a str)>,
+    /// Whether the money stays with the person who asks: this is never refused for terms that
+    /// were not accepted.
+    pub(crate) own: bool,
 }
 
 fn end((kind, reference): End<'_>) -> Value {
@@ -168,7 +171,16 @@ impl Net {
             let relation = format!("MOVEMENT_RELATION_{relation}");
             fields.insert("relation".to_owned(), relation.into());
         }
-        let mut answer = self.act(QUOTE, key, body).await?;
+        let asking = async {
+            if asked.own {
+                return Ok(());
+            }
+            self.may_begin().await
+        };
+        // An offer that nobody gets to see does nothing, so both are asked at once.
+        let (begins, answer) = tokio::join!(asking, self.act(QUOTE, key, body));
+        begins?;
+        let mut answer = answer?;
         let Some(Value::Object(fields)) = answer.get_mut("quote").map(Value::take) else {
             return Err(unread());
         };
@@ -212,6 +224,7 @@ impl Net {
         key: &UuidText,
         asked: MandateBody<'_>,
     ) -> Result<Mandate, NotDone> {
+        self.may_begin().await?;
         let mut terms = json!({"destination": end(asked.destination),
             "most": asked.most.write(),
             "rhythm": format!("MOVEMENT_RHYTHM_{}", asked.rhythm)});
