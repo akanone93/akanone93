@@ -97,3 +97,111 @@ fn a_part_of_the_edge_holds_no_database_and_writes_nothing_down() {
         }
     }
 }
+
+/// The files below this folder whose name ends so, without build output and tests.
+fn files(folder: &Path, end: &str, found: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(folder).expect("a folder") {
+        let path = entry.expect("an entry").path();
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if path.is_dir() {
+            if !["target", "tests"].contains(&name) {
+                files(&path, end, found);
+            }
+        } else if name.ends_with(end) {
+            found.push(path);
+        }
+    }
+}
+
+// Verifies: STF-051.
+#[test]
+fn the_assistant_has_no_right_and_its_answer_is_words_only() {
+    let wallet = backend().join("..");
+    let mut named = Vec::new();
+    files(&wallet.join("registers/rights"), ".json", &mut named);
+    files(&wallet.join("registers/calls"), ".tsv", &mut named);
+    files(&backend().join("modules"), "operations.rs", &mut named);
+    assert!(named.len() > 60, "too little has been read");
+    for path in named {
+        let text = fs::read_to_string(&path).expect("text").to_lowercase();
+        // `AddAssistant` is a person who helps an agent, not the automatic assistant.
+        let text = text
+            .replace("addassistant", "")
+            .replace("removeassistant", "");
+        let word = ["\"assistant", "\tassistant", "assistant."];
+        assert!(
+            word.iter().all(|word| !text.contains(word)),
+            "{}",
+            path.display()
+        );
+    }
+    let own = backend().join("modules/support/src/assistant.rs");
+    let own = fs::read_to_string(own).expect("the assistant");
+    let answer = own.split("pub enum AssistantAnswer {").nth(1);
+    let answer = answer.and_then(|rest| rest.split("\n}").next());
+    let fields: Vec<&str> = answer
+        .expect("the answer")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with("///"))
+        .filter_map(|line| line.split_once(':').map(|(field, _)| field))
+        .collect();
+    assert_eq!(fields, ["text", "used_sources", "confidence"]);
+}
+
+/// Where the check of a certificate is our own, and why that is lawful: the line inside a cell
+/// and the one to the guard,
+/// where both ends hold a certificate of the authority of the cell, speak TLS 1.3 only, and are
+/// proven by the chain and the name of the part that the certificate carries.
+const OWN_CHECKS: [&str; 3] = [
+    "kit/wire/src/tls.rs",
+    "parts/api/src/connect.rs",
+    "guard/door/src/tls.rs",
+];
+
+// Verifies: CNX-075.
+#[test]
+fn no_code_and_no_setting_switches_the_check_of_a_certificate_off() {
+    let wallet = backend().join("..");
+    let mut code = Vec::new();
+    for folder in ["backend", "proofs", "guard", "watch", "connectors"] {
+        files(&wallet.join(folder), ".rs", &mut code);
+        files(&wallet.join(folder), "Cargo.toml", &mut code);
+    }
+    assert!(code.len() > 500, "too little has been read");
+    let never = [
+        "danger_accept",
+        "insecure",
+        "skip_verif",
+        // rustls has nothing below TLS 1.2; a library that has would name it so.
+        "TLSv1_0",
+        "TLSv1_1",
+        "min_tls_version",
+    ];
+    let own = ["dangerous()", "CertVerifier"];
+    for path in code {
+        if path.ends_with("standing/tests/edge.rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).expect("text");
+        let lawful = OWN_CHECKS.iter().any(|file| path.ends_with(file));
+        for word in never {
+            assert!(!text.contains(word), "{}: {word}", path.display());
+        }
+        for word in own {
+            assert!(lawful || !text.contains(word), "{}: {word}", path.display());
+        }
+    }
+    let mut settings = Vec::new();
+    files(&wallet.join("registers/settings"), ".json", &mut settings);
+    assert!(settings.len() > 10, "too little has been read");
+    for path in settings {
+        let text = fs::read_to_string(&path).expect("text").to_lowercase();
+        for word in ["tls", "insecure", "certificate_check", "verifycertificate"] {
+            assert!(!text.contains(word), "{}: {word}", path.display());
+        }
+    }
+}
