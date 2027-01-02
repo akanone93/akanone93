@@ -267,3 +267,52 @@ async fn a_stop_at_any_step_of_a_debit_takes_once() {
     }
     panic!("never ran through");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_closed_loan_a_part_payment_and_an_unknown_product_are_refused_and_change_nothing() {
+    let loan = json!({"loanId": LOAN});
+    let amount = json!({"currencyCode": "XAF", "minorUnits": "50"});
+    let auto = json!({"loanId": LOAN, "enabled": true, "partialAllowed": true,
+        "sourceRef": WALLET});
+    let product = json!({"productCode": "nothing", "language": "en"});
+    let eligibility = json!({"productCode": "nothing", "term": 6,
+        "amount": {"currencyCode": "XAF", "minorUnits": "100000"}});
+    // Verifies: LND-063, LND-005, VER-005.
+    for (given, name, request, code) in [
+        (
+            "a closed loan",
+            "PrepareRepayment",
+            loan.clone(),
+            "WLT-1961",
+        ),
+        ("a closed loan", "SetAutoRepayment", auto, "WLT-1961"),
+        (
+            "no part payment",
+            "PrepareRepayment",
+            json!({"loanId": LOAN, "amount": amount}),
+            "WLT-1963",
+        ),
+        ("", "StartApplication", product, "WLT-1950"),
+        ("", "CheckEligibility", eligibility, "WLT-1950"),
+    ] {
+        let world = World::staged(given).await;
+        let state = || {
+            let loans = "SELECT coalesce(string_agg(l::text, ';'), '') FROM lending.loan AS l";
+            (
+                world.picture(),
+                world.db.ask(loans),
+                world.count("lending.kit_outbox"),
+            )
+        };
+        let before = state();
+        let ask = crate::world::customer(name);
+        let ask = if name == "SetAutoRepayment" {
+            ask.showing(&[Approval::Approve])
+        } else {
+            ask
+        };
+        let refused = world.call_as(ask, name, request).await;
+        assert_eq!(refused.unwrap_err(), code, "{name}");
+        assert_eq!(state(), before, "{name}");
+    }
+}
