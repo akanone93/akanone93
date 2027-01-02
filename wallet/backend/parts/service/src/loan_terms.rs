@@ -206,7 +206,7 @@ fn made(
     parties: &Chosen,
     currency: Currency,
     (products, (version, rules)): (Vec<Product>, (u32, Vec<Rule>)),
-    (caps, cost_method): (Caps, CostMethod),
+    (mut caps, cost_method): (Caps, CostMethod),
 ) -> Result<Terms, StartFault> {
     let count = |key| {
         let count = chosen.count(key)?;
@@ -237,6 +237,10 @@ fn made(
         _ => return Err(wrong("lending.reminderWindow", "two times of a day").into()),
     };
     let documents = chosen.words("lending.guarantorDocuments");
+    // The institution may stop penalties below what the country allows, never above.
+    caps.penalty_cap = caps
+        .penalty_cap
+        .min(share(chosen, "lending.penaltyCap", 0)?);
     let majority_age = parties.count("party.majorityAge")?;
     Ok(Terms {
         products,
@@ -255,7 +259,7 @@ fn made(
             .collect(),
         policy,
         offer_days: days(chosen, "lending.offerValidity")?,
-        review_days: days(chosen, "lending.reviewRequestTime")?,
+        review_days: review_days(chosen)?,
         allocation_order: order(chosen)?,
         protected: vec![(currency, protected)],
         provision_rates: rates,
@@ -282,6 +286,15 @@ fn made(
         guarantee_share: share(chosen, "lending.guaranteeShare", 0)?,
         guarantor_reads_contract: documents.iter().any(|one| one == "contract"),
     })
+}
+
+/// The days in which a person may ask for a review of a refusal (`lending.reviewRequestTime`),
+/// never fewer than the country gives (`loans.reviewDays`).
+fn review_days(chosen: &Chosen) -> Result<u16, ConfigFault> {
+    let own = days(chosen, "lending.reviewRequestTime")?;
+    let least = chosen.law_number("loans.reviewDays").unwrap_or(0);
+    let least = u16::try_from(least).map_err(|_| wrong("loans.reviewDays", "days"))?;
+    Ok(own.max(least))
 }
 
 /// Closes each version that the country does not allow: running loans keep it, new ones do not
@@ -593,5 +606,34 @@ mod tests {
         for text in ["", "none", "2.5%", "101%", "5bd"] {
             assert_eq!(percent(text), None, "{text}");
         }
+    }
+
+    // Verifies: LND-082, CFG-113.
+    #[test]
+    fn penalties_stop_at_the_stricter_cap_and_a_review_has_the_days_of_the_country() {
+        let caps = Caps {
+            yearly_cost_max: None,
+            penalty_daily_max: ppm(1_000),
+            penalty_cap: ppm(200_000),
+            fees_max: Ppm::ZERO,
+            cancellation_min_days: 7,
+            interest_on_penalty: false,
+        };
+        let cap = |chosen: &Chosen| {
+            let parties = include_str!("../../../../registers/settings/parties.json");
+            let parties = Chosen::delivered(parties).unwrap();
+            let currency = Currency::parse("XAF").unwrap();
+            let own = (Vec::new(), (1, Vec::new()));
+            let allowed = (caps, CostMethod::Effective);
+            let terms = made(chosen, &parties, currency, own, allowed).unwrap();
+            terms.caps.penalty_cap
+        };
+        assert_eq!(cap(&with("lending.penaltyCap", "10%")), ppm(100_000));
+        assert_eq!(cap(&with("lending.penaltyCap", "50%")), ppm(200_000));
+        let days = |law: u32| {
+            let law = [("loans.reviewDays", json!(law))];
+            review_days(&in_country(REGISTER, &law)).unwrap()
+        };
+        assert_eq!((days(3), days(60)), (30, 60));
     }
 }
