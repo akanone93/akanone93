@@ -3,6 +3,7 @@
 
 //! The hook of the owner of a kind: check, trial run, notice, and the switch of versions.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use configuration::values::Unanswered;
@@ -10,7 +11,7 @@ use configuration::{
     ActivateRequest, Answer, ConfigApi, Configuration, Draft, Notice, Owner, ValidateRequest, Word,
     op,
 };
-use kit_contract::Code;
+use kit_contract::{Code, PersonalText};
 use kit_db::Cause;
 use kit_ids::{ConfigVersionId, Instant};
 
@@ -44,7 +45,7 @@ impl Fees {
 
 impl Owner for Fees {
     fn kinds(&self) -> &'static [&'static str] {
-        &["fees"]
+        &["fees", "limits"]
     }
 
     fn check<'a>(&'a self, draft: Draft<'a>) -> Answer<'a, Word> {
@@ -106,9 +107,18 @@ async fn schedule(
     release: ConfigVersionId,
     at: &str,
 ) -> bool {
-    let etag = world
-        .db
-        .ask("SELECT 'v' || etag FROM config.release WHERE title = 'price'");
+    schedule_titled(world, module, release, "price", at).await
+}
+
+async fn schedule_titled(
+    world: &mut World,
+    module: &Configuration,
+    release: ConfigVersionId,
+    title: &str,
+    at: &str,
+) -> bool {
+    let question = format!("SELECT 'v' || etag FROM config.release WHERE title = '{title}'");
+    let etag = world.db.ask(&question);
     let request = ActivateRequest {
         release_id: release,
         etag: kit_contract::Token::parse(&etag).unwrap(),
@@ -365,4 +375,80 @@ mod real {
         let done = module.activate(&mut world.ctx, &allowed, request).await;
         done.is_ok()
     }
+}
+
+/// A fee, a limit, a biller and a brand as documents; `n` changes a value of each.
+fn added(n: u32) -> [(&'static str, &'static str, String); 4] {
+    let from = "2027-01-01T00:00:00.000Z";
+    let fee = format!(
+        r#"{{"code":"added","version":{n},"effectiveFrom":"{from}","rules":[{{"code":"f","currency":"ETB","when":[],"giveBack":"never","charges":[{{"code":"c","kind":"flat","amount":{n}}}]}}]}}"#
+    );
+    let limit = format!(
+        r#"{{"code":"added","version":{n},"effectiveFrom":"{from}","limits":[],"ownGroups":[],"ownCurrency":"ETB"}}"#
+    );
+    let biller = format!(
+        r#"{{"kind":"bill","currencyCode":"ETB","names":[{{"language":"en","text":"B{n}"}}],"category":"water","region":"r","amountRule":{{"kind":"range","partialAllowed":true,"overpayAllowed":false}},"fields":[]}}"#
+    );
+    let brand = format!(
+        r##"{{"names":{{"en":"A{n}"}},"light":[{{"text":"#000000","background":"#ffffff"}}],"dark":[{{"text":"#ffffff","background":"#000000"}}],"logo":{{"square":"s.png","wide":"w.png","monochrome":"m.png"}},"fonts":["Inter"],"appIcon":"i.png","store":{{"en":"t"}},"support":{{"mail":"help"}},"imprint":"A"}}"##
+    );
+    [
+        ("fees", "added", fee),
+        ("limits", "added", limit),
+        ("billers", "added", biller),
+        ("brand", "default", brand),
+    ]
+}
+
+// Verifies: QLT-053.
+// A movement type and a country are not added here.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_alone_adds_and_changes_a_fee_a_limit_a_biller_and_a_brand() {
+    let (mut world, reader, module) = serving().await;
+    let owner = Arc::new(Fees(Mutex::new(Mood::Agrees(Notice::None))));
+    let module = module.with_owner(owner);
+    let mut served = Vec::new();
+    let mut bases = BTreeMap::new();
+    for n in [1, 2] {
+        for (kind, name, content) in added(n) {
+            let title = format!("{kind}-{n}");
+            let mut request = draft(kind, name, &content);
+            request.title = Some(PersonalText::new(title.clone()));
+            request.base_version = bases.get(kind).copied();
+            let made = world.put(&module, request).await.unwrap().release;
+            bases.insert(kind, *made.version_ids.first().unwrap());
+            let release = made.id;
+            let request = ValidateRequest {
+                release_id: release,
+            };
+            let cause = Cause::operation("config.Validate");
+            let found: Result<_, crate::Failed> = world
+                .ctx
+                .transaction(cause, async |tx| {
+                    let allowed = admitted::<op::Validate>();
+                    Ok(module.validate(tx, &allowed, request.clone()).await)
+                })
+                .await;
+            let found = found
+                .unwrap()
+                .map(|r| kit_contract::Wire::write(&r))
+                .unwrap();
+            let found = found.to_string();
+            assert!(!found.contains("OUTCOME_FAILED"), "{found}");
+            approve(&world, &title);
+            let done = schedule_titled(&mut world, &module, release, &title, PAST).await;
+            assert!(done, "{title}: {found}");
+            let active = module.activate_due(&mut world.ctx).await.unwrap();
+            assert_eq!(active, 1, "{kind}");
+        }
+        assert!(reader.refresh(&mut world.ctx).await.unwrap());
+        let documents = reader.snapshot().documents.clone();
+        let values = added(n).map(|(kind, name, _)| {
+            let key = (kind.to_owned(), name.to_owned());
+            documents.get(&key).expect(kind).to_string()
+        });
+        served.push(values);
+    }
+    let (one, two) = (served.first().unwrap(), served.last().unwrap());
+    assert!(one.iter().zip(two).all(|(a, b)| a != b));
 }
