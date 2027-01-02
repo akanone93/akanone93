@@ -3,7 +3,7 @@
 
 //! Stop orders (WAL-036). The module only asks; it has no way to end one.
 
-use kit_db::{DbError, Tx, Work};
+use kit_db::{DbError, RowId, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::WalletId;
 
@@ -36,13 +36,37 @@ impl Wallets {
         }
     }
 
+    /// Refuses a round of a sweep that holds a stopped wallet and notes each of them, so that
+    /// the next round passes by them.
+    pub(crate) async fn round_not_stopped(
+        &self,
+        tx: &mut Tx<'_>,
+        round: &[RowId],
+        skip: &mut Vec<RowId>,
+    ) -> Result<(), Fault> {
+        let before = skip.len();
+        for row in round {
+            let wallet = WalletId::from_bytes(*row.as_bytes());
+            let wallet = wallet.map_err(|_| Fault::Damaged("id"))?;
+            match self.wallet_not_stopped(tx, wallet).await {
+                Ok(()) => {}
+                Err(Fault::General(GeneralError::StoppedForSafety)) => skip.push(*row),
+                Err(fault) => return Err(fault),
+            }
+        }
+        if skip.len() == before {
+            return Ok(());
+        }
+        Err(Fault::General(GeneralError::StoppedForSafety))
+    }
+
     /// The same for a wallet that exists, with its owner and kind.
     pub(crate) async fn wallet_not_stopped(
         &self,
         tx: &mut Tx<'_>,
         wallet: WalletId,
     ) -> Result<(), Fault> {
-        let row = self.find(tx, kit_db::RowId::new(wallet.to_bytes())).await?;
+        let row = self.find(tx, RowId::new(wallet.to_bytes())).await?;
         let about = About {
             party: Some(row.owner),
             wallet: Some(wallet),

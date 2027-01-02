@@ -242,7 +242,7 @@ async fn swept(world: &World) -> (usize, usize) {
     world
         .run(async |w, tx| {
             let near = w.notice_dormancy(tx, 100).await?;
-            Ok((near, w.sweep_dormant(tx, 100).await?))
+            Ok((near, w.sweep_dormant(tx, 100, &mut Vec::new()).await?))
         })
         .await
         .unwrap()
