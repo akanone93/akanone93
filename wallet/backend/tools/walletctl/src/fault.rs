@@ -11,7 +11,8 @@ use kit_program::config::ConfigFault;
 pub enum Fault {
     /// The words of the call.
     #[error(
-        "use: walletctl cell create|migrate|prepare|compare <file> | walletctl ledger prove <file>"
+        "use: walletctl cell create|migrate|prepare|compare|numbers|restore|replay <file> \
+         | walletctl part replace|rollback <file> | walletctl ledger prove <file>"
     )]
     Usage,
     /// The file of the call.
@@ -38,6 +39,12 @@ pub enum Fault {
     /// A statement of a bank, or the list of its accounts.
     #[error("the statements: {0}")]
     Statements(&'static str),
+    /// A restore that could not be carried out. The cell stays closed.
+    #[error("not proven: {0}")]
+    Restore(&'static str),
+    /// A program of a part that could not be replaced.
+    #[error("not done: {0}")]
+    Part(&'static str),
     /// The proof was carried out and found differences. The signed result is the text.
     #[error("the procedure found differences")]
     Differences(String),

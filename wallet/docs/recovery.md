@@ -165,6 +165,19 @@ Every procedure is a tested program step of `walletctl`, not a text to be typed.
 | `people.inform` | Prepares the messages to the persons concerned | `S3` |
 | `day.repeat` | Repeats a stopped day closing | `S2` |
 
+### 6.1 What `walletctl` does today
+
+Every step reads one file, asks nothing, prints one result and can be called again after a stop. The tool checks no class of approval, and no other program checks it for these calls: the two approvals of emergency access ([staff](modules/staff.md)) are asked and recorded by people before a named person runs them. The archived log carries no signature; a changed log is found only where the ledger, the chains or the replay show it.
+
+| Call | Settings besides `cell.id`, `database.address`, `database.name`, `keys.folder` | What it proves |
+|---|---|---|
+| `cell numbers` | — | Signed time, SHA-256 of the backup manifest (`numbers.manifest`) and of its `postgresql.auto.conf`, and heads of the record chains of every schema, written right after a base backup; none or 100 000 chains are refused |
+| `cell restore` | `restore.base` (plain base backup with its manifest), `restore.log`, `restore.place`, `restore.minute`, `restore.programs` (`pg_ctl`, `pg_verifybackup`, `postgres`), `restore.statement` | The minute is not before that time, the copy that runs is checked against the manifest that the statement names, the log reaches the minute, no chain is behind the statement, the ledger agrees with its signed roots. The restored server reads its rules from the place and admits only `wallet_owner` and `engine`, and no replication, so no part signs in and nothing leaves. A place whose rules were changed after the proof is refused and left as it is |
+| `cell replay` | `replay.minute`; the database is a preserved copy of the old cell | Report of the movements after the minute with ID, amount and whether a signed root covers them. Nothing is applied |
+| `part replace`, `part rollback` | Only `part.name`, `part.program`, `part.config`, `part.builds`, `part.digest`, `part.health`, `part.wait` (1–300 s), `release.key` | The build stands in the signed list `approved` of the release line (a first line `list <number>`, then lines `<part> <number> <sha256>`, signature in `approved.sig` over `wallet-approved-builds-v1`, a line break and the list); only a rollback takes a lower number; a list with a lower number of its own than one already accepted (kept beside the program in `.list`) is refused; the program says on `/readyz` that it is ready, or the build of before stands again |
+
+`cell.level` has no program: the level is a stop order of the watch, and the watch offers no operation for it.
+
 ## 7. Everything is replaced all the time
 
 Recovery works on the bad day because it is what happens on every other day.

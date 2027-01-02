@@ -88,7 +88,9 @@ Programs of two neighbouring versions work together, so nobody waits for a pause
 | 7 | `finance_controller` | Prove the ledger again | No differences |
 | 8 | Administrator | If a step fails: put the build of before back for the part concerned. Migrations stay | The old build serves |
 
-**Open:** the procedures `part.replace` and `part.rollback` of [recovery](recovery.md) §6 as programs.
+On one machine, `walletctl part replace <file>` puts an approved build in the place of a program and `walletctl part rollback <file>` goes back to an earlier one ([recovery](recovery.md) §6.1). Exit code 0: the new program is ready. 2: it was not ready in time, and the line says what stands now. 1: nothing was carried out.
+
+**Open:** the same over several instances and machines; the step prints the plan for it, which needs the orchestrator and the identities of machines (`ARC-083`).
 
 ## 5. Recovery
 
@@ -108,7 +110,9 @@ If only one part is broken, do not rebuild: use its row in the [runbooks](runboo
 
 Every night the machine runs `walletctl cell prepare <file>` by itself. The file is that of the cell with another `database.name`, which ends with `_prepared`, and `keys.folder` holds the file `prove` with the key of the proof. The program builds an empty cell, checks it in six ways, signs the result and throws the cell away. Exit code 0: it can be built. 2: a check does not hold. 1: it was not carried out; the unfinished cell stays for the one who looks for the cause, until the next night. It never touches a database with another ending, or one that holds a person or a booking.
 
-**Open:** the procedures `cell.restore`, `cell.replay` and `cell.level` as programs of `walletctl`, and the archive outside the cell.
+For step 6, `walletctl cell restore <file>` builds the state of a minute into an empty place and `walletctl cell replay <file>` lists what lies after that minute ([recovery](recovery.md) §6.1). Right after every base backup, `walletctl cell numbers <file>` writes what the backup states; the file is kept with it. Exit code 0 of a restore: proven, and the cell is closed. 2: not proven, and the restored server is stopped.
+
+**Open:** the archive outside the cell, applying the listed movements (`MOV-118`), `cell.level` as a program (the watch has no operation for it), and the step that opens a restored cell.
 
 ## 6. Leaving the product
 

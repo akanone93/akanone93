@@ -134,6 +134,19 @@ pub async fn names(config: Config, question: &'static str) -> Result<Vec<String>
     .await
 }
 
+/// As [`names`], for a question with bound values, read only.
+///
+/// # Errors
+/// Every `DbError` of the connection and the question.
+pub async fn listed(config: Config, asked: Statement<'_>) -> Result<Vec<String>, DbError> {
+    connected(config, async |client| {
+        client.batch_execute("BEGIN READ ONLY").await?;
+        let rows = client.query(asked.text, asked.values).await?;
+        rows.iter().map(|row| Ok(row.try_get(0)?)).collect()
+    })
+    .await
+}
+
 /// Runs the statements in one transaction that begins with `begin`, which opens its cause. It is
 /// completed if `holds` answers one row with `true`, and otherwise nothing has changed.
 ///

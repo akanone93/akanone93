@@ -15,7 +15,7 @@ use kit_program::part::hex;
 
 use crate::Fault;
 
-const SHARED: [&str; 4] = [
+pub(crate) const SHARED: [&str; 4] = [
     "cell.id",
     "database.address",
     "database.name",
@@ -115,6 +115,11 @@ fn shared(settings: &Settings) -> Result<Plan, Fault> {
 }
 
 impl Plan {
+    /// The settings that every call has.
+    pub(crate) fn shared(settings: &Settings) -> Result<Self, Fault> {
+        shared(settings)
+    }
+
     /// The file of `cell create`.
     ///
     /// # Errors
