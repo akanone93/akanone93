@@ -53,6 +53,8 @@ pub struct Settings {
     pub relation_proposal_lifetime: Duration,
     /// `party.helperMaxDays`: how long an adult may act for another at most; 0 offers it not.
     pub helper_max_days: u16,
+    /// `party.findableDefault`: whether phone contacts may find a new person (`PTY-051`).
+    pub findable_default: bool,
     /// `party.documentReminderDays`.
     pub document_reminder_days: u16,
     /// `party.documentGrace`.
@@ -90,6 +92,7 @@ impl Default for Settings {
             majority_notice_days: 30,
             relation_proposal_lifetime: Duration::from_hours(30 * 24),
             helper_max_days: 0,
+            findable_default: false,
             document_reminder_days: 30,
             document_grace_days: 30,
             contact_match_request_max: 500,

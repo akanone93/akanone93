@@ -14,6 +14,8 @@ use kit_program::run::StartFault;
 use onboarding::{JourneyRule, Pack, Settings};
 use standing::{Chosen, House, Release};
 
+const PARTIES: &str = include_str!("../../../../registers/settings/parties.json");
+
 /// The levels that a pack can define, from the lowest to the highest.
 const LEVELS: [&str; 4] = ["level0", "level1", "level2", "level3"];
 
@@ -232,6 +234,18 @@ fn law(chosen: &Chosen) -> Result<(Vec<String>, Vec<String>, u16), ConfigFault> 
     Ok((chosen.law_words("levels.used"), registers, least))
 }
 
+/// The lowest age of a registration: that of the country, and that of majority where the
+/// country allows no product for a minor.
+fn adults(chosen: &Chosen, least: u16, majority: u32) -> Result<u16, ConfigFault> {
+    const KEY: &str = "ages.minorProductsAllowed";
+    if chosen.law_flag(KEY) != Some(false) {
+        return Ok(least);
+    }
+    let majority = u16::try_from(majority);
+    let majority = majority.map_err(|_| ConfigFault::Invalid("party.majorityAge", "an age"))?;
+    Ok(least.max(majority))
+}
+
 /// The purposes that a registration asks for, each where the release holds its text. None of
 /// them is needed for a wallet (`CNS-005`): without the one for the face an outlet helps.
 const OFFERED: [&str; 1] = ["biometric_check"];
@@ -246,7 +260,10 @@ impl Country {
         let defined: Vec<_> = defined
             .filter(|level| !codes(chosen, level, "documents").is_empty())
             .collect();
-        let (levels_used, registers, minimum_age) = law(chosen)?;
+        let (levels_used, registers, least) = law(chosen)?;
+        let parties = Chosen::released(PARTIES, release)?;
+        let majority = parties.count("party.majorityAge")?;
+        let minimum_age = adults(chosen, least, majority)?;
         let texts = Terms::of(release.all());
         Ok(Self {
             languages: rulings::languages(release.all()),
@@ -429,6 +446,20 @@ mod tests {
             .map(|(c, l)| (c.as_str(), l.as_str()))
             .collect();
         assert_eq!(found, [("document", "level2"), ("name_and_date", "level1")]);
+    }
+
+    // Verifies: CFG-113, ONB-001.
+    #[test]
+    fn where_the_country_allows_no_minor_the_age_is_that_of_majority() {
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let of = |allowed: bool| {
+            let values = [("ages.minorProductsAllowed", json!(allowed))];
+            let pack = Chosen::pack_with(own, &values).unwrap();
+            let base = include_str!("../../../../countries/xb/pack.json");
+            let chosen = Chosen::of_pack(REGISTER, &pack, Some(base)).unwrap();
+            adults(&chosen, 16, 18).unwrap()
+        };
+        assert_eq!((of(false), of(true)), (18, 16));
     }
 
     // Verifies: CFG-113, ONB-001.

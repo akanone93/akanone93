@@ -18,7 +18,6 @@ agents.moveNoticeDays
 agents.publication
 agents.records
 agents.settlement
-ages.minorProductsAllowed
 authentication.factorsForbidden
 authentication.liveCheck
 authentication.pinRequired
@@ -41,7 +40,6 @@ config.suspendedFunctions
 config.timeZone
 connector.fileCalendar
 connector.translations
-consent.dataLocations
 data.authority
 data.law
 data.transferRule
@@ -135,7 +133,6 @@ networks.switch
 onboarding.journeys
 ops.auditRetention
 party.exportMaxRecords
-party.findableDefault
 party.nameParts
 phone.countryCode
 phone.mobilePrefixes

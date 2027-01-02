@@ -11,7 +11,7 @@ use crate::keys::{DataKey, KeyKind};
 use crate::module::row;
 use crate::queries::{
     AddNames, AddOrganisation, CreateParty, DetectDuplicates, IdentityChecked, IdentityNumber,
-    LockParty, SetLevel, SetStatus,
+    LockParty, SetLevel, SetStatus, UpdateParty,
 };
 use crate::seal::seal;
 use crate::{
@@ -126,6 +126,23 @@ impl Parties {
                 .await?,
         };
         self.insert_party(tx, party, &keys, request).await?;
+        if self.settings.findable_default && request.kind == PartyKind::Person {
+            tx.optional::<UpdateParty>((
+                row(party),
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                Some(true),
+            ))
+            .await?;
+        }
         if let Some(organisation) = &request.organisation {
             self.insert_organisation(tx, party, &keys, organisation)
                 .await?;
