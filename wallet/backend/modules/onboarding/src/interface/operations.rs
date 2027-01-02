@@ -250,7 +250,7 @@ pub(super) const APPROVE_DATA_REVIEW: Operation = Operation {
 pub(super) const OPEN_IMAGE: Operation = Operation {
     name: "OpenImage",
     full_name: "onboarding.OpenImage",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],

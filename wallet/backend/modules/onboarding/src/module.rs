@@ -135,7 +135,7 @@ impl<P: Ports> OnboardingApi for OnboardingModule<P> {
     built!(writes cancel_application(CancelApplication, CancelApplicationRequest) -> CancelApplicationResponse = cancel);
     built!(writes start_upgrade(StartUpgrade, StartUpgradeRequest) -> StartUpgradeResponse = upgrade);
     built!(writes decide_application(DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse = decide);
-    built!(writes open_image(OpenImage, OpenImageRequest) -> OpenImageResponse = image);
+    built!(acts open_image(OpenImage, OpenImageRequest) -> OpenImageResponse = image);
     built!(acts approve_data_review(ApproveDataReview, ApproveDataReviewRequest) -> ApproveDataReviewResponse = data_review_approved);
     built!(reads list_applications(ListApplications, ListApplicationsRequest) -> ListApplicationsResponse = listed);
     built!(writes put_journey(PutJourney, PutJourneyRequest) -> PutJourneyResponse = journey_put);

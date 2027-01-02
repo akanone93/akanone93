@@ -4,7 +4,8 @@
 //! What staff do: decide a case, look at one image, edit and list journeys.
 
 use kit_contract::{Admitted, Approval, Signed, Value, Wire};
-use kit_db::{Context, Tx};
+use kit_db::RowId;
+use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ApplicationId, StaffId};
 
@@ -13,6 +14,7 @@ use crate::app::{App, code, journey_of, lock_app, row, row_of, steps, stored_jou
 use crate::checks::hex;
 use crate::fault::Fault;
 use crate::module::OnboardingModule;
+use crate::once::Once;
 use crate::ports::{Ports, kind_word};
 use crate::queries::{
     AddDecision, AddJourney, AddView, LatestOfCode, ListDocuments, ListJourneys, Moment, PutStep,
@@ -178,18 +180,16 @@ impl<P: Ports> OnboardingModule<P> {
         Ok(holder.ok_or(Fault::unanswered())?.is_some())
     }
 
-    /// One part of one image, marked with its viewer, and the view recorded (`ONB-027`).
-    pub(crate) async fn image(
+    async fn allow_view(
         &self,
         tx: &mut Tx<'_>,
-        admitted: &Admitted<op::OpenImage>,
-        request: OpenImageRequest,
-    ) -> Result<OpenImageResponse, Fault> {
+        once: &Once,
+        staff: StaffId,
+        request: &OpenImageRequest,
+    ) -> Result<(RowId, String, String, String), Fault> {
         let id: ApplicationId = request.application_id;
-        let once = self.once(admitted, &request)?;
-        self.take_key(tx, &once).await?;
+        self.take_key(tx, once).await?;
         let app = lock_app(tx, id).await?.ok_or(GeneralError::NotFound)?;
-        let staff = signed(admitted)?.staff();
         self.may_judge(staff, &app).await?;
         if app.is_final() || app.has_run_out() {
             return Err(OnboardingError::ApplicationEnded.into());
@@ -198,6 +198,30 @@ impl<P: Ports> OnboardingModule<P> {
         let documents = tx.all::<ListDocuments>((row(id),)).await?;
         let found = documents.into_iter().find(|d| d.0 == wanted);
         let (document, _, kind, media, reference) = found.ok_or(GeneralError::NotFound)?;
+        let by = staff.to_string();
+        let params = (document, &*by, request.reason_code.as_str());
+        tx.run::<AddView>(params).await?;
+        Ok((document, kind, media, reference))
+    }
+
+    /// One part of one image, marked with its viewer. The first transaction checks the right
+    /// and the state and records the view; the store is asked when it has ended (`ONB-027`,
+    /// `ARC-024`). A view is recorded also where the image then cannot be shown.
+    pub(crate) async fn image(
+        &self,
+        context: &mut Context,
+        admitted: &Admitted<op::OpenImage>,
+        request: OpenImageRequest,
+    ) -> Result<OpenImageResponse, Fault> {
+        let once = self.once(admitted, &request)?;
+        let staff = signed(admitted)?.staff();
+        let (once, asked) = (&once, &request);
+        let viewed = context
+            .transaction_boxed::<_, Fault, _>(Cause::operation("onboard.OpenImage"), |tx| {
+                Box::pin(async move { self.allow_view(tx, once, staff, asked).await })
+            })
+            .await?;
+        let (document, kind, media, reference) = viewed;
         let sealed = self.ports.get(&reference).await;
         let sealed = sealed.ok_or(Fault::unanswered())?;
         let bound = format!("document:{}", hex(document));
@@ -205,11 +229,8 @@ impl<P: Ports> OnboardingModule<P> {
         // An image that cannot be marked is not shown.
         let marked = self.ports.watermark(&plain, staff);
         let marked = marked.ok_or(OnboardingError::ImageNotUsable)?;
-        let part = shown(&marked, request.position, &kind, &media)?;
-        let staff = staff.to_string();
-        let params = (document, &*staff, request.reason_code.as_str());
-        tx.run::<AddView>(params).await?;
         // No answer is kept: a stored image would outlive its day of deletion.
+        let part = shown(&marked, request.position, &kind, &media)?;
         Ok(OpenImageResponse { part })
     }
 
