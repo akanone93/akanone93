@@ -89,3 +89,10 @@ connectors	connector	not_handed_over	connector.RepeatHandOver	1 h	26 h	nobody is
 parties	people	upkeep	party.ChangePhone	10 s	15 min	changes of a phone number do not end, and the keys of erased persons stay open
 accounts	service	remove_closed	account.RequestStatement	1 h	26 h	closed accounts stay in the list
 migration	staff	purge	migration.ApproveRun	1 h	26 h	files of a move stay longer than agreed
+wallets	engine	sweep_pending	wallet.Close	1 min	1 h	wallets that wait too long stay open
+wallets	engine	notice_dormancy	wallet.Close	1 h	26 h	owners are not told that a wallet becomes dormant
+wallets	engine	sweep_dormant	wallet.Close	1 h	26 h	unused wallets do not become dormant
+wallets	engine	sweep_unclaimed	wallet.Close	1 h	26 h	unclaimed money is not listed
+reporting	staff	schedule	report.RequestReport	10 min	6 h	scheduled returns are not begun
+reporting	staff	watch	report.RequestReport	10 min	6 h	returns that are due or late are not told
+parties	people	drop_erased_keys	party.ChangePhone	1 s	1 min	keys of erased persons stay open in memory

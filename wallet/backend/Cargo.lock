@@ -319,6 +319,7 @@ dependencies = [
  "kit-events",
  "kit-flow",
  "kit-ids",
+ "kit-jobs",
  "kit-money",
  "kit-program",
  "kit-record",

@@ -93,7 +93,6 @@ onboarding	applicant_of
 onboarding	record_result
 operations	adjustment_report
 operations	run
-parties	drop_erased_keys
 parties	maintain
 parties	note_legal_hold
 payments	announce_debit
@@ -124,9 +123,7 @@ reach	translation_missing
 reporting	apply
 reporting	compare
 reporting	resend
-reporting	schedule
 reporting	totals
-reporting	watch
 reporting	yearly_statements
 risk	adopt
 risk	fraud_report_sent
@@ -201,7 +198,6 @@ wallets	fix_both_period
 wallets	fix_replacement
 wallets	hand_over_completed
 wallets	in_both
-wallets	notice_dormancy
 wallets	open_owed
 wallets	outlet_of
 wallets	prolong
@@ -210,11 +206,7 @@ wallets	returned_money
 wallets	reverse
 wallets	set_signing
 wallets	spendable
-wallets	sweep_dormant
-wallets	sweep_pending
-wallets	sweep_unclaimed
 wallets	to_carry
 wallets	transfer
 wallets	unclaimed_failed
 wallets	unclaimed_returned
-wallets	watch
