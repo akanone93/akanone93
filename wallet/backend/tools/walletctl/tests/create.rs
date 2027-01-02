@@ -856,3 +856,90 @@ fn reported(own: &Own, site: &Site, shared: &str, minute: &str) {
     assert!(line.contains(r#""proof":"proven""#), "{line}");
     own.stop("orig");
 }
+
+/// A program of a part: it says on `/readyz` that it is ready, or ends at once.
+fn build_of(folder: &Path, port: u16, mark: u8, ready: bool) -> String {
+    let www = folder.join("www").display().to_string();
+    let text = if ready {
+        format!(
+            "#!/bin/sh\n# {mark}\nexec /usr/bin/python3 -I -m http.server {port} \
+             --bind 127.0.0.1 --directory {www}\n"
+        )
+    } else {
+        format!("#!/bin/sh\n# {mark}\nexit 1\n")
+    };
+    let sum = hex(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, text.as_bytes()).as_ref());
+    std::fs::write(folder.join("builds").join(&sum), text).unwrap();
+    sum
+}
+
+// Verifies: RCV-013.
+#[test]
+fn only_an_approved_build_replaces_a_program_and_only_a_ready_one_stays() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("parts");
+    drop(std::fs::remove_dir_all(&folder));
+    for made in ["builds", "www"] {
+        std::fs::create_dir_all(folder.join(made)).unwrap();
+    }
+    std::fs::write(folder.join("www/readyz"), "{}").unwrap();
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = free.local_addr().unwrap().port();
+    drop(free);
+    let first = build_of(&folder, port, 1, true);
+    let second = build_of(&folder, port, 2, true);
+    let broken = build_of(&folder, port, 3, false);
+    let list = format!("service 1 {first}\nservice 2 {second}\nservice 3 {broken}\n");
+    let signed = format!("wallet-approved-builds-v1\n{list}");
+    let line = pair(release::RELEASE_LINE).unwrap();
+    std::fs::write(folder.join("builds/approved"), &list).unwrap();
+    let signature = hex(line.sign(signed.as_bytes()).as_ref());
+    std::fs::write(folder.join("builds/approved.sig"), signature).unwrap();
+    let at = folder.display();
+    let call = |word: &str, build: &str| {
+        let text = format!(
+            "part.name = service\npart.program = {at}/program\npart.config = {at}/part.conf\n\
+             part.builds = {at}/builds\npart.digest = {build}\npart.health = 127.0.0.1:{port}\n\
+             part.wait = 20\nrelease.key = {}\n",
+            hex(line.public_key().as_ref())
+        );
+        std::fs::write(folder.join("change.conf"), text).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_walletctl"))
+            .args(["part", word])
+            .arg(folder.join("change.conf"))
+            .env_clear()
+            .output()
+            .unwrap();
+        let text = |bytes| String::from_utf8(bytes).unwrap();
+        (
+            out.status.code().unwrap(),
+            text(out.stdout),
+            text(out.stderr),
+        )
+    };
+    let running = || std::fs::read_to_string(folder.join("program.running")).unwrap();
+    let (code, told, said) = call("replace", &first);
+    assert_eq!((code, &*said), (0, ""), "{told}");
+    assert!(told.starts_with("part replace: proven"), "{told}");
+    let instance = running();
+    assert_eq!(call("replace", &first).0, 0);
+    assert_eq!(running(), instance);
+    assert_eq!(call("replace", &second).0, 0);
+    let (code, _, said) = call("rollback", &broken);
+    assert_eq!(code, 1);
+    assert!(said.contains("earlier approved build"), "{said}");
+    assert_eq!(call("rollback", &first).0, 0);
+    assert!(running().trim_end().ends_with(&first));
+    let (code, told, _) = call("replace", &broken);
+    assert_eq!(code, 2, "{told}");
+    assert!(
+        told.contains("the build of before is ready again"),
+        "{told}"
+    );
+    assert!(running().trim_end().ends_with(&first));
+    assert!(call("replace", &"0".repeat(64)).2.contains("not approved"));
+    std::fs::write(folder.join("builds/approved"), format!("{list}\n")).unwrap();
+    assert!(call("replace", &second).2.contains("not signed"));
+    let id = running().split_whitespace().next().unwrap().to_owned();
+    let ended = Command::new("kill").arg(id).status().unwrap();
+    assert!(ended.success());
+}

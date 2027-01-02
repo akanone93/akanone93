@@ -13,6 +13,7 @@ mod create;
 mod fault;
 mod keys;
 mod outside;
+mod part;
 mod plan;
 mod prepare;
 mod prove;
@@ -27,6 +28,7 @@ use std::path::Path;
 pub use compare::{Compared, Finding, compare, judge};
 pub use create::{Made, create, migrate};
 pub use fault::Fault;
+pub use part::{Change, change};
 pub use plan::{Outside, Plan};
 pub use prepare::{Prepared, prepare};
 pub use prove::{Proven, prove, statement, verify};
@@ -82,6 +84,10 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
         Some(["cell", "replay", file]) => {
             let (plan, minute) = Plan::replay(Path::new(file))?;
             told(replay(&plan, minute).await?)
+        }
+        Some(["part", word @ ("replace" | "rollback"), file]) => {
+            let wanted = Change::read(Path::new(file))?;
+            change(&wanted, *word == "rollback").await
         }
         _ => Err(Fault::Usage),
     }

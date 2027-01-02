@@ -88,7 +88,9 @@ Programs of two neighbouring versions work together, so nobody waits for a pause
 | 7 | `finance_controller` | Prove the ledger again | No differences |
 | 8 | Administrator | If a step fails: put the build of before back for the part concerned. Migrations stay | The old build serves |
 
-**Open:** the procedures `part.replace` and `part.rollback` of [recovery](recovery.md) §6 as programs.
+On one machine, `walletctl part replace <file>` puts an approved build in the place of a program and `walletctl part rollback <file>` goes back to an earlier one ([recovery](recovery.md) §6.1). Exit code 0: the new program is ready. 2: it was not ready in time, and the line says what stands now. 1: nothing was carried out.
+
+**Open:** the same over several instances and machines; the step prints the plan for it, which needs the orchestrator and the identities of machines (`ARC-083`).
 
 ## 5. Recovery
 
