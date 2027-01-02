@@ -122,6 +122,18 @@ fn hours(law: &serde_json::Value) -> [u32; 3] {
     })
 }
 
+/// How soon the register of reported accounts hears of a confirmed one, where the country keeps
+/// a register (`RSK-111`). Without a known time it is late at once, so that staff see it.
+fn register_minutes(chosen: &Chosen) -> Option<u32> {
+    let named = chosen.law_words("networks.fraudRegister");
+    let keeps = named.iter().any(|name| name != "none");
+    keeps.then(|| {
+        chosen
+            .law_number("complaints.fraudNotifyMinutes")
+            .unwrap_or(0)
+    })
+}
+
 pub(crate) fn settings(
     chosen: &Chosen,
     place: &Place,
@@ -178,6 +190,7 @@ pub(crate) fn settings(
         },
         monitoring: monitoring(chosen)?,
         fraud_report_hours: chosen.law_number("incidents.fraudReportHours"),
+        fraud_register_minutes: register_minutes(chosen),
         recheck_share_ppm: chosen
             .tenths("risk.recheckShare")?
             .checked_mul(1_000)
@@ -222,12 +235,33 @@ mod tests {
     #![allow(clippy::unwrap_used, reason = "a test")]
 
     use serde_json::json;
+    use standing::Chosen;
+
+    use super::register_minutes;
+
+    // Verifies: RSK-111, CFG-113.
+    #[test]
+    fn accounts_go_to_a_register_only_where_the_country_keeps_one() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let register = include_str!("../../../../registers/settings/risk.json");
+        let of = |named: &str, minutes: serde_json::Value| {
+            let law = [
+                ("networks.fraudRegister", json!(named)),
+                ("complaints.fraudNotifyMinutes", minutes),
+            ];
+            let pack = Chosen::pack_with(own, &law).unwrap();
+            register_minutes(&Chosen::of_pack(register, &pack, Some(base)).unwrap())
+        };
+        assert_eq!(of("none", json!(90)), None);
+        assert_eq!(of("central_bank", json!(90)), Some(90));
+    }
 
     // Verifies: CFG-113.
     #[test]
     fn the_runs_and_the_release_of_one_person_are_read_from_the_settings() {
         let register = include_str!("../../../../registers/settings/risk.json");
-        let chosen = standing::Chosen::delivered(register).unwrap();
+        let chosen = Chosen::delivered(register).unwrap();
         // `risk.monitoringTimes`: minute 10, and two o'clock.
         let runs = super::monitoring(&chosen).unwrap();
         assert_eq!((runs.hourly_delay, runs.daily_delay), (600, 7_200));
@@ -237,7 +271,7 @@ mod tests {
         assert_eq!(super::release_limit(&chosen, Some(i64::MAX)), None);
         let own = |key: &str, text: &str| {
             let one = json!({"settings": [{"keys": [key], "default": text}]});
-            standing::Chosen::delivered(&one.to_string()).unwrap()
+            Chosen::delivered(&one.to_string()).unwrap()
         };
         let amount = own("risk.releaseLimit", "70000");
         assert_eq!(super::release_limit(&amount, Some(5_000)), Some(70_000));
@@ -256,7 +290,7 @@ mod tests {
     fn a_case_has_the_time_of_the_institution_for_its_kind() {
         let text = "fraud 4 h, aml 3 bd";
         let one = json!({"settings": [{"keys": ["risk.caseDeadlines"], "default": text}]});
-        let chosen = standing::Chosen::delivered(&one.to_string()).unwrap();
+        let chosen = Chosen::delivered(&one.to_string()).unwrap();
         let of = |kind| super::deadline(&chosen, kind, 60).unwrap();
         assert_eq!(
             (of("fraud"), of("aml"), of("rating")),
@@ -272,7 +306,7 @@ mod tests {
                 {"keys": ["risk.ratingThresholds"], "default": thresholds},
                 {"keys": ["risk.highRiskCountries"], "default": countries},
             ]});
-            super::rating(&standing::Chosen::delivered(&register.to_string()).unwrap())
+            super::rating(&Chosen::delivered(&register.to_string()).unwrap())
         };
         let usual = read("§18", "public lists at the time of the release").unwrap();
         assert_eq!((usual.medium, usual.high), (25, 50));
@@ -309,7 +343,7 @@ mod tests {
                 ("risk.ruleListMax", "7"),
             ];
             let rows = rows.map(|(key, text)| json!({"keys": [key], "default": text}));
-            standing::Chosen::delivered(&json!({"settings": rows}).to_string()).unwrap()
+            Chosen::delivered(&json!({"settings": rows}).to_string()).unwrap()
         };
         let known = super::catalog(&of("50000"), "XT").unwrap();
         assert_eq!(known.thresholds.get("homeCountries"), Some(&json!(["XT"])));

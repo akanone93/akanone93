@@ -6,6 +6,7 @@
 
 use core::future::{Future, ready};
 use core::pin::Pin;
+use core::sync::atomic::{AtomicU32, Ordering};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -67,8 +68,8 @@ pub struct LocalKeys {
     masters: BTreeMap<i32, Zeroizing<[u8; 32]>>,
     clock: Arc<dyn Clock>,
     random: Arc<dyn Random>,
-    contact_rate: u32,
-    protected_rate: u32,
+    contact_rate: AtomicU32,
+    protected_rate: AtomicU32,
     window: Mutex<Window>,
 }
 
@@ -94,10 +95,17 @@ impl LocalKeys {
             masters,
             clock,
             random,
-            contact_rate,
-            protected_rate,
+            contact_rate: AtomicU32::new(contact_rate),
+            protected_rate: AtomicU32::new(protected_rate),
             window: Mutex::default(),
         }
+    }
+
+    /// Takes the rates of a new release. What was opened in this minute stays counted, so that a
+    /// release never gives a second budget (`PTY-018`).
+    pub fn set_rates(&self, contact: u32, protected: u32) {
+        self.contact_rate.store(contact, Ordering::Relaxed);
+        self.protected_rate.store(protected, Ordering::Relaxed);
     }
 
     fn count(&self, kind: KeyKind) -> Result<(), KeyRefused> {
@@ -111,10 +119,10 @@ impl LocalKeys {
             };
         }
         let (used, rate) = match kind {
-            KeyKind::Contact => (&mut window.contact, self.contact_rate),
-            KeyKind::Protected => (&mut window.protected, self.protected_rate),
+            KeyKind::Contact => (&mut window.contact, &self.contact_rate),
+            KeyKind::Protected => (&mut window.protected, &self.protected_rate),
         };
-        if *used >= rate {
+        if *used >= rate.load(Ordering::Relaxed) {
             return Err(KeyRefused);
         }
         *used = used.saturating_add(1);
@@ -198,5 +206,43 @@ impl KeyService for LocalKeys {
             .unwrap_key(party, kind, wrapped)
             .and_then(|key| self.wrap(party, kind, &key.0));
         Box::pin(ready(again))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop")]
+
+    use kit_ids::{SystemClock, SystemRandom};
+
+    use super::*;
+
+    // Verifies: PTY-018, SCR-037.
+    #[test]
+    fn a_new_rate_counts_what_this_minute_has_opened() {
+        let keys = LocalKeys::new(
+            BTreeMap::new(),
+            Arc::new(SystemClock),
+            Arc::new(SystemRandom),
+            1,
+            0,
+        );
+        // The minute is fixed by what the window says, so the clock may pass into the next one.
+        let opened = |contact| {
+            let minute = keys.clock.now().to_string().get(..16).unwrap().to_owned();
+            *keys.window.lock().unwrap() = Window {
+                minute,
+                contact,
+                protected: 0,
+            };
+            (keys.count(KeyKind::Contact), keys.count(KeyKind::Protected))
+        };
+        assert_eq!(opened(0), (Ok(()), Err(KeyRefused)));
+        assert_eq!(opened(1), (Err(KeyRefused), Err(KeyRefused)));
+        keys.set_rates(2, 1);
+        assert_eq!(opened(1), (Ok(()), Ok(())));
+        assert_eq!(opened(2), (Err(KeyRefused), Ok(())));
+        keys.set_rates(1, 0);
+        assert_eq!(opened(1), (Err(KeyRefused), Err(KeyRefused)));
     }
 }

@@ -27,6 +27,15 @@ pub(crate) const CAUSE: &str = "SELECT kit.open_cause('by-hand', sha256('a'), \
 pub(crate) const PARTY: &str = "pty_01m8qedc00e008000000000001";
 pub(crate) const OTHER: &str = "pty_01m8qedc00e008000000000002";
 
+/// The register of reported accounts: what it heard, and what staff learned of it.
+#[derive(Default)]
+pub(crate) struct Register {
+    pub(crate) up: bool,
+    pub(crate) heard: Vec<String>,
+    pub(crate) late: usize,
+    pub(crate) taken_back: usize,
+}
+
 /// The parts around the module, as a test sets them.
 pub(crate) struct Around {
     pub(crate) settings: Mutex<Settings>,
@@ -51,6 +60,7 @@ pub(crate) struct Around {
     pub(crate) profile: Mutex<Option<risk::Profile>>,
     pub(crate) alerted: Mutex<Vec<bool>>,
     pub(crate) report_due: Mutex<Vec<String>>,
+    pub(crate) register: Mutex<Register>,
     pub(crate) suspect: Mutex<Vec<String>>,
     /// Who reported, and who holds the wallet at the receiver.
     pub(crate) reporter: Mutex<Option<String>>,
@@ -120,6 +130,33 @@ impl Ports for Around {
             sent.push(body.to_owned());
         }
         Box::pin(core::future::ready(taken))
+    }
+
+    fn enter_reported<'a>(
+        &'a self,
+        account: &'a risk::ReportedAccount,
+    ) -> Later<'a, Option<String>> {
+        let mut register = self.register.lock().unwrap();
+        register.heard.push(format!(
+            "enter {} {} {} {}",
+            account.institution, account.number, account.reason, account.reference
+        ));
+        Box::pin(core::future::ready(register.up.then(|| "R/1".to_owned())))
+    }
+
+    fn withdraw_reported<'a>(&'a self, account: &'a risk::ReportedAccount) -> Later<'a, bool> {
+        let mut register = self.register.lock().unwrap();
+        register.heard.push(format!("withdraw {}", account.number));
+        Box::pin(core::future::ready(register.up))
+    }
+
+    fn fraud_register_late(&self, _: &str) {
+        self.register.lock().unwrap().late += 1;
+    }
+
+    fn report_taken_back<'a>(&'a self, _: &'a str) -> Later<'a, bool> {
+        self.register.lock().unwrap().taken_back += 1;
+        Box::pin(core::future::ready(true))
     }
 
     fn fraud_report_due(&self, case: &str, _: &str) {
@@ -357,6 +394,7 @@ impl World {
             profile: Mutex::new(None),
             alerted: Mutex::new(Vec::new()),
             report_due: Mutex::new(Vec::new()),
+            register: Mutex::default(),
             suspect: Mutex::new(Vec::new()),
             reporter: Mutex::new(None),
             receiver: Mutex::new(None),

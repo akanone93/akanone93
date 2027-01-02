@@ -348,7 +348,7 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-080` | A part of the edge **MUST NOT** hold a database connection, personal data at rest, or a key other than the one §4 names for it. | S | High | SPEC |
+| `ARC-080` | A part of the edge **MUST NOT** hold a database connection, personal data at rest, or a key other than the one §4 names for it. | S | High | WIP |
 | `ARC-081` | Before it serves the first request, every program **MUST** give up the ability to start programs, to load code, to gain rights, to use system calls outside its list, to open files outside its folder and to connect to addresses outside its list. An attempt **MUST** end the program and raise an alarm. | S, F | High | WIP |
 | `ARC-082` | An image **MUST** contain one statically linked program and its data, and no shell, interpreter, package manager or debugger. It **MUST** run without root rights on a file system that cannot be written. | S, U | High | SPEC |
 | `ARC-083` | A machine **MUST** prove its start and its image to the identity service of the cell before a program on it receives an identity. A machine **MUST NOT** offer remote sign-in. | S | High | SPEC |

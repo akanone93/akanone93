@@ -56,7 +56,7 @@ async fn part(number: usize) -> Vec<String> {
     .await
 }
 
-const PARTS: usize = 9;
+const PARTS: usize = 8;
 
 /// Each part is a test of its own, so that they run side by side.
 macro_rules! parts {
@@ -78,5 +78,4 @@ parts! {
     part_5_passes_the_suite 5,
     part_6_passes_the_suite 6,
     part_7_passes_the_suite 7,
-    part_8_passes_the_suite 8,
 }

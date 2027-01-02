@@ -42,7 +42,9 @@ movement	Configuration	pending_notice_ms
 movement	Configuration	refund_period_ms
 movement	Configuration	sending
 movement	Configuration	service
+movement	Directory	agent
 movement	Directory	asks
+movement	Directory	learn_agents
 movement	Directory	may_decide
 movement	Directory	wallets
 movement	MandateGuard	register_company
@@ -51,6 +53,7 @@ movement	Payees	biller_account
 movement	Screening	screen_payee
 movement	Screening	screen_program
 risk	Ports	account_of
+risk	Ports	enter_reported
 risk	Ports	entry_names
 risk	Ports	free_amount
 risk	Ports	keep_file
@@ -74,6 +77,7 @@ risk	Ports	score
 risk	Ports	screen
 risk	Ports	tell_authorised
 risk	Ports	tell_owner
+risk	Ports	withdraw_reported
 staff	ProviderKeys	client_proved
 staff	ProviderKeys	sign_id
 support	DisputePorts	arrived_movement
@@ -94,9 +98,7 @@ support	Ports	complained_about
 support	Ports	create_ticket
 support	Ports	customer_confirmed
 support	Ports	file_rejected
-support	Ports	movement_state
 support	Ports	owns_card
-support	Ports	owns_movement
 support	Ports	planned_work
 support	Ports	pseudonym
 support	Ports	queue_callback

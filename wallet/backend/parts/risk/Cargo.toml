@@ -32,6 +32,7 @@ serde_json = { version = "1.0.157", default-features = false, features = ["std"]
 tokio = { version = "~1.54", default-features = false, features = ["time"] }
 
 [dev-dependencies]
+standing = { path = "../standing", features = ["testing"] }
 kit-telemetry = { path = "../../kit/telemetry" }
 configuration = { path = "../../modules/configuration" }
 kit-contract = { path = "../../kit/contract", features = ["database", "suite"] }

@@ -1173,4 +1173,35 @@ kit_contract::message! {
         /// The claim.
         claim: super::SupportClaim,
     }
+    /// The claim on a receiver who no longer had the money of a reversal. Nothing of it is booked.
+    pub struct SupportReceiverClaim {
+        /// The reversal that found the money gone.
+        movement_id: kit_ids::MovementId,
+        /// The payment that it reversed.
+        original_id: kit_ids::MovementId,
+        /// What the receiver still owes.
+        amount: kit_money::Money,
+        /// When it began.
+        opened_at: kit_ids::Instant,
+        /// `repaid`, `ordered` by a court or authority, or `given_up`.
+        result_code: Option<kit_contract::Code>,
+        /// The payment that settled it.
+        paid_by: Option<kit_ids::MovementId>,
+    }
+    /// Request of `CloseReceiverClaim`.
+    pub struct CloseReceiverClaimRequest {
+        /// The reversal that found the money gone.
+        movement_id: kit_ids::MovementId,
+        /// `repaid`, `ordered` by a court or authority, or `given_up`.
+        result_code: kit_contract::Code,
+        /// The completed payment of the receiver that settled it; none for `given_up`.
+        paid_by: Option<kit_ids::MovementId>,
+        /// Why, for the file.
+        text: kit_contract::PersonalNote,
+    }
+    /// Answer of `CloseReceiverClaim`.
+    pub struct CloseReceiverClaimResponse {
+        /// The claim.
+        claim: super::SupportReceiverClaim,
+    }
 }

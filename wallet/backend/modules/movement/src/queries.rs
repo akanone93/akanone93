@@ -232,9 +232,11 @@ kit_db::queries! {
     /// What the fee rule of a quote gives back.
     write PutGiveBack = "queries/put_give_back.sql": (RowId, &'a str) -> ();
     /// The original of a linked movement and the relation to it.
-    read LinkedOf = "queries/linked_of.sql": (RowId) -> (RowId, String);
-    /// The reason of a reversal.
-    read ReasonOf = "queries/reason_of.sql": (RowId) -> (String);
+    read LinkedOf = "queries/linked_of.sql": (RowId) -> (RowId, String, Option<i64>);
+    /// The reason of a reversal and what it claims of the receiver.
+    read ReasonOf = "queries/reason_of.sql": (RowId) -> (String, i64);
+    /// The claim on a receiver who no longer has the money; none if one stands already.
+    write PutReversalClaim = "queries/put_reversal_claim.sql": (RowId, RowId, i64) -> ();
     /// Originals and first staff of reversals.
     read ReversalOf = "queries/reversal_of.sql": (&'a [RowId]) -> (RowId, RowId, String);
     /// Whether a wallet is a merchant wallet.

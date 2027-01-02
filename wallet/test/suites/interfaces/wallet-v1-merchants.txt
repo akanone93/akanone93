@@ -10,6 +10,7 @@ enum wallet.v1.MerchantMethod
 enum wallet.v1.MerchantNameState
 enum wallet.v1.MerchantNoticeState
 enum wallet.v1.MerchantOpenItemKind
+enum wallet.v1.MerchantPaperState
 enum wallet.v1.MerchantRefundState
 enum wallet.v1.MerchantReportGroup
 enum wallet.v1.MerchantRight
@@ -29,6 +30,7 @@ message wallet.v1.MerchantLink
 message wallet.v1.MerchantLocation
 message wallet.v1.MerchantOnlinePayment
 message wallet.v1.MerchantOpenItem
+message wallet.v1.MerchantPaper
 message wallet.v1.MerchantPayment
 message wallet.v1.MerchantPriceItem
 message wallet.v1.MerchantRecord
@@ -82,6 +84,8 @@ message wallet.v1.MerchantServiceGetOnlinePaymentRequest
 message wallet.v1.MerchantServiceGetOnlinePaymentResponse
 message wallet.v1.MerchantServiceGetOwnMerchantRequest
 message wallet.v1.MerchantServiceGetOwnMerchantResponse
+message wallet.v1.MerchantServiceGetPaperRequest
+message wallet.v1.MerchantServiceGetPaperResponse
 message wallet.v1.MerchantServiceGetPaymentRequest
 message wallet.v1.MerchantServiceGetPaymentResponse
 message wallet.v1.MerchantServiceGetPosterRequest
@@ -306,6 +310,15 @@ wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_RESERVE 3
 wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_UNSETTLED 1
 wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_UNSPECIFIED 0
 wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_WALLET 2
+wallet.v1.MerchantPaper.authority_number 3 optional string
+wallet.v1.MerchantPaper.code 5 optional string
+wallet.v1.MerchantPaper.number 1 optional string
+wallet.v1.MerchantPaper.registered_at 6 optional string
+wallet.v1.MerchantPaper.signature 4 optional string
+wallet.v1.MerchantPaper.state 2 MerchantPaperState
+wallet.v1.MerchantPaperState.MERCHANT_PAPER_STATE_REGISTERED 2
+wallet.v1.MerchantPaperState.MERCHANT_PAPER_STATE_UNSPECIFIED 0
+wallet.v1.MerchantPaperState.MERCHANT_PAPER_STATE_WAITING 1
 wallet.v1.MerchantPayment.amount 10 Money
 wallet.v1.MerchantPayment.code_id 7 optional string
 wallet.v1.MerchantPayment.fee 12 Money
@@ -316,6 +329,7 @@ wallet.v1.MerchantPayment.method 9 MerchantMethod
 wallet.v1.MerchantPayment.movement_id 2 optional string
 wallet.v1.MerchantPayment.net 14 Money
 wallet.v1.MerchantPayment.order_reference 18 optional string
+wallet.v1.MerchantPayment.paper 21 optional MerchantPaper
 wallet.v1.MerchantPayment.receipt_code 15 optional string
 wallet.v1.MerchantPayment.reference 3 optional string
 wallet.v1.MerchantPayment.refunded_total 17 Money
@@ -421,6 +435,7 @@ wallet.v1.MerchantService rpc EndPayoutAccount ( MerchantServiceEndPayoutAccount
 wallet.v1.MerchantService rpc GetMerchant ( MerchantServiceGetMerchantRequest ) returns ( MerchantServiceGetMerchantResponse )
 wallet.v1.MerchantService rpc GetOnlinePayment ( MerchantServiceGetOnlinePaymentRequest ) returns ( MerchantServiceGetOnlinePaymentResponse )
 wallet.v1.MerchantService rpc GetOwnMerchant ( MerchantServiceGetOwnMerchantRequest ) returns ( MerchantServiceGetOwnMerchantResponse )
+wallet.v1.MerchantService rpc GetPaper ( MerchantServiceGetPaperRequest ) returns ( MerchantServiceGetPaperResponse )
 wallet.v1.MerchantService rpc GetPayment ( MerchantServiceGetPaymentRequest ) returns ( MerchantServiceGetPaymentResponse )
 wallet.v1.MerchantService rpc GetPoster ( MerchantServiceGetPosterRequest ) returns ( MerchantServiceGetPosterResponse )
 wallet.v1.MerchantService rpc GetPriceList ( MerchantServiceGetPriceListRequest ) returns ( MerchantServiceGetPriceListResponse )
@@ -589,6 +604,8 @@ wallet.v1.MerchantServiceGetOnlinePaymentRequest.order_reference 2 optional stri
 wallet.v1.MerchantServiceGetOnlinePaymentRequest.payment_id 1 optional string
 wallet.v1.MerchantServiceGetOnlinePaymentResponse.payment 1 MerchantOnlinePayment
 wallet.v1.MerchantServiceGetOwnMerchantResponse.merchant_id 1 string
+wallet.v1.MerchantServiceGetPaperRequest.movement_id 1 string
+wallet.v1.MerchantServiceGetPaperResponse.paper 1 optional MerchantPaper
 wallet.v1.MerchantServiceGetPaymentRequest.merchant_id 1 string
 wallet.v1.MerchantServiceGetPaymentRequest.payment_id 2 optional string
 wallet.v1.MerchantServiceGetPaymentRequest.reference 3 optional string

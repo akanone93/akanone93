@@ -292,4 +292,9 @@ impl Release {
         let (pack, documents) = (self.reader.pack(), &self.snapshot.documents);
         checks::effective(key, None, &self.day, pack, documents).map(|found| found.value)
     }
+
+    /// Whether the country says that it has no rule for this key.
+    pub(crate) fn unlimited(&self, key: &str) -> bool {
+        self.reader.pack().unlimited(key)
+    }
 }

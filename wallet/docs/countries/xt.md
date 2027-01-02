@@ -43,6 +43,7 @@ The codes `level0` to `level3` are shared by all modules and are not changed. Th
 |---|---|---|---|---|
 | `levels.used` | `level0`, `level1`, `level2`, `level3` | `defined` | this file | |
 | `levels.0.name` / `.1.name` / `.2.name` / `.3.name` | Shell / Reef / Harbour / Open Sea | `defined` | this file | |
+| `levels.1.bankData` | the class `full`; none for the other levels | `defined` | this file | |
 | `levels.0.documents` | phone number | `defined` | this file | |
 | `levels.1.documents` | one-part name, live photo | `defined` | this file | |
 | `levels.2.documents` | level 1 and a register number | `defined` | this file | |
@@ -123,6 +124,7 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `debits.allowed`, `debits.withoutConfirmation` | false; false | `defined` | this file | The function is off |
 | `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | none | `defined` | this file | |
 | `products.coolingOffDays` | none | `defined` | this file | |
+| `accounts.closureNotice` | none | `defined` | this file | |
 | `disclosure.required` | fee list and terms in both languages | `defined` | this file | |
 | `texts.required` | terms, privacy notice, fee list, key facts, each in both languages | `defined` | this file | |
 | `notices.customerChangeDays` | 45 | `defined` | this file | |
@@ -154,6 +156,7 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `loans.reviewDays` / `.coolingOffDays` | 1 / 8 business days | `defined` | this file | |
 | `loans.rateChangeNoticeDays` | 21 business days | `defined` | this file | |
 | `loans.contactHours` | Sunday to Thursday, 09:00 to 14:00 | `defined` | this file | |
+| `loans.penaltyDailyMax` / `.penaltyCapMax` / `.feesMax` | 1 000 millionths a day / 20% / 5% | `defined` | this file | |
 
 ## 10. Data protection
 

@@ -38,5 +38,6 @@ kit_contract::fake! {
         writes ResumeRollout fn resume_rollout(ResumeRolloutRequest) -> ResumeRolloutResponse;
         writes StopRollout fn stop_rollout(StopRolloutRequest) -> StopRolloutResponse;
         acts StartFullExport fn start_full_export(StartFullExportRequest) -> StartFullExportResponse;
+        acts ChangeMode fn change_mode(ChangeModeRequest) -> ChangeModeResponse;
         acts ConfirmDeletion fn confirm_deletion(ConfirmDeletionRequest) -> ConfirmDeletionResponse;
 }

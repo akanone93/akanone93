@@ -145,6 +145,13 @@ kit_contract::codes! {
         /// Refunded.
         Refunded = "MERCHANT_SHOWN_STATE_REFUNDED", "refunded";
     }
+    /// State of a paper that the authority registers.
+    pub enum MerchantPaperState {
+        /// Waiting for the authority.
+        Waiting = "MERCHANT_PAPER_STATE_WAITING", "waiting";
+        /// Registered.
+        Registered = "MERCHANT_PAPER_STATE_REGISTERED", "registered";
+    }
     /// Refund state.
     pub enum MerchantRefundState {
         /// Open.
@@ -531,6 +538,23 @@ kit_contract::message! {
         started_at: kit_ids::Instant,
         /// Final at.
         final_at: Option<kit_ids::Instant>,
+        /// The paper of the authority, where the place of the shop asks for one.
+        paper: Option<super::MerchantPaper>,
+    }
+    /// A receipt or credit note that the authority of the place registers.
+    pub struct MerchantPaper {
+        /// Number of the shop; absent while the paper may not be handed out.
+        number: Option<kit_contract::Token>,
+        /// State.
+        state: super::MerchantPaperState,
+        /// Number of the authority, the UTF-8 text in Base64.
+        authority_number: Option<kit_contract::Base64>,
+        /// Signature of the authority, the UTF-8 text in Base64.
+        signature: Option<kit_contract::Base64>,
+        /// Code of the authority for the paper, the UTF-8 text in Base64.
+        code: Option<kit_contract::Base64>,
+        /// Registered at.
+        registered_at: Option<kit_ids::Instant>,
     }
     /// A refund that was prepared.
     pub struct MerchantRefund {
@@ -1312,6 +1336,16 @@ kit_contract::message! {
         paid_at: kit_ids::Instant,
         /// State.
         state: super::MerchantShownState,
+    }
+    /// Request of `GetPaper`.
+    pub struct GetPaperRequest {
+        /// The movement of the payment or of the refund.
+        movement_id: kit_ids::MovementId,
+    }
+    /// Answer of `GetPaper`.
+    pub struct GetPaperResponse {
+        /// The paper; absent where the place asks for none.
+        paper: Option<super::MerchantPaper>,
     }
     /// Request of `PrepareRefund`.
     pub struct PrepareRefundRequest {

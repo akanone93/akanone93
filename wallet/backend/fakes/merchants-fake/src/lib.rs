@@ -41,6 +41,7 @@ kit_contract::fake! {
         reads ListPayments fn list_payments(ListPaymentsRequest) -> ListPaymentsResponse;
         reads GetPayment fn get_payment(GetPaymentRequest) -> GetPaymentResponse;
         reads CheckReceipt fn check_receipt(CheckReceiptRequest) -> CheckReceiptResponse;
+        reads GetPaper fn get_paper(GetPaperRequest) -> GetPaperResponse;
         acts PrepareRefund fn prepare_refund(PrepareRefundRequest) -> PrepareRefundResponse;
         reads GetSettlement fn get_settlement(GetSettlementRequest) -> GetSettlementResponse;
         reads GetPriceList fn get_price_list(GetPriceListRequest) -> GetPriceListResponse;

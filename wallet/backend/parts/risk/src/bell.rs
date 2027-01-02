@@ -42,9 +42,12 @@ impl Bell {
         due
     }
 
-    pub(crate) fn raise(&self, about: &'static str) {
-        if self.due(about) {
+    /// Whether it rang: an alarm of this kind a short time before silences it.
+    pub(crate) fn raise(&self, about: &'static str) -> bool {
+        let due = self.due(about);
+        if due {
             self.alerts.raise(about);
         }
+        due
     }
 }

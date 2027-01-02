@@ -397,6 +397,15 @@ service MerchantService {
       effect: EFFECT_READS
     };
   }
+  // The registered paper of the own payment or of the own money back.
+  rpc GetPaper(MerchantServiceGetPaperRequest) returns (MerchantServiceGetPaperResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL1
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // The quote of a refund.
   rpc PrepareRefund(MerchantServicePrepareRefundRequest) returns (MerchantServicePrepareRefundResponse) {
     option (declaration) = {
@@ -829,6 +838,16 @@ enum MerchantShownState {
   MERCHANT_SHOWN_STATE_REFUNDED = 5;
 }
 
+// State of a paper that the authority registers.
+enum MerchantPaperState {
+  // Not declared.
+  MERCHANT_PAPER_STATE_UNSPECIFIED = 0;
+  // Waiting for the authority.
+  MERCHANT_PAPER_STATE_WAITING = 1;
+  // Registered.
+  MERCHANT_PAPER_STATE_REGISTERED = 2;
+}
+
 // Refund state.
 enum MerchantRefundState {
   // Not declared.
@@ -1243,6 +1262,24 @@ message MerchantPayment {
   string started_at = 19;
   // Final at. Type: instant.
   optional string final_at = 20;
+  // The paper of the authority, where the place of the shop asks for one.
+  optional MerchantPaper paper = 21;
+}
+
+// A receipt or credit note that the authority of the place registers.
+message MerchantPaper {
+  // Number of the shop; absent while the paper may not be handed out. Type: token.
+  optional string number = 1;
+  // State.
+  MerchantPaperState state = 2;
+  // Number of the authority, the UTF-8 text in Base64. Type: base64.
+  optional string authority_number = 3;
+  // Signature of the authority, the UTF-8 text in Base64. Type: base64.
+  optional string signature = 4;
+  // Code of the authority for the paper, the UTF-8 text in Base64. Type: base64.
+  optional string code = 5;
+  // Registered at. Type: instant.
+  optional string registered_at = 6;
 }
 
 // A refund that was prepared.
@@ -2098,6 +2135,18 @@ message MerchantServiceCheckReceiptResponse {
   string paid_at = 2;
   // State.
   MerchantShownState state = 3;
+}
+
+// Request of GetPaper.
+message MerchantServiceGetPaperRequest {
+  // The movement of the payment or of the refund. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of GetPaper.
+message MerchantServiceGetPaperResponse {
+  // The paper; absent where the place asks for none.
+  optional MerchantPaper paper = 1;
 }
 
 // Request of PrepareRefund.

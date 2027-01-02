@@ -32,6 +32,7 @@ use savings::{
 use serde_json::json;
 
 use crate::around::Around;
+use crate::investments;
 use crate::net::{Look, Net, Opening, QuoteBody, step};
 use standing::absent;
 use standing::{Chosen, House};
@@ -180,8 +181,6 @@ impl Outside for Peers {
         provider_get(SavingsId) -> Answer<ProviderState>;
         provider_close(SavingsId, Money, &str) -> Answer<ProviderState>;
         certificate(SavingsId, PartyId, &str) -> Answer<[u8; 16]>;
-        holdings(PartyId) -> Answer<Vec<Holding>>;
-        holding_transactions(PartyId) -> Answer<Vec<HoldingTransaction>>;
         owns_document(PartyId, &str) -> Answer<bool>;
         insurance_products() -> Answer<Vec<InsuranceProduct>>;
         insurance_quote(&str, &str, PartyId, Option<PrivateTextId>) -> Answer<Option<Insured>>;
@@ -194,6 +193,17 @@ impl Outside for Peers {
         insurance_claim(&str) -> Answer<ClaimFacts>;
         private_pages(PartyId) -> Answer<bool>;
         ussd_pin(PartyId, kit_ids::ApprovalId, &str) -> Answer<bool>;
+    }
+
+    async fn holdings(&self, party: PartyId) -> Answer<Vec<Holding>> {
+        let found = investments::holdings(&self.net, &self.house, &party.to_string()).await;
+        found.map_err(down)
+    }
+
+    async fn holding_transactions(&self, party: PartyId) -> Answer<Vec<HoldingTransaction>> {
+        let (today, party) = (self.today(), party.to_string());
+        let found = investments::transactions(&self.net, today, &party).await;
+        found.map_err(down)
     }
 
     async fn tell_staff(&self, _: SavingsId) -> Answer<()> {

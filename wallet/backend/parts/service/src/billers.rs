@@ -27,16 +27,16 @@ const NO_ID: &str = "bil_01jv000000e00800000000000a";
 type Speaks<'a> = (&'a str, Currency);
 
 /// A row that cannot be read.
-struct Unread;
+pub(crate) struct Unread;
 
-type Read<T> = Result<T, Unread>;
+pub(crate) type Read<T> = Result<T, Unread>;
 
 fn flag(value: &Value, name: &str) -> bool {
     value.get(name).and_then(Value::as_bool) == Some(true)
 }
 
 /// An amount as a connector writes it; nothing where there is none.
-fn money(value: &Value, name: &str) -> Read<Option<Money>> {
+pub(crate) fn money(value: &Value, name: &str) -> Read<Option<Money>> {
     let found = match value.get(name) {
         None | Some(Value::Null) => return Ok(None),
         Some(found) => found,
@@ -53,7 +53,7 @@ fn money(value: &Value, name: &str) -> Read<Option<Money>> {
     amount().map(Some).ok_or(Unread)
 }
 
-fn rows<'a>(value: &'a Value, name: &str) -> Option<&'a Vec<Value>> {
+pub(crate) fn rows<'a>(value: &'a Value, name: &str) -> Option<&'a Vec<Value>> {
     value.get(name)?.as_array()
 }
 

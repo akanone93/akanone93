@@ -42,18 +42,20 @@
       "operations": [
         "support.DecideDispute",
         "support.RegisterClaim",
-        "support.DecideClaim"
+        "support.DecideClaim",
+        "support.CloseReceiverClaim"
       ],
-      "text": "`support.DecideDispute`, `RegisterClaim`, `DecideClaim`"
+      "text": "`support.DecideDispute`, `RegisterClaim`, `DecideClaim`, `CloseReceiverClaim`"
     },
     {
       "allows": "Approve results as second person",
       "name": "wallet.support.approve",
       "operations": [
         "support.DecideDispute",
-        "support.DecideClaim"
+        "support.DecideClaim",
+        "support.CloseReceiverClaim"
       ],
-      "text": "Signs `support.DecideDispute`, `DecideClaim`"
+      "text": "Signs `support.DecideDispute`, `DecideClaim`, `CloseReceiverClaim`"
     },
     {
       "allows": "Assign, escalate, quality marks",

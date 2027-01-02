@@ -110,7 +110,7 @@ impl trust::ReportPorts for Trusted {
     }
 
     /// The case goes to `risk`, a lost phone to `identity` and a recall, below the pass of the
-    /// person who reports, to `transfers`. Every other step waits and is tried again; the end
+    /// person who reports, to `transfers`, and every payment to `support`. Every other step waits and is tried again; the end
     /// of other sessions needs the session of the report, which is not stored.
     async fn act(&self, order: &ReportOrder) -> Option<ReportDone> {
         match order.action {
@@ -126,6 +126,7 @@ impl trust::ReportPorts for Trusted {
                 let asked = self.net.recall(order).await.ok()?;
                 Some(asked.map_or(ReportDone::Done, ReportDone::NotPossible))
             }
+            ReportAction::Dispute => self.net.dispute(order).await.ok(),
             _ => None,
         }
     }

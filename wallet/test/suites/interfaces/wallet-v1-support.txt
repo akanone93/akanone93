@@ -28,6 +28,7 @@ message wallet.v1.SupportHours
 message wallet.v1.SupportMessage
 message wallet.v1.SupportNotice
 message wallet.v1.SupportNoticeText
+message wallet.v1.SupportReceiverClaim
 message wallet.v1.SupportServiceAnswerCallConfirmationRequest
 message wallet.v1.SupportServiceAnswerCallConfirmationResponse
 message wallet.v1.SupportServiceAnswerComplaintRequest
@@ -48,6 +49,8 @@ message wallet.v1.SupportServiceCheckCallCodeRequest
 message wallet.v1.SupportServiceCheckCallCodeResponse
 message wallet.v1.SupportServiceClaimComplaintRequest
 message wallet.v1.SupportServiceClaimComplaintResponse
+message wallet.v1.SupportServiceCloseReceiverClaimRequest
+message wallet.v1.SupportServiceCloseReceiverClaimResponse
 message wallet.v1.SupportServiceCompensateRequest
 message wallet.v1.SupportServiceCompensateResponse
 message wallet.v1.SupportServiceDecideClaimRequest
@@ -288,6 +291,12 @@ wallet.v1.SupportOutcome.SUPPORT_OUTCOME_REJECTED 3
 wallet.v1.SupportOutcome.SUPPORT_OUTCOME_UNSPECIFIED 0
 wallet.v1.SupportOutcome.SUPPORT_OUTCOME_UPHELD 1
 wallet.v1.SupportOutcome.SUPPORT_OUTCOME_WITHDRAWN 4
+wallet.v1.SupportReceiverClaim.amount 3 Money
+wallet.v1.SupportReceiverClaim.movement_id 1 string
+wallet.v1.SupportReceiverClaim.opened_at 4 string
+wallet.v1.SupportReceiverClaim.original_id 2 string
+wallet.v1.SupportReceiverClaim.paid_by 6 optional string
+wallet.v1.SupportReceiverClaim.result_code 5 optional string
 wallet.v1.SupportResult.SUPPORT_RESULT_ADJUSTMENT 5
 wallet.v1.SupportResult.SUPPORT_RESULT_CHARGEBACK 4
 wallet.v1.SupportResult.SUPPORT_RESULT_DELIVERED 6
@@ -311,6 +320,7 @@ wallet.v1.SupportService rpc AskComplaintQuestion ( SupportServiceAskComplaintQu
 wallet.v1.SupportService rpc BookProvisionalCredit ( SupportServiceBookProvisionalCreditRequest ) returns ( SupportServiceBookProvisionalCreditResponse )
 wallet.v1.SupportService rpc CheckCallCode ( SupportServiceCheckCallCodeRequest ) returns ( SupportServiceCheckCallCodeResponse )
 wallet.v1.SupportService rpc ClaimComplaint ( SupportServiceClaimComplaintRequest ) returns ( SupportServiceClaimComplaintResponse )
+wallet.v1.SupportService rpc CloseReceiverClaim ( SupportServiceCloseReceiverClaimRequest ) returns ( SupportServiceCloseReceiverClaimResponse )
 wallet.v1.SupportService rpc Compensate ( SupportServiceCompensateRequest ) returns ( SupportServiceCompensateResponse )
 wallet.v1.SupportService rpc DecideClaim ( SupportServiceDecideClaimRequest ) returns ( SupportServiceDecideClaimResponse )
 wallet.v1.SupportService rpc DecideDispute ( SupportServiceDecideDisputeRequest ) returns ( SupportServiceDecideDisputeResponse )
@@ -387,6 +397,11 @@ wallet.v1.SupportServiceCheckCallCodeResponse.call_id 1 string
 wallet.v1.SupportServiceCheckCallCodeResponse.party_id 2 string
 wallet.v1.SupportServiceClaimComplaintRequest.complaint_id 1 string
 wallet.v1.SupportServiceClaimComplaintResponse.state 1 SupportComplaintState
+wallet.v1.SupportServiceCloseReceiverClaimRequest.movement_id 1 string
+wallet.v1.SupportServiceCloseReceiverClaimRequest.paid_by 3 optional string
+wallet.v1.SupportServiceCloseReceiverClaimRequest.result_code 2 string
+wallet.v1.SupportServiceCloseReceiverClaimRequest.text 4 string
+wallet.v1.SupportServiceCloseReceiverClaimResponse.claim 1 SupportReceiverClaim
 wallet.v1.SupportServiceCompensateRequest.amount 2 Money
 wallet.v1.SupportServiceCompensateRequest.complaint_id 1 string
 wallet.v1.SupportServiceCompensateResponse.movement_id 2 optional string

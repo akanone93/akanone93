@@ -405,7 +405,7 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `CNX-003` | A connector program **MUST** run in its own process and image, without a credential of an external system, a database or a route to the outside. It **MUST** reach only the part `connector`, its gate, the key of its statements and the collector of the watch. | S, I | High | WIP |
 | `CNX-004` | Before `Configure` and at every health check, the module **MUST** compare what program and gate say about themselves with the registration: types, version, build, operations, digest. If they differ, then it **MUST** close the connector (`manifest_differs`) and alert staff. | C, F | High | WIP |
 | `CNX-005` | If an operation, currency, amount or feature is not covered by manifest and document, then the module **MUST** refuse the call with `WLT-1603` before anything is sent. | U, C | High | WIP |
-| `CNX-006` | If the part `connector`, a connector program or `callback` is taken over, then a message that orders money **MUST NOT** reach an external system without an instruction and a permit that fit it. If a gate is taken over, then the harm **MUST** stay at its own external system. | S, E | High | SPEC |
+| `CNX-006` | If the part `connector`, a connector program or `callback` is taken over, then a message that orders money **MUST NOT** reach an external system without an instruction and a permit that fit it. If a gate is taken over, then the harm **MUST** stay at its own external system. | S, E | High | WIP |
 
 ### 5.2 Money and statements
 

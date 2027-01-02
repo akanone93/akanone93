@@ -350,7 +350,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Program of the people (found 2026-12-26)
 
 - `wallet-people` serves parties and consent. All ports of consent answer "not known" and nobody holds data, so consent refuses more than it must until the other modules are asked; its jobs do not run.
-- Without an answer of the watch, reads of personal data still pass (rule of the kit). Key openings are fixed at 60 a minute for each kind; the settings `party.contactRate` and `party.protectedRate` do not reach the program.
+- Without an answer of the watch, reads of personal data still pass (rule of the kit). The keys opened in a minute follow `party.contactRate`, `party.protectedRate` and `party.customersSigned` of the release.
 
 ## Signed settings over the wire (found 2026-12-26)
 

@@ -177,7 +177,7 @@ sequenceDiagram
 | `MSG-010` | For topics `security` and `money`, if push is not reported as shown within `message.pushWait`, then the module **MUST** send an SMS. | I, F | High | WIP |
 | `MSG-011` | A rule marked critical **MUST** send push and SMS at once. | I | High | WIP |
 | `MSG-012` | A person with no registered push address **MUST** receive `security` and `money` messages by SMS. | I | High | WIP |
-| `MSG-013` | 95% of `security` and `money` messages **MUST** be handed to a provider within 3 s of the event. | L | Medium | SPEC |
+| `MSG-013` | 95% of `security` and `money` messages **MUST** be handed to a provider within 3 s of the event. | L | Medium | WIP |
 | `MSG-014` | A channel of voice **MUST** be used only where a connector offers it and a rule names it. | U | Low | WIP |
 | `MSG-015` | If a provider fails or does not answer within its timeout, then the module **MUST** retry with growing delays and then with the next provider of the channel, and record every attempt. | F, C | Medium | WIP |
 | `MSG-016` | If a provider gives no clear answer, then the module **MUST** ask for the state with `GetStatus` before it sends the same content again. | F, C | Medium | WIP |

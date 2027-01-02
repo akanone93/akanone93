@@ -1858,6 +1858,9 @@ message RiskServicePutListEntryRequest {
   optional string starts_at = 9;
   // End; always required. Type: instant.
   optional string expires_at = 10;
+  // Institution that keeps the account, only for a block: the account goes to the register of
+  // reported accounts once a second person has confirmed the entry. Type: code.
+  optional string institution = 11;
 }
 
 // Answer of PutListEntry.

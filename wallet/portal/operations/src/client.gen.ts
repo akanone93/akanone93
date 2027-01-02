@@ -1527,7 +1527,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   "RiskServiceListSuspicionReportsResponse": "reports RiskSuspicionReport r|nextPageToken string o token|asOf string - instant",
   "RiskServiceOpenCaseRequest": "kind RiskCaseKind -|subjectId string - entity|partyIds string r pty_|movementIds string r mov_|dueAt string o instant|text string o personal|file RiskFilePart o|reasonCode string o code",
   "RiskServiceOpenCaseResponse": "caseId string - cas_",
-  "RiskServicePutListEntryRequest": "list RiskList -|subjectKind RiskSubjectKind o|subject string o code|account string o personal|exempts string r code|amountMax Money o|reasonCode string o code|noteRef string o nte_|startsAt string o instant|expiresAt string o instant",
+  "RiskServicePutListEntryRequest": "list RiskList -|subjectKind RiskSubjectKind o|subject string o code|account string o personal|exempts string r code|amountMax Money o|reasonCode string o code|noteRef string o nte_|startsAt string o instant|expiresAt string o instant|institution string o code",
   "RiskServicePutListEntryResponse": "entry RiskListEntry -",
   "RiskServicePutStaffLinkRequest": "link RiskStaffLink -|reasonCode string - code",
   "RiskServicePutStaffLinkResponse": "link RiskStaffLink -",

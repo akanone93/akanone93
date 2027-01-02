@@ -47,7 +47,7 @@ A cell has one home country and may serve further places ([W-0020](../adr/w-0020
 
 | Mark | Keys of §6 |
 |---|---|
-| `customer` | `languages.*`, `levels.<n>.documents`, `registers.identity`, `limits.windows`, `loans.*` without `loans.licence`, `products.coolingOffDays`, `complaints.*`, `liability.*`, `tricked.*`, `debits.*`, `disclosure.required`, `texts.required`, `authentication.*`, `dormancy.*`, `ages.*`, `notices.*`, `fees.increaseNoticeDays`, `fees.yearlyStatement`, `access.*`, `calendar.timeZone` as said below |
+| `customer` | `languages.*`, `levels.<n>.documents`, `registers.identity`, `limits.windows`, `loans.*` without `loans.licence`, `products.coolingOffDays`, `accounts.*`, `complaints.*`, `liability.*`, `tricked.*`, `debits.*`, `disclosure.required`, `texts.required`, `authentication.*`, `dormancy.*`, `ages.*`, `notices.*`, `fees.increaseNoticeDays`, `fees.yearlyStatement`, `access.*`, `calendar.timeZone` as said below |
 | `outlet` | `agents.*`, `limits.cash*`, `money.cashStep` |
 | `seller` | `taxes.documents` |
 | Each entry by itself | `taxes.list`, `services.forbidden`, `holidays.list` |
@@ -153,6 +153,7 @@ A pack together with its base **MUST** contain every key of section 6. A missing
 | `licences.types` | list | `fixed` | config, ops |
 | `levels.<n>.documents`, `levels.<n>.checks` | list | `set` (may add) | onboarding, party |
 | `levels.<n>.name` | text | free | onboarding, message |
+| `levels.<n>.bankData` (classes of data of a bank that hold this level when its customer is linked; "none" links nobody) | list | `fixed` | onboarding |
 | `limits.level<n>.balanceMax`, `.dayMax`, `.monthMax`, `.paymentMax`, `.p2pDayMax`, `.merchantDayMax` | minor | `max`, Cust. | pricing |
 | `limits.cashInDayMax`, `.cashOutDayMax`, `.cashInWeekMax`, `.cashOutWeekMax`, `.billDayMax`, `.billWeekMax` | minor | `max`, Cust. | pricing, agent |
 | `limits.contactlessPaymentMax`, `.contactlessDayMax`, `.ussdDayMax` | minor | `max`, Cust. | pricing, card, reach |
@@ -184,6 +185,8 @@ A pack together with its base **MUST** contain every key of section 6. A missing
 | `sim.phoneChangeMaxLifetime`, `sim.swapCheckRequired`, `sim.coolingHours` | count, bool, hour | `max`, `fixed` when true, `min` | identity, party, risk |
 | `ussd.channelAllowed`, `ussd.optInRequired` | bool | `fixed` | reach |
 | `loans.yearlyCostMethod`, `loans.yearlyCostMax` | code, percent | `fixed`, `max` | lending |
+| `loans.penaltyDailyMax` (millionths of the overdue amount for each day), `loans.penaltyCapMax`, `loans.feesMax` (of the amount of the loan; 0 allows none, "none" states that the law sets no highest value) | count, percent, percent | `max` | lending |
+| `accounts.closureNotice` (before the institution ends a relationship; with "none" the institution chooses, otherwise 180 days) | day | `min` | onboarding |
 | `access.standard`, `access.required` (interface for third parties by law) | code, bool | `fixed` | marketplace, connector |
 | `products.coolingOffDays` (by kind of product other than a loan) | day | `min` | savings, marketplace, account |
 | `recalls.holdDays` (how long money is kept back after a report of fraud from a network) | day | `fixed` | transfer |

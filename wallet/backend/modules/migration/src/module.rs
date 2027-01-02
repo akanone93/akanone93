@@ -17,14 +17,14 @@ use crate::{decisions, runs, waves};
 
 use crate::{
     AcceptRunRequest, AcceptRunResponse, AdvanceWaveRequest, AdvanceWaveResponse,
-    ApproveRunRequest, ApproveRunResponse, CheckRunRequest, CheckRunResponse,
-    ConfirmDeletionRequest, ConfirmDeletionResponse, DecideMatchRequest, DecideMatchResponse,
-    GetErrorFileRequest, GetErrorFileResponse, GetLaunchListRequest, GetLaunchListResponse,
-    GetQualityReportRequest, GetQualityReportResponse, GetRunRequest, GetRunResponse,
-    GetWaveRequest, GetWaveResponse, GoBackRequest, GoBackResponse, LinkPartyRequest,
-    LinkPartyResponse, ListMatchesRequest, ListMatchesResponse, ListRunsRequest, ListRunsResponse,
-    ListWavesRequest, ListWavesResponse, MigrationApi, MigrationError, PauseRunRequest,
-    PauseRunResponse, PlanWaveRequest, PlanWaveResponse, ResolveOldCodeRequest,
+    ApproveRunRequest, ApproveRunResponse, ChangeModeRequest, ChangeModeResponse, CheckRunRequest,
+    CheckRunResponse, ConfirmDeletionRequest, ConfirmDeletionResponse, DecideMatchRequest,
+    DecideMatchResponse, GetErrorFileRequest, GetErrorFileResponse, GetLaunchListRequest,
+    GetLaunchListResponse, GetQualityReportRequest, GetQualityReportResponse, GetRunRequest,
+    GetRunResponse, GetWaveRequest, GetWaveResponse, GoBackRequest, GoBackResponse,
+    LinkPartyRequest, LinkPartyResponse, ListMatchesRequest, ListMatchesResponse, ListRunsRequest,
+    ListRunsResponse, ListWavesRequest, ListWavesResponse, MigrationApi, MigrationError,
+    PauseRunRequest, PauseRunResponse, PlanWaveRequest, PlanWaveResponse, ResolveOldCodeRequest,
     ResolveOldCodeResponse, ResumeRolloutRequest, ResumeRolloutResponse, ResumeRunRequest,
     ResumeRunResponse, RollbackRunRequest, RollbackRunResponse, SignLaunchPointRequest,
     SignLaunchPointResponse, SignOpeningBalancesRequest, SignOpeningBalancesResponse,
@@ -369,6 +369,17 @@ impl MigrationApi for MigrationModule {
         let export = admitted.key().map_or_else(String::new, ToString::to_string);
         let done = self.start_export(ctx, admitted, request).await;
         done.map_err(|f| halt(f, &export))
+    }
+
+    async fn change_mode(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ChangeMode>,
+        request: ChangeModeRequest,
+    ) -> Result<ChangeModeResponse, Halt<MigrationError>> {
+        let run = request.run_id.to_string();
+        let done = self.sign_mode(ctx, admitted, request).await;
+        done.map_err(|f| halt(f, &run))
     }
 
     async fn confirm_deletion(

@@ -156,7 +156,7 @@ async fn staff_enter_the_mark_only_with_the_consent_of_the_person() {
     assert_eq!(world.sql("SELECT count(*) FROM party.care"), "0");
 }
 
-// Verifies: PTY-109.
+// Verifies: PTY-109, PTY-110.
 #[tokio::test(flavor = "multi_thread")]
 async fn only_support_and_trust_read_the_mark_and_only_for_this_purpose() {
     let world = world().await;

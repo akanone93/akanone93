@@ -52,6 +52,7 @@ Only `level1` and `level2` exist. The limits of a level that is not used are 0, 
 |---|---|---|---|---|
 | `levels.used` | `level1`, `level2` | `defined` | this file | |
 | `levels.0.name`, `levels.3.name` | none | `defined` | this file | Not used |
+| `levels.<n>.bankData` | none | `defined` | this file | |
 | `levels.1.name` / `levels.2.name` | Shore / Ridge | `defined` | this file | |
 | `levels.0.documents`, `levels.3.documents` | none | `defined` | this file | Not used |
 | `levels.1.documents` | official name, payment name, date of birth, address of residence with region, register number | `defined` | this file | The place is needed from the first day, because values depend on it |
@@ -142,6 +143,7 @@ Worked example. A `bank_transfer_out` of `XUS` 2,000.00 with a fee of 20.00 paid
 | `debits.unauthorisedMonths` | 13 | `defined` | this file | From `XB` |
 | `debits.noticeDays` | 14 | `defined` | this file | **Replaces** the 21 of `XB`, although 14 is less strict |
 | `products.coolingOffDays` | 14 for every kind of product other than a loan | `defined` | this file | The 14th day after the opening is the last one |
+| `accounts.closureNotice` | 60 days | `defined` | this file | |
 | `disclosure.required` | fee list, terms, ways to block and to take back a debit | `defined` | this file | |
 | `texts.required` | terms, privacy notice, fee list, key facts, each in both languages | `defined` | this file | |
 | `notices.customerChangeDays` | 60 | `defined` | this file | |
@@ -173,6 +175,7 @@ Worked example. A `bank_transfer_out` of `XUS` 2,000.00 with a fee of 20.00 paid
 | `loans.reviewDays` / `.coolingOffDays` | 3 / 10 business days | `defined` | this file | |
 | `loans.rateChangeNoticeDays` | 30 business days | `defined` | this file | |
 | `loans.contactHours` | Monday to Friday, 08:00 to 20:00 at the place of the customer | `defined` | this file | |
+| `loans.penaltyDailyMax` / `.penaltyCapMax` / `.feesMax` | 0 / 0 / 0: a loan has neither a penalty nor a fee | `defined` | this file | |
 
 ## 10. Data protection
 

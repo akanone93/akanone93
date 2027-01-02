@@ -26,14 +26,13 @@ use standing::{Chosen, KEYS, Live, Place, Release, Standing};
 
 use crate::absent::Absent;
 use crate::ages::{Ages, Knowing};
-use crate::chosen::{Known, PARTIES, persons};
+use crate::chosen::{Known, PARTIES, openings, persons};
 use crate::keys::masters;
 use crate::news::ToParties;
 
 /// The settings of this program alone: where `consent` serves.
 const OWN: [&str; 2] = ["consent.listen", "consent.health"];
-/// Data keys of one kind that are opened in a minute, the lowest value of
-/// `party.protectedRate`; the rates of an institution do not reach the program yet.
+/// Data keys of one kind that are opened in a minute until a release says more.
 const OPENINGS: u32 = 60;
 
 pub(crate) struct People {
@@ -132,6 +131,7 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     let institution = common
         .institution
         .map(|institution| institution.to_string());
+    let counted = service.clone();
     let made = {
         let random = random.clone();
         move |settings| {
@@ -150,7 +150,10 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     let told_of = move |chosen: &Chosen, place: &Place, _: &Release| {
         let institution = institution.as_deref();
         let institution = institution.ok_or(ConfigFault::Missing("institution"))?;
-        Ok(made(persons(chosen, place, institution)?))
+        let settings = persons(chosen, place, institution)?;
+        let (contact, protected) = openings(chosen)?;
+        counted.set_rates(contact, protected);
+        Ok(made(settings))
     };
     let told = (&alerts, PARTIES);
     let module = served.live(Module::Parties, told, without, told_of).await?;

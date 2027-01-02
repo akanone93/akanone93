@@ -96,7 +96,26 @@ fn the_rules_of_a_file_give_their_members_and_no_other() {
         "instances 1\nparty.Nothing cards card.List 2 partyId",
         "instances 1\nparty.Get nobody card.List 2 partyId",
         "instances 1\nparty.Get cards card.List 2 ",
+        "instances 1\nparty.Get cards card.List usual partyId",
+        "instances 61\nparty.Get cards card.List standard partyId",
     ] {
         assert!(Purposes::read(wrong).is_none(), "{wrong}");
+    }
+}
+
+// Verifies: ARC-088, SCR-037.
+#[test]
+fn the_standard_rate_is_lower_for_what_is_about_persons() {
+    let file = "instances 2\n\
+        party.Get cards card.List standard partyId\n\
+        wallet.Get cards card.List standard wallet\n";
+    let purposes = Purposes::read(file).unwrap();
+    let cell = CellId::new(&FixedClock::new(at(0)), &SeededRandom::new(1));
+    let cards = Principal::module(cell, Module::Cards, "card.List").unwrap();
+    // Each of the two instances has half of it.
+    for (operation, most) in [("party.Get", 30), ("wallet.Get", 300)] {
+        assert!(purposes.admit(&cards, operation, most, at(0)).is_ok());
+        let above = purposes.admit(&cards, operation, 1, at(0));
+        assert!(matches!(above, Err(PurposeRefusal::Rate(_))), "{operation}");
     }
 }

@@ -5,15 +5,16 @@
 //! opened by the wrong receiver or with a missing part, a deletion before its time.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
-use kit_ids::{Clock, MigrationRunId, StaffId};
+use kit_ids::{Clock, MigrationRunId};
 use kit_money::Instant;
 use migration::{MANIFEST, PortError, open_export, verify_export};
 use serde_json::json;
 use tokio::task::JoinSet;
 
 use crate::waves::drive;
-use crate::world::{APPROVER, FINANCE, INSTITUTION_KEY, PREPARER, World, money};
+use crate::world::{APPROVER, INSTITUTION_KEY, PREPARER, World, money};
 
 type Parts = Vec<(String, Vec<u8>)>;
 
@@ -234,14 +235,14 @@ async fn mode_run(world: &World) -> MigrationRunId {
 }
 
 async fn change(world: &World, run: MigrationRunId) -> Result<(), String> {
-    let first = StaffId::parse(APPROVER).unwrap();
-    let second = StaffId::parse(FINANCE).unwrap();
-    let mut context = world.context();
-    let done = world
-        .module
-        .change_mode(&mut context, run, first, second)
-        .await;
-    done.map_err(|refusal| format!("{refusal:?}"))
+    change_by(world, run, APPROVER).await
+}
+
+async fn change_by(world: &World, run: MigrationRunId, by: &str) -> Result<(), String> {
+    let request = json!({"runId": run.to_string()});
+    let answer = world.ask(by, "ChangeMode", request).await?;
+    assert_eq!(answer["state"], "in_effect");
+    Ok(())
 }
 
 fn wallets(amounts: &[i64]) -> Vec<(String, Vec<kit_money::Money>)> {
@@ -296,16 +297,10 @@ async fn the_mode_changes_only_when_every_wallet_holds_the_same_and_nothing_is_o
     let by_role = world.as_module("UPDATE migration.mode_change SET state = 'agreed'");
     assert!(by_role.is_err(), "{by_role:?}");
     // The one who prepared the run does not decide, and one person does not decide alone.
-    let approver = StaffId::parse(APPROVER).unwrap();
-    for second in [PREPARER, APPROVER] {
-        let mut context = world.context();
-        let second = StaffId::parse(second).unwrap();
-        let done = world
-            .module
-            .change_mode(&mut context, run, approver, second)
-            .await;
-        assert!(done.is_err());
-    }
+    assert!(change_by(&world, run, PREPARER).await.is_err());
+    world.alone.store(true, Ordering::SeqCst);
+    assert!(change(&world, run).await.is_err());
+    world.alone.store(false, Ordering::SeqCst);
     with(&same, same.clone(), false);
     // An unknown end of the change keeps the money still until a repeat tells.
     set(&world, |l| l.effect_fails = Some(PortError::Unknown));
@@ -351,7 +346,8 @@ async fn a_change_of_mode_that_stops_at_any_step_ends_with_the_repeat() {
             .leaving
             .frozen
             .is_empty();
-        assert_eq!(moving, nth == 1, "{nth}");
+        let done = world.db.ask("SELECT state FROM migration.mode_change") == "in_effect";
+        assert_eq!(moving, nth == 1 || done, "{nth}");
         change(&world, run).await.unwrap();
         let sides = world.systems.state.lock().unwrap();
         assert!(sides.leaving.frozen.is_empty(), "{nth}");

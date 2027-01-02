@@ -73,6 +73,9 @@ pub struct Settings {
     pub keeping: Keeping,
     /// `incidents.fraudReportHours` of the country pack; unknown means at once.
     pub fraud_report_hours: Option<u32>,
+    /// `complaints.fraudNotifyMinutes`, where `networks.fraudRegister` names a register of
+    /// reported accounts; nothing where there is none.
+    pub fraud_register_minutes: Option<u32>,
     /// `risk.recheckShare`, in parts of a million.
     pub recheck_share_ppm: u32,
 }
@@ -324,6 +327,7 @@ impl Settings {
             monitoring: Monitoring::default(),
             keeping: Keeping::default(),
             fraud_report_hours: None,
+            fraud_register_minutes: None,
             recheck_share_ppm: 10_000,
         }
     }

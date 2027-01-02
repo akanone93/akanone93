@@ -119,6 +119,7 @@ called! {
     BLOCK_ACCESS = "identity.BlockAccess", Identity, true;
     GET_STANDING = "onboarding.GetStanding", Onboarding, false;
     REQUEST_RECALL = "transfer.RequestRecall", Transfers, true;
+    OPEN_DISPUTE = "support.OpenDispute", Support, true;
     GET_BY_REFERENCE = "movement.GetByReference", Movement, false;
     GET_CHANGE = "staff.GetChange", Staff, false;
     PREPARE_CHANGE = "staff.PrepareChange", Staff, true;

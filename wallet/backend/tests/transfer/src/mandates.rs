@@ -122,6 +122,8 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
             parts: Vec::new(),
             structured_reference: None,
             second_person: None,
+            counter: None,
+            counter_receiver: None,
             service_step: false,
             parent_id: None,
             relation: None,

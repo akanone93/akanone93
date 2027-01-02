@@ -871,6 +871,25 @@ pub(super) const DECIDE_CLAIM: Operation = Operation {
     takes_id: false,
 };
 
+/// `support.CloseReceiverClaim`.
+#[rustfmt::skip]
+pub(super) const CLOSE_RECEIVER_CLAIM: Operation = Operation {
+    name: "CloseReceiverClaim",
+    full_name: "support.CloseReceiverClaim",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.disputes", "wallet.support.approve"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["close_receiver_claim"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `support.PublishNotice`.
 #[rustfmt::skip]
 pub(super) const PUBLISH_NOTICE: Operation = Operation {

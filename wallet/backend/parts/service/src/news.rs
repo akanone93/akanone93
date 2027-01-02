@@ -54,6 +54,13 @@ impl<'a> Fact<'a> {
         self.word(key)?.parse().ok()
     }
 
+    fn money(&self, key: &str) -> Option<kit_money::Money> {
+        let money = self.data.get(key)?;
+        let currency = kit_money::Currency::parse(money.get("currencyCode")?.as_str()?).ok()?;
+        let units = money.get("minorUnits")?.as_str()?.parse().ok()?;
+        Some(kit_money::Money::new(currency, units))
+    }
+
     /// The quote, the movement and the end of a movement; nothing for one without a quote and
     /// for another event.
     fn moved(&self) -> Option<Moved> {
@@ -634,7 +641,7 @@ pub(crate) fn to_trust<P: trust::Ports + 'static>(
 pub(crate) fn to_support<P: support::Ports + 'static>(
     module: Arc<Live<support::SupportModule<P>>>,
 ) -> Arc<dyn Inbox> {
-    taker(support::Storage, move |ctx, fact| {
+    asking(support::Storage, "support.OpenDispute", move |ctx, fact| {
         let module = module.now();
         Box::pin(async move {
             let movement = match fact.name {
@@ -645,6 +652,12 @@ pub(crate) fn to_support<P: support::Ports + 'static>(
                 }
                 _ => return Some(()),
             };
+            // What a receiver no longer had is a case of its own (`MOV-043`).
+            if fact.data.get("claim").is_some_and(|claim| !claim.is_null()) {
+                let (original, claim) = (fact.id("parentId")?, fact.money("claim")?);
+                let kept = module.receiver_owes(ctx, movement, original, claim);
+                kept.await.ok()?;
+            }
             module.movement_completed(ctx, movement).await.ok()
         })
     })

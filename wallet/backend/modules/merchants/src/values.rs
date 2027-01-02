@@ -71,8 +71,24 @@ pub struct Values {
     pub town: String,
     /// The address of the institution in front of payment links, and in every code.
     pub web: WebBase,
+    /// The rule for receipts.
+    pub receipts: PaperRule,
+    /// The rule for credit notes, the papers of refunds.
+    pub credit_notes: PaperRule,
     /// Templates of the national scheme for codes, with their numbers.
     pub national: Vec<(u8, String)>,
+}
+
+/// What `taxes.documents` asks for a kind of paper of a shop (`MER-100`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PaperRule {
+    /// Nothing is registered.
+    Free,
+    /// Registered before it is handed out. The hours are the period in which it may be registered
+    /// afterwards when the authority did not answer; without them it is held back until then.
+    Before(Option<u16>),
+    /// Handed out at once and registered within so many hours.
+    After(u16),
 }
 
 /// When a day of a merchant is reported to `risk` (MER-083).

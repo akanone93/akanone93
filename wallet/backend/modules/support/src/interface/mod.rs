@@ -99,6 +99,8 @@ kit_contract::interface! {
         writes RegisterClaim(operations::REGISTER_CLAIM) fn register_claim(RegisterClaimRequest) -> RegisterClaimResponse;
         /// Decides the claim of another institution; always two persons.
         writes DecideClaim(operations::DECIDE_CLAIM) fn decide_claim(DecideClaimRequest) -> DecideClaimResponse;
+        /// Ends the claim on a receiver who had spent what a reversal took back; always two persons.
+        writes CloseReceiverClaim(operations::CLOSE_RECEIVER_CLAIM) fn close_receiver_claim(CloseReceiverClaimRequest) -> CloseReceiverClaimResponse;
         /// Publishes or changes a known fault, with a text in every language.
         writes PublishNotice(operations::PUBLISH_NOTICE) fn publish_notice(PublishNoticeRequest) -> PublishNoticeResponse;
         /// Ends a notice.

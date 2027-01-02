@@ -609,6 +609,7 @@ wallet.v1.RiskServicePutListEntryRequest.account 4 optional string
 wallet.v1.RiskServicePutListEntryRequest.amount_max 6 optional Money
 wallet.v1.RiskServicePutListEntryRequest.exempts 5 repeated string
 wallet.v1.RiskServicePutListEntryRequest.expires_at 10 optional string
+wallet.v1.RiskServicePutListEntryRequest.institution 11 optional string
 wallet.v1.RiskServicePutListEntryRequest.list 1 RiskList
 wallet.v1.RiskServicePutListEntryRequest.note_ref 8 optional string
 wallet.v1.RiskServicePutListEntryRequest.reason_code 7 optional string

@@ -8,7 +8,8 @@ use crate::world::{CELL, Person, World, code, key};
 use kit_contract::{Admitted, Call, PersonalText, Principal, Signed};
 use kit_ids::{CellId, Instant, MovementId, StaffId, WalletId};
 use movement::{
-    Fault, MovementError, MovementProofClass, MovementRelation, ReverseRequest, ReverseResponse, op,
+    Fault, MovementError, MovementProofClass, MovementRelation, MovementReversalRest,
+    ReverseRequest, ReverseResponse, op,
 };
 
 pub(crate) async fn reverse(
@@ -28,6 +29,17 @@ async fn reverse_for(
     number: u32,
     units: Option<i64>,
     reason: &str,
+) -> Result<ReverseResponse, String> {
+    reverse_with(world, id, (two, number), units, reason, None).await
+}
+
+async fn reverse_with(
+    world: &World,
+    id: MovementId,
+    (two, number): (bool, u32),
+    units: Option<i64>,
+    reason: &str,
+    rest: Option<MovementReversalRest>,
 ) -> Result<ReverseResponse, String> {
     // One first person, so that a key sent again is a repeat.
     let first = [1, 0, 0, 0, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, 1];
@@ -54,7 +66,7 @@ async fn reverse_for(
     let request = ReverseRequest {
         movement_id: id,
         amount: units.map(crate::world::money),
-        rest: None,
+        rest,
         reason_code: code(reason),
     };
     let context = &mut world.context();
@@ -126,6 +138,71 @@ async fn a_key_of_a_reversal_is_not_used_for_another_one() {
         assert!(answer.contains("KeyReused"), "{answer}");
     }
     assert_eq!(world.available(bob).await, 4_000);
+}
+
+// Verifies: MOV-043, MOV-044 (I, S).
+#[tokio::test]
+async fn what_the_receiver_has_goes_back_and_the_rest_is_claimed_once() {
+    let world = World::new().await;
+    let alice = world.person(100_000).await;
+    let bob = extra(&world, &alice).await;
+    let third = extra(&world, &alice).await;
+    let paid = world.pay(&alice, bob, 5_000).await.movement_id;
+    let receiver = Person {
+        wallet: bob,
+        ..alice.clone()
+    };
+    world.pay(&receiver, third, 3_000).await;
+    let claim = Some(MovementReversalRest::Claim);
+    // Nothing is left of this one: no movement over nothing, and no claim begins.
+    let gone = world.pay(&receiver, third, 500).await.movement_id;
+    world
+        .pay(
+            &Person {
+                wallet: third,
+                ..alice.clone()
+            },
+            alice.wallet,
+            3_500,
+        )
+        .await;
+    let none = reverse_with(&world, gone, (true, 899), None, "wrong_transfer", claim).await;
+    assert_eq!(none.unwrap_err(), "possible 0");
+    let ask = |number, units, rest| {
+        reverse_with(&world, paid, (true, number), units, "wrong_transfer", rest)
+    };
+    let block = Some(MovementReversalRest::Block);
+    assert_eq!(ask(900, None, block).await.unwrap_err(), "not_reversible");
+    assert_eq!(ask(901, None, None).await.unwrap_err(), "possible 1500");
+    let done = ask(902, Some(4_000), claim).await.unwrap().movement;
+    assert_eq!(done.amount.minor_units(), 1_500);
+    assert_eq!(world.available(bob).await, 0);
+    let again = ask(902, Some(4_000), claim).await.unwrap().movement;
+    assert_eq!(again.movement_id, done.movement_id);
+    for (units, rest) in [(Some(1_500), claim), (Some(4_000), None)] {
+        let other = ask(902, units, rest).await.unwrap_err();
+        assert!(other.contains("KeyReused"), "{other}");
+    }
+    let claims = "SELECT amount FROM movement.reversal_claim";
+    let kept = by_hand(&world, false, &[claims]).unwrap();
+    assert_eq!(kept.lines().last(), Some("2500"));
+    let told = "SELECT count(*) FROM movement.kit_outbox WHERE data::text LIKE '%\"claim\"%2500%'";
+    assert_eq!(world.db.psql("postgres", &[told]).unwrap().trim(), "1");
+    // There is one claim for a payment, and it does not grow.
+    assert_eq!(ask(903, None, claim).await.unwrap_err(), "possible 0");
+    world.pay(&alice, bob, 1_000).await;
+    assert_eq!(ask(904, None, claim).await.unwrap_err(), "not_reversible");
+    assert_eq!(world.available(bob).await, 1_000);
+    let reversal = uuid_of(done.movement_id);
+    let late = format!(
+        "INSERT INTO movement.reversal_claim (movement_id, original_id, amount) \
+         SELECT movement_id, '{}', 1 FROM movement.reversal WHERE movement_id = '{reversal}'",
+        uuid_of(paid)
+    );
+    refused(
+        by_hand(&world, true, &[&late]),
+        "not the rest of a reversal",
+    );
 }
 
 /// Statements in one transaction with a cause, as the role of the module or as the owner.

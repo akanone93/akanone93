@@ -289,7 +289,7 @@ stateDiagram-v2
 | `OPS-090` | Each role with a checklist **MUST** have one per business day, signed by one person with every point marked done or not done with a reason; an unsigned checklist at `ops.checklistDue` **MUST** raise an alert. | I, E | Medium | WIP |
 | `OPS-091` | Hand-over notes **MUST** be kept per team and shift and acknowledged by the next shift; a note with customer data **MUST** be refused (`WLT-2516`). | U, E | Medium | WIP |
 | `OPS-092` | Announcements to staff **MUST** be shown to the chosen roles for the chosen time, and one marked as required **MUST** be acknowledged before the next claim. | E | Low | WIP |
-| `OPS-093` | Every page of the portal **MUST** offer help for that page in the language of the person, from the texts of the release. | E, A | Low | SPEC |
+| `OPS-093` | Every page of the portal **MUST** offer help for that page in the language of the person, from the texts of the release. | E, A | Low | WIP |
 | `OPS-094` | Where the environment is `test`, a training mode with generated customers **MUST** be offered and marked on every page; in `live` it **MUST** be refused (`WLT-2517`). | S, E | High | WIP |
 
 ### 5.9 Exports, bulk actions and branch service
@@ -308,7 +308,7 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-110` | Every queue and search action **MUST** be usable by keyboard alone, with a command palette and saved filters. | E, A | Low | SPEC |
+| `OPS-110` | Every queue and search action **MUST** be usable by keyboard alone, with a command palette and saved filters. | E, A | Low | WIP |
 | `OPS-111` | The address of a portal page **MUST NOT** contain personal values; it contains only IDs and filter codes. | S | High | WIP |
 | `OPS-112` | When the maker is asked for help, the cell **MUST** make a package with versions, digests of the settings, state of the parts, error codes and IDs, without personal data, amounts or secrets, and two staff **MUST** release it. The maker **MUST NOT** need an access to `live`. | S, E | High | WIP |
 
@@ -624,7 +624,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Stop a mini app | `market.StopMiniApp` | merchant_manager | — | `S0` | To the partner |
 | Lift an emergency stop for a customer | `trust.LiftEmergencyStop` | support_lead | fraud_analyst | `S2` | Stop lifted |
 | Report to an authority | `report.PrepareSubmission`, `report.ApproveSubmission` | finance_operator | compliance_officer | `S2` | none |
-| Approve a migration run or wave | `migration.ApproveRun`, `migration.AdvanceWave` | finance_operator | finance_controller | `S3` | Notice of the plan |
+| Approve a migration run or wave; change the mode of the wallets | `migration.ApproveRun`, `migration.AdvanceWave`, `migration.ChangeMode` | finance_operator | finance_controller | `S3` | Notice of the plan |
 | Sign opening balances; go back; delete the data of an institution | `migration.SignOpeningBalances`, `migration.RollbackRun`, `migration.ConfirmDeletion` | finance_operator | finance_controller | `S3` | none |
 | Hand over all data when an institution leaves | `migration.StartFullExport` | finance_operator | finance_controller | `S3` | none |
 | Open, pause or end an institution | `config.SetInstitutionStatus` | institution_admin | compliance_officer | `S3` | Notice where the law asks |

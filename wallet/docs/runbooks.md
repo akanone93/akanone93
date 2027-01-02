@@ -49,6 +49,8 @@ An alert that needs no action is removed, not muted.
 | `risk.decisionsDiffer` | Decisions may have been forged | Call security at once: a decision does not follow from its stored facts | [risk](modules/risk.md) |
 | `risk.surge` | Far more payments than usual are stopped | Open the rules with the most hits in `risk`; return to the release before only with two persons | [risk](modules/risk.md) |
 | `risk.fraudReportDue` | None for customers; the report to the authority is due | Open the confirmed cases with a deadline and send the report through `reporting` | [risk](modules/risk.md) |
+| `risk.fraudRegisterLate` | None for customers; the register of reported accounts has not heard of a confirmed account, or of a report taken back, in time | Look at the connector of the register; until it answers, report by the way that the register keeps for outages, and note it in the case | [risk](modules/risk.md) |
+| `risk.reportTakenBack` | A person was wrongly reported to the register; the report is withdrawn | Open the ended block in `risk`; tell the person, or the institution that keeps the account, and note it in the case | [risk](modules/risk.md) |
 | `merchants.card_amount_differs` | A shop is paid another amount than the card was charged | Stop the payout of this sale; compare with the processor | [merchants](modules/merchants.md) |
 | `merchants.merchant_work_waits` | Notices or payouts of a shop wait | Look which part does not answer | [merchants](modules/merchants.md) |
 

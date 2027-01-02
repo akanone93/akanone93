@@ -35,7 +35,7 @@ fn id_of(text: &UuidText) -> Result<RowId, Fault> {
     Ok(RowId::new(number.to_be_bytes()))
 }
 
-fn movement_of(row: RowId) -> Result<MovementId, Fault> {
+pub(crate) fn movement_of(row: RowId) -> Result<MovementId, Fault> {
     MovementId::from_bytes(*row.as_bytes()).map_err(|_| Fault::Damaged("movement"))
 }
 

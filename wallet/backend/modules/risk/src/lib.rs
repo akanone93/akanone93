@@ -17,6 +17,7 @@ mod events;
 mod facts;
 mod fault;
 mod follow;
+mod fraud_register;
 mod info;
 mod interface;
 mod judge;
@@ -46,6 +47,7 @@ mod trial;
 mod upkeep;
 
 pub use events::Incoming;
+pub use fraud_register::ReportedAccount;
 pub use interface::*;
 pub use module::RiskModule;
 pub use nightly::Rechecked;
@@ -151,6 +153,11 @@ pub const MIGRATIONS: &[Migration] = &[
         502,
         "0502_risk_rescreen_time",
         include_str!("../../../migrations/0502_risk_rescreen_time.sql"),
+    ),
+    Migration::new(
+        522,
+        "0522_risk_fraud_register",
+        include_str!("../../../migrations/0522_risk_fraud_register.sql"),
     ),
 ];
 

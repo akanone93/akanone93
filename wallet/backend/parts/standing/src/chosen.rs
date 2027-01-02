@@ -226,6 +226,14 @@ impl Chosen {
         self.release.as_ref()?.law(key)
     }
 
+    /// Whether the country says `none`, which is a word and no gap, and the institution has no
+    /// value of its own. Without a release nobody has said it.
+    #[must_use]
+    pub fn law_says_none(&self, key: &str) -> bool {
+        let free = |release: &Release| release.unlimited(key) && release.law(key).is_none();
+        self.release.as_ref().is_some_and(free)
+    }
+
     /// A number of the pack.
     #[must_use]
     pub fn law_number(&self, key: &str) -> Option<u32> {

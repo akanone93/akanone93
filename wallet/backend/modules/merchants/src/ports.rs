@@ -11,6 +11,8 @@ use kit_ids::{
     WalletId,
 };
 
+use kit_money::Money;
+
 use crate::Values;
 
 /// Another module or connector gave no answer.
@@ -232,6 +234,38 @@ pub enum Errand {
     },
 }
 
+/// A paper that the authority registers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Paper {
+    /// The same for every attempt: the authority counts it once.
+    pub id: String,
+    /// `receipt` or `credit_note`.
+    pub kind: String,
+    /// The merchant.
+    pub merchant: String,
+    /// The shop.
+    pub shop: String,
+    /// The number of the shop.
+    pub number: String,
+    /// When it was issued.
+    pub issued_at: String,
+    /// What was paid or given back.
+    pub amount: Money,
+    /// The number of the authority for the receipt that a credit note corrects.
+    pub corrects: Option<String>,
+}
+
+/// What the authority gives a registered paper.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Authority {
+    /// Its number.
+    pub number: String,
+    /// Its signature.
+    pub signature: Option<String>,
+    /// Its code for the paper.
+    pub code: Option<String>,
+}
+
 /// One attempt to deliver a notice. The gate signs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
@@ -372,6 +406,8 @@ pub trait Outside: Send + Sync {
     ) -> impl Future<Output = Answer<MovementId>> + Send;
     /// Work elsewhere.
     fn errand(&self, name: &str, errand: &Errand) -> impl Future<Output = Answer<()>> + Send;
+    /// `tax_documents.RegisterDocument`, once for each paper, however often it is asked.
+    fn register_paper(&self, paper: &Paper) -> impl Future<Output = Answer<Authority>> + Send;
     /// Sends a notice through the gate; the status of the answer.
     fn deliver(&self, notice: &Notice) -> impl Future<Output = Answer<u16>> + Send;
     /// Whether the text was signed with the private half of this key.

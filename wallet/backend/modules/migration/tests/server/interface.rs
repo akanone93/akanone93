@@ -15,7 +15,7 @@ use serde_json::json;
 
 use crate::owners::candidate;
 use crate::waves::open_to_all;
-use crate::world::{APPROVER, FINANCE, HOME, PREPARER, World, hex};
+use crate::world::{APPROVER, FINANCE, HOME, PREPARER, World, hex, money};
 
 const RUNS: [&str; 2] = [
     "mig_01m8qedc00e008000000000001",
@@ -200,6 +200,24 @@ fn launch(world: &World, given: &str) -> bool {
         ),
         "a journal that differs" => {
             world.systems.state.lock().unwrap().leaving.wrong_sums = Some("journal");
+        }
+        "a run for the mode" | "a run for the mode that differs" => {
+            for run in RUNS {
+                put(world, run, "live");
+            }
+            by_hand(
+                world,
+                "ALTER TABLE migration.run DISABLE TRIGGER USER;
+                 UPDATE migration.run SET use_kind = 'mode_change', object_types = '{wallet}';
+                 ALTER TABLE migration.run ENABLE TRIGGER USER;
+                 INSERT INTO migration.total (run_id, currency, old_total)
+                 SELECT r.id, 'KWD', 600 FROM migration.run AS r",
+            );
+            let held = |minor| vec![("w0".to_owned(), vec![money("KWD", minor)])];
+            let mut sides = world.systems.state.lock().unwrap();
+            sides.leaving.before = held(600);
+            let differs = given.ends_with("differs");
+            sides.leaving.after = held(if differs { 599 } else { 600 });
         }
         "a delivered export" | "an export under retention" => {
             delivered(world);

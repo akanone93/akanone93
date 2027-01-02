@@ -262,6 +262,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0514_movement_counter",
         include_str!("../../../migrations/0514_movement_counter.sql"),
     ),
+    kit_db::Migration::new(
+        519,
+        "0519_reversal_claims",
+        include_str!("../../../migrations/0519_reversal_claims.sql"),
+    ),
 ];
 
 pub use container::{ContainerLeaf, container_tree};

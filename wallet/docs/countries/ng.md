@@ -175,6 +175,8 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `debits.allowed`, `debits.withoutConfirmation` | false; false | `assumed` | none | Cautious value: the function is off; to be confirmed |
 | `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | "none" | `assumed` | none | Without effect while debits are off; to be confirmed |
 | `products.coolingOffDays` | "none" | `assumed` | none | To be confirmed |
+| `accounts.closureNotice` | 180 days | `assumed` | none | The longest notice until the rule is confirmed |
+| `levels.<n>.bankData` | "none" | `assumed` | none | No customer of a bank is linked until the supervisor has confirmed it |
 | Temporary watch-list of a BVN | at most 24 hours; the owner is contacted | `read` | BVN a | From 2026-05-01 |
 | `disclosure.required` | All terms, fees and charges; plain English; font at least 10; answers to enquiries within 5 working days | `read` | CPR 3.2.6, 4.1, 4.3.1 | |
 | `notices.customerChangeDays` | 30 | `assumed` | none | Interest rates: 10 working days for deposit money banks, 5 for others (CPR 4.4.7, `read`) |
@@ -209,6 +211,7 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `loans.coolingOffDays` | 3 working days after signing, without penalty, unless waived in writing | `read` | CPR 4.3.6 | |
 | `loans.rateChangeNoticeDays` | 10 working days (deposit money bank), 5 (others) | `read` | CPR 4.4.7 | |
 | `loans.contactHours` | No debt collection contact between 21:00 and 08:00 | `read` | CPR 5.5.7 c | Debt recovery; other contact with the customer's consent |
+| `loans.penaltyDailyMax` / `.penaltyCapMax` / `.feesMax` | 0 / 0 / 0 | `assumed` | none | No penalty and no fee until the rule is confirmed |
 
 ## 10. Data protection
 

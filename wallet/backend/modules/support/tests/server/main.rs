@@ -27,6 +27,7 @@ mod interface;
 mod notices;
 mod phone;
 mod received_claims;
+mod receiver_claims;
 mod records;
 mod staff;
 mod stops;

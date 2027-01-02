@@ -9,10 +9,12 @@ use crate::booking::{Act, POST, Stopped};
 use crate::engine::{Engine, Fault, row};
 use crate::journal::{definition_of, lines};
 use crate::process::step;
-use crate::queries::{HashOf, PutReversal, ReasonOf, ReversalState, Reversible};
+use crate::queries::{HashOf, PutReversal, PutReversalClaim, ReasonOf, ReversalState, Reversible};
 use crate::stored::load;
 use crate::taxes::cut;
-use crate::{MovementError, MovementState, ReverseRequest, ReverseResponse, op};
+use crate::{
+    MovementError, MovementReversalRest, MovementState, ReverseRequest, ReverseResponse, op,
+};
 use kit_contract::{Admitted, Approval, Call, Module, Principal};
 use kit_db::{Cause, Context, Digest, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
@@ -37,6 +39,9 @@ pub(crate) struct Reversal {
     /// What goes back of what the receiver got, and of fee and tax.
     amount: i64,
     back: i64,
+    /// Whether the rest that the receiver no longer has is claimed, and how much it is.
+    claims: bool,
+    claim: i64,
 }
 
 impl Engine {
@@ -71,8 +76,11 @@ impl Engine {
             reference: MovementReference::new(&*self.parts.random).to_string(),
             amount: 0,
             back: 0,
+            claims: request.rest == Some(MovementReversalRest::Claim),
+            claim: 0,
         };
-        if request.rest.is_some() {
+        // No port blocks money that is still to come.
+        if request.rest == Some(MovementReversalRest::Block) {
             return Err(MovementError::NotReversible { possible: None }.into());
         }
         let amount = request.amount;
@@ -178,10 +186,14 @@ impl Engine {
         let state = tx.optional::<ReversalState>((id,)).await?;
         let (given, funds, rule) = state.ok_or(Fault::Damaged("movement"))?;
         let got = original.movement.received;
-        let now = part_of(got, (given, funds), amount)?;
+        let (now, claim) = if one.claims {
+            part_and_claim(got, (given, funds), amount)?
+        } else {
+            (part_of(got, (given, funds), amount)?, 0)
+        };
         let (fee, tax) = charges_back(&rule, (original.fee, original.tax), got, (given, now))?;
         let back = fee.checked_add(tax)?;
-        (one.amount, one.back) = (now.minor_units(), back.minor_units());
+        (one.amount, one.back, one.claim) = (now.minor_units(), back.minor_units(), claim);
         let text = format!("{} {}", one.original, one.reason);
         let hash = tx.optional::<HashOf>((text.as_str(),)).await?;
         let (hash,) = hash.ok_or(Fault::Damaged("hash"))?;
@@ -231,8 +243,14 @@ impl Engine {
         let kept = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
         let reason = tx.optional::<ReasonOf>((row(id.to_bytes()),)).await?;
         if kept.movement.parent_id != Some(one.original)
-            || reason.is_none_or(|(reason,)| reason != one.reason)
-            || amount.is_some_and(|asked| asked != kept.movement.amount)
+            || reason.is_none_or(|(reason, claim)| {
+                let whole = kept.movement.amount.minor_units().checked_add(claim);
+                let same = |asked: Money| {
+                    asked.currency() == kept.movement.amount.currency()
+                        && Some(asked.minor_units()) == whole
+                };
+                reason != one.reason || (claim > 0 && !one.claims) || !amount.is_none_or(same)
+            })
         {
             return Err(Fault::General(GeneralError::KeyReused));
         }
@@ -291,6 +309,13 @@ impl Engine {
         if stored != Some((true,)) {
             return Err(MovementError::NotReversible { possible: None }.into());
         }
+        if one.claim > 0 {
+            let claim = (row(id.to_bytes()), row(one.original.to_bytes()), one.claim);
+            // What is claimed once is not claimed again.
+            if tx.run::<PutReversalClaim>(claim).await? == 0 {
+                return Err(MovementError::NotReversible { possible: None }.into());
+            }
+        }
         for change in [
             (Received, Checking),
             (Checking, Authorised),
@@ -339,6 +364,25 @@ fn part_of(got: Money, (given, funds): (i64, i64), asked: Option<Money>) -> Resu
         return Err(MovementError::NotReversible { possible }.into());
     }
     Ok(now)
+}
+
+/// As [`part_of`], where the receiver has less: what is there goes back, and the rest is the
+/// claim. Without anything to take back there is no reversal, and so no claim.
+fn part_and_claim(
+    got: Money,
+    state: (i64, i64),
+    asked: Option<Money>,
+) -> Result<(Money, i64), Fault> {
+    let currency = got.currency();
+    let wanted = part_of(got, (state.0, i64::MAX), asked)?;
+    let there = Money::new(currency, state.1.min(wanted.minor_units()));
+    if there.minor_units() <= 0 {
+        // No movement over nothing, and so no claim: the answer says that nothing is left.
+        let possible = Some(Money::new(currency, 0));
+        return Err(MovementError::NotReversible { possible }.into());
+    }
+    let now = part_of(got, state, Some(there))?;
+    Ok((now, wanted.checked_sub(now)?.minor_units()))
 }
 
 /// The fee and the tax that go back with `now` of the `got`, after `given` has gone back, as

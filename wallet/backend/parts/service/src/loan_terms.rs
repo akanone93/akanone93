@@ -21,6 +21,8 @@ use standing::Chosen;
 const DAY: u64 = 86_400;
 /// One per cent in parts per million.
 const PERCENT: i32 = 10_000;
+/// The whole in millionths.
+const WHOLE: i32 = 1_000_000;
 
 fn wrong(key: &'static str, what: &'static str) -> ConfigFault {
     ConfigFault::Invalid(key, what)
@@ -125,16 +127,34 @@ fn reminders(chosen: &Chosen) -> Result<Vec<i32>, ConfigFault> {
     Ok(all)
 }
 
-/// What the country allows; nothing where the pack does not say what the law asks. The pack
-/// has no value yet for penalties and fees: a product with one of them is not offered.
+/// The highest daily penalty, sum of penalties and fees. Only all three together are a word of the
+/// country: without one of them a product with a penalty or a fee is not offered (W-0037, Q-18).
+/// `none` says that the law sets no highest value.
+fn extras(chosen: &Chosen) -> Option<[Ppm; 3]> {
+    let share = |key: &str, scale: i32| match chosen.law_number(key) {
+        Some(most) => {
+            let parts = i32::try_from(most).ok()?.checked_mul(scale)?;
+            Ppm::new(parts.min(WHOLE)).ok()
+        }
+        None if chosen.law_says_none(key) => Ppm::new(WHOLE).ok(),
+        None => None,
+    };
+    Some([
+        share("loans.penaltyDailyMax", 1)?,
+        share("loans.penaltyCapMax", PERCENT)?,
+        share("loans.feesMax", PERCENT)?,
+    ])
+}
+
+/// What the country allows; nothing where the pack does not say what the law asks.
 fn caps(chosen: &Chosen) -> Option<(Caps, CostMethod)> {
     const MOST: &str = "loans.yearlyCostMax";
-    let most = match (chosen.law_number(MOST), chosen.law_word(MOST)) {
+    let most = match (chosen.law_number(MOST), chosen.law_says_none(MOST)) {
         (Some(most), _) => {
             let parts = i32::try_from(most).ok()?.checked_mul(PERCENT)?;
             Some(Ppm::new(parts).ok()?)
         }
-        (None, Some(word)) if word == "none" => None,
+        (None, true) => None,
         _ => return None,
     };
     let method = match &*chosen.law_word("loans.yearlyCostMethod")? {
@@ -142,11 +162,12 @@ fn caps(chosen: &Chosen) -> Option<(Caps, CostMethod)> {
         "nominal" => CostMethod::Nominal,
         _ => return None,
     };
+    let [penalty_daily_max, penalty_cap, fees_max] = extras(chosen).unwrap_or([Ppm::ZERO; 3]);
     let caps = Caps {
         yearly_cost_max: most,
-        penalty_daily_max: Ppm::ZERO,
-        penalty_cap: Ppm::ZERO,
-        fees_max: Ppm::ZERO,
+        penalty_daily_max,
+        penalty_cap,
+        fees_max,
         cancellation_min_days: chosen.law_number("loans.coolingOffDays")?,
         interest_on_penalty: false,
     };
@@ -291,6 +312,27 @@ mod tests {
     }
 
     const REGISTER: &str = include_str!("../../../../registers/settings/lending.json");
+
+    // Verifies: LND-003, CFG-113.
+    #[test]
+    fn a_penalty_or_fee_is_bound_by_the_country() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let of = |values: &[(&str, serde_json::Value)]| {
+            let pack = Chosen::pack_with(own, values).unwrap();
+            extras(&Chosen::of_pack(REGISTER, &pack, Some(base)).unwrap())
+        };
+        let (daily, cap) = (
+            ("loans.penaltyDailyMax", json!(1_500)),
+            ("loans.penaltyCapMax", json!(20)),
+        );
+        let nothing = Some([Ppm::ZERO; 3]);
+        assert_eq!(of(&[]), nothing);
+        let all = [daily.clone(), cap.clone(), ("loans.feesMax", json!(3))];
+        assert_eq!(of(&all), Some([ppm(1_500), ppm(200_000), ppm(30_000)]));
+        let free = [daily, cap, ("loans.feesMax", json!("none"))];
+        assert_eq!(of(&free), Some([ppm(1_500), ppm(200_000), ppm(WHOLE)]));
+    }
 
     fn terms_of(products: Vec<Product>) -> Terms {
         read(&Chosen::delivered(REGISTER).unwrap(), products).unwrap()
@@ -467,6 +509,9 @@ mod tests {
                 ("loans.yearlyCostMethod", json!("effective")),
             ],
         );
+        // A country that sets no highest cost has loans too.
+        let free = in_country(REGISTER, &[("loans.yearlyCostMax", json!("none"))]);
+        assert_eq!(caps(&free).unwrap().0.yearly_cost_max, None);
         let (changed, method) = caps(&changed).unwrap();
         assert_eq!(changed.yearly_cost_max, Some(ppm(240_000)));
         assert_eq!(changed.cancellation_min_days, 14);

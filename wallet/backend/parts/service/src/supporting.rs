@@ -125,6 +125,11 @@ fn kinds(movement_type: &str) -> &'static [&'static str] {
     }
 }
 
+/// Whether the person paid or received.
+fn belongs(facts: &Facts, owner: PartyId) -> bool {
+    [facts.payer, facts.receiver].contains(&Some(owner))
+}
+
 /// A payment as the module takes it. Of what the person has told about a lost phone or card,
 /// `movement` knows nothing, so nothing is said of it.
 fn disputed(facts: &Facts, asks: Option<PartyId>) -> Option<DisputedMovement> {
@@ -160,7 +165,7 @@ impl support::DisputePorts for Settled {
             return Some(None);
         };
         let owner = PartyId::parse(owner).ok()?;
-        if ![facts.payer, facts.receiver].contains(&Some(owner)) {
+        if !belongs(&facts, owner) {
             return Some(None);
         }
         disputed(&facts, Some(owner)).map(Some)
@@ -206,6 +211,19 @@ impl support::Ports for Settled {
     fn alert(&self, alert: Alert) -> impl Future<Output = Option<()>> + Send {
         self.alerts.raise(alarm(&alert));
         ready(Some(()))
+    }
+
+    async fn owns_movement(&self, owner: &str, movement: MovementId) -> Option<bool> {
+        let owner = PartyId::parse(owner).ok()?;
+        let facts = self.net.facts(&movement.to_string()).await.ok()?;
+        Some(facts.is_some_and(|facts| belongs(&facts, owner)))
+    }
+
+    async fn movement_state(&self, owner: &str, movement: MovementId) -> Option<Code> {
+        let owner = PartyId::parse(owner).ok()?;
+        let facts = self.net.facts(&movement.to_string()).await.ok()??;
+        let own = belongs(&facts, owner);
+        own.then(|| Code::parse(&facts.state.to_lowercase()).ok())?
     }
 
     async fn conflicted(&self, staff: StaffId, party: PartyId) -> Option<bool> {

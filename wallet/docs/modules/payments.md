@@ -276,7 +276,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `PMT-020` | `payment.PrepareBill` **MUST** call `movement.Quote` and return the quote unchanged with its `content`; the module **MUST NOT** submit a movement for a customer. | C | High | WIP |
 | `PMT-021` | If the amount breaks the amount rule, then the module **MUST** refuse with `WLT-1857` and the allowed range; part and over payment only where the biller allows. | U, P | High | WIP |
 | `PMT-022` | While a purchase with the same `bill_key` of any party has an unexpired quote or a movement that is not final, another preparation **MUST** be refused with `WLT-1858`; for a biller without bill numbers this applies to the same party only. | P, F | High | WIP |
-| `PMT-023` | While the movement is pending, the customer **MUST** see "Pending" with the expected time and the text that nothing must be paid twice. | E, F | High | SPEC |
+| `PMT-023` | While the movement is pending, the customer **MUST** see "Pending" with the expected time and the text that nothing must be paid twice. | E, F | High | WIP |
 | `PMT-024` | If the biller refuses finally, then the purchase **MUST** become `failed`; the money is free through the failed movement, which also causes the message, and the bill can be paid again. | I, C | High | WIP |
 | `PMT-025` | The module **MUST** treat a repeated or late movement event and a repeated answer of `biller.GetPayment` without a second effect. | P, C | High | WIP |
 | `PMT-026` | When a payment completes, the module **MUST** publish `payment.billPaid`, store the biller's reference and, where given, the official receipt number of the authority, and show both on the receipt. | E, C | Medium | WIP |

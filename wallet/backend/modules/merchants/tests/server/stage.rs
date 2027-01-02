@@ -121,11 +121,15 @@ impl World {
 
     /// A payment that `movement` has completed.
     pub(crate) fn paid(&self, number: u32, code: Option<&str>, amount: i64) {
+        self.paid_by("pty_01jv000000e00800000000000z", number, code, amount);
+    }
+
+    fn paid_by(&self, payer: &str, number: u32, code: Option<&str>, amount: i64) {
         let mut request = json!({
             "movementId": movement(number).to_string(), "merchantId": MERCHANT, "shopId": SHOP,
             "amount": amount, "tip": 0, "fee": 10, "tax": 2, "currency": "ETB",
             "reference": reference(number), "state": "completed",
-            "payer": "pty_01jv000000e00800000000000z",
+            "payer": payer,
         });
         if let Some(code) = code {
             request["codeId"] = json!(code);
@@ -262,6 +266,8 @@ impl World {
             "link" => self.link(LINK, 1),
             "links" => self.link(LINK, 5),
             "once" => self.once(),
+            // The caller of the samples has paid itself.
+            "mine" => self.paid_by(ME, 2, None, 1000),
             "paid" => {
                 self.paid(1, None, 1000);
                 self.named("payment", PAID);

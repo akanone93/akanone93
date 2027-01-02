@@ -37,13 +37,16 @@ impl World {
         let clock = Arc::new(FixedClock::new(seed::now()));
         let random = Arc::new(SeededRandom::new(7));
         let module = MerchantModule::new(outside.clone(), Arc::<FixedClock>::clone(&clock), random);
-        Self {
+        let world = Self {
             db,
             outside,
             clock,
             module,
             ready: Mutex::default(),
-        }
+        };
+        let taken = world.module.take_paper_rules(&mut world.context()).await;
+        taken.unwrap();
+        world
     }
 
     /// Connections that sign in as the module does.
@@ -111,6 +114,12 @@ impl World {
         };
         self.send(&call.with_key(Self::key(key)), name, request)
             .await
+    }
+
+    /// A person in the own app.
+    pub(crate) async fn customer(&self, who: &str, name: &str, request: Value) -> Done {
+        let call = Self::ask(name, Caller::Customer).call().unwrap();
+        self.send(&signed_in(&call, who), name, request).await
     }
 
     /// The owner, acting for somebody or for nobody.

@@ -3,7 +3,6 @@
 # Ports of the programs that nobody answers yet (ARC-105): the file below backend/parts and the
 # function. The test `ports` of the crate `standing` compares it with the source. A line may go; a
 # new one is a decision.
-books/src/clearing.rs	balances
 books/src/clearing.rs	book
 books/src/clearing.rs	charge
 books/src/clearing.rs	crossings
@@ -18,20 +17,16 @@ books/src/clearing.rs	lines
 books/src/clearing.rs	may_decide
 books/src/clearing.rs	may_sign
 books/src/clearing.rs	needs
-books/src/clearing.rs	next_payout
 books/src/clearing.rs	owed
-books/src/clearing.rs	own_money
 books/src/clearing.rs	pay
 books/src/clearing.rs	payment
 books/src/clearing.rs	pdf
 books/src/clearing.rs	position
 books/src/clearing.rs	post
 books/src/clearing.rs	register
-books/src/clearing.rs	scheduled
 books/src/clearing.rs	signed_by_hand
 books/src/clearing.rs	standing
 books/src/clearing.rs	statement
-books/src/clearing.rs	terms
 books/src/clearing.rs	wallet_of
 books/src/clearing.rs	watch_receives
 service/src/accounts.rs	bank_accounts
@@ -45,7 +40,6 @@ service/src/agents.rs	keep_payer
 service/src/agents.rs	owes
 service/src/agents.rs	pay_commission
 service/src/agents.rs	pay_out
-service/src/agents.rs	quote
 service/src/agents.rs	registered_number
 service/src/agents.rs	send_balance
 service/src/agents.rs	serves_elsewhere
@@ -147,6 +141,7 @@ service/src/merchants.rs	funds
 service/src/merchants.rs	pay_out
 service/src/merchants.rs	poster
 service/src/merchants.rs	quote_refund
+service/src/merchants.rs	register_paper
 service/src/merchants.rs	send_refund
 service/src/merchants.rs	start_card
 service/src/onboarding.rs	add_guardian
@@ -170,8 +165,6 @@ service/src/payments.rs	own_debit_max
 service/src/payments.rs	refuse_at_network
 service/src/processor.rs	add_evidence
 service/src/savings.rs	certificate
-service/src/savings.rs	holding_transactions
-service/src/savings.rs	holdings
 service/src/savings.rs	insurance_add
 service/src/savings.rs	insurance_buy
 service/src/savings.rs	insurance_cancel

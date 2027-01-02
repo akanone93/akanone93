@@ -144,6 +144,8 @@ The agent rules of the National Bank were not found.
 | `debits.allowed`, `debits.withoutConfirmation` | false; false | `assumed` | none | Cautious value: the function is off; to be confirmed |
 | `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | "none" | `assumed` | none | Without effect while debits are off; to be confirmed |
 | `products.coolingOffDays` | "none" | `assumed` | none | To be confirmed |
+| `accounts.closureNotice` | 180 days | `assumed` | none | The longest notice until the rule is confirmed |
+| `levels.<n>.bankData` | "none" | `assumed` | none | No customer of a bank is linked until the supervisor has confirmed it |
 | `disclosure.required` | terms, all charges, fraud risks and the customer's duties | fraud risks `reported`; rest `assumed` | FCP 5.1.7, 5.2.8 (as cited in search) | |
 | `notices.customerChangeDays` | 30 | `assumed` | none | |
 
@@ -175,6 +177,7 @@ The agent rules of the National Bank were not found.
 | `loans.reviewDays` / `.coolingOffDays` | 2 / 3 | `assumed` | none | |
 | `loans.rateChangeNoticeDays` | 30 | `assumed` | none | Interest rate directives of 2026 exist and were not read |
 | `loans.contactHours` | 08:00 to 18:00 | `assumed` | none | |
+| `loans.penaltyDailyMax` / `.penaltyCapMax` / `.feesMax` | 0 / 0 / 0 | `assumed` | none | No penalty and no fee until the rule is confirmed |
 
 ## 10. Data protection
 

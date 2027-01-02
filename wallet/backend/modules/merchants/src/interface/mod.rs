@@ -79,6 +79,8 @@ kit_contract::interface! {
         reads GetPayment(operations::GET_PAYMENT) fn get_payment(GetPaymentRequest) -> GetPaymentResponse;
         /// Whether a receipt code belongs to a payment of this merchant.
         reads CheckReceipt(operations::CHECK_RECEIPT) fn check_receipt(CheckReceiptRequest) -> CheckReceiptResponse;
+        /// The registered paper of the own payment or of the own money back.
+        reads GetPaper(operations::GET_PAPER) fn get_paper(GetPaperRequest) -> GetPaperResponse;
         /// The quote of a refund.
         acts PrepareRefund(operations::PREPARE_REFUND) fn prepare_refund(PrepareRefundRequest) -> PrepareRefundResponse;
         /// Batches with reserve and held amounts, and one batch with its lines.

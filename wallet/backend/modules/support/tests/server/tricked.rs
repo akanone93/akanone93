@@ -302,6 +302,7 @@ async fn a_late_report_is_taken_and_may_be_refused_for_that() {
     assert!(late.is_ok(), "{late:?}");
 }
 
+// Verifies: SUP-095.
 #[tokio::test]
 async fn staff_are_alerted_at_half_and_near_the_end_of_each_time() {
     let world = World::place(xu(), &[(1, 90_000)]).await;

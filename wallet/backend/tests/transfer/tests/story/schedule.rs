@@ -93,7 +93,7 @@ fn confirmation(content: &str) -> Confirmation {
 async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
     let stage = Stage::new().await;
     // One payment that the customer confirms: it shows the account and the name of Beta.
-    stage.paid(1000).await;
+    Box::pin(stage.paid(1000)).await;
     let fee_and_amount = stage.last_quote().total.minor_units();
     let (account, name) = (stage.row("to_account"), stage.row("to_name"));
     let name = name.replace('"', "\\\"");
@@ -160,6 +160,8 @@ async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
         parts: Vec::new(),
         structured_reference: None,
         second_person: None,
+        counter: None,
+        counter_receiver: None,
         service_step: false,
         parent_id: None,
         relation: None,

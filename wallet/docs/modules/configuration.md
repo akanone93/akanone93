@@ -322,7 +322,7 @@ sequenceDiagram
 | `CFG-113` | Every key of a country pack, every setting and every kind of document **MUST** have a reader in a program, and a test in which a changed value changes what the system does. The build **MUST** fail on one that lacks either. | U, I | High | WIP |
 | `CFG-114` | While a key has no reader, `config.Validate` **MUST** name it as without effect, and an institution **MUST NOT** change to `live` with a pack that states a value for it. | U, S | High | WIP |
 | `CFG-115` | Every kind of §15 **MUST** have a written format, a check by its owner module, a trial where prices, limits or decisions follow from it, and a form in the operations portal. A release **MUST NOT** need a file written by hand. | U, E | High | WIP |
-| `CFG-116` | The software release **MUST** carry a complete, signed set of first documents for each test country: fees, limits, products, roles, message rules, texts and report calendar. A cell from `walletctl cell create` **MUST** carry out a transfer, a loan and a card payment with this set alone. | E | Medium | SPEC |
+| `CFG-116` | The software release **MUST** carry a complete, signed set of first documents for each test country: fees, limits, products, roles, message rules, texts and report calendar. A cell from `walletctl cell create` **MUST** carry out a transfer, a loan and a card payment with this set alone. | E | Medium | WIP |
 
 ## 6. Operations
 

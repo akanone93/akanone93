@@ -81,7 +81,6 @@ messages	remove_push_address
 messages	run
 messages	send_email_code
 messages	work_campaigns
-migration	change_mode
 migration	execute
 migration	execute_batches
 migration	export_record
@@ -200,11 +199,11 @@ wallets	day_closed
 wallets	estate_failed
 wallets	fix_both_period
 wallets	fix_replacement
-wallets	free_own_money
 wallets	hand_over_completed
 wallets	in_both
 wallets	notice_dormancy
 wallets	open_owed
+wallets	outlet_of
 wallets	prolong
 wallets	replacement_proof
 wallets	returned_money

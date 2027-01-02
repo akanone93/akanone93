@@ -287,6 +287,7 @@ A run reads files into staged rows, checks them, and creates objects through the
 | `migration.PlanWave`, `AdvanceWave`, `ResumeRollout` | `staff` | Waves | `four-eyes+reason` |
 | `migration.StopRollout` | `staff` | Stop invitations | `permission+reason` |
 | `migration.StartFullExport`, `ConfirmDeletion` | `staff` | Leaving | `four-eyes+reason` |
+| `migration.ChangeMode` | `staff` | Change between `native` and `connected` for a run of the use `mode_change` | `four-eyes+reason` |
 
 ## 7. Events
 
@@ -349,6 +350,7 @@ A run reads files into staged rows, checks them, and creates objects through the
 | `wallet.migration.stop` | Stop invitations | `migration.StopRollout` |
 | `wallet.migration.launch` | Confirm the points of the launch checklist that name the own role | `migration.SignLaunchPoint` |
 | `wallet.migration.leave` | Full export and deletion | `migration.StartFullExport`, `ConfirmDeletion` |
+| `wallet.migration.mode` | Change the mode of the wallets | `migration.ChangeMode` |
 
 ## 11. App pages
 
@@ -498,7 +500,7 @@ Preparation of people before wave 1: agents, branch staff and support receive tr
 | A stop holds every wave, also between waves; it is lifted by two persons while the figures are good | MIG-074 says at any time | — |
 | The named role of a wave decision is the holder of `wallet.migration.waves`; a point of the checklist is signed by a member of staff who has its role, for the institution served | MIG-070, MIG-077 | — |
 | Stop limits are those of §15 or stricter; a weaker one approved by compliance is not taken | No proof of that approval reaches the module | Change of the interface |
-| A change of mode is no operation: the program calls the module with two persons who did not prepare the run, after the four-eyes change of `wallet.mode`; money stands still while both sides are read | MIG-080 names a run; no operation exists for it | Decision record |
+| `migration.ChangeMode` is signed by two persons who did not prepare the run, after the four-eyes change of `wallet.mode`; money stands still while both sides are read, and a repeat goes on where the last call stopped | MIG-080 names a run; the operation is answer Q-01 of W-0037 | — |
 | A change of mode also needs both sides to add up to the control totals of the run; nothing compared is a difference | An empty answer proves nothing | — |
 | A full export has scope `all` only, the files of the templates of §2.3 and `journal` and `audit`, each sealed for the key of the institution with HPKE (DHKEM X25519, HKDF-SHA256, AES-256-GCM) with a manifest of records, sums and hashes; a difference of sums is `WLT-2607` | MIG-081 asks for a complete export | Template version |
 | A confirmed deletion closes every switch; it is refused while money is open or moved after the export, or a run or switch is under way | What came after the export would be lost | — |

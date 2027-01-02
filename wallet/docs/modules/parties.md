@@ -454,7 +454,7 @@ stateDiagram-v2
 | `PTY-107` | An entry **MUST** be deleted when its owning module calls `party.DeletePrivate` or `expires_at` is reached; a missing or deleted entry **MUST** be answered with `WLT-1320`, and the caller **MUST** then show the masked value alone. | I, E | Medium | WIP |
 | `PTY-108` | Where the pack names `names.paymentScript`, a person **MUST** have a payment name in this script besides the official one, and networks, name checks and receipts of transfers **MUST** use it. | U, E | Medium | WIP |
 | `PTY-109` | A person **MUST** be able to state, and staff with the consent of the person to enter, that more care is needed: a code from the list of the institution, the wished way of contact and an end. The system **MUST NOT** ask for a diagnosis or a cause. The person **MUST** see and be able to remove the mark at any time. | E, S | High | WIP |
-| `PTY-110` | The mark **MUST** be readable only for `support` and `trust` with a purpose of their own, and **MUST NOT** reach prices, loans, insurance, advertising or a report about single persons. It **MUST** lead to clearer warnings, the offer of a longer waiting time and a human contact, and **MUST NOT** lead to a refusal or a worse condition. | S, U | High | SPEC |
+| `PTY-110` | The mark **MUST** be readable only for `support` and `trust` with a purpose of their own, and **MUST NOT** reach prices, loans, insurance, advertising or a report about single persons. It **MUST** lead to clearer warnings, the offer of a longer waiting time and a human contact, and **MUST NOT** lead to a refusal or a worse condition. | S, U | High | WIP |
 
 ### 5.12 An adult who acts for another adult
 
@@ -558,8 +558,9 @@ For example a daughter who pays the bills of her father. The function is off by 
 | `party.majorityAge` | 18 | 14–25 | Country | Dated |
 | `party.majorityNoticeDays` | 30 d | 7–90 d | Country, Institution | Live |
 | `party.dataKeyCache` | 5 min | 0–5 min | Installation | Restart |
-| `party.contactRate` | 3 times the highest minute of the last 28 d | 2–5 times | Installation | Four-eyes |
+| `party.contactRate` | 60 per minute | 60–100 000 | Institution | Four-eyes |
 | `party.protectedRate` | 60 per minute for each 100,000 customers | 10–600 | Institution | Four-eyes |
+| `party.customersSigned` | 100 000 | 1–100 000 000 | Institution | Four-eyes |
 | `party.keyTimeout` | 2 s | 0.2–10 s | Installation | Restart |
 | `party.searchMaxResults` | 20 | 1–100 | Institution | Four-eyes |
 | `party.staffRevealDailyMax` | 200 | 10–2 000 | Institution | Four-eyes |
@@ -629,6 +630,7 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The keys opened in a minute are signed values: `party.contactRate`, and `party.protectedRate` for each begun 100,000 of `party.customersSigned`. The operator renews the first from three times the highest minute of 28 days; the program raises neither by itself, and a new value does not forget what the minute has opened | W-0037, Q-22. A rate that follows the use follows an attacker too | ADR |
 | Two data keys per party, erasure by destroying them | Deletion also reaches backups and leaves the ledger complete | ADR |
 | Name search only by exact parts plus date of birth | Encrypted names cannot be searched partially without leaking them | ADR |
 | A verified phone passes to a new person only after a holder period, an identity check and a staff decision | Operators reassign numbers; automatic transfer would hand over accounts | `party.claimHolderPeriod` |

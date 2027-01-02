@@ -130,8 +130,8 @@ impl Parties for People {
         }
     }
 
-    fn phones(&self, _: &str) -> impl Future<Output = Answered<Vec<String>>> + Send {
-        // `parties` gives a module no full phone number.
+    fn own_number(&self, _: &str, _: &str) -> impl Future<Output = Answered<bool>> + Send {
+        // Whose number it is, the running part asks `identity`; here nobody knows.
         ready(Err(Down))
     }
 

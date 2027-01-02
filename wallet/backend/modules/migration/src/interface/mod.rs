@@ -73,6 +73,8 @@ kit_contract::interface! {
         writes StopRollout(operations::STOP_ROLLOUT) fn stop_rollout(StopRolloutRequest) -> StopRolloutResponse;
         /// `StartFullExport`.
         acts StartFullExport(operations::START_FULL_EXPORT) fn start_full_export(StartFullExportRequest) -> StartFullExportResponse;
+        /// `ChangeMode`.
+        acts ChangeMode(operations::CHANGE_MODE) fn change_mode(ChangeModeRequest) -> ChangeModeResponse;
         /// `ConfirmDeletion`.
         acts ConfirmDeletion(operations::CONFIRM_DELETION) fn confirm_deletion(ConfirmDeletionRequest) -> ConfirmDeletionResponse;
     }

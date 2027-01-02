@@ -66,6 +66,7 @@ impl Door for World {
             ListPayments list_payments,
             GetPayment get_payment,
             CheckReceipt check_receipt,
+            GetPaper get_paper,
             PrepareRefund prepare_refund,
             GetSettlement get_settlement,
             GetPriceList get_price_list,

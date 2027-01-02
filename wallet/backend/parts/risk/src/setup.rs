@@ -73,27 +73,35 @@ impl risk::Ports for Joined {
     }
 
     fn events_behind(&self) {
-        self.bell.raise("risk.eventsBehind");
+        let _ = self.bell.raise("risk.eventsBehind");
     }
 
     fn rescreen_late(&self) {
-        self.bell.raise("risk.rescreenLate");
+        let _ = self.bell.raise("risk.rescreenLate");
     }
 
     fn signals_differ(&self, _: i64) {
-        self.bell.raise("risk.signalsDiffer");
+        let _ = self.bell.raise("risk.signalsDiffer");
     }
 
     fn fraud_report_due(&self, _: &str, _: &str) {
-        self.bell.raise("risk.fraudReportDue");
+        let _ = self.bell.raise("risk.fraudReportDue");
+    }
+
+    fn fraud_register_late(&self, _: &str) {
+        let _ = self.bell.raise("risk.fraudRegisterLate");
+    }
+
+    fn report_taken_back<'a>(&'a self, _: &'a str) -> risk::Later<'a, bool> {
+        Box::pin(core::future::ready(self.bell.raise("risk.reportTakenBack")))
     }
 
     fn decisions_differ(&self, _: &[String]) {
-        self.bell.raise("risk.decisionsDiffer");
+        let _ = self.bell.raise("risk.decisionsDiffer");
     }
 
     fn surge(&self, _: &[String]) {
-        self.bell.raise("risk.surge");
+        let _ = self.bell.raise("risk.surge");
     }
 
     fn restrict_party<'a>(&'a self, party: &'a str) -> risk::Later<'a, bool> {

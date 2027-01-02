@@ -23,6 +23,34 @@ const ALWAYS: [&str; 5] = ["phone", "language", "terms", "personal_data", "pin"]
 /// The steps that work on the record of the person, which is made of the personal data.
 const AFTER_PERSON: [&str; 4] = ["register", "document", "face", "address"];
 
+/// The notice before the institution ends a relationship: what it has chosen, never less than
+/// the country asks for. Where the country has no rule it is the chosen one, and without any word
+/// the longest (W-0037, Q-20).
+fn closure_notice(chosen: &Chosen) -> i64 {
+    let longest = millis(LONGEST_NOTICE);
+    let own = chosen.span("onboarding.closureNotice").map(millis);
+    let Some(days) = chosen.law_number("accounts.closureNotice") else {
+        let free = chosen.law_says_none("accounts.closureNotice");
+        return own.ok().filter(|_| free).unwrap_or(longest);
+    };
+    let least = millis(Duration::from_hours(u64::from(days).saturating_mul(24)));
+    own.unwrap_or(least).max(least)
+}
+
+/// The classes of data of a bank that hold a level, from the highest level down: each class counts
+/// for the highest one that names it. Without a word of the country no customer is linked.
+fn link_levels(chosen: &Chosen) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    for level in ["3", "2", "1"] {
+        for class in chosen.law_words(&format!("levels.{level}.bankData")) {
+            if class != "none" && found.iter().all(|(known, _)| *known != class) {
+                found.push((class, format!("level{level}")));
+            }
+        }
+    }
+    found
+}
+
 /// The longest notice of a closing by the institution (onboarding.md §9). It holds until a
 /// shorter one is chosen.
 const LONGEST_NOTICE: Duration = Duration::from_hours(180 * 24);
@@ -59,6 +87,7 @@ pub(crate) struct Country {
     registers: Vec<String>,
     levels: Vec<String>,
     levels_used: Vec<String>,
+    link_levels: Vec<(String, String)>,
     journeys: Vec<JourneyRule>,
     minimum_age: u16,
     review_fallback_level: String,
@@ -168,7 +197,7 @@ fn settings(chosen: &Chosen) -> Result<Settings, ConfigFault> {
         // Set anew for each moment, because business days have no fixed length.
         review_deadline: 0,
         closure_wait: span("onboarding.closureWait")?,
-        closure_notice: span("onboarding.closureNotice").unwrap_or(millis(LONGEST_NOTICE)),
+        closure_notice: closure_notice(chosen),
         former_access: span("onboarding.formerAccess")?,
         review_days_high: days(chosen, review, "high")?,
         review_days_medium: days(chosen, review, "medium")?,
@@ -226,6 +255,7 @@ impl Country {
             journeys: journeys(chosen, &defined),
             levels: defined.into_iter().map(str::to_owned).collect(),
             levels_used,
+            link_levels: link_levels(chosen),
             minimum_age,
             review_fallback_level: chosen.word("onboarding.reviewFallbackLevel")?.to_owned(),
             review: review(chosen)?,
@@ -280,7 +310,7 @@ impl Country {
             // Nobody proves a guardian yet.
             minor: None,
             today: BusinessDate::parse(&house.now(now).0.to_string()).ok()?,
-            link_levels: Vec::new(),
+            link_levels: self.link_levels.clone(),
             review_fallback_level: self.review_fallback_level.clone(),
             settings: Settings {
                 review_deadline: deadline,
@@ -323,7 +353,6 @@ mod tests {
             ("onboarding.assistedPerDay", "31"),
             ("onboarding.handoverLifetime", "2 d"),
             ("onboarding.closureWait", "3 d"),
-            ("onboarding.closureNotice", "60 d"),
             ("onboarding.formerAccess", "2 y"),
             (
                 "onboarding.reviewInterval",
@@ -364,6 +393,42 @@ mod tests {
             level.word("onboarding.reviewFallbackLevel").unwrap(),
             "level0"
         );
+    }
+
+    // Verifies: ONB-076, ONB-052, CFG-113.
+    #[test]
+    fn the_country_says_how_long_a_notice_is_and_which_data_of_a_bank_hold_a_level() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let of = |register: &str, values: &[(&str, serde_json::Value)]| {
+            let pack = Chosen::pack_with(own, values).unwrap();
+            Chosen::of_pack(register, &pack, Some(base)).unwrap()
+        };
+        let days = |days: u64| millis(Duration::from_hours(days * 24));
+        let chosen = REGISTER.replace("\"country value\"", "\"60 d\"");
+        assert_ne!(chosen, REGISTER);
+        let own = of(&chosen, &[]).span("onboarding.closureNotice");
+        assert_eq!(own.map(millis).unwrap(), days(60));
+        let law = |least: u32| [("accounts.closureNotice", json!(least))];
+        // No rule, the country alone, the institution above it and below it.
+        let word = |word: &str| [("accounts.closureNotice", json!(word))];
+        assert_eq!(closure_notice(&of(REGISTER, &word("none"))), days(180));
+        assert_eq!(closure_notice(&of(&chosen, &word("none"))), days(60));
+        assert_eq!(closure_notice(&of(REGISTER, &law(30))), days(30));
+        assert_eq!(closure_notice(&of(&chosen, &law(30))), days(60));
+        assert_eq!(closure_notice(&of(&chosen, &law(90))), days(90));
+
+        assert_eq!(link_levels(&of(REGISTER, &[])), []);
+        let values = [
+            ("levels.1.bankData", json!(["name_and_date", "document"])),
+            ("levels.2.bankData", json!(["document"])),
+        ];
+        let found = link_levels(&of(REGISTER, &values));
+        let found: Vec<_> = found
+            .iter()
+            .map(|(c, l)| (c.as_str(), l.as_str()))
+            .collect();
+        assert_eq!(found, [("document", "level2"), ("name_and_date", "level1")]);
     }
 
     // Verifies: CFG-113, ONB-001.

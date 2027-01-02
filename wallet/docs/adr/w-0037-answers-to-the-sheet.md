@@ -52,7 +52,7 @@ Nothing here lets a program act on its word alone. Each right is one line for on
 | Q-08 | `portal` and `business` each have a key of their own for the cookie, in the key service, new every 90 days | Architecture §4; rotation as K-21 |
 | Q-09 | The two own calculations of HPKE stay, held by the vectors of RFC 9180, until an independent review before release | W-0013 |
 | Q-10 | Only an exact match of the name at the other bank, then two of the staff | `WAL-072`; "close match" is no match where nobody can ask the payer |
-| Q-11 | `support` keeps the claim as a case without a booking. Nothing is taken later without approval or an order from outside | `MOV-043` |
+| Q-11 | `support` keeps the claim as a case without a booking (`support.CloseReceiverClaim` ends it). Nothing is taken later without approval or an order from outside | `MOV-043` |
 | Q-12 | Names of suppliers that are companies stand in the report; never of a person | `CNX-115` asks for them by name |
 | Q-13 | CMS (RFC 5652) with AES-256, sealed to the certificates of the named persons, opened with OpenSSL | `WAL-094`: "readable without any part of the wallet system" |
 | Q-14 | No entry of the ledger is removed in this release | `LED-090`; none can be 10 years old |

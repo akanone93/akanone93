@@ -166,7 +166,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ACC-011` | `account.LinkBankAccount` **MUST** link only an account that the core reports for the bank customer already proven for the party, or for which that customer is a holder, after approval. | S, C | High | SPEC |
+| `ACC-011` | `account.LinkBankAccount` **MUST** link only an account that the core reports for the bank customer already proven for the party, or for which that customer is a holder, after approval. | S, C | High | WIP |
 | `ACC-012` | If the account is not of that customer, is unknown or closed, then the module **MUST** refuse with `WLT-1752`, giving the same answer and duration for each case (`ARC-062`). | S | High | WIP |
 | `ACC-013` | When the same account is linked again, also at the same time, the module **MUST** return the existing link. | P, I | Medium | WIP |
 | `ACC-014` | A bank account that is blocked, dormant or closed **MUST** be shown with that status, the reason class and what to do, and **MUST NOT** be offered as source of a payment. | C, E | High | WIP |

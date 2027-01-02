@@ -45,6 +45,7 @@ impl RiskModule {
         round.note(self.free_due(ctx).await.map_err(refusal));
         round.note(self.tend_cases(ctx).await.map_err(refusal));
         round.note(self.alert_fraud_reports(ctx).await.map_err(refusal));
+        round.note(self.tell_register(ctx).await.map_err(refusal));
         round.end()
     }
 

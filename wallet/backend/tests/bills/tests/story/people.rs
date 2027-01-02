@@ -63,6 +63,6 @@ async fn only_the_own_wallet_is_a_source_and_a_note_comes_back() {
     );
 
     // What `parties` does not offer stays refused.
-    assert!(people.phones(&a).await.is_err());
+    assert!(people.own_number(&a, "-").await.is_err());
     assert!(people.put_reference(&a, "4711", [3; 16]).await.is_err());
 }

@@ -20,6 +20,9 @@ kit_db::queries! {
     read Target = "queries/target.sql": (&'a str, At) -> (Option<String>,);
     read Checkout = "queries/checkout.sql": (&'a str, At) -> (Option<String>,);
     read Due = "queries/due.sql": (&'a str, At, i32) -> (Option<String>,);
+    read PapersDue = "queries/papers_due.sql": (At, i32) -> (Option<String>,);
+    write PaperTried = "queries/paper_tried.sql": (i64, At, &'a str) -> (bool,);
+    write SetPaperRule = "queries/set_paper_rule.sql": (&'a str, &'a str, Option<i32>) -> (bool,);
     read OfParty = "queries/of_party.sql": (&'a str,) -> (Option<String>,);
     read Ties = "queries/ties.sql": (&'a str,) -> (String,);
     read File = "queries/file.sql": (&'a str,) -> (String, String);

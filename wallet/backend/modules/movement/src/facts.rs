@@ -166,7 +166,7 @@ impl Engine {
         let (stored, linked) = stored.ok_or(Fault::General(GeneralError::NotFound))?;
         let facts = for_shop(stored);
         let mut facts = facts.ok_or(Fault::General(GeneralError::NotFound))?;
-        if let Some((original, _)) = linked {
+        if let Some((original, ..)) = linked {
             let parent = MovementId::from_bytes(*original.as_bytes());
             facts.parent_id = Some(parent.map_err(|_| Fault::Damaged("movement"))?);
         }

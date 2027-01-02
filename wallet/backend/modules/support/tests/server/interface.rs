@@ -18,9 +18,10 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 52] = [
+const BUILT: [&str; 53] = [
     "RegisterClaim",
     "DecideClaim",
+    "CloseReceiverClaim",
     "ReleaseFile",
     "BookProvisionalCredit",
     "Compensate",
@@ -253,6 +254,15 @@ impl Real {
     /// The operations that the abilities of staff added.
     async fn ability(&self, operation: &str, call: &Call, request: Body) -> Result<Body, Halted> {
         match operation {
+            "CloseReceiverClaim" => {
+                writes!(
+                    self,
+                    call,
+                    request,
+                    CloseReceiverClaim,
+                    close_receiver_claim
+                )
+            }
             "GetDisputeEvidence" => reads!(
                 self,
                 call,
@@ -419,6 +429,17 @@ impl Real {
                 self.world.stub.state().settings.compensation_max = Some(limit);
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
                  answered_at = now(), reopen_window = interval '30 days'"
+            }
+            "CloseReceiverClaim" => {
+                self.world.set(
+                    "receiver_claim",
+                    "INSERT INTO support.receiver_claim (movement_id, original_id, party_id,
+                         currency, amount, opened_at, cause_id)
+                     SELECT movement_id, '01a22ee6-b000-7000-8000-000000000002', party_id, 'XAF',
+                         2500, '2026-12-01T09:15:04Z', gen_random_uuid()
+                     FROM support.dispute LIMIT 1",
+                );
+                return;
             }
             "DecideClaim" => {
                 self.world.set(

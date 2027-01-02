@@ -20,7 +20,6 @@ State: NOT complete. Point 1 (`parts/people`) is built; points 2 (`wallet-engine
 ## Not proven
 
 - A write through the program that succeeds; any call of `consent` (only its health port); its jobs are not run; its ports all answer "not known", `holders` is empty.
-- Key openings are fixed at 60 a minute for each kind; `party.contactRate` and `party.protectedRate` do not reach the program.
 
 ## Next (`engine`)
 

@@ -332,6 +332,17 @@ service MigrationService {
       steps: ["start_full_export"]
     };
   }
+  // ChangeMode.
+  rpc ChangeMode(MigrationServiceChangeModeRequest) returns (MigrationServiceChangeModeResponse) {
+    option (declaration) = {
+      permission: ["wallet.migration.mode"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["change_mode"]
+    };
+  }
   // ConfirmDeletion.
   rpc ConfirmDeletion(MigrationServiceConfirmDeletionRequest) returns (MigrationServiceConfirmDeletionResponse) {
     option (declaration) = {
@@ -915,6 +926,18 @@ message MigrationServiceStartFullExportRequest {
 message MigrationServiceStartFullExportResponse {
   // Export id. Type: uuid.
   string export_id = 1;
+}
+
+// Request of ChangeMode.
+message MigrationServiceChangeModeRequest {
+  // The run of the use `mode_change`, not prepared by one of the two who sign. Type: mig_.
+  string run_id = 1;
+}
+
+// Answer of ChangeMode.
+message MigrationServiceChangeModeResponse {
+  // State of the change: `in_effect`. Type: code.
+  string state = 1;
 }
 
 // Request of ConfirmDeletion.

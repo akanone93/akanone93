@@ -18,6 +18,7 @@ mod help;
 mod interface;
 mod online;
 mod outside;
+mod papers;
 mod people;
 mod refunds;
 mod seed;

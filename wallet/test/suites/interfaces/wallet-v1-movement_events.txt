@@ -70,6 +70,7 @@ wallet.v1.MovementHeld.state 4 MovementState
 wallet.v1.MovementHeld.structured_reference 6 optional string
 wallet.v1.MovementLinked.amount 7 Money
 wallet.v1.MovementLinked.channel 5 string
+wallet.v1.MovementLinked.claim 10 optional Money
 wallet.v1.MovementLinked.movement_id 1 string
 wallet.v1.MovementLinked.movement_type 3 string
 wallet.v1.MovementLinked.parent_id 8 string

@@ -303,6 +303,25 @@ impl Wallets {
         Ok(Money::new(currency, free.max(0)))
     }
 
+    /// Whether the latest proof is `covered`, the institution's own money that is free, and when
+    /// the proof was made, all from one state (`WAL-051`).
+    ///
+    /// # Errors
+    /// `NotFound` before the first proof, and those of the database.
+    pub async fn proven_own_money(
+        &self,
+        tx: &mut Tx<'_>,
+        currency: Currency,
+    ) -> Result<(bool, Money, Instant), Fault> {
+        let (proof, _) = self.stored_proof(tx, currency, None, None).await?;
+        let free = self.free_own_money(tx, currency).await?;
+        Ok((
+            proof.result == WalletProofResult::Covered,
+            free,
+            proof.made_at,
+        ))
+    }
+
     /// Proves again the days that a new statement version changes and that were proven before.
     pub(crate) async fn prove_again(
         &self,

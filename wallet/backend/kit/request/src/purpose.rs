@@ -19,6 +19,11 @@ const VAULT: [&str; 5] = ["party", "consent", "identity", "onboarding", "staff"]
 /// Open to every module by the module map; it answers with a relation and its end alone.
 const OPEN: &str = "party.CheckRight";
 
+/// The standard rate: calls that one module makes for one purpose in a minute (W-0037, Q-02).
+const STANDARD: u32 = 600;
+/// The same where the answer is about persons.
+const PERSONAL: u32 = 60;
+
 /// What one module gets from one operation for one of its purposes.
 #[derive(Clone, Debug)]
 pub struct Rule {
@@ -105,7 +110,9 @@ impl Purposes {
 
     /// The rules of a file: first `instances <number>`, then one line for each rule,
     /// `<operation> <module> <purpose> <records per minute> <field,field>`. Nothing if one line
-    /// cannot be read.
+    /// cannot be read. Instead of a number the rate may be `standard`: 60 for an operation of the
+    /// vault and 600 for any other. A higher number is the decision of two persons; the program
+    /// raises none by itself.
     #[must_use]
     pub fn read(text: &str) -> Option<Self> {
         let mut lines = text.lines().filter(|line| !line.is_empty());
@@ -116,12 +123,18 @@ impl Purposes {
                 return None;
             };
             let mut modules = Module::ALL.iter().copied();
+            let personal = Self::needs_rule(operation);
+            let standard = if personal { PERSONAL } else { STANDARD };
+            let rate = match *rate {
+                "standard" => Some(standard),
+                number => number.parse().ok(),
+            };
             let fields: Vec<String> = fields.split(',').map(str::to_owned).collect();
             Some(Rule {
                 caller: modules.find(|module| module.name() == *caller)?,
                 operation: named(operation)?,
                 purpose: named(purpose)?,
-                per_minute: rate.parse().ok()?,
+                per_minute: rate?,
                 fields: (!fields.iter().any(String::is_empty)).then_some(fields)?,
             })
         });

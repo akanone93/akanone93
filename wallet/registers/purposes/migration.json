@@ -55,6 +55,7 @@
     "migration.ResumeRollout",
     "migration.StopRollout",
     "migration.StartFullExport",
-    "migration.ConfirmDeletion"
+    "migration.ConfirmDeletion",
+    "migration.ChangeMode"
   ]
 }

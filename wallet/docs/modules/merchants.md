@@ -353,7 +353,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `MER-097` | Settlement files of `merchant.GetSettlement` **MUST** list each movement with reference, order reference, gross, fee, tax and net, and add up to the payout. | P, C | High | WIP |
 | `MER-098` | Each partner key **MUST** have limits on requests per minute and on amount per payment and day; a request above them **MUST** be refused with `WLT-0009` or `WLT-2115`. | S, L | Medium | WIP |
 | `MER-099` | Each shop **MUST** have a test shop with its own keys, simulated payments that can succeed, fail or stay unclear, and signed notices, without any live money or data. | C, S | Medium | WIP |
-| `MER-100` | A receipt or refund of a shop whose place asks for registered papers **MUST** follow `BUS-086`; the payer **MUST** get the number and the code with the receipt. | E, C | High | SPEC |
+| `MER-100` | A receipt or refund of a shop whose place asks for registered papers **MUST** follow `BUS-086`; the payer **MUST** get the number and the code with the receipt. | E, C | High | WIP |
 
 ## 6. Operations
 
@@ -374,6 +374,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `merchant.ResolveCode` | `system` | Name and amount behind a code | `none` |
 | `merchant.StartCardPayment` | `merchant` | Card on phone or terminal | `session` |
 | `merchant.ListPayments`, `GetPayment`, `CheckReceipt` | `merchant`, `business`, `partner` | Payments and proof | `session` |
+| `merchant.GetPaper` | `customer` | The registered receipt of the own payment, or the credit note of the own money back (`MER-100`) | `session` |
 | `merchant.PrepareRefund` | `merchant`, `business` | Quote a refund | `session` |
 | `merchant.GetSettlement` | `merchant`, `business`, `partner` | Batches, reserve and held amounts, with file | `session` |
 | `merchant.GetPriceList`, `PutPriceList` | `merchant`, `business` | Price list | `session` |
@@ -541,7 +542,10 @@ Merchant applications and queue `merchant_review`, names and categories, restric
 | An upgrade needs a new contract; the reference of a refund at an online shop names it for every key of the request | The contract of the old kind does not bind the new one; a repeat never refunds twice | — |
 | A report as a file is CSV with at most 10,000 rows | It is read by programs of the shop, and one request stays small | `GetReport` with a shorter period |
 | Growth, refunds and disputes are counted per day in a table of their own | A busy merchant is watched without adding up its payments | — |
-| `MER-100` waits for papers of `tax_documents` in this module | `business` owns the way to the authority (`BUS-086`) | — |
+| A paper begins in the transaction that notes the money, and the worker registers it, once for each. Entries of `taxes.documents` are a kind, or a kind with `before` or `after` and a period, such as `receipt before 48_hours`. With `before`, receipt code and number are shown only when the authority has the paper, or, where the entry has a period, after it did not answer. An entry that cannot be read counts as `before` without a period | `MER-100`, `BUS-086`; a payment that was made is never undone because an authority is silent | — |
+| The paper of a refund is a `credit_note`; it goes out after the receipt that it corrects has its number. A late one is shown in `merchant_review`, once a day for a merchant | The authority takes corrections only of what it knows | — |
+| The payer reads the paper with `merchant.GetPaper`. The module holds no list of payers, so it compares only the keyed trace of the payer that it has | `MER-013`, `MER-100` | — |
+| The way to `tax_documents` is not joined: papers wait, and shops of such a place hand out no receipt | The connector of the country is missing | The connector |
 | The document `merchant_categories` has one file `default`: version of the contract, categories with their class and number of papers, reserved names, thresholds of `merchant.riskThresholds`. A restricted category names at least one paper; one fault refuses the whole document | A restricted category without evidence would be an allowed one | `MER-004`, `MER-083` |
 | `risk` wants a review unless the rating is `low` or `medium` and `current`; without an answer nobody applies | Unknown is never a yes | `MER-002` |
 

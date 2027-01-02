@@ -15,6 +15,7 @@ mod cases;
 mod decisions;
 mod faults;
 mod follow_ups;
+mod fraud_register;
 mod interface;
 mod kept;
 mod lists;

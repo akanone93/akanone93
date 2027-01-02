@@ -5,7 +5,7 @@
 
 use std::future::{Future, ready};
 
-use kit_contract::{Code, PersonalText, Refused};
+use kit_contract::{Code, Halted, PersonalText, Refused};
 use kit_db::{Cause, DbError};
 use kit_ids::{PartyId, PrivateTextId, WalletId};
 use kit_money::Currency;
@@ -16,8 +16,8 @@ use parties::{
 use payment::context;
 use transfers::{
     AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
-    CodeTarget, Corridor, Down, LinkedAccount, LocalNow, Network, Parties, PartyData, Person,
-    RemitReport, Remittances, Rules, Settings, Wallet, Wallets, Wish,
+    CodeTarget, Corridor, Down, LinkedAccount, LocalNow, Network, Outlets, Parties, PartyData,
+    Person, RemitReport, Remittances, Rules, Seat, ServeAsk, Settings, Wallet, Wallets, Wish,
 };
 use wallets::{GetRequest, WalletApi, WalletKind, WalletState};
 
@@ -256,6 +256,17 @@ impl<H: Host, F: Send + Sync> Wallets for Real<H, F> {
         _: &str,
     ) -> impl Future<Output = Answered<Option<LinkedAccount>>> + Send {
         ready(Err(Down))
+    }
+}
+
+impl<H: Host, F: Send + Sync> Outlets for Real<H, F> {
+    fn serve(
+        &self,
+        _: [u8; 16],
+        _: &ServeAsk,
+    ) -> impl Future<Output = Result<Seat, Halted>> + Send {
+        // No outlet stands in this story.
+        ready(Err(crate::quote::failed()))
     }
 }
 

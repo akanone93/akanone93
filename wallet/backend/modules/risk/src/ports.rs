@@ -7,6 +7,7 @@ use core::future::Future;
 use core::pin::Pin;
 use std::sync::Arc;
 
+use crate::fraud_register::ReportedAccount;
 use crate::release::RuleVersion;
 use crate::rules::Catalog;
 use crate::screen::{Person, ScreenAnswer};
@@ -80,6 +81,22 @@ pub trait Ports: Send + Sync {
     /// Staff are to be told that the report of a confirmed fraud is due (`RSK-104`).
     fn fraud_report_due(&self, _case: &str, _due_at: &str) {}
 
+    /// Enters an account in the register of reported accounts and returns the reference of the
+    /// entry; nothing without an answer, and then the same is asked again (`RSK-111`).
+    fn enter_reported<'a>(&'a self, _account: &'a ReportedAccount) -> Later<'a, Option<String>> {
+        Box::pin(core::future::ready(None))
+    }
+    /// Takes the report of an account back. Whether the register has done it.
+    fn withdraw_reported<'a>(&'a self, _account: &'a ReportedAccount) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
+    }
+    /// Staff are to be told that the register has not heard of this entry in time.
+    fn fraud_register_late(&self, _entry: &str) {}
+    /// Staff are to be told that the report of this entry was taken back, so that the person
+    /// learns it. Whether it was done.
+    fn report_taken_back<'a>(&'a self, _entry: &'a str) -> Later<'a, bool> {
+        Box::pin(core::future::ready(false))
+    }
     /// The security signal to the watch: these decisions differ from their recalculation
     /// (`RSK-110`).
     fn decisions_differ(&self, _decisions: &[String]) {}

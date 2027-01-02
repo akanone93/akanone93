@@ -525,6 +525,20 @@ service SupportService {
       steps: ["decide_claim"]
     };
   }
+  // Ends the claim on a receiver who had spent what a reversal took back; always two persons.
+  rpc CloseReceiverClaim(SupportServiceCloseReceiverClaimRequest) returns (SupportServiceCloseReceiverClaimResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.support.disputes",
+        "wallet.support.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["close_receiver_claim"]
+    };
+  }
   // Publishes or changes a known fault, with a text in every language.
   rpc PublishNotice(SupportServicePublishNoticeRequest) returns (SupportServicePublishNoticeResponse) {
     option (declaration) = {
@@ -1962,4 +1976,38 @@ message SupportServiceDecideClaimRequest {
 message SupportServiceDecideClaimResponse {
   // The claim.
   SupportClaim claim = 1;
+}
+
+// The claim on a receiver who no longer had the money of a reversal. Nothing of it is booked.
+message SupportReceiverClaim {
+  // The reversal that found the money gone. Type: mov_.
+  string movement_id = 1;
+  // The payment that it reversed. Type: mov_.
+  string original_id = 2;
+  // What the receiver still owes.
+  Money amount = 3;
+  // When it began. Type: instant.
+  string opened_at = 4;
+  // `repaid`, `ordered` by a court or authority, or `given_up`. Type: code.
+  optional string result_code = 5;
+  // The payment that settled it. Type: mov_.
+  optional string paid_by = 6;
+}
+
+// Request of CloseReceiverClaim.
+message SupportServiceCloseReceiverClaimRequest {
+  // The reversal that found the money gone. Type: mov_.
+  string movement_id = 1;
+  // `repaid`, `ordered` by a court or authority, or `given_up`. Type: code.
+  string result_code = 2;
+  // The completed payment of the receiver that settled it; none for `given_up`. Type: mov_.
+  optional string paid_by = 3;
+  // Why, for the file. Type: personal text.
+  string text = 4;
+}
+
+// Answer of CloseReceiverClaim.
+message SupportServiceCloseReceiverClaimResponse {
+  // The claim.
+  SupportReceiverClaim claim = 1;
 }

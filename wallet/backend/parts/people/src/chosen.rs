@@ -30,6 +30,20 @@ fn codes(chosen: &Chosen, key: &'static str) -> Result<Vec<Code>, ConfigFault> {
     codes.ok_or(ConfigFault::Invalid(key, "a list of codes"))
 }
 
+/// Data keys that may be opened in a minute, of contacts and of protected fields (`PTY-018`).
+/// Both are signed values: the program raises neither by itself (W-0037, Q-22). The number of
+/// customers counts in whole hundred thousands, the first one always.
+pub(crate) fn openings(chosen: &Chosen) -> Result<(u32, u32), ConfigFault> {
+    const SHARE: &str = "party.protectedRate";
+    let size = chosen
+        .count("party.customersSigned")?
+        .div_ceil(100_000)
+        .max(1);
+    let protected = chosen.count(SHARE)?.checked_mul(size);
+    let protected = protected.ok_or(ConfigFault::Invalid(SHARE, "a smaller number"))?;
+    Ok((chosen.count("party.contactRate")?, protected))
+}
+
 pub(crate) fn persons(
     chosen: &Chosen,
     place: &Place,
@@ -297,7 +311,7 @@ mod tests {
 
     use consent::Due;
 
-    use super::{Chosen, Code, PARTIES, codes, small, step};
+    use super::{Chosen, Code, PARTIES, codes, openings, small, step};
 
     // Verifies: CFG-113.
     #[test]
@@ -317,6 +331,28 @@ mod tests {
         assert_eq!(due("I1"), None);
         assert_eq!(due("I1 supervisor 4_hours form more"), None);
         assert_eq!(step("I1 a 4_hours paper").unwrap().1.form, "paper");
+    }
+
+    // Verifies: PTY-018, SCR-037.
+    #[test]
+    fn the_keys_opened_in_a_minute_follow_the_signed_number_of_customers() {
+        let of = |customers: &str| {
+            let register = PARTIES.replace("\"100 000\"", &format!("\"{customers}\""));
+            openings(&Chosen::delivered(&register).unwrap())
+        };
+        assert_eq!(of("100 000").unwrap(), (60, 60));
+        assert_eq!(of("1").unwrap(), (60, 60));
+        assert_eq!(of("100 001").unwrap(), (60, 120));
+        assert_eq!(of("2 000 000").unwrap(), (60, 1_200));
+        assert!(of("many").is_err());
+        let delivered = Chosen::delivered(PARTIES).unwrap();
+        let counted = [
+            "party.contactRate",
+            "party.protectedRate",
+            "party.customersSigned",
+        ]
+        .map(|key| delivered.count(key).unwrap());
+        assert_eq!(counted, [60, 60, 100_000]);
     }
 
     #[test]

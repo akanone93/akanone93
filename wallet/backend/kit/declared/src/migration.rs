@@ -542,6 +542,25 @@ pub(super) const START_FULL_EXPORT: Operation = Operation {
     takes_id: false,
 };
 
+/// `migration.ChangeMode`.
+#[rustfmt::skip]
+pub(super) const CHANGE_MODE: Operation = Operation {
+    name: "ChangeMode",
+    full_name: "migration.ChangeMode",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.migration.mode"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["change_mode"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `migration.ConfirmDeletion`.
 #[rustfmt::skip]
 pub(super) const CONFIRM_DELETION: Operation = Operation {

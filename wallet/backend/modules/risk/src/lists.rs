@@ -11,6 +11,7 @@ use kit_errors::GeneralError;
 use kit_ids::{CaseId, PrivateTextId, StaffId};
 
 use crate::fault::Fault;
+use crate::fraud_register::ToReport;
 use crate::once::{Once, row, uuid};
 use crate::queries::{
     AddListEntry, EntriesByList, EntriesByOwner, EntriesBySubject, EntryRow, FindListEntry,
@@ -119,11 +120,7 @@ struct Draft {
 impl RiskModule {
     /// The keyed hash of the normal form of an account number.
     pub(crate) fn account_key(&self, account: &str) -> String {
-        let normal: String = account
-            .chars()
-            .filter(|c| c.is_alphanumeric() || *c == '+')
-            .flat_map(char::to_uppercase)
-            .collect();
+        let normal = crate::fraud_register::normal(account);
         let tag = hmac::sign(&self.hash, normal.as_bytes());
         format!("acct/{}", letters(tag.as_ref()))
     }
@@ -172,6 +169,17 @@ impl RiskModule {
         })
     }
 
+    /// The report to the register that the request asks for; only a block of an account has one.
+    fn asked_report(&self, request: &PutListEntryRequest) -> Result<Option<ToReport>, Fault> {
+        let Some(institution) = &request.institution else {
+            return Ok(None);
+        };
+        let account = request.account.as_ref();
+        let account = account.filter(|_| request.list == RiskList::Block);
+        let account = account.ok_or_else(invalid)?.reveal_for(&Listing);
+        self.to_report(institution.as_str(), account).map(Some)
+    }
+
     pub(crate) async fn put_entry(
         &self,
         tx: &mut Tx<'_>,
@@ -185,6 +193,7 @@ impl RiskModule {
         let owner = staff(admitted.principal().name().as_str())?.to_string();
         let settings = self.ports.settings();
         let draft = self.draft(&settings, &request)?;
+        let report = self.asked_report(&request)?;
         let id = RowId::new(CaseId::new(&*self.clock, &*self.random).to_bytes());
         let allows = request.list == RiskList::Allow;
         let (state, within) = if allows {
@@ -217,6 +226,9 @@ impl RiskModule {
             draft.end,
         );
         tx.run::<AddListEntry>(params).await?;
+        if let Some(report) = &report {
+            self.keep_report(tx, (id, &draft.reason), report).await?;
+        }
         let found = tx
             .optional::<FindListEntry>((id,))
             .await?

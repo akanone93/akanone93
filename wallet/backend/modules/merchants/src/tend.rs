@@ -101,6 +101,7 @@ impl<O: Outside> MerchantModule<O> {
         let mut round = Round::new();
         round.note(self.sweep(ctx).await);
         round.note(self.run_errands(ctx).await);
+        round.note(self.register_papers(ctx).await);
         round.note(self.deliver(ctx).await);
         let now = self.clock.now();
         let earlier = At(now).earlier(PATIENCE).0;

@@ -272,6 +272,15 @@ kit_db::queries! {
         () -> (RowId, RowId, String, i64, String, String);
     write ClaimsTried = "queries/claims_tried.sql": (&'a [RowId]) -> ();
     write ClaimPaid = "queries/claim_paid.sql": (RowId, RowId, bool) -> ();
+    write OpenReceiverClaim = "queries/open_receiver_claim.sql":
+        (RowId, RowId, Option<RowId>, &'a str, i64) -> ();
+    read ReceiverClaimOf = "queries/receiver_claim.sql": (RowId) -> (RowId, Option<RowId>, String,
+        i64, At, Option<String>, Option<RowId>);
+    write EndReceiverClaim = "queries/close_receiver_claim.sql":
+        (RowId, &'a str, Option<RowId>, &'a [u8], &'a str, &'a str) -> ();
+    read ReceiverClaimsWatched = "queries/receiver_claims_watched.sql":
+        () -> (RowId, Option<RowId>, bool);
+    write ReceiverClaimQueued = "queries/receiver_claim_queued.sql": (RowId, i16) -> ();
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,

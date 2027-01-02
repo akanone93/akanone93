@@ -8,9 +8,11 @@
 //! modules of `people` do.
 
 mod clearing;
+mod holdings;
 mod pack;
 mod pockets;
 mod prices;
+mod schedule;
 mod ties;
 
 use std::sync::Arc;
@@ -31,6 +33,7 @@ use ties::Tied;
 use wallets::{NativeWallets, Wallets};
 
 pub use clearing::Clearing;
+pub use holdings::Holdings;
 pub use pack::{PACK_KEYS, Packs};
 pub use pockets::pockets;
 pub use prices::{HomeRules, Levels, Prices};

@@ -112,6 +112,12 @@ kit_db::queries! {
     write SetFeed = "queries/set_feed.sql": (At) -> ();
     read Feed = "queries/feed.sql": () -> (At, At);
     read EntriesInEffect = "queries/entries_in_effect.sql": (&'a [String], &'a [String]) -> (RowId, String, String, Vec<String>, Option<i64>, Option<String>);
+    write ReportAccount = "queries/report_account.sql": (RowId, &'a str, &'a [u8], &'a str, i32) -> ();
+    take NextReports = "queries/next_reports.sql": (i64) -> (RowId, String, String, Option<Vec<u8>>, String, bool);
+    write AccountEntered = "queries/account_entered.sql": (RowId, &'a str) -> ();
+    write AccountWithdrawn = "queries/account_withdrawn.sql": (RowId) -> ();
+    write WithdrawalTold = "queries/withdrawal_told.sql": (RowId) -> ();
+    take ForgetNumbers = "queries/forget_numbers.sql": (i64) -> (RowId);
     write AddListEntry = "queries/add_list_entry.sql": (RowId, &'a str, &'a str, &'a str, &'a [String], Option<i64>, Option<&'a str>, &'a str, &'a str, Option<&'a str>, &'a str, i64, Option<At>, At) -> ();
     read FindListEntry = "queries/find_list_entry.sql": (RowId) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);
     lock(20) LockListEntry = "queries/lock_list_entry.sql": (&'a [RowId]) -> (RowId, String, String, String, Vec<String>, Option<i64>, Option<String>, String, String, Option<String>, String, Option<String>, At, At, bool);

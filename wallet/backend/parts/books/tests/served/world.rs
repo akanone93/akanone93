@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
-use books::{Books, Clearing, KEYS, Levels, Made, Prices};
+use books::{Books, Clearing, Holdings, KEYS, Levels, Made, Prices};
 use configuration::checks::Documents;
 use configuration::pack::Pack;
 use configuration::sign::{Cell, KeyList};
@@ -279,6 +279,39 @@ impl World {
         Clearing {
             reader: self.reader.clone(),
             clock,
+            currency: Currency::parse("ETB").unwrap(),
+            holdings: self.holdings(),
+        }
+    }
+
+    /// The ledger and the wallets over it, signed in as the program.
+    pub fn holdings(&self) -> Holdings {
+        let (clock, random): (Arc<dyn Clock>, _) = (Arc::new(SystemClock), Arc::new(SystemRandom));
+        let zone = BusinessZone::parse("Africa/Addis_Ababa").unwrap();
+        let closing = ClosingTime::parse("00:00").unwrap();
+        let chart = ledger::Settings::new(ledger::Chart::standard(), zone, closing);
+        let ledger = ledger::Ledger::new(
+            clock.clone(),
+            random.clone(),
+            Arc::new(Arc::new(chart)),
+            Arc::new(ledger::EventOutbox),
+        );
+        let wallets = wallets::Wallets::new(
+            ledger.clone(),
+            clock,
+            random.clone(),
+            Arc::new(wallets::Settings::new(vec![
+                Currency::parse("ETB").unwrap(),
+            ])),
+            Arc::new(wallets::EventOutbox),
+            Arc::new(NoStops),
+        )
+        .with_levels(Arc::new(wallets::CellLevel::Normal));
+        Holdings {
+            database: self.db.open("engine", LIMITS),
+            random,
+            ledger,
+            wallets,
         }
     }
 
@@ -300,29 +333,64 @@ impl World {
         }
     }
 
+    /// Books an amount between two accounts of a party, from the first to the second.
+    pub async fn book(&self, party: &str, debit: &str, credit: &str, units: i64) {
+        let Holdings {
+            database, ledger, ..
+        } = self.holdings();
+        let word = |text: &str| kit_contract::Code::parse(text).unwrap();
+        let currency = Currency::parse("ETB").unwrap();
+        let mut ctx = kit_testdb::context(&database, "movement");
+        let today = BusinessZone::parse("Africa/Addis_Ababa").unwrap();
+        let midnight = ClosingTime::parse("00:00").unwrap();
+        let today = today.business_date(SystemClock.now(), midnight).unwrap();
+        let movement_id = kit_ids::MovementId::new(&SystemClock, &SystemRandom);
+        let cause = kit_db::Cause::operation("ledger.Test");
+        let booked = ctx.transaction(cause, async |tx| {
+            while ledger.turn_day(tx, today).await?.is_some() {}
+            let mut lines = Vec::new();
+            for (code, side) in [
+                (debit, ledger::LedgerSide::Debit),
+                (credit, ledger::LedgerSide::Credit),
+            ] {
+                let request = ledger::OpenAccountRequest {
+                    code: word(code),
+                    currency,
+                    owner_ref: Some(kit_contract::EntityRef::parse(party).unwrap()),
+                    policy: None,
+                    overdraft_limit: None,
+                    busy: false,
+                };
+                lines.push(ledger::LedgerPostingLine {
+                    account_id: ledger.open_account(tx, &request).await?.account.id,
+                    side,
+                    amount: kit_money::Money::new(currency, units),
+                });
+            }
+            let posting = ledger::LedgerPosting {
+                source_key: word(&movement_id.to_string()),
+                movement_id,
+                rule: word("transfer:1"),
+                kind: word("transfer"),
+                reverses: None,
+                business_date: None,
+                value_date: None,
+                lines,
+                captures: Vec::new(),
+            };
+            ledger.post(tx, &ledger::PostRequest { posting }).await?;
+            Ok::<_, ledger::Fault>(())
+        });
+        Box::pin(booked).await.unwrap();
+    }
+
     /// The modules as the engine composes them, serving.
     pub async fn serve(&self) -> Running {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let random = Arc::new(SystemRandom);
-        let zone = BusinessZone::parse("Africa/Addis_Ababa").unwrap();
-        let closing = ClosingTime::parse("00:00").unwrap();
-        let chart = ledger::Settings::new(ledger::Chart::standard(), zone, closing);
-        let ledger = ledger::Ledger::new(
-            clock.clone(),
-            random.clone(),
-            Arc::new(Arc::new(chart)),
-            Arc::new(ledger::EventOutbox),
-        );
-        let currency = Currency::parse("ETB").unwrap();
-        let wallets = wallets::Wallets::new(
-            ledger.clone(),
-            clock.clone(),
-            random.clone(),
-            Arc::new(wallets::Settings::new(vec![currency])),
-            Arc::new(wallets::EventOutbox),
-            Arc::new(NoStops),
-        )
-        .with_levels(Arc::new(wallets::CellLevel::Normal));
+        let Holdings {
+            ledger, wallets, ..
+        } = self.holdings();
         let outbox = Arc::new(pricing_limits::EventOutbox);
         let made = Made {
             ledger,

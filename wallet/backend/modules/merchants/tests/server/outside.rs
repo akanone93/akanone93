@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use kit_contract::{FilePart, Token};
 use kit_ids::{ApplicationId, MerchantId, MovementId, PartyId, QuoteId, StaffId, WalletId};
 use merchants::{
-    Answer, Application, BatchAsk, Batches, CardNews, Charge, Errand, Funds, Moved, Notice,
-    Outside, RefundOrder, Started, TillSale, Unanswered, Values,
+    Answer, Application, Authority, BatchAsk, Batches, CardNews, Charge, Errand, Funds, Moved,
+    Notice, Outside, Paper, RefundOrder, Started, TillSale, Unanswered, Values,
 };
 
 use crate::seed;
@@ -215,6 +215,23 @@ impl Outside for Fake {
 
     async fn errand(&self, name: &str, errand: &Errand) -> Answer<()> {
         self.act("errand", &format!("{name} {errand:?}"), ())
+    }
+
+    async fn register_paper(&self, paper: &Paper) -> Answer<Authority> {
+        let about = format!(
+            "{} {} {} {} {:?}",
+            paper.id,
+            paper.kind,
+            paper.number,
+            paper.amount.minor_units(),
+            paper.corrects
+        );
+        let authority = Authority {
+            number: format!("RA/{}", paper.number),
+            signature: Some("signed".to_owned()),
+            code: None,
+        };
+        self.act("register_paper", &about, authority)
     }
 
     async fn deliver(&self, notice: &Notice) -> Answer<u16> {

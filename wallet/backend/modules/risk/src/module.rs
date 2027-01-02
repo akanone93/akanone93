@@ -15,6 +15,7 @@ use kit_db::{At, Cause, Context, Tx};
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, halt, refusal};
+use crate::fraud_register::NumberSeal;
 use crate::ports::Ports;
 use crate::queries::Fold;
 use crate::release::InForce;
@@ -49,6 +50,7 @@ pub struct RiskModule {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) ports: Arc<dyn Ports>,
     pub(crate) hash: hmac::Key,
+    pub(crate) numbers: NumberSeal,
     pub(crate) boundaries: Boundaries,
     missed: AtomicU64,
     pub(crate) current: RwLock<Option<Arc<InForce>>>,
@@ -69,6 +71,7 @@ impl RiskModule {
             clock,
             random,
             ports,
+            numbers: NumberSeal::of(&hash),
             hash,
             missed: AtomicU64::new(0),
             current: RwLock::new(None),

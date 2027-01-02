@@ -1246,6 +1246,8 @@ kit_contract::message! {
         starts_at: Option<kit_ids::Instant>,
         /// End; always required.
         expires_at: Option<kit_ids::Instant>,
+        /// Institution that keeps the account, only for a block: the account goes to the register of reported accounts once a second person has confirmed the entry.
+        institution: Option<kit_contract::Code>,
     }
     /// Answer of `PutListEntry`.
     pub struct PutListEntryResponse {

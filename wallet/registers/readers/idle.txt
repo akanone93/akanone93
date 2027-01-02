@@ -28,7 +28,6 @@ calendar.businessHoursCutoff
 calendar.system
 card.limitDefaults
 complaints.ackHours
-complaints.fraudNotifyMinutes
 complaints.refundDays
 complaints.reversalHours
 config.allowedFonts
@@ -142,11 +141,9 @@ networks.qrStandard
 networks.switch
 onboarding.journeys
 ops.auditRetention
-party.contactRate
 party.exportMaxRecords
 party.findableDefault
 party.nameParts
-party.protectedRate
 phone.countryCode
 phone.mobilePrefixes
 phone.nationalLength
@@ -181,9 +178,7 @@ settlement.agentCeiling
 settlement.autoMatchMax
 settlement.dateShift
 settlement.delayDays
-settlement.exceptionDeadline
 settlement.exposureDaily
-settlement.instantPerDay
 settlement.minimumPayout
 settlement.partialRun
 settlement.refillDays
@@ -192,12 +187,10 @@ settlement.reserveShare
 settlement.schedules
 settlement.supplyReserve
 settlement.tolerance
-settlement.warnings
 sim.coolingHours
 sim.phoneChangeMaxLifetime
 sim.swapCheckRequired
 support.provisionalCredit
-taxes.documents
 texts.required
 transfers.partyDataMissing
 trust.outdatedAfter

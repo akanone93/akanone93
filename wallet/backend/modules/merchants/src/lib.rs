@@ -18,6 +18,7 @@ mod names;
 mod news;
 mod once;
 mod online;
+mod papers;
 mod people;
 mod ports;
 mod queries;
@@ -34,10 +35,10 @@ pub use module::MerchantModule;
 pub use news::{Disputed, Terms};
 pub use online::{ShopCall, ShopCaller};
 pub use ports::{
-    Answer, Application, BatchAsk, Batches, CardNews, Charge, Errand, Funds, Moved, Notice,
-    Outside, RefundOrder, Sale, Stand, Started, TillSale, Unanswered,
+    Answer, Application, Authority, BatchAsk, Batches, CardNews, Charge, Errand, Funds, Moved,
+    Notice, Outside, Paper, RefundOrder, Sale, Stand, Started, TillSale, Unanswered,
 };
-pub use values::{Category, RiskValues, Values};
+pub use values::{Category, PaperRule, RiskValues, Values};
 
 kit_db::module!(
     /// The module of this crate.
@@ -88,6 +89,11 @@ pub const MIGRATIONS: &[Migration] = &[
         517,
         "0517_merchants_place",
         include_str!("../../../migrations/0517_merchants_place.sql"),
+    ),
+    Migration::new(
+        521,
+        "0521_merchants_papers",
+        include_str!("../../../migrations/0521_merchants_papers.sql"),
     ),
 ];
 

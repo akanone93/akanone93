@@ -26,7 +26,7 @@ The schema `settlement` holds IDs, references, codes and amounts. Names and acco
 | `id`, `version`, `valid_from` | UUID, integer, instant | A new version acts on lines posted after `valid_from` |
 | `counterparty`, `party_id` | `mer_`, `bil_`, `ptn_` or `pty_` ID, or code of network, processor or authority | §15.1 |
 | `profile` | code | Entry of the document `settlement_agreements`. For merchants and agents the event of the owner module names it with their own terms |
-| `currency`, `schedule`, `delay_days` | code, list of times, integer | Times on business days; delay for the timing `delayed` |
+| `currency`, `schedule`, `delay_days` | code, list of times, integer | Times on business days; delay for the timing `delayed`. A time is `daily_HHMM`, `weekly_D_HHMM` (Monday is 1), `monthly_DD_HHMM` (at most the 28th) or `monthly_end_HHMM`, in local time; up to eight are joined with `_and_`. On a day without business the next business day counts |
 | `minimum` | `Money` | A smaller result is carried forward |
 | `reserve_share`, `reserve_days`, `reserve_max` | `Ppm`, days, `Money` | |
 | `pay_to`, `destination_id` | `wallet` or `account`, ID | Entry in the register of the guard ([guard](guard.md) §2.5) |
@@ -477,6 +477,8 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The step of a payout is `staff.moneyStep` times the smallest daily limit of the levels in use; a currency without a limit of the country has no terms, so that nothing is paid in it | Stricter reading of "daily product limit": a smaller step calls two people sooner | ADR |
+| A payout at once to a bank is told to arrive at the end of the next business day | No bank says in advance when it books; a promise that is too early is worse | A time of the connector |
 | A batch is a range of ledger lines, not a choice by time | No line can be lost or taken twice, also when clocks differ | Decision record |
 | Payouts below the step need no person | The watch computes the rule again, and the money can go only to a registered account | `staff.moneyStep`, `settlement.warnings` |
 | The money of an unclear payout never enters another batch | Paying twice is worse than paying late | Decision record |

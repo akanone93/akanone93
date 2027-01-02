@@ -78,6 +78,7 @@
     "support.DecideDispute",
     "support.RegisterClaim",
     "support.DecideClaim",
+    "support.CloseReceiverClaim",
     "support.PublishNotice",
     "support.EndNotice"
   ]

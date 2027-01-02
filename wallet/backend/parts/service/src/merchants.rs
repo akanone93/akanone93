@@ -25,9 +25,9 @@ use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use merchants::{
-    Answer, Application, BatchAsk, Batches, CardNews, Charge, Errand, Funds, MerchantBatch,
-    MerchantBatchLine, MerchantModule, Moved, Notice, Outside, RefundOrder, RiskValues, Sale,
-    Stand, Started, TillSale, Unanswered, Values,
+    Answer, Application, Authority, BatchAsk, Batches, CardNews, Charge, Errand, Funds,
+    MerchantBatch, MerchantBatchLine, MerchantModule, Moved, Notice, Outside, Paper, PaperRule,
+    RefundOrder, RiskValues, Sale, Stand, Started, TillSale, Unanswered, Values,
 };
 use serde_json::json;
 
@@ -59,6 +59,8 @@ fn values(chosen: &Chosen, house: &House, own: Trade) -> Result<Values, StartFau
         reserved_names: own.reserved_names,
         contract_version: own.contract_version,
         settles_at_once: false,
+        receipts: paper_rule(chosen, "receipt"),
+        credit_notes: paper_rule(chosen, "credit_note"),
         presented_max: chosen.minor_at(
             "merchant.presentedNoApprovalMax",
             0,
@@ -93,6 +95,32 @@ fn values(chosen: &Chosen, house: &House, own: Trade) -> Result<Values, StartFau
         town: house.town.clone(),
         web: web.map_err(|_| ConfigFault::Invalid("webAddress", "an HTTPS address"))?,
     })
+}
+
+/// What the country asks for papers of this kind: `receipt`, `receipt before 48_hours` or
+/// `receipt after 24_hours`. Where the entry cannot be read, the paper waits for the authority.
+fn paper_rule(chosen: &Chosen, kind: &str) -> PaperRule {
+    const KEY: &str = "taxes.documents";
+    if chosen.law_says_none(KEY) {
+        return PaperRule::Free;
+    }
+    let entries = chosen.law_words(KEY);
+    let of_kind = |entry: &&String| entry.split_whitespace().next() == Some(kind);
+    let Some(entry) = entries.iter().find(of_kind) else {
+        let silent = entries.is_empty();
+        return if silent {
+            PaperRule::Before(None)
+        } else {
+            PaperRule::Free
+        };
+    };
+    let words: Vec<&str> = entry.split_whitespace().skip(1).collect();
+    let hours = |text: &str| text.strip_suffix("_hours")?.parse().ok().filter(|h| *h > 0);
+    match words.as_slice() {
+        ["after", time] => hours(time).map_or(PaperRule::Before(None), PaperRule::After),
+        ["before", time] => PaperRule::Before(hours(time)),
+        _ => PaperRule::Before(None),
+    }
 }
 
 fn down(_: NotDone) -> Unanswered {
@@ -234,6 +262,7 @@ impl Outside for Peers {
         card(&str) -> Answer<CardNews>;
         book_card(&str, &str, i64) -> Answer<MovementId>;
         deliver(&Notice) -> Answer<u16>;
+        register_paper(&Paper) -> Answer<Authority>;
         poster(&str, &str, &str, u32) -> Answer<Option<(FilePart, bool)>>;
     }
 
@@ -396,6 +425,7 @@ pub(crate) async fn serve(
     let inbox = crate::news::to_merchants(module.clone());
     common.receives(Module::Merchants, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
+        take_paper_rules => |ctx| done(module.now().take_paper_rules(&mut ctx).await);
         tend => |ctx| done(module.now().tend(&mut ctx).await);
         watch_sales => |ctx| done(module.now().watch_sales(&mut ctx).await);
     );
@@ -423,6 +453,43 @@ mod tests {
 
     use super::*;
     use crate::net::referring;
+
+    const REGISTER: &str = include_str!("../../../../registers/settings/merchants.json");
+
+    // Verifies: MER-100, CFG-113.
+    #[test]
+    fn the_country_says_which_papers_wait_for_the_authority() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let of = |value: serde_json::Value, kind: &str| {
+            let pack = Chosen::pack_with(own, &[("taxes.documents", value)]).unwrap();
+            paper_rule(&Chosen::of_pack(REGISTER, &pack, Some(base)).unwrap(), kind)
+        };
+        assert_eq!(of(json!("none"), "receipt"), PaperRule::Free);
+        assert_eq!(of(json!(["invoice"]), "receipt"), PaperRule::Free);
+        assert_eq!(
+            of(json!(["invoice", "receipt"]), "receipt"),
+            PaperRule::Before(None)
+        );
+        let timed = json!(["receipt before 48_hours", "credit_note after 24_hours"]);
+        assert_eq!(of(timed.clone(), "receipt"), PaperRule::Before(Some(48)));
+        assert_eq!(of(timed, "credit_note"), PaperRule::After(24));
+        // What cannot be read is never a leave.
+        for wrong in [
+            "receipt after",
+            "receipt after soon",
+            "receipt after 0_hours",
+            "receipt later",
+        ] {
+            assert_eq!(
+                of(json!([wrong]), "receipt"),
+                PaperRule::Before(None),
+                "{wrong}"
+            );
+        }
+        let unread = Chosen::delivered(REGISTER).unwrap();
+        assert_eq!(paper_rule(&unread, "receipt"), PaperRule::Before(None));
+    }
 
     // Verifies: MER-050, MER-051, ARC-105.
     #[test]

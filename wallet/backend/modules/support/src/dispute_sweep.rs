@@ -45,6 +45,7 @@ impl<P: Ports> SupportModule<P> {
         round.note(self.watch_credits(ctx).await);
         round.note(self.watch_deceptions(ctx).await);
         round.note(self.watch_claims(ctx).await);
+        round.note(self.watch_receiver_claims(ctx).await);
         round.note(self.move_money(ctx).await);
         round.note(self.deliver_disputes(ctx).await);
         round.note(self.close_disputes(ctx).await);

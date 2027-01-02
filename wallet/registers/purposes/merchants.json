@@ -68,6 +68,7 @@
     "merchant.ListPayments",
     "merchant.GetPayment",
     "merchant.CheckReceipt",
+    "merchant.GetPaper",
     "merchant.PrepareRefund",
     "merchant.GetSettlement",
     "merchant.GetPriceList",

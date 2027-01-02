@@ -255,4 +255,6 @@ message MovementLinked {
   string parent_id = 8;
   // How it belongs to it.
   MovementRelation relation = 9;
+  // What is claimed of a receiver who no longer has it; nothing of it is booked.
+  optional Money claim = 10;
 }

@@ -4,40 +4,83 @@
 //! The change of `wallet.mode` (MIG-080): money stands still, the balances of every wallet are
 //! read on both sides, and only the same money changes the provider.
 
-use kit_db::{Cause, Context, RowId};
+use kit_contract::{Admitted, Code};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
-use kit_ids::{MigrationRunId, StaffId};
+use kit_ids::MigrationRunId;
 use serde_json::{Value, json};
 
 use crate::common::{locked, row_of, uuid_text};
 use crate::departure::Side;
-use crate::fault::{DAMAGED, Fault, refusal};
+use crate::fault::{DAMAGED, Fault};
 use crate::module::MigrationModule;
+use crate::once::Once;
 use crate::ports::PortError;
 use crate::queries::{AddAfter, AddBefore, BeginMode, ModeAgrees, ModeRun, ModeState, SetMode};
-use crate::{MigrationError, Refusal};
+use crate::waves::two;
+use crate::{ChangeModeRequest, ChangeModeResponse, MigrationError, op};
 
 const CAUSE: &str = "migration.ChangeMode";
+/// A newer call carries this change on: its caller is asked to wait for the answer.
+const OVERTAKEN: Fault = Fault::General(GeneralError::StillRunning {
+    after: core::time::Duration::from_secs(1),
+});
 const DIFFERS: Fault = Fault::Own(MigrationError::ModeChangeDiffers);
 
+/// Whether this attempt still carries the change; a newer call may have taken over.
+async fn still_own(tx: &mut Tx<'_>, run: RowId, attempt: RowId) -> Result<(), Fault> {
+    let now = tx.optional::<ModeState>((run,)).await?;
+    let own = now.is_some_and(|(_, current)| current == attempt);
+    own.then_some(()).ok_or(OVERTAKEN)
+}
+
 impl MigrationModule {
-    /// Changes the mode for a run of use `mode_change`, decided by two persons who did not
-    /// prepare it. A repeat goes on where the last call stopped.
-    ///
-    /// # Errors
-    ///
-    /// `WLT-2612` while money is open or any wallet differs, `WLT-2600` for a run that is no
-    /// change of mode, or an error of the database or a part.
-    pub async fn change_mode(
+    /// Changes the mode for a run of use `mode_change` (MIG-080), decided by two persons who did
+    /// not prepare it. A repeat goes on where the last call stopped.
+    pub(crate) async fn sign_mode(
         &self,
         ctx: &mut Context,
-        run: MigrationRunId,
-        first: StaffId,
-        second: StaffId,
-    ) -> Result<(), Refusal<MigrationError>> {
-        let pair = (first.to_string(), second.to_string());
-        self.changing(ctx, row_of(run), pair).await.map_err(refusal)
+        admitted: &Admitted<op::ChangeMode>,
+        request: ChangeModeRequest,
+    ) -> Result<ChangeModeResponse, Fault> {
+        let once = Once::of(&self.keys, admitted, &request, 0)?;
+        if let Some(first) = self.mode_answer(ctx, &once, None).await? {
+            return Ok(first);
+        }
+        let pair = two(admitted)?;
+        self.home(admitted)?;
+        self.changing(ctx, row_of(request.run_id), pair).await?;
+        let state = Code::parse("in_effect").map_err(|_| DAMAGED)?;
+        let done = self.mode_answer(ctx, &once, Some(ChangeModeResponse { state }));
+        done.await?.ok_or(DAMAGED)
+    }
+
+    /// The answer that this request had before, or this one, which is kept.
+    async fn mode_answer(
+        &self,
+        ctx: &mut Context,
+        once: &Once,
+        fresh: Option<ChangeModeResponse>,
+    ) -> Result<Option<ChangeModeResponse>, Fault> {
+        if fresh.is_some() {
+            self.boundaries.step_boundary(Boundary::new(
+                "migration.mode",
+                "answer",
+                Moment::BeforeChange,
+            ));
+        }
+        ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
+            let (once, fresh) = (once.clone(), fresh.clone());
+            Box::pin(async move {
+                match (once.answer(tx).await?, fresh) {
+                    (Some(first), _) => Ok::<_, Fault>(Some(first)),
+                    (None, Some(fresh)) => once.keep(tx, fresh).await.map(Some),
+                    (None, None) => Ok(None),
+                }
+            })
+        })
+        .await
     }
 
     async fn changing(
@@ -144,7 +187,7 @@ impl MigrationModule {
             Box::pin(async move {
                 locked(tx, run).await?;
                 if tx.run::<SetMode>((run, attempt, state)).await? != 1 {
-                    return Err(Fault::Own(MigrationError::RunState));
+                    return Err(OVERTAKEN);
                 }
                 Ok::<_, Fault>(())
             })
@@ -175,12 +218,13 @@ impl MigrationModule {
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             Box::pin(async move {
                 locked(tx, run).await?;
+                still_own(tx, run, attempt).await?;
                 if tx.optional::<ModeAgrees>((run, attempt)).await? != Some((true,)) {
                     return Err(DIFFERS);
                 }
                 // Another call may have taken over: then this one changes nothing.
                 if tx.run::<SetMode>((run, attempt, "agreed")).await? != 1 {
-                    return Err(Fault::Own(MigrationError::RunState));
+                    return Err(OVERTAKEN);
                 }
                 Ok::<_, Fault>(())
             })
@@ -223,6 +267,8 @@ impl MigrationModule {
             ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
                 let rows = &rows;
                 Box::pin(async move {
+                    locked(tx, run).await?;
+                    still_own(tx, run, attempt).await?;
                     match side {
                         Side::Before => tx.run::<AddBefore>((run, attempt, rows)).await?,
                         Side::After => tx.run::<AddAfter>((run, attempt, rows)).await?,

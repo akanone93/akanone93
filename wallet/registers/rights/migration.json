@@ -99,6 +99,14 @@
         "migration.ConfirmDeletion"
       ],
       "text": "`migration.StartFullExport`, `ConfirmDeletion`"
+    },
+    {
+      "allows": "Change the mode of the wallets",
+      "name": "wallet.migration.mode",
+      "operations": [
+        "migration.ChangeMode"
+      ],
+      "text": "`migration.ChangeMode`"
     }
   ],
   "rights": []

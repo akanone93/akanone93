@@ -235,6 +235,61 @@ async fn the_days_and_shares_of_settlement_come_from_the_newest_release_or_not_a
     );
 }
 
+// Verifies: ARC-105, STL-002, STL-028.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_terms_and_times_of_settlement_come_from_the_newest_release_or_not_at_all() {
+    use settlement::Outside as _;
+    let world = World::new(false).await;
+    // Tuesday, the 4th of May 2027, 05:15 in the test country.
+    let tuesday = world.clearing(std::sync::Arc::new(Fixed("2027-05-03T22:30:00.000Z")));
+    assert!(tuesday.terms("ETB").await.is_none());
+    assert!(!tuesday.scheduled("daily_0200", 35).await);
+    world.follow("", &lists());
+    let terms = tuesday.terms("ETB").await.unwrap();
+    assert_eq!(terms.business_date, "2027-05-04");
+    assert!(terms.money_step > 0, "{terms:?}");
+    let warnings = (
+        terms.new_account_days,
+        terms.average_factor,
+        terms.average_of,
+    );
+    assert_eq!((warnings, terms.instant_per_day), ((30, 3, 10), 1));
+    assert_eq!(terms.refund_share.parts(), 50_000);
+    assert!(terms.arrival < terms.exception_due);
+    // No limit of this country stands behind another currency.
+    assert!(tuesday.terms("USD").await.is_none());
+    let next = tuesday.next_payout("daily_0600").await.unwrap();
+    assert_eq!(next.to_string(), "2027-05-03T23:15:00.000Z");
+    assert!(tuesday.scheduled("monthly_end_0200", 35).await);
+    assert!(!tuesday.scheduled("sometimes", 35).await);
+}
+
+// Verifies: ARC-105, STL-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn reserve_and_debt_of_a_party_are_those_of_the_ledger() {
+    use settlement::{Outside as _, Sides as _};
+    let world = World::new(false).await;
+    let clearing = world.clearing(std::sync::Arc::new(kit_ids::SystemClock));
+    let (shop, other) = (
+        "pty_01jv000000e00800000000000a",
+        "pty_01jv000000e00800000000000b",
+    );
+    let of = async |party, currency| {
+        let found = clearing.balances(party, currency).await.ok()?;
+        Some((found.reserve, found.debt))
+    };
+    assert_eq!(of(shop, "ETB").await, Some((0, 0)));
+    world.book(shop, "1320", "2220", 700).await;
+    assert_eq!(of(shop, "ETB").await, Some((700, 700)));
+    world.book(shop, "1320", "2220", 50).await;
+    assert_eq!(of(shop, "ETB").await, Some((750, 750)));
+    assert_eq!(of(other, "ETB").await, Some((0, 0)));
+    assert_eq!(of(shop, "USD").await, Some((0, 0)));
+    assert_eq!(of(shop, "none").await, None);
+    // Nobody has proven the backing yet, so nobody says how much is free.
+    assert!(clearing.own_money("ETB").await.is_err());
+}
+
 // Verifies: ARC-004, ARC-105.
 async fn limits_are_told_to_the_modules_of_the_list(world: &World) {
     let party = json!({

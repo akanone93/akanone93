@@ -509,6 +509,16 @@ kit_contract::message! {
         /// Export id.
         export_id: kit_contract::UuidText,
     }
+    /// Request of `ChangeMode`.
+    pub struct ChangeModeRequest {
+        /// The run of the use `mode_change`, not prepared by one of the two who sign.
+        run_id: kit_ids::MigrationRunId,
+    }
+    /// Answer of `ChangeMode`.
+    pub struct ChangeModeResponse {
+        /// State of the change: `in_effect`.
+        state: kit_contract::Code,
+    }
     /// Request of `ConfirmDeletion`.
     pub struct ConfirmDeletionRequest {
         /// Export id.

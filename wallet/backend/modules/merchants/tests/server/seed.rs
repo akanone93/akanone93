@@ -8,7 +8,7 @@ use kit_contract::{FilePart, Wire};
 use kit_ids::{
     Instant, MovementId, MovementReference, PartyId, QuoteId, SeededRandom, WalletId, WebBase,
 };
-use merchants::{BatchAsk, Batches, Category, RiskValues, Values};
+use merchants::{BatchAsk, Batches, Category, PaperRule, RiskValues, Values};
 use serde_json::json;
 
 pub(crate) const NOW: i64 = 1_796_116_504_120;
@@ -120,6 +120,8 @@ pub(crate) fn values() -> Values {
         code_seconds: 300,
         link_seconds: 7_776_000,
         presented_max: Some(50_000),
+        receipts: PaperRule::Free,
+        credit_notes: PaperRule::Free,
         refund_seconds: 2_592_000,
         price_list_max: 2,
         new_seconds: 604_800,

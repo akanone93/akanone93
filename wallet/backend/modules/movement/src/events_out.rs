@@ -168,7 +168,8 @@ pub(crate) async fn publish_ended(
 async fn publish_linked(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
     let movement = &stored.movement;
     let id = crate::engine::row(movement.movement_id.to_bytes());
-    let Some((original, relation)) = tx.optional::<crate::queries::LinkedOf>((id,)).await? else {
+    let Some((original, relation, claim)) = tx.optional::<crate::queries::LinkedOf>((id,)).await?
+    else {
         return Ok(());
     };
     let relation = match relation.as_str() {
@@ -190,6 +191,7 @@ async fn publish_linked(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
         amount: movement.amount,
         parent_id: parent_id.map_err(|_| Fault::Damaged("movement"))?,
         relation,
+        claim: claim.map(|claim| kit_money::Money::new(movement.amount.currency(), claim)),
     });
     kit_events::write(tx, movement.movement_id, &event).await?;
     Ok(())

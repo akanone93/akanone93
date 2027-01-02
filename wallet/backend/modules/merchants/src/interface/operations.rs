@@ -647,6 +647,25 @@ pub(super) const CHECK_RECEIPT: Operation = Operation {
     takes_id: true,
 };
 
+/// `merchant.GetPaper`.
+#[rustfmt::skip]
+pub(super) const GET_PAPER: Operation = Operation {
+    name: "GetPaper",
+    full_name: "merchant.GetPaper",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al1,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `merchant.PrepareRefund`.
 #[rustfmt::skip]
 pub(super) const PREPARE_REFUND: Operation = Operation {

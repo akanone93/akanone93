@@ -435,6 +435,7 @@ impl Door for World {
             "StartFullExport" => {
                 asked!(self, call, request, StartFullExport, start_full_export)
             }
+            "ChangeMode" => asked!(self, call, request, ChangeMode, change_mode),
             "ConfirmDeletion" => asked!(self, call, request, ConfirmDeletion, confirm_deletion),
             other => panic!("no operation {other}"),
         }

@@ -304,9 +304,9 @@ sequenceDiagram
 | `SUP-065` | Where `support.provisionalCredit` allows it for the kind and amount, staff **MUST** book it as an `adjustment` with a second person within `support.provisionalTime`; if the dispute is refused or the result pays the customer, then it **MUST** be taken back with `movement.Reverse` after a notice. | I, E | High | WIP |
 | `SUP-091` | Where `liability.creditDays` of the place sets a period and a dispute of the kind `not_me` or an error of the institution is not decided at its end, the module **MUST** have the amount credited at once with a `dispute_credit` movement by rule, up to `liability.creditMax`; for the part above it, staff **MUST** be asked two business days before the end, and the watch **MUST** report a period that has passed. | F, I, E | High | WIP |
 | `SUP-092` | The part of an unauthorised payment that the customer bears **MUST NOT** be above `liability.customerMax` for the time of the report, and **MUST** be nothing for what happened after the report. The decision **MUST** show how it was worked out. | U, P | High | WIP |
-| `SUP-093` | A payment that a person confirmed because of a deception **MUST** be a dispute of the kind `tricked`. It **MUST** be accepted from the report in `trust`, on the help line and at a branch, whatever the pack says about a refund, and **MUST** be answered with its number and the time of the decision within `complaints.ackHours`. | E, I | High | SPEC |
+| `SUP-093` | A payment that a person confirmed because of a deception **MUST** be a dispute of the kind `tricked`. It **MUST** be accepted from the report in `trust`, on the help line and at a branch, whatever the pack says about a refund, and **MUST** be answered with its number and the time of the decision within `complaints.ackHours`. | E, I | High | WIP |
 | `SUP-094` | Where `tricked.refund` of the place is on, the loss **MUST** be refunded unless staff prove a reason of `tricked.refusalReasons`; a report within `tricked.reportDays` is in time. The burden **MUST** lie with the institution. A refusal **MUST** need two staff and **MUST** state the reason, its proof and the way to the authority. | E, S | High | WIP |
-| `SUP-095` | The decision **MUST** fall within `tricked.decideDays` after the report, and the money **MUST** be booked within `tricked.refundHours` after it. Staff **MUST** be alerted at half and at 80% of each period, and the watch **MUST** report one that has passed. | F, I | High | SPEC |
+| `SUP-095` | The decision **MUST** fall within `tricked.decideDays` after the report, and the money **MUST** be booked within `tricked.refundHours` after it. Staff **MUST** be alerted at half and at 80% of each period, and the watch **MUST** report one that has passed. | F, I | High | WIP |
 | `SUP-096` | The refund **MUST** be the loss, at most `tricked.refundMax`, less at most `tricked.excessMax`. All payments of one deception **MUST** count as one case with one excess. The decision **MUST** show how the amount was worked out. | U, P | High | WIP |
 | `SUP-097` | The refund **MUST NOT** wait for another institution. The share of the other one (`tricked.receiverShare`) **MUST** stand as a claim in `settlement` until it is paid. Money that comes back by a recall **MUST** be set against refund and claims, so that no loss is paid twice. | P, F | High | WIP |
 | `SUP-098` | Where the deceived person is a customer of another institution and the money arrived here, the claim of that institution **MUST** be a case with a deadline, **MUST** be decided by two staff, and **MUST NOT** be paid above the share of the pack and the amount received. | I, S | High | WIP |
@@ -367,6 +367,7 @@ sequenceDiagram
 | `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
 | `support.RegisterClaim` | `staff` | Register the claim of another institution for its deceived customer, whose money arrived here | `permission` |
 | `support.DecideClaim` | `staff` | Decide such a claim, within the share of the country pack | `four-eyes+reason` |
+| `support.CloseReceiverClaim` | `staff` | End the claim on a receiver who had spent what a reversal took back: `repaid`, `ordered` or `given_up` | `four-eyes+reason` |
 | `support.PublishNotice` | `staff` | Service state | `permission` |
 | `support.EndNotice` | `staff` | End a notice | `permission+reason` |
 
@@ -440,8 +441,8 @@ sequenceDiagram
 | `wallet.support.view` | Read cases, conversations and measures | `support.ListCases`, `GetComplaint`, `GetDispute`, `ListConversations`, `GetConversation`, `GetMeasures` |
 | `wallet.support.reply` | Claim, answer and hand over conversations; calls | `support.ReplyConversation`, `HandOver`, `VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` |
 | `wallet.support.complaints` | Register, work and answer complaints | `support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause` |
-| `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute`, `RegisterClaim`, `DecideClaim` |
-| `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute`, `DecideClaim` |
+| `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute`, `RegisterClaim`, `DecideClaim`, `CloseReceiverClaim` |
+| `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute`, `DecideClaim`, `CloseReceiverClaim` |
 | `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality`, `ReleaseCallCheck` |
 | `wallet.support.credit` | Sign a provisional credit | `support.BookProvisionalCredit` |
 | `wallet.support.compensate` | Sign a compensation | `support.Compensate` |
@@ -561,6 +562,8 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | A second person is asked above `support.fourEyesAmount` of the disputed amount, not only of the result | The stricter reading of `SUP-067`: one person refuses no large claim | Maintainer |
 | Each side appeals once; an appeal is decided only while nothing is left unanswered by the owner. Where it grants less than was paid, the difference is taken back by a second movement by rule, after the customer was told; the first movement stays | ADR W-0022, `SUP-065`, `SUP-068` | `take_back_result` |
 | A `wrong_receiver` reversal is decided only when the receiver accepted | §15 names consent or order; no operation records an order | An operation that records an order |
+| The report in `trust` opens the case, also on the help line and at a branch, where staff make the report. All payments of a report of a deception are one case; one that does not fit gets a case of its own, and one whose outcome is unknown is asked again | `SUP-093`, `SUP-096`: one deception has one excess and one limit | — |
+| The claim of a reversal (`MOV-043`) is a case of its own, in the queue `disputes`, and no dispute of a customer. Two of the staff end it: with the one completed payment of the receiver that settled it, or given up. The module never takes the money | W-0037, Q-11: nothing is taken later without approval of the receiver or an order from outside | — |
 | One system dispute exists for each movement and kind, and none is added while another of the movement is open; a card dispute then follows the open one | `SUP-061` and repeated events | — |
 | A dispute about cash at an agent stays in collecting until approval, both devices, both reports and the float entry are there; past its longest time staff get what exists, with an item `evidence_incomplete` | `SUP-073`, `SUP-075`: unknown is never complete, and no claim is stuck | Maintainer |
 | A dispute past its longest time gets one new date, the same time from the old one or from now | `SUP-075` names no length | A setting |

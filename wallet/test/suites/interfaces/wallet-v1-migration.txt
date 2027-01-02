@@ -14,6 +14,8 @@ message wallet.v1.MigrationServiceAdvanceWaveRequest
 message wallet.v1.MigrationServiceAdvanceWaveResponse
 message wallet.v1.MigrationServiceApproveRunRequest
 message wallet.v1.MigrationServiceApproveRunResponse
+message wallet.v1.MigrationServiceChangeModeRequest
+message wallet.v1.MigrationServiceChangeModeResponse
 message wallet.v1.MigrationServiceCheckRunRequest
 message wallet.v1.MigrationServiceCheckRunResponse
 message wallet.v1.MigrationServiceConfirmDeletionRequest
@@ -124,6 +126,7 @@ wallet.v1.MigrationRun.use 2 string
 wallet.v1.MigrationService rpc AcceptRun ( MigrationServiceAcceptRunRequest ) returns ( MigrationServiceAcceptRunResponse )
 wallet.v1.MigrationService rpc AdvanceWave ( MigrationServiceAdvanceWaveRequest ) returns ( MigrationServiceAdvanceWaveResponse )
 wallet.v1.MigrationService rpc ApproveRun ( MigrationServiceApproveRunRequest ) returns ( MigrationServiceApproveRunResponse )
+wallet.v1.MigrationService rpc ChangeMode ( MigrationServiceChangeModeRequest ) returns ( MigrationServiceChangeModeResponse )
 wallet.v1.MigrationService rpc CheckRun ( MigrationServiceCheckRunRequest ) returns ( MigrationServiceCheckRunResponse )
 wallet.v1.MigrationService rpc ConfirmDeletion ( MigrationServiceConfirmDeletionRequest ) returns ( MigrationServiceConfirmDeletionResponse )
 wallet.v1.MigrationService rpc DecideMatch ( MigrationServiceDecideMatchRequest ) returns ( MigrationServiceDecideMatchResponse )
@@ -159,6 +162,8 @@ wallet.v1.MigrationServiceAdvanceWaveResponse.wave 1 MigrationWave
 wallet.v1.MigrationServiceApproveRunRequest.report_hash 2 string
 wallet.v1.MigrationServiceApproveRunRequest.run_id 1 string
 wallet.v1.MigrationServiceApproveRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceChangeModeRequest.run_id 1 string
+wallet.v1.MigrationServiceChangeModeResponse.state 1 string
 wallet.v1.MigrationServiceCheckRunRequest.run_id 1 string
 wallet.v1.MigrationServiceCheckRunResponse.run 1 MigrationRun
 wallet.v1.MigrationServiceConfirmDeletionRequest.export_id 1 string

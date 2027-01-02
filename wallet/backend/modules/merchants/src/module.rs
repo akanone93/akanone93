@@ -22,11 +22,11 @@ use crate::{
     CreateLinkRequest, CreateLinkResponse, CreateOnlinePaymentRequest, CreateOnlinePaymentResponse,
     DecideApplicationRequest, DecideApplicationResponse, EndPayoutAccountRequest,
     EndPayoutAccountResponse, GetMerchantRequest, GetMerchantResponse, GetOnlinePaymentRequest,
-    GetOnlinePaymentResponse, GetOwnMerchantRequest, GetOwnMerchantResponse, GetPaymentRequest,
-    GetPaymentResponse, GetPosterRequest, GetPosterResponse, GetPriceListRequest,
-    GetPriceListResponse, GetReportRequest, GetReportResponse, GetSettlementRequest,
-    GetSettlementResponse, ListDisputesRequest, ListDisputesResponse, ListKeysRequest,
-    ListKeysResponse, ListLinksRequest, ListLinksResponse, ListMerchantsRequest,
+    GetOnlinePaymentResponse, GetOwnMerchantRequest, GetOwnMerchantResponse, GetPaperRequest,
+    GetPaperResponse, GetPaymentRequest, GetPaymentResponse, GetPosterRequest, GetPosterResponse,
+    GetPriceListRequest, GetPriceListResponse, GetReportRequest, GetReportResponse,
+    GetSettlementRequest, GetSettlementResponse, ListDisputesRequest, ListDisputesResponse,
+    ListKeysRequest, ListKeysResponse, ListLinksRequest, ListLinksResponse, ListMerchantsRequest,
     ListMerchantsResponse, ListPaymentsRequest, ListPaymentsResponse, ListWebhooksRequest,
     ListWebhooksResponse, MerchantApi, MerchantError, OpenCheckoutRequest, OpenCheckoutResponse,
     OpenShiftRequest, OpenShiftResponse, Outside, PrepareRefundRequest, PrepareRefundResponse,
@@ -138,6 +138,7 @@ operations! {
     built_reads list_payments(op::ListPayments, ListPaymentsRequest) -> ListPaymentsResponse = payments;
     built_reads get_payment(op::GetPayment, GetPaymentRequest) -> GetPaymentResponse = payment;
     built_reads check_receipt(op::CheckReceipt, CheckReceiptRequest) -> CheckReceiptResponse = receipt_check;
+    built_reads get_paper(op::GetPaper, GetPaperRequest) -> GetPaperResponse = own_paper;
     built_acts prepare_refund(op::PrepareRefund, PrepareRefundRequest) -> PrepareRefundResponse = ask_refund;
     built_reads get_settlement(op::GetSettlement, GetSettlementRequest) -> GetSettlementResponse = settlement;
     built_reads get_price_list(op::GetPriceList, GetPriceListRequest) -> GetPriceListResponse = prices;

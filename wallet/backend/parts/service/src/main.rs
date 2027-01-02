@@ -17,6 +17,7 @@ mod business;
 mod cards;
 mod feeds;
 mod gateway;
+mod investments;
 mod joined;
 mod journeys;
 mod lending;

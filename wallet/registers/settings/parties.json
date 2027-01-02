@@ -59,14 +59,14 @@
       ]
     },
     {
-      "bounds": "2–5 times",
+      "bounds": "60–100 000",
       "change": "Four-eyes",
-      "default": "3 times the highest minute of the last 28 d",
+      "default": "60 per minute",
       "keys": [
         "party.contactRate"
       ],
       "setBy": [
-        "Installation"
+        "Institution"
       ]
     },
     {
@@ -75,6 +75,17 @@
       "default": "60 per minute for each 100,000 customers",
       "keys": [
         "party.protectedRate"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100 000 000",
+      "change": "Four-eyes",
+      "default": "100 000",
+      "keys": [
+        "party.customersSigned"
       ],
       "setBy": [
         "Institution"

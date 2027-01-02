@@ -38,6 +38,7 @@ fn ask(movement_type: &'static str) -> QuoteAsk {
         amount: money(10_000),
         tip: None,
         shop: None,
+        counter: None,
     }
 }
 

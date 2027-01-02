@@ -13,7 +13,7 @@ use crate::stage::{Stage, money, read};
 #[tokio::test(flavor = "multi_thread")]
 async fn the_receiver_sends_money_back_once() {
     let stage = Stage::new().await;
-    let paid = stage.paid(2500).await;
+    let paid = Box::pin(stage.paid(2500)).await;
     // The way back costs a fee like any payment.
     stage.beta.fund(&stage.world, 1_000).await;
     let left = stage.alpha.available(&stage.world).await;
@@ -50,7 +50,7 @@ async fn the_receiver_sends_money_back_once() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_recall_that_the_receiver_accepts_brings_the_money_back() {
     let stage = Stage::new().await;
-    let paid = stage.paid(2500).await;
+    let paid = Box::pin(stage.paid(2500)).await;
     stage.beta.fund(&stage.world, 1_000).await;
     let left = stage.alpha.available(&stage.world).await;
     let mut ctx = stage.own.context("transfers", "stf_1");

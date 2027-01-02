@@ -240,6 +240,8 @@ kit_contract::message! {
         parent_id: kit_ids::MovementId,
         /// How it belongs to it.
         relation: super::MovementRelation,
+        /// What is claimed of a receiver who no longer has it; nothing of it is booked.
+        claim: Option<kit_money::Money>,
     }
 }
 

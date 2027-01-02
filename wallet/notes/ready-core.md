@@ -436,17 +436,31 @@ The ledger compares a hold with the clock of its server. `movement` tests place 
 
 ## Answers of W-0037 that are not built yet (2027-01-01)
 
-Built: A-01, A-09, A-11 to A-16, Q-13, Q-16. Open, with the part that has to change:
+Built: A-01, A-02 (the right stands at `merchant.EndPayoutAccount`, whose pass alone opens the operation), A-09, A-11 to
+A-16, Q-01, Q-02, Q-11, Q-13, Q-16, Q-18, Q-20, and Q-22 in the program of `parties`. Open, with the part that has to change:
 
 | Answer | What is missing | Part |
 |---|---|---|
-| A-02 | `settlement.EndPayoutAccount` asks the right `shop.owner` | `settlement` |
 | A-04 | Text packs are checked with ES256 | `messages`, `configuration` |
 | A-06 | The segment of a borrower, tested over the network | `service` |
 | A-07 | One content for everybody who signs a release; the same for `risk_rules` | `configuration`, `risk` |
 | A-17 | The file for the insurer asks name and identity number, for this purpose alone | `books`, `people` |
 | D-10 | An agent serves from the float | `agents`, `payments`, `transfers` |
-| Q-01 to Q-04 | The mode of a migration, the rate of personal questions, the part of a request about own data, a recall that staff hold | `migration`, kit, `consent`, `support` |
+| Q-03, Q-04 | The part of a request about own data, a recall that staff hold | `consent`, `support` |
 | Q-05 to Q-09 | Joint accounts at a core, lifting a stop, cookie keys of the portals, vectors of RFC 9180 | `accounts`, `identity`, `portal`; letters |
-| Q-10 to Q-12 | Exact names, claims without booking, suppliers in the report | `transfers`, `support`, `reporting` |
-| Q-18 to Q-22 | New keys of the country pack, signed reference movements, trust's stops, a rate for protected keys | `configuration`, `pricing-limits`, `trust`, `keys` |
+| Q-10, Q-12 | Exact names, suppliers in the report (the read models of `reporting` hold codes only, so the texts need a place of their own) | `wallets`, `reporting` |
+| Q-19, Q-21 | Signed reference movements, trust's stops | `pricing-limits`, `risk`, `identity` |
+
+## Reports of deception, papers of shops, what a receiver owes (2027-01-02)
+
+- A report of a deception in `trust` now opens a case in `support`: one over all payments of the report; a payment that does not
+  fit gets a case of its own, and one whose outcome is unknown is asked again (`SUP-093`, `TRS-053`).
+- `MER-100` is built in `merchants` (migration 0521): a receipt or credit note begins with the money, is registered once, and is
+  held back as the pack says. The payer reads it with `merchant.GetPaper`. **Open:** the connector for `tax_documents`; until it
+  exists, a shop in a place with such a rule shows no receipt code. `business` waits for the same connector (`BUS-086`).
+- `TRF-083`: the engine has no movement that sends received money back to another institution (`returns_ref`). Without it a recall
+  of a network can be held and refused, but not fulfilled. To be asked of `W-ENGINE`.
+- `RSK-111` is built in `risk` (migration 0522): a block of an account that names an institution goes to the register of reported
+  accounts after the second signature, and comes back from it when two persons end the block. **Open:** the connector of the type
+  `registry` with `fraud_entries`; until then staff are alerted when the time of the country is over.
+- Next migration of this range: 0523.

@@ -37,6 +37,7 @@ mod own;
 mod ports;
 mod queries;
 mod received_claim;
+mod receiver_claim;
 mod records;
 mod seal;
 mod search;
@@ -152,6 +153,11 @@ pub const MIGRATIONS: &[Migration] = &[
         460,
         "0460_support_tricked",
         include_str!("../../../migrations/0460_support_tricked.sql"),
+    ),
+    Migration::new(
+        520,
+        "0520_receiver_claims",
+        include_str!("../../../migrations/0520_receiver_claims.sql"),
     ),
 ];
 
