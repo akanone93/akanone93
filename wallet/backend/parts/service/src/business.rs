@@ -451,7 +451,8 @@ mod tests {
         let short = of("30 s");
         assert_eq!(short.signature_skew.as_secs(), 30);
         short.check().unwrap();
-        assert!(of("5 min").check().is_err());
+        let key = "business.softwareClockSkew";
+        assert_eq!(of("5 min").check(), Err(key));
     }
 
     // Verifies: CFG-116 (U).

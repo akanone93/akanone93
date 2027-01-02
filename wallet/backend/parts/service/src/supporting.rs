@@ -197,6 +197,11 @@ impl support::DisputePorts for Settled {
 /// How many cases or disputes one question for the ended ones brings.
 const RETAINED: u32 = 100;
 
+/// The years for which the country pack keeps complaints (`SUP-086`).
+pub(crate) fn complaint_years(chosen: &Chosen) -> Option<u32> {
+    chosen.law_number("retention.complaints")
+}
+
 /// The end of the period that `retention.complaints` of the country pack names, in years and
 /// counted long, so that nothing goes early. Without a period there is none.
 fn ended_before(now: Instant, years: Option<u32>) -> Option<Instant> {
@@ -745,6 +750,18 @@ mod tests {
             units.unwrap()
         };
         assert_eq!((credit("§15", 0), credit("twice 50", 0)), (0, 50));
+    }
+
+    // Verifies: SUP-086.
+    #[test]
+    fn the_years_of_complaints_come_from_the_country_pack_alone() {
+        let years =
+            |law: &[(&str, serde_json::Value)]| super::complaint_years(&chosen(REGISTER, &[], law));
+        assert_eq!(years(&[]), None);
+        assert_eq!(
+            years(&[("retention.complaints", serde_json::json!(7))]),
+            Some(7)
+        );
     }
 
     // Verifies: SUP-086.

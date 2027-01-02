@@ -382,7 +382,7 @@ pub(crate) async fn support(
     let module = Arc::new(module);
     // The period of the country pack; without one nothing is deleted (`SUP-086`).
     let kept = around.live_released(register, |_, chosen, _| {
-        Ok(chosen.law_number("retention.complaints"))
+        Ok(crate::supporting::complaint_years(chosen))
     })?;
     let alerts = around.alerts;
     common.delivers::<support::SupportEvent>(&database, &alerts)?;

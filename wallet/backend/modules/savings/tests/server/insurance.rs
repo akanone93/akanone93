@@ -260,3 +260,46 @@ async fn the_role_of_the_module_writes_no_insurance_row_itself() {
         assert!(refused.contains("permission denied"), "{refused}");
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_claim_for_a_day_without_cover_or_on_a_decided_claim_is_refused() {
+    let world = World::new().await;
+    let policy = bought(&world).await;
+    let file = |date: &str| {
+        json!({"policyId": policy, "eventDate": date,
+            "answersRef": "nte_01m8qedc00e008000000000001", "photoRefs": []})
+    };
+    let stored = "SELECT coalesce(string_agg(c::text, ';' ORDER BY c.id), '') \
+                  FROM savings.claim AS c";
+    // Verifies: SAV-065, VER-005.
+    for (key, date) in [(3, "2020-01-01"), (4, "2035-01-01")] {
+        let before = told(&world, "claimChanged");
+        let refused = world.me("FileClaim", key, file(date)).await;
+        assert_eq!(refused.unwrap_err(), "WLT-2022", "{date}");
+        assert_eq!(world.db.ask(stored), "", "{date}");
+        assert_eq!(told(&world, "claimChanged"), before, "{date}");
+        assert_eq!(world.module.outside().state().insurer.files, 0, "{date}");
+    }
+
+    let answer = world.me("FileClaim", 5, file("2026-12-01")).await.unwrap();
+    let claim = answer["claim"]["id"].as_str().unwrap().to_owned();
+    let mut context = world.context();
+    world
+        .module
+        .outside()
+        .state()
+        .insurer
+        .decide(&claim, ClaimReport::Accepted, Some(700));
+    let money = paid(InsurerReference::Claim(claim.clone()), "p1", 700);
+    world
+        .module
+        .insurer_paid(&mut context, money)
+        .await
+        .unwrap();
+    let before = (world.db.ask(stored), told(&world, "claimChanged"));
+    let more = json!({"claimId": claim, "answersRef": "nte_01m8qedc00e008000000000001",
+        "photoRefs": []});
+    let refused = world.me("AnswerClaim", 6, more).await;
+    assert_eq!(refused.unwrap_err(), "WLT-2022");
+    assert_eq!((world.db.ask(stored), told(&world, "claimChanged")), before);
+}
