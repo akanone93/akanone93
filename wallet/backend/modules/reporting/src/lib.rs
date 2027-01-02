@@ -110,6 +110,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0465_report_cash_and_charges",
         include_str!("../../../migrations/0465_report_cash_and_charges.sql"),
     ),
+    Migration::new(
+        543,
+        "0543_reporting_parts",
+        include_str!("../../../migrations/0543_reporting_parts.sql"),
+    ),
 ];
 
 kit_db::module!(

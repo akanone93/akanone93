@@ -181,22 +181,40 @@ impl Files {
         }
     }
 
+    /// A new reference. A caller writes it down before [`Files::put_as`], so that a file whose
+    /// storing it did not see through can still be deleted.
+    #[must_use]
+    pub fn reference(&self) -> Reference {
+        Reference::fresh(self.random.as_ref())
+    }
+
+    /// Stores a file under a reference of [`Files::reference`].
+    ///
+    /// # Errors
+    /// The store does not answer, or holds a file under this reference.
+    pub async fn put_as(
+        &self,
+        area: Area,
+        reference: &Reference,
+        bound: &[u8],
+        content: &[u8],
+    ) -> Result<(), Fault> {
+        let written = self.write(area, reference, bound, content).await;
+        if written.is_err() {
+            let _gone = self.delete(area, reference).await;
+        }
+        written
+    }
+
     /// Seals the content and stores it. `bound` is what the module names as its owner.
     ///
     /// # Errors
     /// `Unavailable`.
     pub async fn put(&self, area: Area, bound: &[u8], content: &[u8]) -> Result<Reference, Fault> {
-        let reference = Reference::fresh(self.random.as_ref());
-        let written = self.write(area, &reference, bound, content).await;
-        if written.is_err() {
-            // The answer may be lost and the file stored: nobody would know of it, and nothing
-            // would ever delete it. The reference is fresh, so no other file is meant.
-            let _gone = self.delete(area, &reference).await;
-        }
+        let reference = self.reference();
+        let written = self.put_as(area, &reference, bound, content).await;
         written.map(|()| reference)
     }
-
-    /// Writes only where nothing is.
     async fn write(
         &self,
         area: Area,

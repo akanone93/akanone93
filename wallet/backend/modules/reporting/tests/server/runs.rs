@@ -474,3 +474,54 @@ async fn a_report_covers_one_period_and_copies_no_person_it_does_not_show() {
         0
     );
 }
+
+// Verifies: RPT-025. A file that stops between its parts leaves rows that name what is in the
+// store; it is deleted there first, and only a store that confirmed takes the row away. Under
+// another run a reference gives nothing, and a changed part is not handed out.
+#[tokio::test]
+async fn a_part_that_no_run_keeps_is_deleted_and_a_changed_part_is_not_given() {
+    let world = World::new().await;
+    balances(&world, &[("a", "cash", 1)]).await;
+    // The process ends after the row and before the store confirms; the run is then stopped.
+    let left = ask(&world, "trial_balance", &BASE).await.unwrap();
+    *world.fakes.puts_left.lock().unwrap() = Some(0);
+    let mut context = world.context();
+    let _failed = world.module.run_due(&mut context).await;
+    *world.fakes.puts_left.lock().unwrap() = None;
+    let cancel = CancelReportRequest { report_id: left.id };
+    let own = world.staff::<op::CancelReport>(MAKER, &BASE);
+    let _stopped = change!(world, cancel_report, own, cancel);
+
+    let run = ask(&world, "trial_balance", &BASE).await.unwrap();
+    world.work().await;
+    let (key, sealed) = {
+        let files = world.fakes.files.lock().unwrap();
+        let (key, sealed) = files.iter().next().unwrap();
+        (key.clone(), sealed.clone())
+    };
+    let other = reporting::Files::get(&*world.fakes, "another", &key.0);
+    assert!(other.await.is_err());
+    let mut changed = sealed.clone();
+    changed.push(0);
+    world
+        .fakes
+        .files
+        .lock()
+        .unwrap()
+        .insert(key.clone(), changed);
+    assert!(fetch(&world, MAKER, &BASE, run.id, 0).await.is_err());
+    world.fakes.files.lock().unwrap().insert(key, sealed);
+    assert!(fetch(&world, MAKER, &BASE, run.id, 0).await.is_ok());
+
+    world.set_clock(NOW + 2 * 3_600_000);
+    let rows = "SELECT count(*) FROM report.part WHERE NOT removed";
+    let count = || world.db.psql("postgres", &[rows]).unwrap();
+    let before = count();
+    *world.fakes.store_away.lock().unwrap() = true;
+    assert!(world.module.expire(&mut context).await.is_err());
+    assert_eq!(count(), before);
+    *world.fakes.store_away.lock().unwrap() = false;
+    assert_eq!(world.module.expire(&mut context).await.unwrap(), 0);
+    assert_eq!(world.module.expire(&mut context).await.unwrap(), 0);
+    assert_eq!(count().trim(), "1");
+}

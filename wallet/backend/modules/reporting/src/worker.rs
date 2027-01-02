@@ -11,6 +11,7 @@ use aws_lc_rs::digest;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_ids::ReportId;
 
+use crate::Unavailable;
 use crate::model::{code, date, uuid_of};
 use crate::queries::{self as q, Group};
 use crate::render;
@@ -251,17 +252,43 @@ impl ReportModule {
         Ok(())
     }
 
-    async fn put_part(&self, file: &mut File, length: usize) -> Result<(), Fault> {
+    /// The row first, then the store: a part that the run does not keep is found by its row.
+    async fn put_part(
+        &self,
+        context: &mut Context,
+        claimed: &Claimed,
+        file: &mut File,
+        length: usize,
+    ) -> Result<(), Fault> {
         let rest = file.buffer.split_off(length.min(file.buffer.len()));
         let plain = std::mem::replace(&mut file.buffer, rest);
         let sealed = self
             .outside
             .key
             .seal(&place(&file.name, file.parts), &plain)?;
-        self.outside
-            .files
-            .put(&file.name, file.parts, sealed)
+        let reference = self.outside.files.reference().ok_or(Unavailable)?;
+        let sum = digest::digest(&digest::SHA256, &sealed).as_ref().to_vec();
+        let position = i32::try_from(file.parts).map_err(|_| Fault::Damaged("parts"))?;
+        let row = (
+            claimed.id,
+            claimed.attempt,
+            position,
+            reference.clone(),
+            sum,
+        );
+        let now = self.now();
+        context
+            .transaction_boxed::<_, Fault, _>(Cause::operation("report.StorePart"), |tx| {
+                let (id, attempt, position, reference, sum) = row.clone();
+                Box::pin(async move {
+                    let params = (id, attempt, position, &*reference, &sum, now);
+                    tx.run::<q::AddPart>(params).await?;
+                    Ok(())
+                })
+            })
             .await?;
+        let run = uuid_of(claimed.id);
+        self.outside.files.put(&run, &reference, sealed).await?;
         file.parts = file.parts.checked_add(1).ok_or(Fault::Damaged("parts"))?;
         Ok(())
     }
@@ -287,7 +314,7 @@ impl ReportModule {
                 file.push(&render::line(spec, row)?);
                 after = row.0;
                 while file.buffer.len() >= PART {
-                    self.put_part(&mut file, PART).await?;
+                    self.put_part(context, claimed, &mut file, PART).await?;
                 }
             }
             if rows.len() < 1000 {
@@ -307,7 +334,7 @@ impl ReportModule {
         }
         file.push(&render::foot(spec));
         if file.parts == 0 || !file.buffer.is_empty() {
-            self.put_part(&mut file, PART).await?;
+            self.put_part(context, claimed, &mut file, PART).await?;
         }
         Ok((file, after))
     }
@@ -342,9 +369,7 @@ impl ReportModule {
             .await?;
         if !done {
             // Cancelled, or taken by another task: what was made is thrown away.
-            for part in 0..file.parts {
-                self.outside.files.remove(&file.name, part).await?;
-            }
+            self.remove_parts_of(context, &file.name).await?;
             return Ok(ReportState::Cancelled);
         }
         Ok(ReportState::Ready)

@@ -4,6 +4,8 @@
 //! The module `reporting`. No books, cases, staff, files or receivers are there yet: every
 //! port says that it is not available, and nothing is delivered.
 
+use crate::files::Stored;
+use standing::Residency;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -84,15 +86,50 @@ impl Staff for Absent {
     }
 }
 
-impl Files for Absent {
-    fn put<'a>(&'a self, _: &'a str, _: u32, _: Vec<u8>) -> Answer<'a, ()> {
+/// The parts of the files of runs, in the object store.
+struct Kept {
+    stored: Option<Arc<Stored>>,
+    /// The residency table of the release in force, and its day.
+    rules: Arc<Live<(House, Residency)>>,
+    alerts: kit_program::alerts::Alerts,
+}
+
+impl Files for Kept {
+    fn reference(&self) -> Option<String> {
+        self.stored.as_ref().map(|stored| stored.reference())
+    }
+
+    fn put<'a>(&'a self, run: &'a str, reference: &'a str, bytes: Vec<u8>) -> Answer<'a, ()> {
+        Box::pin(async move {
+            let stored = self.stored.as_ref().ok_or(Unavailable)?;
+            let rules = self.rules.now();
+            let (house, table) = &*rules;
+            let today = house.now(SystemClock.now()).0;
+            let raise = |alert| self.alerts.raise(alert);
+            let kept = stored.keep_as((reference, run), table, today, &bytes, raise);
+            kept.await.ok_or(Unavailable)
+        })
+    }
+
+    fn get<'a>(&'a self, run: &'a str, reference: &'a str) -> Answer<'a, Vec<u8>> {
+        Box::pin(async move {
+            let stored = self.stored.as_ref().ok_or(Unavailable)?;
+            let raise = |alert| self.alerts.raise(alert);
+            let found = stored.fetch_of(reference, run, raise).await;
+            found.ok_or(Unavailable)
+        })
+    }
+
+    // A download reads in the transaction of its request, where the store is not called.
+    fn hand_out<'a>(&'a self, _: &'a str, _: &'a str) -> Answer<'a, Vec<u8>> {
         no()
     }
-    fn get<'a>(&'a self, _: &'a str, _: u32) -> Answer<'a, Vec<u8>> {
-        no()
-    }
-    fn remove<'a>(&'a self, _: &'a str, _: u32) -> Answer<'a, ()> {
-        no()
+
+    fn remove<'a>(&'a self, reference: &'a str) -> Answer<'a, ()> {
+        Box::pin(async move {
+            let stored = self.stored.as_ref().ok_or(Unavailable)?;
+            stored.remove(reference).await.ok_or(Unavailable)
+        })
     }
 }
 
@@ -230,6 +267,14 @@ pub(crate) async fn serve(
         Ok(House::of(&around.own, release)?)
     })?;
     let house = Arc::new(house);
+    let rules = around.live_released(register, |around, _, release| {
+        Ok((House::of(&around.own, release)?, Residency::of(release)?))
+    })?;
+    let files = Arc::new(Kept {
+        stored: around.stored.clone(),
+        rules: Arc::new(rules),
+        alerts: around.alerts.clone(),
+    });
     let module = Arc::new(ReportModule::new(Outside {
         clock: Arc::new(SystemClock),
         random: random.clone(),
@@ -237,7 +282,7 @@ pub(crate) async fn serve(
         books: absent.clone(),
         cases: absent.clone(),
         staff: absent.clone(),
-        files: absent.clone(),
+        files,
         delivery: absent.clone(),
         general_ledger: absent.clone(),
         warehouse: absent.clone(),
