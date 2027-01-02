@@ -16,6 +16,23 @@ use crate::sample::{
     EFFECTS, OtherModule, SampleEvent, cell, clock, deliver_all, set, subject, write_events,
 };
 
+// Verifies: ARC-072. A measurement with a generous bound, from the commit to the effect in the
+// receiving module. The app stream is not built, and the load test is open.
+#[tokio::test]
+async fn each_of_twenty_events_reaches_a_module_within_a_second() {
+    let database = migrated().await;
+    let kept = database.open("part_one");
+    let (clock, other) = (clock(), OtherModule::default());
+    for number in 1..=20 {
+        write_events(&mut context(&kept), subject(number), &[Moved(1)])
+            .await
+            .unwrap();
+        let delivery = deliver_all(&kept, &clock, "other", &other);
+        let results = tokio::time::timeout(Duration::from_secs(1), delivery).await;
+        assert_eq!(results.unwrap(), [Delivery::Done(1)]);
+    }
+}
+
 // Verifies: ARC-021.
 #[tokio::test]
 async fn events_of_a_subject_arrive_in_order_and_once() {
