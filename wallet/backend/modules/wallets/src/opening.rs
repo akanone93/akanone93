@@ -330,18 +330,28 @@ impl Wallets {
     }
 
     /// Closes pending wallets whose time has passed, at most `most` (`WAL-004`).
+    /// A wallet of `skip` is passed by. Where a stop order holds one, the round is refused with
+    /// `WLT-0018`, and `skip` names it for the next round.
     ///
     /// # Errors
     /// Those of the database and the ledger.
-    pub async fn sweep_pending(&self, tx: &mut Tx<'_>, most: u16) -> Result<usize, Fault> {
+    pub async fn sweep_pending(
+        &self,
+        tx: &mut Tx<'_>,
+        most: u16,
+        skip: &mut Vec<RowId>,
+    ) -> Result<usize, Fault> {
         self.not_reduced(tx).await?;
         let age = i64::from(self.settings.pending_max_seconds);
-        let swept = tx.all::<SweepPending>((age, i32::from(most))).await?;
+        let swept = tx
+            .all::<SweepPending>((age, i32::from(most), skip.as_slice()))
+            .await?;
+        let round: Vec<_> = swept.iter().map(|row| row.0).collect();
+        self.round_not_stopped(tx, &round, skip).await?;
         for (wallet, account, owner) in &swept {
             let wallet = WalletId::from_bytes(*wallet.as_bytes());
             let wallet = wallet.map_err(|_| Fault::Damaged("id"))?;
             let account = account.ok_or(Fault::Damaged("account"))?;
-            self.wallet_not_stopped(tx, wallet).await?;
             let party = PartyId::parse(owner).ok();
             self.close_account_of(tx, wallet, party, account, "pending_expired")
                 .await?;
