@@ -147,7 +147,7 @@ Pairs that lead to harm H1 to H3, and the limit that is left. They differ in zon
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BRC-001` | For each row of §3 to §9 that names a program, a breach test **MUST** put an intruder with the identity, rights, secrets and memory of the part into a complete test cell, try everything that the row excludes, and measure the worst case. | S, E | High | SPEC |
+| `BRC-001` | For each row of §3 to §9 that names a program, a breach test **MUST** put an intruder with the identity, rights, secrets and memory of the part into a complete test cell, try everything that the row excludes, and measure the worst case. | S, E | High | WIP |
 | `BRC-002` | The build **MUST** fail when a part, module, staff role, key, external system or movement type exists that no row of this file covers. | U | High | WIP |
 | `BRC-003` | The measured worst case **MUST NOT** exceed the one written here. If it does, then the release stops until the design or, by a decision record, the row has changed. | S, R | High | SPEC |
 | `BRC-004` | The breach test for each part **MUST** also measure when the watch noticed the first abnormal act and when the stop acted, and compare them with [recovery](recovery.md) §1. | S, L | High | SPEC |
