@@ -187,3 +187,34 @@ async fn closing_lists_what_is_open_and_ends_every_card() {
         "removed"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn evidence_that_is_not_accepted_changes_no_dispute() {
+    let world = World::seeded().await;
+    paid(&world).await;
+    let stored = "SELECT count(*) || '/' || coalesce(string_agg(d::text, ';'), '') \
+                  FROM cards.dispute AS d";
+    let documents = |count: usize| (0..count).map(|n| format!("file-{n}")).collect::<Vec<_>>();
+    // Verifies: CRD-070, VER-005.
+    let mut many = raise();
+    many["evidenceRefs"] = json!(documents(11));
+    let refused = world.me("RaiseDispute", many).await;
+    assert_eq!(refused.unwrap_err(), "WLT-1915");
+    assert!(world.ask(stored).starts_with("0/"));
+    assert_eq!(world.events("disputeChanged"), "0");
+
+    let raised = world.me("RaiseDispute", raise()).await.unwrap();
+    let id = raised["disputeId"].as_str().unwrap().to_owned();
+    let before = (world.ask(stored), world.events("disputeChanged"));
+    for (case, refs) in [
+        ("no file", Vec::new()),
+        ("too many files", documents(11)),
+        ("a file that the processor refuses", vec!["bad".to_owned()]),
+    ] {
+        let add = json!({ "disputeId": id, "evidenceRefs": refs });
+        let refused = world.me("AddDisputeEvidence", add).await;
+        assert_eq!(refused.unwrap_err(), "WLT-1915", "{case}");
+        let after = (world.ask(stored), world.events("disputeChanged"));
+        assert_eq!(after, before, "{case}");
+    }
+}
