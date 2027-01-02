@@ -132,6 +132,15 @@ impl ConsentApi for ConsentModule {
         self.allowed(ctx, &request).await.map_err(refusal)
     }
 
+    async fn check_hold(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::CheckHold>,
+        request: CheckHoldRequest,
+    ) -> Result<CheckHoldResponse, Refusal<ConsentError>> {
+        self.under_hold(ctx, &request).await.map_err(refusal)
+    }
+
     async fn list(
         &self,
         ctx: &mut Context,

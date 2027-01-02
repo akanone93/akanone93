@@ -256,6 +256,17 @@ async fn a_closed_account_is_deleted_in_two_stages_and_certified() {
     assert!(found.request.certificate_id.is_some());
 }
 
+async fn held(world: &World) -> bool {
+    let admitted = world.as_::<op::CheckHold>(Caller::System);
+    let request = request::<op::CheckHold>(json!({"partyId": PERSON}));
+    let mut context = world.context();
+    let answer = world
+        .module
+        .check_hold(&mut context, &admitted, request)
+        .await;
+    answer.unwrap().held
+}
+
 #[tokio::test]
 async fn staff_delete_only_with_two_persons_and_never_under_a_hold() {
     let (world, _) = prepared().await;
@@ -282,7 +293,10 @@ async fn staff_delete_only_with_two_persons_and_never_under_a_hold() {
         run.clone()
     );
     assert!(code(&refused).contains("WLT-0012"), "{}", code(&refused));
+    // Verifies: SUP-086, CNS-063.
+    assert!(!held(&world).await);
     let hold = place(&world, PERSON, &["logs"]).await;
+    assert!(held(&world).await);
     let two = world.staff(&[Approval::FourEyes, Approval::Reason]);
     let refused = call!(
         world,
@@ -295,6 +309,11 @@ async fn staff_delete_only_with_two_persons_and_never_under_a_hold() {
     let lifting = world.staff::<op::LiftHold>(&[Approval::FourEyes, Approval::Reason]);
     let value = json!({"holdId": hold, "reason": "ended"});
     call!(world, lift_hold, op::LiftHold, lifting, value).unwrap();
+    assert!(!held(&world).await);
+    for kind in ["consent.holdPlaced.v1", "consent.holdLifted.v1"] {
+        let query = format!("SELECT count(*) FROM consent.kit_outbox WHERE kind = '{kind}'");
+        assert_eq!(world.db.ask(&query), "1", "{kind}");
+    }
     let two = world.staff(&[Approval::FourEyes, Approval::Reason]);
     let ran = call!(
         world,

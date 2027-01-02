@@ -9,9 +9,10 @@ use core::time::Duration;
 use std::sync::Arc;
 
 use kit_contract::shared::queue::QueueItem;
-use kit_contract::{Code, Language};
+use kit_contract::{Code, Language, Refusal};
+use kit_db::Context;
 use kit_ids::{
-    CalendarDate, Clock as _, MovementId, PartyId, ServiceNoticeId, StaffId, SystemClock,
+    CalendarDate, Clock as _, Instant, MovementId, PartyId, ServiceNoticeId, StaffId, SystemClock,
 };
 use kit_money::Money;
 use kit_program::alerts::Alerts;
@@ -191,7 +192,59 @@ impl support::DisputePorts for Settled {
     }
 }
 
+/// How many cases or disputes one question for the ended ones brings.
+const RETAINED: u32 = 100;
+
+/// The end of the period that `retention.complaints` of the country pack names, in years and
+/// counted long, so that nothing goes early. Without a period there is none.
+fn ended_before(now: Instant, years: Option<u32>) -> Option<Instant> {
+    let days = i64::from(years?).checked_mul(366)?;
+    let millis = days.checked_mul(86_400_000)?;
+    Instant::from_unix_millis(now.unix_millis().checked_sub(millis)?).ok()
+}
+
+/// Deletes what closed long enough ago (`SUP-086`); a case or dispute under a hold, open or
+/// with open money stays, as the module says.
+pub(crate) async fn retain<P: support::Ports>(
+    module: &support::SupportModule<P>,
+    ctx: &mut Context,
+    now: Instant,
+    years: Option<u32>,
+) -> Result<(), Refusal<support::SupportError>> {
+    let Some(before) = ended_before(now, years) else {
+        return Ok(());
+    };
+    let mut after = None;
+    loop {
+        let due = module.retention_due(ctx, before, after, RETAINED).await?;
+        for case in &due {
+            module.delete_complaint(ctx, case.id).await?;
+        }
+        after = due.last().map(|case| case.id);
+        if u32::try_from(due.len()).is_ok_and(|brought| brought < RETAINED) {
+            break;
+        }
+    }
+    let mut after = None;
+    loop {
+        let due = module
+            .expired_disputes(ctx, before, after, RETAINED)
+            .await?;
+        for (dispute, ..) in &due {
+            module.delete_dispute(ctx, *dispute).await?;
+        }
+        after = due.last().map(|(dispute, ..)| *dispute);
+        if u32::try_from(due.len()).is_ok_and(|brought| brought < RETAINED) {
+            return Ok(());
+        }
+    }
+}
+
 impl support::Ports for Settled {
+    async fn under_hold(&self, party: PartyId) -> Option<bool> {
+        self.net.under_hold(&party.to_string()).await.ok()
+    }
+
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
         ready(Some(self.settings.clone()))
     }
@@ -690,5 +743,15 @@ mod tests {
             units.unwrap()
         };
         assert_eq!((credit("§15", 0), credit("twice 50", 0)), (0, 50));
+    }
+
+    // Verifies: SUP-086.
+    #[test]
+    fn without_a_period_nothing_ends_and_with_one_it_is_counted_long() {
+        let now = super::Instant::parse("2027-01-02T00:00:00.000Z").unwrap();
+        assert_eq!(super::ended_before(now, None), None);
+        assert_eq!(super::ended_before(now, Some(u32::MAX)), None);
+        let two = super::Instant::parse("2024-12-31T00:00:00.000Z").unwrap();
+        assert_eq!(super::ended_before(now, Some(2)), Some(two));
     }
 }

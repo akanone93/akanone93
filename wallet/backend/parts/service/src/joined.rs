@@ -380,30 +380,43 @@ pub(crate) async fn support(
         ))
     })?;
     let module = Arc::new(module);
+    // The period of the country pack; without one nothing is deleted (`SUP-086`).
+    let kept = around.live_released(register, |_, chosen, _| {
+        Ok(chosen.law_number("retention.complaints"))
+    })?;
     let alerts = around.alerts;
     common.delivers::<support::SupportEvent>(&database, &alerts)?;
     let jobs = common.jobs(Module::Support, &database, &alerts, &random);
     let inbox = crate::news::to_support(module.clone());
     common.receives(Module::Support, &database, inbox);
-    let work = kit_program::jobs!(jobs, module;
+    let held = Arc::new((module.clone(), kept));
+    let work = kit_program::jobs!(jobs, held;
         sweep => |ctx| {
-            let module = module.now();
+            let module = held.0.now();
             staying(move || async move { done(Box::pin(module.sweep(&mut ctx)).await) }).await
         };
         dispute_sweep => |ctx| {
-            let module = module.now();
+            let module = held.0.now();
             staying(move || async move { done(module.dispute_sweep(&mut ctx).await) }).await
         };
+        retention => |ctx| {
+            let (module, years) = (held.0.now(), *held.1.now());
+            let now = SystemClock.now();
+            staying(move || async move {
+                done(Box::pin(crate::supporting::retain(&module, &mut ctx, now, years)).await)
+            })
+            .await
+        };
         deliver_next => |ctx| {
-            let module = module.now();
+            let module = held.0.now();
             staying(move || async move { more(module.deliver_next(&mut ctx).await) }).await
         };
         scan_next => |ctx| {
-            let module = module.now();
+            let module = held.0.now();
             staying(move || async move { more(module.scan_next(&mut ctx).await) }).await
         };
         assist_next => |ctx| {
-            let module = module.now();
+            let module = held.0.now();
             staying(move || async move {
                 let was = module.assist_next(&mut ctx).await;
                 more(was.map(|was| was != support::Assisted::Idle))

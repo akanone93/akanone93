@@ -4,6 +4,7 @@
 //! Contacts of a phone, outside accounts and private texts.
 
 use kit_contract::{Admitted, Caller, Module, Value};
+use kit_ids::{Clock, PartyId};
 use parties::{PartyApi, Settings, op};
 
 use crate::reading::{json, read, with_phone};
@@ -100,6 +101,29 @@ async fn contacts_are_matched_with_consent_and_within_the_limits() {
     assert_eq!(world.sql("SELECT count(*) FROM party.match_count"), "3");
     consent(&world, false).await;
     assert!(matched(&world, &numbers(&[31])).await.is_err());
+}
+
+// Verifies: CFG-113, PTY-051.
+#[tokio::test(flavor = "multi_thread")]
+async fn only_a_known_adult_is_findable_without_a_choice_of_their_own() {
+    for (on, grown) in [(true, "true"), (false, "false")] {
+        let settings = Settings {
+            findable_default: on,
+            ..Settings::default()
+        };
+        let world = World::with(settings, None, 10_000).await;
+        let found = |party: &str| {
+            let id = PartyId::parse(party).unwrap();
+            let id = uuid::of(id.to_bytes());
+            world.sql(&format!(
+                "SELECT findable FROM party.party WHERE id = '{id}'"
+            ))
+        };
+        let adult = world.person("Abebe", "Bekele", "1990-04-02").await.unwrap();
+        let today = world.clock.now().to_string();
+        let child = world.person("Lula", "Bekele", &today[..10]).await.unwrap();
+        assert_eq!((&*found(&adult), &*found(&child)), (grown, "false"));
+    }
 }
 
 // Verifies: PTY-100, PTY-101, PTY-102, PTY-103, PTY-104. Example: PTY-101/a, PTY-102/a.

@@ -88,6 +88,20 @@ kit_contract::message! {
         /// Deletion certificate.
         certificate_id: kit_contract::UuidText,
     }
+    /// `consent.holdPlaced`: a legal hold on a person was placed.
+    pub struct ConsentHoldPlaced {
+        /// Person.
+        party_id: kit_ids::PartyId,
+        /// The hold.
+        hold_id: kit_contract::UuidText,
+    }
+    /// `consent.holdLifted`: the last legal hold on a person was lifted.
+    pub struct ConsentHoldLifted {
+        /// Person.
+        party_id: kit_ids::PartyId,
+        /// The hold.
+        hold_id: kit_contract::UuidText,
+    }
     /// `consent.termsPublished`: a version of terms started.
     pub struct ConsentTermsPublished {
         /// The text.
@@ -120,6 +134,10 @@ kit_contract::events! {
         ErasureStarted(ConsentErasureStarted) = "consent.erasureStarted.v1";
         /// `consent.dataErased`.
         DataErased(ConsentDataErased) = "consent.dataErased.v1";
+        /// `consent.holdPlaced`.
+        HoldPlaced(ConsentHoldPlaced) = "consent.holdPlaced.v1";
+        /// `consent.holdLifted`.
+        HoldLifted(ConsentHoldLifted) = "consent.holdLifted.v1";
         /// `consent.termsPublished`.
         TermsPublished(ConsentTermsPublished) = "consent.termsPublished.v1";
     }

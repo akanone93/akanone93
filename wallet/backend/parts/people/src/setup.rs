@@ -28,7 +28,7 @@ use crate::absent::Absent;
 use crate::ages::{Ages, Knowing};
 use crate::chosen::{Known, PARTIES, SIGN_IN, openings, persons};
 use crate::keys::masters;
-use crate::news::ToParties;
+use crate::news::{ToConsent, ToParties};
 
 /// The settings of this program alone: where `consent` serves.
 const OWN: [&str; 2] = ["consent.listen", "consent.health"];
@@ -240,6 +240,8 @@ async fn consent(
         round,
     });
     common.delivers::<consent::ConsentEvent>(&database, &alerts)?;
+    let inbox = Arc::new(ToConsent(module.clone()));
+    common.receives(Module::Consent, &database, inbox);
     let swept = Arc::new((module.clone(), absent.clone(), ages.clone()));
     let jobs = common.jobs(Module::Consent, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, swept;

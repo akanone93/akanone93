@@ -34,7 +34,6 @@ connectors	process_files
 connectors	restored
 connectors	send_files
 connectors	stop
-consent	end_receiver
 consent	erase
 identity	add_token_key
 identity	check_sealed_pin
@@ -91,7 +90,6 @@ onboarding	record_result
 operations	adjustment_report
 operations	run
 parties	maintain
-parties	note_legal_hold
 payments	announce_debit
 payments	debit_given_back
 pricing-limits	add_reference_rate
@@ -157,15 +155,11 @@ support	ask_satisfaction
 support	assigned
 support	card_dispute_changed
 support	card_dispute_raised
-support	delete_complaint
-support	delete_dispute
-support	expired_disputes
 support	help_report
 support	money_returned
 support	monthly_report
 support	open_cases
 support	open_disputes
-support	retention_due
 support	ticket_updated
 transfers	claim_offers
 transfers	may_claim

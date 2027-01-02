@@ -166,6 +166,15 @@ service ConsentService {
       effect: EFFECT_WRITES
     };
   }
+  // Whether a legal hold covers a person.
+  rpc CheckHold(ConsentServiceCheckHoldRequest) returns (ConsentServiceCheckHoldResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Lifts a legal hold, as one of two.
   rpc LiftHold(ConsentServiceLiftHoldRequest) returns (ConsentServiceLiftHoldResponse) {
     option (declaration) = {
@@ -767,6 +776,18 @@ message ConsentServiceCheckResponse {
   bool allowed = 1;
   // The record that allows it, to be kept as proof. Type: cns_.
   optional string record_id = 2;
+}
+
+// Request of CheckHold.
+message ConsentServiceCheckHoldRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of CheckHold.
+message ConsentServiceCheckHoldResponse {
+  // Whether a hold covers the person, or may cover them.
+  bool held = 1;
 }
 
 // Request of List.

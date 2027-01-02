@@ -234,11 +234,11 @@ fn law(chosen: &Chosen) -> Result<(Vec<String>, Vec<String>, u16), ConfigFault> 
     Ok((chosen.law_words("levels.used"), registers, least))
 }
 
-/// The lowest age of a registration: that of the country, and that of majority where the
-/// country allows no product for a minor.
+/// The lowest age of a registration: that of the country, and that of majority unless the
+/// country says that a minor may have a product.
 fn adults(chosen: &Chosen, least: u16, majority: u32) -> Result<u16, ConfigFault> {
     const KEY: &str = "ages.minorProductsAllowed";
-    if chosen.law_flag(KEY) != Some(false) {
+    if chosen.law_flag(KEY) == Some(true) {
         return Ok(least);
     }
     let majority = u16::try_from(majority);

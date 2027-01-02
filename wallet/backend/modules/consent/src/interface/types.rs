@@ -468,6 +468,16 @@ kit_contract::message! {
         /// The record that allows it, to be kept as proof.
         record_id: Option<kit_ids::ConsentId>,
     }
+    /// Request of `CheckHold`.
+    pub struct CheckHoldRequest {
+        /// The person.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `CheckHold`.
+    pub struct CheckHoldResponse {
+        /// Whether a hold covers the person, or may cover them.
+        held: bool,
+    }
     /// Request of List.
     pub struct ListRequest {
         /// The person.

@@ -24,6 +24,7 @@ kit_contract::fake! {
         writes SubmitPart fn submit_part(SubmitPartRequest) -> SubmitPartResponse;
         writes ConfirmClosed fn confirm_closed(ConfirmClosedRequest) -> ConfirmClosedResponse;
         writes PlaceHold fn place_hold(PlaceHoldRequest) -> PlaceHoldResponse;
+        reads CheckHold fn check_hold(CheckHoldRequest) -> CheckHoldResponse;
         writes LiftHold fn lift_hold(LiftHoldRequest) -> LiftHoldResponse;
         reads GetRetentionReport fn get_retention_report(GetRetentionReportRequest) -> GetRetentionReportResponse;
         reads GetRegister fn get_register(GetRegisterRequest) -> GetRegisterResponse;
