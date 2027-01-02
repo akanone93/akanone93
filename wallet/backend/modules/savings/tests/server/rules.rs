@@ -386,3 +386,35 @@ async fn closing_a_goal_ends_its_rules_and_the_database_keeps_the_bounds() {
     let shown = world.me("GetGoal", 4, by_id).await.unwrap();
     assert_eq!(shown.get("rules"), None);
 }
+
+// Verifies: TRS-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_of_five_days_counts_no_failure_and_makes_no_day_up() {
+    let world = World::new().await;
+    let (goal, _) = world.goal(1, json!({})).await;
+    world
+        .approved("PutRule", 2, plan(&goal, 50, 500))
+        .await
+        .unwrap();
+    let before = balance(&world);
+    world.module.outside().state().stopped = true;
+    for day in 1..=5 {
+        today(&world, day);
+        run(&world).await;
+    }
+    assert_eq!(balance(&world), before);
+    let stopped = "rule_run WHERE state = 'failed' AND reason = 'stopped'";
+    assert_eq!(count(&world, stopped), "5");
+    assert_eq!(
+        count(&world, "rule WHERE state = 'active' AND failures = 0"),
+        "1"
+    );
+    let told = "kit_outbox WHERE kind LIKE 'savings.ruleSkipped%'";
+    assert_eq!(count(&world, told), "5");
+
+    world.module.outside().state().stopped = false;
+    today(&world, 6);
+    run(&world).await;
+    run(&world).await;
+    assert_eq!(balance(&world), before - 50);
+}

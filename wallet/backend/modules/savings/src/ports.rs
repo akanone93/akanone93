@@ -118,6 +118,8 @@ pub enum Moved {
     Done(MovementId),
     /// Refused, failed, cancelled or expired: no money has moved.
     Refused,
+    /// Refused because of a stop order: no money has moved (`TRS-020`).
+    Stopped,
 }
 
 /// A standing approval handed to `movement.PutMandate`.

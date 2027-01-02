@@ -150,7 +150,7 @@ impl<O: Outside> SavingsModule<O> {
         };
         let movement = match moved {
             Moved::Done(movement) => Some(rid!(movement)),
-            Moved::Refused => None,
+            Moved::Refused | Moved::Stopped => None,
         };
         let amount = Money::new(currency, line.amount);
         self.boundaries

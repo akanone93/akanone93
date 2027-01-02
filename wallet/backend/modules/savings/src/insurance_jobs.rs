@@ -284,7 +284,7 @@ impl<O: Outside> SavingsModule<O> {
         if booked.is_none() {
             self.policy_step("reserve", Moment::BeforeSending);
         }
-        if booked == Some(Moved::Refused)
+        if matches!(booked, Some(Moved::Refused | Moved::Stopped))
             || (booked.is_none() && !self.outside.reserve(&transfer).await?)
         {
             self.close_premium(ctx, p, due, None).await?;
@@ -310,7 +310,7 @@ impl<O: Outside> SavingsModule<O> {
             self.policy_step("book", Moment::BeforeSending);
             let moved = self.outside.submit(&transfer).await?;
             self.policy_step("book", Moment::BeforeStoring);
-            if moved == Moved::Refused {
+            if matches!(moved, Moved::Refused | Moved::Stopped) {
                 return Ok(self.outside.tell_staff(id).await?);
             }
         }

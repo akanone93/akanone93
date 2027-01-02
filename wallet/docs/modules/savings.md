@@ -452,7 +452,7 @@ stateDiagram-v2
 | Event | When | Content |
 |---|---|---|
 | `savings.goalCreated`, `savings.goalReached` | Goal made, target reached | Goal ID, amount, party IDs |
-| `savings.ruleSkipped`, `savings.rulePaused` | Run skipped, rule paused | Rule ID, reason, party IDs |
+| `savings.ruleSkipped`, `savings.rulePaused` | Run skipped, rule paused | Rule ID, reason; `stopped` where a stop order held the run back, which counts as no failure (`TRS-020`), party IDs |
 | `savings.exitRequested` | Emergency way out asked | Goal ID, time, party IDs |
 | `savings.interestPosted` | Interest posted | Subject ID, gross, tax, net, party IDs |
 | `savings.rateChanged` | A rate change is announced | Product code, date, rate |
