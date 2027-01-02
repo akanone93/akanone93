@@ -421,13 +421,15 @@ A payment above the amount from which the person decides uses no right of the pr
 | `payment.tokenMissing` | No token after the alert age | Purchase ID, biller ID, movement ID, party ID |
 | `payment.billDue` | A reminder is due | Saved biller ID, amount, due date, party ID |
 | `payment.autoPayUpcoming` | A payment is announced | Run ID, saved biller ID, amount, pay date, party ID |
-| `payment.autoPayFailed` | A run did not pay | Run ID, saved biller ID, reason code; `stopped` where a stop order held the run back, which counts as no failure (`TRS-020`), party ID |
+| `payment.autoPayFailed` | A run did not pay | Run ID, saved biller ID, reason code, party ID |
 | `payment.billerFlagged` | A biller became disturbed by measurement | Biller ID, measure, value |
 | `payment.billMismatchReported` | A customer reported a wrong bill | Look-up ID, biller ID |
 | `payment.debitAnnounced`, `payment.debitExecuted`, `payment.debitRefused` | A debit was announced, executed or refused | Debit ID, party ID, payee name, amount, day, mandate ID where there is one, reason |
 | `payment.programAsked` | A program asks for a payment on which the person decides | Payment ID, mandate ID, party ID, merchant ID, amount, end of the time to decide |
 | `payment.programPaid` | A program has paid | Payment ID, mandate ID, party ID, merchant ID, amount |
 | `payment.programRefused` | A payment of a program was refused | Payment ID, mandate ID, party ID, merchant ID, amount, reason |
+
+The reason `stopped` of `payment.autoPayFailed` says that a stop order held the run back; such a run counts as no failure and pauses nothing (`TRS-020`).
 
 ## 8. Errors
 

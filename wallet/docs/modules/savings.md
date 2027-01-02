@@ -452,7 +452,7 @@ stateDiagram-v2
 | Event | When | Content |
 |---|---|---|
 | `savings.goalCreated`, `savings.goalReached` | Goal made, target reached | Goal ID, amount, party IDs |
-| `savings.ruleSkipped`, `savings.rulePaused` | Run skipped, rule paused | Rule ID, reason; `stopped` where a stop order held the run back, which counts as no failure (`TRS-020`), party IDs |
+| `savings.ruleSkipped`, `savings.rulePaused` | Run skipped, rule paused | Rule ID, reason, party IDs |
 | `savings.exitRequested` | Emergency way out asked | Goal ID, time, party IDs |
 | `savings.interestPosted` | Interest posted | Subject ID, gross, tax, net, party IDs |
 | `savings.rateChanged` | A rate change is announced | Product code, date, rate |
@@ -465,6 +465,8 @@ stateDiagram-v2
 | `savings.policyBought`, `savings.policyChanged` | Policy life | Policy ID, state, party IDs |
 | `savings.premiumFailed` | Premium not paid | Policy ID, amount, last date, party IDs |
 | `savings.claimChanged` | Claim state | Claim ID, state, party IDs |
+
+The reason `stopped` of `savings.ruleSkipped` says that a stop order held the run back; such a run counts as no failure and pauses nothing (`TRS-020`).
 
 ## 8. Errors
 
