@@ -30,6 +30,8 @@ pub(crate) enum Answers {
     Lost,
     /// The quote is never answered.
     Silent,
+    /// A stop order refuses the sending.
+    Stopped,
 }
 
 #[derive(Default)]
@@ -163,6 +165,9 @@ impl Mandates for Around {
             .mandates
             .get(&ask.mandate_id)
             .is_none_or(|m| m.1 != MandateStanding::Active);
+        if runs.answers == Answers::Stopped {
+            return Err(Halted::from(kit_errors::GeneralError::StoppedForSafety));
+        }
         if ended || runs.answers == Answers::Refuses {
             return Ok(Standing::Refused);
         }

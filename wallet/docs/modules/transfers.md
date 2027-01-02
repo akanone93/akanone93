@@ -444,7 +444,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.requestReceived` | A request reached a payer | Request ID, payer ID, origin, amount |
 | `transfer.requestAnswered` | Paid, declined, expired or cancelled | Request ID, answer, movement ID, party ID of who asked, absent for a request from the network |
 | `transfer.scheduleCreated` | A schedule started | Schedule ID, party ID, next date |
-| `transfer.scheduleFailed` | A run failed | Schedule ID, due date, amount, reason code, party ID |
+| `transfer.scheduleFailed` | A run failed | Schedule ID, due date, amount, reason code; `stopped` where a stop order held the run back, which counts as no failure (`TRS-020`), party ID |
 | `transfer.schedulePaused` | The module paused a schedule | Schedule ID, reason code, party ID |
 | `transfer.claimWaiting` | A transfer waits for a claim | Movement ID, receiver reference, amount, deadline |
 | `transfer.recallChanged` | A recall changed state | Recall ID, movement ID, state, party ID of who asked |

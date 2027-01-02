@@ -567,3 +567,30 @@ async fn a_mandate_with_other_terms_than_the_schedule_starts_nothing() {
     run(&world).await;
     assert_eq!((world.count("schedule_run"), submits(&world)), (0, 0));
 }
+
+// Verifies: TRS-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_of_five_days_counts_no_failure_and_makes_no_day_up() {
+    let world = world().await;
+    made(&world, 1, daily()).await;
+    answers(&world, Answers::Stopped);
+    for day in 1..=5 {
+        at(&world, &format!("2026-12-0{day}"), 400);
+        run(&world).await;
+    }
+    assert_eq!(state_of(&world), "active -");
+    assert_eq!(world.db.ask("SELECT failures FROM transfer.schedule"), "0");
+    assert_eq!(told(&world, "transfer.scheduleFailed"), 5);
+    assert_eq!(movements(&world), 0);
+
+    answers(&world, Answers::Completes);
+    at(&world, "2026-12-06", 400);
+    run(&world).await;
+    run(&world).await;
+    assert_eq!((submits(&world), movements(&world)), (6, 1));
+    let skipped: Vec<String> = (1..=5)
+        .map(|day| format!("2026-12-0{day} failed stopped"))
+        .collect();
+    let all = format!("{}, 2026-12-06 done -", skipped.join(", "));
+    assert_eq!(runs(&world), all);
+}
