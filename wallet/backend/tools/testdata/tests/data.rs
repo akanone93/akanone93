@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use testdata::{DUTIES, Profile, Rng, Run, SCRIPTS, paper, person_name, phone, write};
+use testdata::{DUTIES, Profile, Rng, Run, SCRIPTS, markers, paper, person_name, phone, write};
 
 fn data(seed: u64) -> String {
     let mut out = Vec::new();
@@ -31,12 +31,12 @@ fn version_seed_and_profile_give_fixed_bytes() {
     assert_ne!(first, data(8));
     assert_eq!(
         digest(&first),
-        444_516_777_038_025_785,
+        7_755_777_699_749_811_749,
         "the bytes changed: raise VERSION"
     );
     assert_eq!(
         first.lines().count(),
-        1 + 200 + 5 + 5 + 2 + 1 + DUTIES.len() + 9_000
+        1 + 200 + 5 + 5 + 2 + 1 + DUTIES.len() + 1 + 9_000
     );
 }
 
@@ -123,4 +123,23 @@ fn a_paper_is_that_of_its_person_and_says_specimen() {
     let drawn = paper(7, 3);
     assert!(drawn.contains(identity.split('"').next().unwrap()));
     assert!(drawn.contains("SPECIMEN"));
+}
+
+// Verifies: RUN-02.
+#[test]
+fn the_marker_values_are_planted_in_one_made_customer() {
+    let all = data(7);
+    let line = all
+        .lines()
+        .find(|line| line.contains("\"kind\":\"probe\""))
+        .unwrap();
+    for marker in markers(7) {
+        assert_eq!(
+            line.contains(&marker.value),
+            !marker.secret,
+            "{}",
+            marker.kind
+        );
+    }
+    assert!(line.contains("\"phone\":\"+9995"));
 }
