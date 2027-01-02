@@ -355,10 +355,8 @@ fn own_times(chosen: &Chosen, rules: &mut [KindRule]) -> Result<(), ConfigFault>
 }
 
 fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFault> {
-    let units = i64::from(chosen.count("support.fourEyesAmount")?);
-    let whole = 10_i64.checked_pow(u32::from(house.currency.decimals()));
-    let four_eyes = whole.and_then(|whole| units.checked_mul(whole));
-    let four_eyes = four_eyes.map(|units| Money::new(house.currency, units));
+    let units = chosen.count("support.fourEyesAmount")?;
+    let four_eyes = whole_money(house, units);
     let mut rules = Vec::new();
     for (kind, window, longest, business_days, other, provisional) in KINDS {
         rules.push(KindRule {
@@ -367,10 +365,11 @@ fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFau
             longest_days: *longest,
             business_days: *business_days,
             other_side: other.map(|hours| Duration::from_secs(hours.saturating_mul(HOUR))),
-            provisional_max: four_eyes.filter(|_| *provisional),
+            provisional_max: provisional_max(chosen, house, kind, *provisional, units)?,
         });
     }
     own_times(chosen, &mut rules)?;
+    failed_payments(chosen, &mut rules);
     let law = |key| chosen.law_number(key);
     if let Some(days) = law("tricked.decideDays") {
         rules.push(KindRule {
@@ -385,7 +384,7 @@ fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFau
     Ok(DisputeSettings {
         rules,
         four_eyes_amount: four_eyes,
-        execution_days: chosen.count_at("support.executionTime", 0)?,
+        execution_days: execution_days(chosen)?,
         provisional_days: chosen.count("support.provisionalTime")?,
         appeal_window: chosen.span("support.appealWindow")?,
         credit_days: law("liability.creditDays"),
@@ -396,6 +395,50 @@ fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFau
         customer_max: customer_max(chosen, house),
         tricked: tricked(chosen, house)?,
     })
+}
+
+/// An amount of whole units of the currency.
+fn whole_money(house: &House, units: u32) -> Option<Money> {
+    let whole = 10_i64.checked_pow(u32::from(house.currency.decimals()))?;
+    let minor = i64::from(units).checked_mul(whole)?;
+    Some(Money::new(house.currency, minor))
+}
+
+/// The most that is credited before the decision (`support.provisionalCredit`, by kind, in whole
+/// units). Where the institution names no amount for a kind, the delivered rule of §15 counts: on
+/// up to `support.fourEyesAmount`, or off. Nothing named as 0 is off.
+fn provisional_max(
+    chosen: &Chosen,
+    house: &House,
+    kind: &str,
+    delivered: bool,
+    four_eyes: u32,
+) -> Result<Option<Money>, ConfigFault> {
+    let usual = if delivered { four_eyes } else { 0 };
+    let units = chosen.count_named("support.provisionalCredit", kind, usual)?;
+    Ok(whole_money(house, units).filter(|_| units > 0))
+}
+
+/// The days until a decided result is carried out, never more than the law gives for a refund
+/// (`complaints.refundDays`).
+fn execution_days(chosen: &Chosen) -> Result<u32, ConfigFault> {
+    let own = chosen.count_at("support.executionTime", 0)?;
+    let law = chosen.law_number("complaints.refundDays");
+    Ok(law.map_or(own, |most| own.min(most)))
+}
+
+/// A payment that failed and was charged is reversed within `complaints.reversalHours` of the law,
+/// counted in whole days, at least one.
+fn failed_payments(chosen: &Chosen, rules: &mut [KindRule]) {
+    let Some(hours) = chosen.law_number("complaints.reversalHours") else {
+        return;
+    };
+    let most = hours.div_ceil(24).max(1);
+    for rule in rules {
+        if rule.kind.as_str() == "failed_but_charged" {
+            rule.longest_days = rule.longest_days.min(most);
+        }
+    }
 }
 
 /// What the place gives back to a deceived customer (`tricked.*`).
@@ -610,5 +653,36 @@ mod tests {
         let wrong = [("support.otherSideTime", "twice soon")];
         let wrong = chosen(REGISTER, &wrong, &[]);
         assert!(own_times(&wrong, &mut usual.clone()).is_err());
+    }
+
+    // Verifies: SUP-065, CFG-113.
+    #[test]
+    fn the_law_shortens_a_refund_and_a_reversal_and_the_institution_sets_the_credit() {
+        let days = |own: &str, law: &[(&str, serde_json::Value)]| {
+            let own = [("support.executionTime", own)];
+            execution_days(&chosen(REGISTER, &own, law)).unwrap()
+        };
+        let refund = [("complaints.refundDays", serde_json::json!(1))];
+        assert_eq!((days("2 bd", &[]), days("2 bd", &refund)), (2, 1));
+        let longest = |hours: u32| {
+            let law = [("complaints.reversalHours", serde_json::json!(hours))];
+            let mut rules = [KindRule {
+                kind: code("failed_but_charged").unwrap(),
+                window_days: 90,
+                longest_days: 3,
+                business_days: true,
+                other_side: None,
+                provisional_max: None,
+            }];
+            failed_payments(&chosen(REGISTER, &[], &law), &mut rules);
+            rules.first().map(|rule| rule.longest_days)
+        };
+        assert_eq!((longest(24), longest(240)), (Some(1), Some(3)));
+        let credit = |own: &str, delivered| {
+            let own = [("support.provisionalCredit", own)];
+            let units = chosen(REGISTER, &own, &[]).count_named(own[0].0, "twice", delivered);
+            units.unwrap()
+        };
+        assert_eq!((credit("§15", 0), credit("twice 50", 0)), (0, 50));
     }
 }

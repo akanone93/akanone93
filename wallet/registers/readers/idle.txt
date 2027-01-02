@@ -28,8 +28,6 @@ calendar.businessHoursCutoff
 calendar.system
 card.limitDefaults
 complaints.ackHours
-complaints.refundDays
-complaints.reversalHours
 config.allowedFonts
 config.calendar
 config.calendarWarning
@@ -107,7 +105,6 @@ ledger.retention
 ledger.rollupInterval
 lending.cancellationDays
 lending.decisionRules
-lending.penaltyCap
 lending.products
 lending.staffLimits
 licences.types
@@ -115,7 +112,6 @@ loans.contactHours
 loans.keyFactsRequired
 loans.licence
 loans.rateChangeNoticeDays
-loans.reviewDays
 merchant.categories
 merchant.riskThresholds
 message.channels
@@ -187,7 +183,6 @@ settlement.tolerance
 sim.coolingHours
 sim.phoneChangeMaxLifetime
 sim.swapCheckRequired
-support.provisionalCredit
 texts.required
 transfers.partyDataMissing
 trust.outdatedAfter
