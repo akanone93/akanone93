@@ -58,7 +58,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [merchants](modules/merchants.md) | `MER` | `merchant` | 2100–2149 | movement, wallets, parties, onboarding, risk, settlement, connectors, messages | Merchants, shops, tills, QR, links, refunds |
 | [business](modules/business.md) | `BUS` | `business` | 2150–2199 | movement, wallets, parties, identity, transfers, payments, guard, messages, onboarding | Company users, approval rules, bulk payments, invoices |
 | [marketplace](modules/marketplace.md) | `MKT` | `market` | 2200–2249 | movement, wallets, ledger, merchants, consent, parties, messages | Partners, mini apps, offers, points |
-| [support](modules/support.md) | `SUP` | `support` | 2300–2349 | movement, accounts, parties, messages, risk, connectors | Help, chat, complaints, disputes |
+| [support](modules/support.md) | `SUP` | `support` | 2300–2349 | movement, accounts, parties, messages, risk, connectors, consent | Help, chat, complaints, disputes |
 | [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages; for upcoming items also transfers, payments, cards, lending, savings | Categories, budgets, forecasts, credit score view |
 | [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, transfers, support, parties, messages, watch | Security centre, warnings, fraud report, emergency stop |
 | [reach](modules/reach.md) | `RCH` | `reach` | 2450–2499 | parties | Languages, accessibility, light mode, USSD, Islamic finance |

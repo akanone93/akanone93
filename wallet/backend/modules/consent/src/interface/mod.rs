@@ -45,6 +45,8 @@ kit_contract::interface! {
         writes ConfirmClosed(operations::CONFIRM_CLOSED) fn confirm_closed(ConfirmClosedRequest) -> ConfirmClosedResponse;
         /// Places a legal hold.
         writes PlaceHold(operations::PLACE_HOLD) fn place_hold(PlaceHoldRequest) -> PlaceHoldResponse;
+        /// Whether a legal hold covers a person.
+        reads CheckHold(operations::CHECK_HOLD) fn check_hold(CheckHoldRequest) -> CheckHoldResponse;
         /// Lifts a legal hold, as one of two.
         writes LiftHold(operations::LIFT_HOLD) fn lift_hold(LiftHoldRequest) -> LiftHoldResponse;
         /// Retention runs with their counts, in pages.

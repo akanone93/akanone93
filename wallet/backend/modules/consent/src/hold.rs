@@ -3,20 +3,24 @@
 
 //! Legal holds (CNS-063, CNS-064).
 
-use kit_contract::{Admitted, Approval, Caller, Declared, Evidence, Wire};
+use kit_contract::{Admitted, Approval, Caller, Declared, Evidence, UuidText, Wire};
 use kit_db::{Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ConsentId, PartyId};
 
+use crate::deletion::CASES;
 use crate::fault::{Fault, read};
 use crate::give::word;
 use crate::module::ConsentModule;
 use crate::once::row_of;
 use crate::privacy::uuid;
-use crate::queries::{Hold, LiftHoldRow, ListHoldRows, LockHold, Past, PlaceHoldRow};
+use crate::queries::{
+    Covered, HeldCases, Hold, LiftHoldRow, ListHoldRows, LockHold, Past, PlaceHoldRow,
+};
 use crate::reads::{page, token};
 use crate::{
-    CATEGORIES, ConsentError, ConsentHold, LiftHoldRequest, LiftHoldResponse, ListHoldsRequest,
+    CATEGORIES, CheckHoldRequest, CheckHoldResponse, ConsentError, ConsentEvent, ConsentHold,
+    ConsentHoldLifted, ConsentHoldPlaced, LiftHoldRequest, LiftHoldResponse, ListHoldsRequest,
     ListHoldsResponse, PlaceHoldRequest, PlaceHoldResponse, op,
 };
 
@@ -113,6 +117,14 @@ impl ConsentModule {
             &*review,
         );
         tx.run::<PlaceHoldRow>(params).await?;
+        // `parties` refuses the erasure of a held person; a hold on a case has no person here.
+        if let Ok(party) = subject.parse::<PartyId>() {
+            let event = ConsentEvent::HoldPlaced(ConsentHoldPlaced {
+                party_id: party,
+                hold_id: UuidText::parse(&id).map_err(|_| Fault::Damaged("row"))?,
+            });
+            kit_events::write(tx, party, &event).await?;
+        }
         let answer = PlaceHoldResponse {
             hold: self.stored_hold(tx, &id).await?.0,
         };
@@ -136,7 +148,7 @@ impl ConsentModule {
         let id = request.hold_id.as_str();
         let row = row_of(id).ok_or(Fault::invalid("holdId"))?;
         tx.lock::<LockHold>(&[row]).await?;
-        let (_, state) = self.stored_hold(tx, id).await?;
+        let (hold, state) = self.stored_hold(tx, id).await?;
         if state != "active" {
             return Err(ConsentError::IllegalStateChange.into());
         }
@@ -144,11 +156,46 @@ impl ConsentModule {
             .secrets
             .seal(&format!("lift:{id}"), &text(&request.reason)?)?;
         tx.run::<LiftHoldRow>((id, &by, &second, &sealed)).await?;
+        if let Ok(party) = text(&hold.subject_ref)?.parse::<PartyId>() {
+            // Another hold on the person keeps them held; no answer tells nothing.
+            if tx.optional::<Covered>((&party.to_string(),)).await? == Some((false,)) {
+                let event = ConsentEvent::HoldLifted(ConsentHoldLifted {
+                    party_id: party,
+                    hold_id: UuidText::parse(id).map_err(|_| Fault::Damaged("row"))?,
+                });
+                kit_events::write(tx, party, &event).await?;
+            }
+        }
         let answer = LiftHoldResponse {
             hold: self.stored_hold(tx, id).await?.0,
         };
         self.keep_answer(tx, &once, &answer).await?;
         Ok(answer)
+    }
+
+    /// Whether a hold covers the person (`CNS-063`), for `support` before it deletes. A hold
+    /// on a case covers whom the case concerns; while that is not known, everybody.
+    pub(crate) async fn under_hold(
+        &self,
+        ctx: &mut Context,
+        request: &CheckHoldRequest,
+    ) -> Result<CheckHoldResponse, Fault> {
+        let party = request.party_id;
+        let (covered, cases) = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let covered = rx.optional::<Covered>((&party.to_string(),)).await?;
+                    let cases = rx.all::<HeldCases>(()).await?;
+                    Ok::<_, Fault>((covered, cases))
+                })
+            })
+            .await?;
+        let cases: Vec<String> = cases.into_iter().map(|(case,)| case).collect();
+        let free = covered == Some((false,))
+            && (cases.is_empty()
+                || (cases.len() <= CASES
+                    && self.ports.cases_concern(party, &cases) == Some(false)));
+        Ok(CheckHoldResponse { held: !free })
     }
 
     pub(crate) async fn holds(

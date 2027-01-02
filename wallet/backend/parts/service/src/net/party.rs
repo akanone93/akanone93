@@ -13,7 +13,7 @@ use kit_program::ask::{NotDone, person};
 use serde_json::json;
 
 use super::{
-    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, CHECK_STAFF, COMPARE_NAME, END_RELATION,
+    ADD_RELATION, CHECK_CONSENT, CHECK_HOLD, CHECK_RIGHT, CHECK_STAFF, COMPARE_NAME, END_RELATION,
     FIND_BY_VALUE, GET_ACCOUNT, GET_CARE, GET_MASKED, GET_NOTE, GET_PARTY, GET_RATING,
     LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed, step, text, unread,
 };
@@ -119,6 +119,12 @@ impl Net {
         let answer = self.read(GET_CARE, body).await?;
         let fields = answer.as_object().ok_or_else(unread)?;
         Ok(fields.get("care").is_some_and(|care| !care.is_null()))
+    }
+
+    /// Whether a legal hold covers the person, or may cover them.
+    pub(crate) async fn under_hold(&self, party: &str) -> Result<bool, NotDone> {
+        let answer = self.read(CHECK_HOLD, json!({"partyId": party})).await?;
+        held_of(&answer).ok_or_else(unread)
     }
 
     /// The registered fields of a party for a purpose.
@@ -535,6 +541,15 @@ impl Net {
     }
 }
 
+/// `false` is left out of an answer; anything that is no answer is unreadable.
+fn held_of(answer: &Value) -> Option<bool> {
+    let fields = answer.as_object()?;
+    match fields.get("held") {
+        None => Some(false),
+        Some(held) => held.as_bool(),
+    }
+}
+
 kit_contract::module_errors! {
     /// What `consent` has answered with a no, as its register names it.
     pub enum Terms(Consent) {
@@ -553,3 +568,19 @@ pub(crate) enum Alike {
 
 /// The most pages that one question reads.
 pub(super) const PAGES: u8 = 10;
+
+#[cfg(test)]
+mod hold_tests {
+    use serde_json::json;
+
+    use super::held_of;
+
+    // Verifies: SUP-086, CNS-063.
+    #[test]
+    fn only_a_readable_answer_says_that_nobody_holds_a_person() {
+        assert_eq!(held_of(&json!({"held": true})), Some(true));
+        assert_eq!(held_of(&json!({})), Some(false));
+        assert_eq!(held_of(&json!({"held": "no"})), None);
+        assert_eq!(held_of(&json!(null)), None);
+    }
+}

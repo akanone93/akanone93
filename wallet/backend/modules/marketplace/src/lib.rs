@@ -139,6 +139,7 @@ pub const CASES: &str = include_str!("../cases.json");
 pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
 kit_events::published!(MarketEvent: source = "marketplace", module = crate::Storage, subscribers = [
+    "consent" => ["market.partnerStatusChanged.v1"],
     "messages" => [
         "market.accessRemoved.v1",
         "market.benefitGranted.v1",

@@ -107,7 +107,6 @@ support	Ports	role_limit
 support	Ports	scan
 support	Ports	secret_words
 support	Ports	staff_view
-support	Ports	under_hold
 trust	Ports	attention
 trust	Ports	confirms_change
 trust	Ports	confirms_lift

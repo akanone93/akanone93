@@ -99,6 +99,22 @@ message ConsentDataErased {
   string certificate_id = 2;
 }
 
+// consent.holdPlaced: a legal hold on a person was placed.
+message ConsentHoldPlaced {
+  // Person. Type: pty_.
+  string party_id = 1;
+  // The hold. Type: uuid.
+  string hold_id = 2;
+}
+
+// consent.holdLifted: the last legal hold on a person was lifted.
+message ConsentHoldLifted {
+  // Person. Type: pty_.
+  string party_id = 1;
+  // The hold. Type: uuid.
+  string hold_id = 2;
+}
+
 // consent.termsPublished: a version of terms started.
 message ConsentTermsPublished {
   // The text. Type: code.
