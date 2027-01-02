@@ -167,7 +167,7 @@ The former leading session of the wallet had both sides written by its helpers. 
 | `P-STUDIO`, `P-OPS`, `P-SEC` | 0160–0179 | 0100–0109 | — |
 | `LEAD` | 0180–0184 | — | — |
 | `W-ENGINE` | — | — | Decisions W-0029 to W-0034, migrations 0468–0499 |
-| `W-CORE` | — | — | Decisions W-0035 to W-0044, migrations 0500–0549 |
+| `W-CORE` | — | — | Decisions W-0035 to W-0044, migrations 0500–0579 |
 | `W-GUARD` | — | — | Decisions W-0045 to W-0049, own databases |
 
 Migrations are applied in the order of their numbers, so whoever joins later checks that no lower number is
