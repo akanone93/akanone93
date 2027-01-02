@@ -31,7 +31,6 @@ books/src/clearing.rs	wallet_of
 books/src/clearing.rs	watch_receives
 service/src/accounts.rs	bank_accounts
 service/src/accounts.rs	movement
-service/src/accounts.rs	rate
 service/src/accounts.rs	render
 service/src/agents.rs	course
 service/src/agents.rs	credit_commission

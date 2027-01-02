@@ -150,8 +150,11 @@ impl Sources for Peers {
     absent_boxed! { Err(SourceDown) =>
         bank_accounts(PartyId) -> Asking<'a, Vec<CoreAccount>>;
         movement(MovementId) -> Asking<'a, Option<Movement>>;
-        rate(Currency, Currency) -> Asking<'a, Option<(Rate, Instant)>>;
         render(&'a str, &'a str, AccountFormat, &'a Language) -> Asking<'a, Vec<u8>>;
+    }
+
+    fn rate(&self, base: Currency, quote: Currency) -> Asking<'_, Option<(Rate, Instant)>> {
+        Box::pin(async move { self.net.mid_rate(base, quote).await.map_err(down) })
     }
 
     fn reason(&self, _: &str) -> Option<(Code, Code)> {
