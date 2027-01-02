@@ -58,6 +58,29 @@ fn cooling_off(chosen: &Chosen) -> Result<core::time::Duration, ConfigFault> {
         .ok_or(ConfigFault::Invalid(KEY, "at most 14 days"))
 }
 
+/// Whether a new person is found by phone contacts before a choice (`PTY-051`).
+fn findable(chosen: &Chosen) -> Result<bool, ConfigFault> {
+    const KEY: &str = "party.findableDefault";
+    match chosen.word(KEY)? {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err(ConfigFault::Invalid(KEY, "on or off")),
+    }
+}
+
+/// Where data may go (`CNS-072`): the places of the law, or fewer of them where the
+/// institution names its own.
+fn places(chosen: &Chosen, law: Vec<String>) -> Result<Vec<String>, ConfigFault> {
+    const KEY: &str = "consent.dataLocations";
+    if chosen.text_at(KEY, 0) == Some("the country of the institution") {
+        return Ok(law);
+    }
+    let own = chosen.words(KEY);
+    let fits = !own.is_empty() && own.iter().all(|one| law.contains(one));
+    fits.then_some(own)
+        .ok_or(ConfigFault::Invalid(KEY, "places that the law allows"))
+}
+
 pub(crate) fn persons(
     chosen: &Chosen,
     sign_in: &Chosen,
@@ -88,6 +111,7 @@ pub(crate) fn persons(
         majority_notice_days: small(chosen, "party.majorityNoticeDays")?,
         relation_proposal_lifetime: chosen.span("party.relationProposalLifetime")?,
         helper_max_days: small(chosen, "party.helperMaxDays")?,
+        findable_default: findable(chosen)?,
         document_reminder_days: small(chosen, "party.documentReminderDays")?,
         document_grace_days: small(chosen, "party.documentGrace")?,
         contact_match_request_max: small(chosen, "party.contactMatchRequestMax")?,
@@ -195,11 +219,14 @@ impl Known {
             terms: Terms::of(release.all()).ok_or(ConfigFault::Invalid(terms::KIND, "texts"))?,
             retention: Some(kept(chosen, release)?),
             residency: Residency::of(release)?,
-            locations: if locations.is_empty() {
-                vec![place.country.clone()]
-            } else {
-                locations
-            },
+            locations: places(
+                chosen,
+                if locations.is_empty() {
+                    vec![place.country.clone()]
+                } else {
+                    locations
+                },
+            )?,
         })
     }
 
@@ -326,7 +353,29 @@ mod tests {
 
     use consent::Due;
 
-    use super::{Chosen, Code, PARTIES, SIGN_IN, codes, cooling_off, openings, small, step};
+    use super::{
+        Chosen, Code, PARTIES, SIGN_IN, codes, cooling_off, findable, openings, places, small, step,
+    };
+
+    // Verifies: CFG-113, PTY-051, CNS-072.
+    #[test]
+    fn a_choice_of_the_institution_is_obeyed_and_none_goes_beyond_the_law() {
+        let of = |word: &str| {
+            let register = PARTIES.replace("\"off\"", &format!("\"{word}\""));
+            findable(&Chosen::delivered(&register).unwrap())
+        };
+        assert!(!of("off").unwrap());
+        assert!(of("on").unwrap());
+        let consent = include_str!("../../../../registers/settings/consent.json");
+        let law = || vec!["XA".to_owned(), "XU".to_owned()];
+        let at = |value: &str| {
+            let register = consent.replace("the country of the institution", value);
+            places(&Chosen::delivered(&register).unwrap(), law())
+        };
+        assert_eq!(at("the country of the institution").unwrap(), law());
+        assert_eq!(at("XU").unwrap(), ["XU"]);
+        assert!(at("XB").is_err());
+    }
 
     // Verifies: CFG-113, PTY-025.
     #[test]
