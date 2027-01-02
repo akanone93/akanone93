@@ -1023,6 +1023,11 @@ fn only_an_approved_build_replaces_a_program_and_only_a_ready_one_stays() {
     // An older list, with a good signature, would bring a withdrawn build back.
     publish(&list.replacen("list 2", "list 1", 1));
     assert!(call("rollback", &first).2.contains("older than one"));
+    // The running build is withdrawn: only the newest one may follow it, and no older one.
+    let mine = format!("service 1 {first}\n");
+    publish(&list.replacen("list 2", "list 3", 1).replace(&mine, ""));
+    assert!(call("replace", &second).2.contains("only a rollback"));
+    assert!(running().trim_end().ends_with(&first));
     let id = running().split_whitespace().next().unwrap().to_owned();
     let ended = Command::new("kill").arg(id).status().unwrap();
     assert!(ended.success());

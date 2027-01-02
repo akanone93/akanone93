@@ -253,11 +253,13 @@ pub async fn change(change: &Change, back: bool) -> Result<String, Fault> {
     {
         return Err(Fault::Part("a rollback takes an earlier approved build"));
     }
-    let lower = current
-        .as_deref()
-        .and_then(number)
-        .is_some_and(|now| now > target);
-    if !back && lower {
+    // A build that the list no longer names has no number to compare with: away from it leads
+    // only the newest one, so that a withdrawal opens no way back without a rollback.
+    let least = current.as_deref().and_then(|now| {
+        let newest = approved.iter().map(|(number, _)| *number).max();
+        number(now).or(newest)
+    });
+    if !back && least.is_some_and(|least| target < least) {
         return Err(Fault::Part("only a rollback goes back to an earlier build"));
     }
     let word = if back { "rollback" } else { "replace" };
