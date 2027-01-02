@@ -181,6 +181,15 @@ pub(crate) fn to_agents<O: agents::Outside + 'static>(
                 let done = module.service_ended(ctx, quote, movement, completed);
                 return done.await.ok();
             }
+            // The assistants of who leaves end; an outlet with something open stays.
+            if fact.name == "party.statusChanged" {
+                return match fact.state()? {
+                    (Some(party), "closed" | "erased") => {
+                        module.close_party(ctx, party).await.ok().map(|_| ())
+                    }
+                    _ => Some(()),
+                };
+            }
             // A transfer waits for its receiver: whoever sent it has paid (AGT-082).
             if fact.name == "movement.awaitingApproval" {
                 if fact.data.get("quoteId").is_none() {
@@ -436,6 +445,10 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
                 }
                 // Back it goes by two members of staff only (`MER-084`).
                 "party.statusChanged" => match fact.state()? {
+                    // Who leaves works in no shop; a merchant of its own is ended first.
+                    (Some(party), "closed" | "erased") => {
+                        module.close_party(ctx, party).await.ok().map(|_| ())
+                    }
                     (Some(party), "restricted" | "deceased") => {
                         let why = Code::parse("party_restricted").ok()?;
                         let state = merchants::MerchantState::Suspended;
@@ -538,7 +551,28 @@ pub(crate) fn to_payments<O: payments::Outside + 'static>(
                 return Some(());
             };
             let done = module.party_status_changed(ctx, party, state == "active");
-            done.await.ok()
+            done.await.ok()?;
+            // Saved billers, reminders and mandates end with the relationship (`PMT-049`).
+            if matches!(state, "closed" | "erased") {
+                module.close_party(ctx, party).await.ok()?;
+            }
+            Some(())
+        })
+    })
+}
+
+/// Every card and token of a person ends with the relationship.
+pub(crate) fn to_cards(module: Arc<Live<cards::CardModule>>) -> Arc<dyn Inbox> {
+    taker(cards::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            if fact.name != "party.statusChanged" {
+                return Some(());
+            }
+            match fact.state()? {
+                (Some(party), "closed" | "erased") => module.close(ctx, party).await.ok(),
+                _ => Some(()),
+            }
         })
     })
 }
@@ -649,6 +683,14 @@ pub(crate) fn to_support<P: support::Ports + 'static>(
                 // Whether money left the customer for nothing is asked there (`SUP-071`).
                 "movement.failed" => {
                     return module.money_taken(ctx, fact.id("movementId")?).await.ok();
+                }
+                // No token after the alert age: the biller is asked through a dispute
+                // (`SUP-072`).
+                "payment.tokenMissing" => {
+                    return module.token_missing(ctx, fact.id("movementId")?).await.ok();
+                }
+                "payment.tokenReady" => {
+                    return module.token_ready(ctx, fact.id("movementId")?).await.ok();
                 }
                 _ => return Some(()),
             };
