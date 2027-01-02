@@ -21,6 +21,8 @@ pub(crate) struct Around {
     pub(crate) alerts: Alerts,
     /// Where the text packs of the platform lie, if the installation has any.
     pub(crate) texts: Option<PathBuf>,
+    /// The object store, where the module has one.
+    pub(crate) stored: Option<Arc<crate::files::Stored>>,
 }
 
 impl Around {

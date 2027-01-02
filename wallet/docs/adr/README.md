@@ -38,6 +38,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0036](w-0036-calls-inside-a-program.md) | Modules of one program call each other inside it | Accepted |
 | [W-0037](w-0037-answers-to-the-sheet.md) | Answers to the sheet of questions | Accepted |
 | [W-0038](w-0038-one-payment-for-several-sellers.md) | One payment for several sellers is a container of shop payments | Accepted |
+| [W-0039](w-0039-encrypted-file-store.md) | Files are sealed by the program before they reach the object store | Accepted |
 
 ## Form
 

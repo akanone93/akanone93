@@ -56,6 +56,8 @@ pub(crate) struct Service {
     standing: Option<Standing>,
     /// The folder of the text packs, for `messages`.
     texts: Option<PathBuf>,
+    /// The object store, where the file names one.
+    stored: Option<crate::files::Stored>,
 }
 
 fn configured(settings: &Settings) -> Result<Service, StartFault> {
@@ -70,6 +72,7 @@ fn configured(settings: &Settings) -> Result<Service, StartFault> {
     Ok(Service {
         module: *module,
         reach: Reach::read(settings, *module)?,
+        stored: crate::files::read(settings, *module, common.home)?,
         own: Own::read(settings)?,
         standing: match module {
             Module::Operations => Standing::given(settings, &common)?,
@@ -205,6 +208,7 @@ impl Program for Service {
             .chain(OWN.iter().copied())
             .chain(standing::KEYS)
             .chain(crate::net::known())
+            .chain(crate::files::KEYS)
             .collect();
         let settings = Settings::load(&path, &known)?;
         configured(&settings)
@@ -219,6 +223,7 @@ impl Program for Service {
             network.connect.extend(self.reach.ports());
             let configuration = self.standing.iter().map(Standing::port);
             network.connect.extend(configuration);
+            network.connect.extend(self.stored.iter().map(|to| to.port));
         }
         rules
     }
@@ -247,6 +252,7 @@ impl Program for Service {
             standing,
             alerts,
             texts: self.texts,
+            stored: self.stored.map(Arc::new),
         };
         if self.module == Module::Operations {
             let net = around.net.clone();
