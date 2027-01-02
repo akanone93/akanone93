@@ -25,6 +25,7 @@ savings	service	run_insurance	savings.BuyPolicy	10 min	26 h	premiums are not pai
 agents	service	tend	agent.Apply	1 min	1 h	agents do not get their float wallets, places and payouts
 merchants	service	tend	merchant.Apply	10 s	15 min	shops get no wallets, notices and refunds
 merchants	service	watch_sales	merchant.GetReport	10 min	6 h	unusual sales are not noticed
+merchants	service	take_paper_rules	merchant.Apply	10 min	6 h	new rules for the papers of shops do not count
 business	service	run_due	business.ListAccounts	10 s	1 h	rights of users and owners do not change
 business	service	run_orders	business.PreparePayment	10 s	15 min	approved orders of companies are not sent
 business	service	run_suppliers	business.AddSupplier	1 min	6 h	new suppliers stay in waiting

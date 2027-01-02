@@ -494,7 +494,7 @@ async fn the_marketplace_asks_consent_while_it_takes_a_withdrawal() {
 }
 
 // Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077, MER-080, MER-081, MER-084, MKT-045, MKT-074,
-// AGT-072, SAV-054, LND-087.
+// AGT-072, SAV-054, LND-087, CRD-025.
 #[tokio::test(flavor = "multi_thread")]
 async fn every_other_module_takes_what_its_document_names() {
     let shop = "shp_01jv000000e00800000000000e";
@@ -525,7 +525,14 @@ async fn every_other_module_takes_what_its_document_names() {
         "cas_01jv000000e00800000000000g",
         &case,
     );
-    let cases: [Case; 10] = [
+    let cases: [Case; 11] = [
+        (
+            Module::Cards,
+            cards::MIGRATIONS,
+            "cards",
+            // The cards of who leaves are cancelled, heard once or twice.
+            vec![(Module::Parties, status(1, "closed"))],
+        ),
         (
             Module::Support,
             support::MIGRATIONS,
@@ -577,6 +584,7 @@ async fn every_other_module_takes_what_its_document_names() {
                 (Module::Onboarding, refused.clone()),
                 (Module::Movement, moved(3, "completed", "500")),
                 (Module::Movement, moved(4, "linked", "500")),
+                (Module::Parties, status(5, "closed")),
             ],
         ),
         (
@@ -598,6 +606,7 @@ async fn every_other_module_takes_what_its_document_names() {
                 (Module::Parties, relation("CASHIER_OF", shop)),
                 (Module::Identity, removed),
                 (Module::Parties, status(4, "restricted")),
+                (Module::Parties, status(5, "closed")),
                 (Module::Support, dispute(5, "Opened")),
                 (Module::Support, dispute(6, "Decided")),
             ],
@@ -693,4 +702,78 @@ async fn an_event_that_needs_its_owner_is_not_taken_over_without_an_answer() {
         }
         assert_eq!(own.noted(), "0", "{module:?}");
     }
+}
+
+// Verifies: ARC-106, PMT-049, PMT-083. With the relationship the direct debits end too.
+#[tokio::test(flavor = "multi_thread")]
+async fn direct_debits_are_off_for_a_person_who_has_left() {
+    let own = start(Module::Payments, payments::MIGRATIONS, "payment").await;
+    let off = || {
+        own.db
+            .ask("SELECT count(*) FROM payment.debit_choice WHERE mode = 'off'")
+    };
+    let restricted = status(1, "restricted");
+    assert_eq!(own.send(Module::Parties, &restricted).await, Some(200));
+    assert_eq!(off(), "0");
+    for _ in 0..2 {
+        let closed = status(2, "closed");
+        assert_eq!(own.send(Module::Parties, &closed).await, Some(200));
+        assert_eq!(off(), "1");
+    }
+}
+
+// Verifies: ARC-106, SUP-072.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_token_opens_one_dispute_and_never_without_the_movement() {
+    let (db, installation) = prepare(Module::Support, support::MIGRATIONS, "support").await;
+    let at = (&*installation.folder, &installation.authority);
+    let movement = (
+        Module::Movement,
+        "wallet.v1.MovementService",
+        movement::OPERATIONS,
+    );
+    let answers = Arc::new(AtomicBool::new(false));
+    let known = answers.clone();
+    let movement = Neighbour::new(at, movement, move |_, _| {
+        if !known.load(Ordering::SeqCst) {
+            return json!({"facts": {}});
+        }
+        json!({"facts": {"movementType": "bill_payment", "state": "MOVEMENT_STATE_COMPLETED",
+            "outcome": "MOVEMENT_OUTCOME_KNOWN", "payerPartyId": PERSON,
+            "amount": {"currencyCode": "ETB", "minorUnits": "500"},
+            "destinationKind": "MOVEMENT_ENDPOINT_KIND_PARTNER",
+            "createdAt": "2026-12-01T10:00:00.000Z",
+            "finalAt": "2026-12-01T10:00:00.000Z"}})
+    })
+    .await;
+    let conf = installation.folder.join("service.conf");
+    let before = std::fs::read_to_string(&conf).unwrap();
+    let address = format!("movement.address = {}\n", movement.address);
+    std::fs::write(&conf, before + &address).unwrap();
+    let child = installation.start();
+    let own = Started {
+        db,
+        installation,
+        schema: "support",
+        _child: child,
+    };
+    let disputes = || {
+        own.db
+            .ask("SELECT count(*) FROM support.dispute WHERE kind = 'not_delivered'")
+    };
+    let data = json!({"purchaseId": "p1", "movementId": MOVEMENT, "partyId": PERSON,
+        "billerId": "bil_01jv000000e00800000000000m"});
+    let kind = "payment.tokenMissing";
+    let missing = event(Module::Payments, 1, kind, MOVEMENT, &data);
+    // An answer that cannot be read opens nothing, and the event comes again.
+    assert_eq!(own.send(Module::Payments, &missing).await, Some(503));
+    assert_eq!((disputes().as_str(), own.noted().as_str()), ("0", "0"));
+    answers.store(true, Ordering::SeqCst);
+    for _ in 0..2 {
+        assert_eq!(own.send(Module::Payments, &missing).await, Some(200));
+        assert_eq!(disputes(), "1");
+    }
+    let ready = event(Module::Payments, 2, "payment.tokenReady", MOVEMENT, &data);
+    assert_eq!(own.send(Module::Payments, &ready).await, Some(200));
+    assert_eq!(disputes(), "1");
 }

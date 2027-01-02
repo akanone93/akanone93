@@ -458,7 +458,10 @@ const NEWS: &[(Module, &[Module])] = &[
         ],
     ),
     (Module::Accounts, &[Module::Parties]),
-    (Module::Agents, &[Module::Onboarding, Module::Movement]),
+    (
+        Module::Agents,
+        &[Module::Onboarding, Module::Movement, Module::Parties],
+    ),
     (Module::Business, &[Module::Onboarding, Module::Parties]),
     (Module::Lending, &[Module::Parties, Module::Movement]),
     (Module::Insights, &[Module::Consent, Module::Parties]),
@@ -481,7 +484,8 @@ const NEWS: &[(Module, &[Module])] = &[
         &[Module::Identity, Module::Risk, Module::Movement],
     ),
     (Module::Payments, &[Module::Parties, Module::Movement]),
-    (Module::Support, &[Module::Movement]),
+    (Module::Support, &[Module::Movement, Module::Payments]),
+    (Module::Cards, &[Module::Parties]),
     (Module::Transfers, &[Module::Movement]),
     (
         Module::Savings,

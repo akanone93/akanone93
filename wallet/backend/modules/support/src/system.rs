@@ -130,8 +130,9 @@ impl<P: Ports> SupportModule<P> {
         let Some(found) = found.ok_or_else(Fault::unanswered)? else {
             return Ok(());
         };
-        // A card dispute is followed also where the money is not missing.
-        if source == "system" && !found.unpaid {
+        // A card dispute is followed also where the money is not missing, and so is a purchase
+        // that was paid and brought no token.
+        if source == "system" && !found.unpaid && kind != "not_delivered" {
             return Ok(());
         }
         let settings = self.settings().await?;

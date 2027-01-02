@@ -68,6 +68,7 @@ kit_events::published!(PaymentEvent: source = "payments", module = Storage, subs
         "payment.tokenMissing.v1",
         "payment.tokenReady.v1",
     ],
+    "support" => ["payment.tokenMissing.v1", "payment.tokenReady.v1"],
 ]);
 
 /// The migrations of the module.

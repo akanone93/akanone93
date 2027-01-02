@@ -10,7 +10,6 @@ accounts	mini_lines
 accounts	seen
 accounts	source_status
 agents	advance
-agents	close_party
 agents	complaint
 agents	first_used
 agents	float_moved
@@ -26,7 +25,6 @@ business	mandate_ended
 business	order_finished
 business	payment_changed
 business	software_call
-cards	close
 cards	remove_tokens_of
 cards	top_up_card
 configuration	set_up
@@ -73,7 +71,6 @@ marketplace	partner_call
 marketplace	registered_through
 marketplace	report_health
 merchants	claim
-merchants	close_party
 merchants	shop_call
 messages	add_push_address
 messages	check_domains
@@ -97,7 +94,6 @@ parties	drop_erased_keys
 parties	maintain
 parties	note_legal_hold
 payments	announce_debit
-payments	close_party
 payments	debit_given_back
 pricing-limits	add_reference_rate
 pricing-limits	book_commission
@@ -174,8 +170,6 @@ support	open_cases
 support	open_disputes
 support	retention_due
 support	ticket_updated
-support	token_missing
-support	token_ready
 transfers	claim_offers
 transfers	may_claim
 transfers	movement_news
