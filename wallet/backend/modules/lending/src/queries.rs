@@ -91,7 +91,7 @@ queries! {
     write InsertFraud = "queries/insert_fraud.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
     read OpenRefunds = "queries/open_refunds.sql": (i64,) -> (String, String, i64, String);
     write RefundReturned = "queries/refund_returned.sql": (&'a str,) -> ();
-    read OpenRemovals = "queries/open_removals.sql": (i64,) -> (String, String);
+    read OpenRemovals = "queries/open_removals.sql": (i64,) -> (String, String, String);
     write InsertReschedule = "queries/insert_reschedule.sql": (&'a str, &'a str, &'a str) -> ();
     write InsertCancellation = "queries/insert_cancellation.sql": (&'a str,) -> ();
     read ReadCancellation = "queries/read_cancellation.sql": (&'a str,) -> (i64, String, String);
@@ -140,7 +140,7 @@ queries! {
     write LockLoanOf = "queries/lock_loan_of.sql": (&'a str,) -> (String, String);
     write EndOffered = "queries/end_offered.sql": (&'a str,) -> ();
     read ToReport = "queries/to_report.sql": (&'a str, &'a str, i64) -> (String, String);
-    write InsertRecord = "queries/insert_record.sql": (&'a str, &'a str) -> ();
+    write InsertRecord = "queries/insert_record.sql": (&'a str, &'a str, &'a str) -> ();
     read PendingRecords = "queries/pending_records.sql": (&'a str, &'a str, i64) -> (String, String, i32, String, String);
     write RecordAnswered = "queries/record_answered.sql": (&'a str, &'a str, i32, &'a str) -> ();
     write RecordDispute = "queries/dispute_record.sql": (&'a str, &'a str, &'a str, i32) -> (String,);

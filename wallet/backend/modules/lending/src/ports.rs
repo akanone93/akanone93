@@ -132,7 +132,13 @@ pub trait Bureau: Send + Sync {
     ) -> Later<'_, Option<()>>;
     /// `SubmitRecords` with the removal of the record of a loan that its named borrower did
     /// not take (LND-094). The loan is the key: a repeat removes nothing more.
-    fn remove_record(&self, loan: LoanId, borrower: PartyId) -> Later<'_, Option<()>>;
+    /// The content is the record as the bureau got it last, or as the loan stands.
+    fn remove_record<'a>(
+        &'a self,
+        loan: LoanId,
+        borrower: PartyId,
+        content: &'a str,
+    ) -> Later<'a, Option<()>>;
     /// `SubmitRecords` of one record; loan, period and number are its key, so a repeat adds
     /// nothing. Whether the bureau took it; nothing where no answer comes.
     fn submit_record<'a>(

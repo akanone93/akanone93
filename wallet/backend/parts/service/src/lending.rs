@@ -10,6 +10,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use kit_contract::Beside;
 use kit_contract::Module;
+use kit_contract::UuidText;
 use kit_contract::shared::{closure, wallet_use};
 use kit_db::Database;
 use kit_ids::{
@@ -38,7 +39,7 @@ use serde_json::{Value, json};
 use crate::around::Around;
 use crate::billers::{money, rows};
 use crate::loan_terms;
-use crate::net::{Filled, Kind, Net, step, text};
+use crate::net::{Class, Filled, Kind, Net, Outward, step, text};
 use standing::absent_boxed;
 use standing::{Chosen, House};
 
@@ -153,8 +154,40 @@ impl Risk for Peers {
 impl Bureau for Peers {
     absent_boxed! { None =>
         request_report(ApplicationId, PartyId) -> Later<'a, Option<()>>;
-        remove_record(LoanId, PartyId) -> Later<'a, Option<()>>;
-        submit_record(LoanId, PartyId, &'a str, u32, &'a str) -> Later<'a, Option<bool>>;
+    }
+
+    fn remove_record<'a>(
+        &'a self,
+        loan: LoanId,
+        borrower: PartyId,
+        content: &'a str,
+    ) -> Later<'a, Option<()>> {
+        Box::pin(async move {
+            let stored: Value = serde_json::from_str(content).ok()?;
+            let period = text(&stored, "period")?;
+            let key = step(&["bureau_removal", &loan.to_string()]).ok()?;
+            let sent = self.records(&key, "removal", &period, loan, borrower, &stored);
+            // A removal that the bureau rejects is not done.
+            sent.await?.then_some(())
+        })
+    }
+
+    fn submit_record<'a>(
+        &'a self,
+        loan: LoanId,
+        borrower: PartyId,
+        period: &'a str,
+        number: u32,
+        content: &'a str,
+    ) -> Later<'a, Option<bool>> {
+        Box::pin(async move {
+            let stored: Value = serde_json::from_str(content).ok()?;
+            let (id, count) = (loan.to_string(), number.to_string());
+            let key = step(&["bureau_record", &id, period, &count]).ok()?;
+            let kind = if number > 1 { "correction" } else { "regular" };
+            self.records(&key, kind, period, loan, borrower, &stored)
+                .await
+        })
     }
 }
 
@@ -273,6 +306,80 @@ impl Movements for Peers {
             let key = step(&["end_mandate", mandate]).ok()?;
             self.net.end_mandate(&key, mandate).await.ok()
         })
+    }
+}
+
+/// One line of `SubmitRecords` from the stored record, with its outstanding amount; nothing
+/// where a value is missing.
+fn record_line(loan: &str, person: &Value, stored: &Value) -> Option<(Value, Value)> {
+    let currency = text(stored, "currency")?;
+    let sum = |name: &str| {
+        let units = stored.get(name)?.as_i64()?;
+        Some(json!({"minor_units": units.to_string(), "currency_code": currency}))
+    };
+    let line = json!({"loan_ref": loan, "person": person,
+        "opened_on": text(stored, "openedOn")?, "amount": sum("principal")?,
+        "outstanding": sum("outstanding")?, "overdue": sum("overdue")?,
+        "days_late": stored.get("daysLate")?.as_u64()?, "state": text(stored, "state")?});
+    Some((line, sum("outstanding")?))
+}
+
+/// Whether the bureau took the one line; nothing where its answer does not say it of this loan.
+fn taken(answer: &Value, loan: &str) -> Option<bool> {
+    let accepted = answer.get("accepted_count")?.as_u64()?;
+    let rejected = answer.get("rejected")?.as_array()?;
+    match (accepted, rejected.as_slice()) {
+        (1, []) => Some(true),
+        (0, [line]) if text(line, "loan_ref")? == loan => Some(false),
+        _ => None,
+    }
+}
+
+impl Peers {
+    /// The borrower as the bureau gets them: a verified name and the whole date of birth. They
+    /// go into the request alone.
+    async fn reported_person(&self, party: PartyId) -> Option<Value> {
+        let party = party.to_string();
+        let [latin, local] = self.net.names(&party, CREDIT).await.ok()?;
+        let wanted = ["date_of_birth"];
+        let data = self.net.fields(&party, CREDIT, &wanted).await.ok()?;
+        if text(&data, "birthDatePrecision")? != "PARTY_BIRTH_DATE_PRECISION_DAY" {
+            return None;
+        }
+        Some(
+            json!({"kind": "person", "name": {"display": latin.or(local)?},
+            "birth_date": text(&data, "dateOfBirth")?}),
+        )
+    }
+
+    /// `SubmitRecords` of one line.
+    async fn records(
+        &self,
+        key: &UuidText,
+        kind: &str,
+        period: &str,
+        loan: LoanId,
+        borrower: PartyId,
+        stored: &Value,
+    ) -> Option<bool> {
+        let loan = loan.to_string();
+        let person = self.reported_person(borrower).await?;
+        let (line, total) = record_line(&loan, &person, stored)?;
+        let content = json!({"period": period, "kind": kind, "line_count": 1,
+            "total_outstanding": total, "lines": [line]});
+        let what = Outward {
+            kind: Kind::CreditBureau,
+            operation: "SubmitRecords",
+            purpose: "credit_records",
+            owner: Some(&loan),
+            consent: None,
+        };
+        let said = self.net.outward(what, key, &content).await.ok()?;
+        match said.class {
+            Class::Done => taken(&said.content, &loan),
+            // A refusal of the whole submission says nothing of the line.
+            Class::Refused | Class::Accepted => None,
+        }
     }
 }
 
@@ -463,7 +570,7 @@ mod tests {
     use kit_ids::CalendarDate;
     use serde_json::json;
 
-    use super::{copied, full_years};
+    use super::{copied, full_years, record_line, taken};
 
     // Verifies: ARC-105.
     #[test]
@@ -514,5 +621,32 @@ mod tests {
             today.and_then(|day| full_years("2000-01-01", None, day)),
             None
         );
+    }
+
+    // Verifies: LND-130, LND-094.
+    #[test]
+    fn a_record_goes_whole_and_only_a_clear_answer_counts() {
+        let stored = json!({"currency": "KWD", "principal": 900, "outstanding": 700,
+            "overdue": 50, "daysLate": 3, "state": "overdue", "openedOn": "2026-05-01"});
+        let person = json!({"kind": "person"});
+        let (line, total) = record_line("L1", &person, &stored).unzip();
+        assert_eq!(
+            total,
+            Some(json!({"minor_units": "700", "currency_code": "KWD"}))
+        );
+        assert_eq!(
+            line.and_then(|l| l.get("days_late").cloned()),
+            Some(json!(3))
+        );
+        let old = json!({"currency": "KWD", "principal": 900, "outstanding": 700});
+        assert!(record_line("L1", &person, &old).is_none());
+        let answer = |n: u32, rejected: &serde_json::Value| json!({"accepted_count": n, "rejected": rejected});
+        assert_eq!(taken(&answer(1, &json!([])), "L1"), Some(true));
+        let refused = answer(0, &json!([{"loan_ref": "L1"}]));
+        assert_eq!(taken(&refused, "L1"), Some(false));
+        let other = answer(0, &json!([{"loan_ref": "L2"}]));
+        assert_eq!(taken(&other, "L1"), None);
+        assert_eq!(taken(&answer(0, &json!([])), "L1"), None);
+        assert_eq!(taken(&json!({}), "L1"), None);
     }
 }

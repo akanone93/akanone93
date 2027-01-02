@@ -54,6 +54,7 @@ impl LendingModule {
     async fn make_records(&self, ctx: &mut Context) -> Result<(), Fault> {
         let by_law = self.terms().await?.bureau_by_law;
         let period = self.last_month()?;
+        let today = self.today()?.to_string();
         let mut after = String::new();
         loop {
             let found = ctx
@@ -88,9 +89,9 @@ impl LendingModule {
                     Moment::BeforeStoring,
                 ));
                 ctx.transaction_boxed(Cause::operation("lending.Bureau"), |tx| {
-                    let (loan, period) = (loan.clone(), period.clone());
+                    let (loan, period, today) = (loan.clone(), period.clone(), today.clone());
                     Box::pin(async move {
-                        tx.run::<InsertRecord>((&loan, &period)).await?;
+                        tx.run::<InsertRecord>((&loan, &period, &today)).await?;
                         Ok::<_, Fault>(())
                     })
                 })
@@ -200,7 +201,8 @@ impl LendingModule {
             return Err(LendingError::RecordNotDisputable.into());
         }
         if request.correct {
-            tx.run::<InsertRecord>((&id, period)).await?;
+            let today = self.today()?.to_string();
+            tx.run::<InsertRecord>((&id, period, &today)).await?;
         }
         let answer = DecideDisputeResponse {
             corrected: request.correct,
