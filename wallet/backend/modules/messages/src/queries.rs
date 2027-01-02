@@ -120,6 +120,13 @@ kit_db::queries! {
     read EntryOf = "queries/entry.sql": (RowId, RowId)
         -> (RowId, String, String, String, String, String, String, Vec<u8>, String, At, At,
             Option<At>, Vec<String>);
+    read PersonalPage = "queries/personal_page.sql": (RowId, RowId, i64)
+        -> (RowId, String, String, String, String, String, String, Vec<u8>, String, At, At,
+            Option<At>, Vec<String>);
+    write PartReserve = "queries/part_reserve.sql": (RowId, RowId, &'a str) -> ();
+    read PartOf = "queries/part_of.sql": (RowId) -> (RowId, String, bool, bool);
+    write PartStored = "queries/part_stored.sql": (RowId,) -> ();
+    write PartRemoved = "queries/part_removed.sql": (RowId,) -> ();
     read Unread = "queries/unread.sql": (RowId) -> (i64);
     read Letter = "queries/letter.sql": (RowId)
         -> (String, Vec<u8>, At, Option<At>, Option<At>, Option<At>);

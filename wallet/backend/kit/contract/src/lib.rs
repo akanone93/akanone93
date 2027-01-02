@@ -28,6 +28,8 @@ mod handed;
 mod macros;
 mod modules;
 mod operation;
+#[cfg(feature = "database")]
+mod personal;
 mod program_order;
 mod refusal;
 #[doc(hidden)]
@@ -42,6 +44,8 @@ mod signing;
 mod store;
 #[cfg(feature = "database")]
 pub mod stored;
+#[cfg(feature = "database")]
+pub use personal::PersonalData;
 #[cfg(feature = "suite")]
 pub mod suite;
 #[cfg(any(feature = "suite", feature = "fake"))]

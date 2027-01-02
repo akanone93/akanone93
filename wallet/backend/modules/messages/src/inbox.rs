@@ -67,7 +67,7 @@ pub(crate) fn digest(bytes: &[u8]) -> Result<Hash, Fault> {
 }
 
 impl MessageModule {
-    fn entry(&self, row: EntryRow) -> Result<MessageEntry, Fault> {
+    pub(crate) fn entry(&self, row: EntryRow) -> Result<MessageEntry, Fault> {
         let (
             id,
             subject,

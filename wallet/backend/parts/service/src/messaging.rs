@@ -14,7 +14,7 @@ use kit_program::config::ConfigFault;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use messages::{Keys, MessageModule, Timing};
-use standing::{Chosen, House};
+use standing::{Chosen, House, Residency};
 use tokio::sync::Mutex;
 
 use crate::around::Around;
@@ -107,7 +107,16 @@ pub(crate) async fn serve(
     ));
     let alerts = common.alerts(Module::Messages, &random)?;
     common.delivers::<messages::MessageEvent>(&database, &alerts)?;
-    let inbox = crate::news::to_messages(module.clone(), Arc::new(day));
+    let rules = around.live_released(register, |around, _, release| {
+        Ok((House::of(&around.own, release)?, Residency::of(release)?))
+    })?;
+    let parts = Arc::new(crate::personal::Parts {
+        net: around.net.clone(),
+        stored: around.stored.clone(),
+        rules: Arc::new(rules),
+        alerts: alerts.clone(),
+    });
+    let inbox = crate::news::to_messages(module.clone(), Arc::new(day), parts);
     common.receives(Module::Messages, &database, inbox);
     let jobs = common.jobs(Module::Messages, &database, &alerts, &random);
     let held = Arc::new((module.clone(), Mutex::new(None)));

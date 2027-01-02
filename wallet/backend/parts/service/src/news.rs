@@ -748,10 +748,21 @@ pub(crate) type Day = Arc<dyn Fn(Instant) -> Option<CalendarDate> + Send + Sync>
 
 /// What persons are told by the rules of the release (`MSG-001`). A text that cannot be made is
 /// kept as withheld, and the event stays with its sender as one that failed (`MSG-005`).
-pub(crate) fn to_messages(module: Arc<messages::MessageModule>, day: Day) -> Arc<dyn Inbox> {
+pub(crate) fn to_messages(
+    module: Arc<messages::MessageModule>,
+    day: Day,
+    sender: Arc<crate::personal::Parts>,
+) -> Arc<dyn Inbox> {
     asking(messages::Storage, "message.Send", move |ctx, fact| {
-        let (module, day) = (module.clone(), day.clone());
+        let (module, day, sender) = (module.clone(), day.clone(), sender.clone());
         Box::pin(async move {
+            if fact.name == "consent.partRequested" {
+                let (request, party) = (fact.word("requestId")?, fact.id("partyId")?);
+                return sender.deliver(ctx, &module, request, party).await;
+            }
+            if fact.name == "consent.privacyRequestFinished" {
+                sender.forget(ctx, &module, fact.word("requestId")?).await?;
+            }
             // Values and addresses of an erased person go, the proof stays (`MSG-051`).
             if fact.name == "consent.dataErased" {
                 return module.erase_party(ctx, fact.id("partyId")?).await.ok();

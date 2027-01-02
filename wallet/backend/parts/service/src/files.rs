@@ -38,9 +38,21 @@ struct Kind {
     most: usize,
 }
 
+/// The most of the part of a module in a copy of a person's data.
+pub(crate) const PART_MOST: usize = 8 * 1_048_576;
+
 /// The modules that store files. A picture of a document has at most 8 `MiB` and a part of a
 /// report 48 `KiB`; the module's own seal adds a little.
-const KINDS: [Kind; 2] = [
+const KINDS: [Kind; 3] = [
+    Kind {
+        module: Module::Messages,
+        area: Area {
+            module: "messages",
+            kind: "personal",
+        },
+        class: "sensitive",
+        most: PART_MOST + 64,
+    },
     Kind {
         module: Module::Onboarding,
         area: Area {
@@ -234,7 +246,7 @@ mod tests {
         let store = Arc::new(InMemory::new());
         let random = Arc::new(SystemRandom);
         Stored {
-            kind: &KINDS[0],
+            kind: &KINDS[1],
             files: Files::new(store, "cell", keys, random, Limits::default()),
             place: place.to_owned(),
             port: 443,
@@ -281,7 +293,7 @@ mod tests {
         let today = CalendarDate::parse("2027-01-02").unwrap();
         let raise = |_: &'static str| {};
         let mut home = stored("XT");
-        home.kind = &KINDS[1];
+        home.kind = &KINDS[2];
         let reference = home.reference();
         let abroad = stored("XQ");
         let refused = abroad.keep_as((&reference, "run"), &table, today, b"part", raise);

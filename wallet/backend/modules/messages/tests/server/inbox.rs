@@ -4,7 +4,9 @@
 //! The inbox, documents and secure letters, and attacks on them.
 
 use kit_contract::testing::Ask;
-use kit_contract::{Admitted, Caller, Code, Declared, PersonalText, Token, UuidText};
+use kit_contract::{
+    Admitted, Caller, Code, Declared, PersonalData as _, PersonalText, Token, UuidText,
+};
 use kit_ids::{MessageId, PartyId};
 use messages::{
     ConfirmReadRequest, GetDocumentRequest, GetMessageRequest, GetStatusRequest, ListInboxRequest,
@@ -202,4 +204,57 @@ async fn a_document_goes_only_to_its_owner_and_only_unchanged() {
     assert_eq!(list(&world, false, None).await.messages.len(), 0);
     assert_eq!(world.count("message WHERE length(sealed) > 0"), "0");
     assert!(document(&world, false, id).await.contains("NotFound"));
+}
+
+// Verifies: CNS-045, CNS-047.
+#[tokio::test]
+async fn the_part_of_a_copy_holds_the_rows_of_its_person_and_one_file_for_a_request() {
+    let world = World::new().await;
+    world
+        .book
+        .add("news", rule("news", MessageTopic::Service, &[]));
+    let (me, other) = (person(&world, false).await, person(&world, true).await);
+    let mut context = world.context();
+    for (id, party, note) in [("evt_1", me, "apples"), ("evt_2", other, "secret")] {
+        let mut event = happening(id, party, note);
+        event.event = "news".into();
+        world.module.take_event(&mut context, &event).await.unwrap();
+    }
+    let part = world.module.personal_part(&mut context, me).await.unwrap();
+    let text = part.to_string();
+    assert_eq!(part["messages"].as_array().unwrap().len(), 1);
+    assert!(
+        text.contains("apples") && !text.contains("secret"),
+        "{text}"
+    );
+    assert!(!text.contains(&other.to_string()), "{text}");
+
+    let request = "01900000-0000-7000-8000-000000000001";
+    let (first, second) = ("a".repeat(32), "b".repeat(32));
+    let module = &world.module;
+    let made = module.part_file(&mut context, request, me, &first).await;
+    let again = module.part_file(&mut context, request, me, &second).await;
+    assert_eq!(made, again);
+    assert_eq!(made.unwrap().reference, first);
+    // Another person does not get the file of this request.
+    let theirs = module
+        .part_file(&mut context, request, other, &second)
+        .await;
+    assert_eq!(theirs, None);
+    module
+        .part_marked(&mut context, request, false)
+        .await
+        .unwrap();
+    assert_eq!(
+        module.part_standing(&mut context, request).await,
+        Some(Some(first))
+    );
+    module
+        .part_marked(&mut context, request, true)
+        .await
+        .unwrap();
+    assert_eq!(
+        module.part_standing(&mut context, request).await,
+        Some(None)
+    );
 }

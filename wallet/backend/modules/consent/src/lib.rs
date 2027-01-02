@@ -53,6 +53,7 @@ kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage
         "consent.privacyRequestReceived.v1",
         "consent.privacyRequestFinished.v1",
         "consent.dataErased.v1",
+        "consent.partRequested.v1",
     ],
     "parties" => [
         "consent.given.v1",
