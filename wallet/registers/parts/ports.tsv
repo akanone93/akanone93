@@ -43,7 +43,6 @@ service/src/agents.rs	credit_commission
 service/src/agents.rs	grade
 service/src/agents.rs	keep_payer
 service/src/agents.rs	owes
-service/src/agents.rs	own_record
 service/src/agents.rs	pay_commission
 service/src/agents.rs	pay_out
 service/src/agents.rs	quote
@@ -95,7 +94,6 @@ service/src/lending.rs	create
 service/src/lending.rs	decide
 service/src/lending.rs	deliver
 service/src/lending.rs	enquire
-service/src/lending.rs	facts
 service/src/lending.rs	guarantee
 service/src/lending.rs	limit
 service/src/lending.rs	made
@@ -146,15 +144,12 @@ service/src/merchants.rs	charge_customer
 service/src/merchants.rs	charged
 service/src/merchants.rs	deliver
 service/src/merchants.rs	funds
-service/src/merchants.rs	moved
-service/src/merchants.rs	own_record
 service/src/merchants.rs	pay_out
 service/src/merchants.rs	poster
 service/src/merchants.rs	quote_refund
 service/src/merchants.rs	send_refund
 service/src/merchants.rs	start_card
 service/src/onboarding.rs	add_guardian
-service/src/onboarding.rs	conflicted
 service/src/onboarding.rs	delete
 service/src/onboarding.rs	delete_after
 service/src/onboarding.rs	factor
@@ -167,16 +162,12 @@ service/src/onboarding.rs	own_number
 service/src/onboarding.rs	put
 service/src/onboarding.rs	record_bank_reference
 service/src/onboarding.rs	record_register
-service/src/onboarding.rs	related
 service/src/payments.rs	execute_debit
 service/src/payments.rs	get_payment
 service/src/payments.rs	give_back
 service/src/payments.rs	holder
-service/src/payments.rs	mandate_active
 service/src/payments.rs	own_debit_max
-service/src/payments.rs	phones
 service/src/payments.rs	refuse_at_network
-service/src/payments.rs	send_token
 service/src/processor.rs	add_evidence
 service/src/savings.rs	certificate
 service/src/savings.rs	holding_transactions
@@ -205,7 +196,6 @@ service/src/transfers.rs	corridors
 service/src/transfers.rs	credit_return
 service/src/transfers.rs	keep_receiver
 service/src/transfers.rs	linked_account
-service/src/transfers.rs	mandate
 service/src/transfers.rs	read_code
 service/src/transfers.rs	remittance
 service/src/transfers.rs	request_return

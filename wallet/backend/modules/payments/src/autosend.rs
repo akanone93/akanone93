@@ -82,6 +82,7 @@ async fn insert_run(
         quote_id.as_str(),
         expires.as_str(),
         amount.currency().code(),
+        None,
     );
     tx.run::<InsertPurchase>(params).await?;
     Ok(())
@@ -300,6 +301,7 @@ impl<O: Outside> PaymentModule<O> {
                 amount: run.amount,
                 tip: None,
                 shop: None,
+                counter: None,
             },
             order: None,
         })

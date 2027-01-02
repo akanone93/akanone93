@@ -119,6 +119,7 @@ pub(super) const PREPARE: Operation = Operation {
     effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Agent, &[Approval::Session]),
         Access::new(Caller::Merchant, &[Approval::Session]),
         Access::new(Caller::Business, &[Approval::Session]),
         Access::modules(&[Module::Business, Module::Insights, Module::Migration, Module::Transfers, Module::Trust], &[Approval::None]),

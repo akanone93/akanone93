@@ -28,7 +28,10 @@ pub(crate) fn message(house: &House, notice: &Notice) -> Option<Message> {
         )
     };
     let (template, (once, values)) = match notice {
-        N::CashDeposited { .. } | N::CashWithdrawn { .. } | N::CashOutPaid { .. } => {
+        N::CashDeposited { .. }
+        | N::CashWithdrawn { .. }
+        | N::CashOutPaid { .. }
+        | N::PaidAtOutlet { .. } => {
             return cash(house.currency, notice);
         }
         N::RebalanceEnded { request } => ("rebalance_ended", alone(request)),
@@ -99,6 +102,19 @@ fn cash(own: Currency, notice: &Notice) -> Option<Message> {
                 .text("outlet_name", outlet_name)
                 .money("money", money(currency, *amount_minor)?);
             ("cash_out_done", once, values)
+        }
+        Notice::PaidAtOutlet {
+            amount_minor,
+            currency,
+            outlet_number,
+            outlet_name,
+            reference,
+        } => {
+            let (once, values) = at_outlet(reference, outlet_number);
+            let values = values
+                .text("outlet_name", outlet_name)
+                .money("money", money(currency, *amount_minor)?);
+            ("outlet_receipt", once, values)
         }
         Notice::CashOutPaid {
             amount_minor,

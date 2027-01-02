@@ -109,6 +109,24 @@ service MovementService {
       effect: EFFECT_READS
     };
   }
+  // How a mandate stands, for the module that owns it.
+  rpc GetMandate(MovementServiceGetMandateRequest) returns (MovementServiceGetMandateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // What a movement is for a merchant: a payment to its shop or the refund of one.
+  rpc GetForMerchant(MovementServiceGetForMerchantRequest) returns (MovementServiceGetForMerchantResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Facts of one movement for a case or a report of fraud; below the pass of a person only an own one.
   rpc GetForCase(MovementServiceGetForCaseRequest) returns (MovementServiceGetForCaseResponse) {
     option (declaration) = {
@@ -606,6 +624,8 @@ message MovementCharge {
   Money amount = 2;
   // Who pays it.
   MovementPayer payer = 3;
+  // Whether it is a tax.
+  bool tax = 4;
 }
 
 // Why other persons must approve.
@@ -903,6 +923,8 @@ message Movement {
   optional string final_at = 31;
   // When its present step ends. Type: instant.
   optional string deadline_at = 32;
+  // The outlet at which an agent has served the customer.
+  optional MovementCounter counter = 33;
 }
 
 // One change of state.
@@ -1140,6 +1162,29 @@ message MovementServiceQuoteRequest {
   optional MovementRelation relation = 11;
   // Execution of a mandate.
   optional MovementMandateUse mandate = 12;
+  // The outlet at which an agent serves the customer. Only a module names it, after it has
+  // checked outlet, phone, hours and right of the person.
+  optional MovementAgent counter = 13;
+  // The outlet that gets the money of a `float_transfer`.
+  optional MovementAgent counter_receiver = 14;
+}
+
+// An agent at one of its outlets.
+message MovementAgent {
+  // The agent, to whom the float belongs. Type: pty_.
+  string agent_party_id = 1;
+  // The outlet.
+  MovementCounter outlet = 2;
+}
+
+// An outlet of an agent, as customers know it.
+message MovementCounter {
+  // Outlet. Type: agt_.
+  string outlet_id = 1;
+  // Number of the outlet. Type: token.
+  string outlet_number = 2;
+  // Public name of the outlet. Type: personal.
+  string outlet_name = 3;
 }
 
 // Answer of Quote.
@@ -1226,6 +1271,60 @@ message MovementServiceGetStateResponse {
   optional MovementStanding standing = 1;
   // Whether a movement can still follow; false once there is one or the quote has ended.
   bool may_follow = 2;
+}
+
+// Request of GetMandate.
+message MovementServiceGetMandateRequest {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+}
+
+// Answer of GetMandate.
+message MovementServiceGetMandateResponse {
+  // The mandate as it is now.
+  MovementMandate mandate = 1;
+}
+
+// A payment to a merchant, or the refund of one, for the module `merchants` alone.
+message MovementShopFacts {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Reference on the receipt. Type: movement reference.
+  string reference = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // The merchant that is paid or pays back. Type: mer_.
+  string merchant_id = 5;
+  // The quote; absent where none was made. Type: qte_.
+  optional string quote_id = 6;
+  // The payment that a refund gives back. Type: mov_.
+  optional string parent_id = 7;
+  // The code, link or till that was paid, as the quote named it. Type: code.
+  optional string place = 8;
+  // Who paid; absent for a refund. Type: pty_.
+  optional string payer_party_id = 9;
+  // Amount.
+  Money amount = 10;
+  // Fee of the merchant.
+  Money fee = 11;
+  // Tax on it.
+  Money tax = 12;
+  // When it was stored. Type: instant.
+  string created_at = 13;
+}
+
+// Request of GetForMerchant.
+message MovementServiceGetForMerchantRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of GetForMerchant.
+message MovementServiceGetForMerchantResponse {
+  // The facts.
+  MovementShopFacts facts = 1;
 }
 
 // What a case of support or a report of fraud rests on: no charge, no note and no name.

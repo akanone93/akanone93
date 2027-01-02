@@ -291,9 +291,18 @@ impl Staff for Peers {
         self.net.asking().queue_put(item).await.ok()
     }
 
-    absent! { None =>
-        conflicted(StaffId, Option<PartyId>, ApplicationId) -> Option<bool>;
-        related(StaffId, PartyId) -> Option<bool>;
+    async fn related(&self, staff: StaffId, party: PartyId) -> Option<bool> {
+        self.net.own_record(staff, &party.to_string()).await.ok()
+    }
+
+    /// Who captured the application the module knows itself. Without a party nobody can say.
+    async fn conflicted(
+        &self,
+        staff: StaffId,
+        party: Option<PartyId>,
+        _: ApplicationId,
+    ) -> Option<bool> {
+        self.related(staff, party?).await
     }
 }
 

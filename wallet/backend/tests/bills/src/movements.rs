@@ -126,6 +126,8 @@ pub fn request_of(ask: &QuoteAsk, payee: &str) -> Result<QuoteRequest, Halted> {
         parent_id: None,
         relation: None,
         mandate: None,
+        counter: None,
+        counter_receiver: None,
     })
 }
 

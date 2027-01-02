@@ -36,6 +36,11 @@ queries! {
     write InsertClearing = "queries/insert_clearing.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
     read DueClearings = "queries/due_clearings.sql": () -> (String, Option<String>, Option<String>, bool, bool);
     write ClearingBooked = "queries/clearing_booked.sql": (&'a str, &'a str) -> ();
+    write InsertForeign = "queries/insert_foreign.sql": (&'a str, &'a str, &'a str, &'a str, Option<&'a str>, &'a str, i64, &'a str, i64, i64, &'a str, i64) -> ();
+    read DueForeign = "queries/due_foreign.sql": () -> (String, String, String, i64, String, i64);
+    write ForeignCompared = "queries/foreign_compared.sql": (&'a str, &'a str, Option<&'a str>, Option<i64>) -> ();
+    read ForeignPayments = "queries/foreign_payments.sql": (&'a str, i64, i64, i64) -> (String,);
+    read ForeignCosts = "queries/foreign_costs.sql": (&'a str, i64, i64) -> (String, String, String, String, i64);
     write InsertDebt = "queries/insert_debt.sql": (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, i64, i64) -> ();
     read InDebt = "queries/in_debt.sql": (&'a str,) -> (i64,);
     read OldestDebts = "queries/oldest_debts.sql": () -> (String, String, String, String, String);

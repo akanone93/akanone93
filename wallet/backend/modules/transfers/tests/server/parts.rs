@@ -8,7 +8,7 @@ use kit_errors::codes::consent::Consent;
 use kit_errors::codes::pricing_limits::PricingLimits;
 use kit_errors::{GeneralError, UnknownCode, Unresolved};
 use kit_ids::Instant;
-use kit_ids::MovementId;
+use kit_ids::{MovementId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use serde_json::json;
 use transfers::*;
@@ -193,6 +193,25 @@ impl Network for Around {
         Ok(code
             .strip_prefix("OWN:")
             .map(|number| CodeTarget::Wallet(number.to_owned())))
+    }
+}
+
+/// The agent to whom the float of the outlet belongs.
+pub(crate) const AGENT: &str = "pty_01jv000000e00800000000000s";
+
+impl Outlets for Around {
+    async fn serve(&self, _: [u8; 16], ask: &ServeAsk) -> Result<Seat, Halted> {
+        tokio::task::yield_now().await;
+        let quote = ask.quote.as_ref();
+        let sums = quote.map(|q| [q.amount, q.fee, q.tax].map(kit_money::Money::minor_units));
+        self.state().served.push(sums);
+        Ok(Seat {
+            outlet: ask.counter.outlet_id,
+            agent: PartyId::parse(AGENT).unwrap(),
+            number: "1042".to_owned(),
+            name: "A shop".to_owned(),
+            float: WalletId::parse(&wallet_id(9)).unwrap(),
+        })
     }
 }
 

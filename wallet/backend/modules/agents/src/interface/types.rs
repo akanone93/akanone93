@@ -1385,4 +1385,45 @@ kit_contract::message! {
         /// Ended at.
         ended_at: kit_ids::Instant,
     }
+    /// Request of `ServeFromFloat`.
+    pub struct ServeFromFloatRequest {
+        /// Outlet id.
+        outlet_id: kit_ids::OutletId,
+        /// Service: bills, airtime or claim transfer.
+        service: super::Kind,
+        /// Fix.
+        fix: super::AgentFix,
+        /// What `movement` has quoted; without it the service is only checked.
+        quote: Option<super::AgentServedQuote>,
+        /// Name of the sender; a transfer is never recorded without it.
+        sender_name: Option<kit_contract::PersonalText>,
+        /// Document type of the sender.
+        sender_document_type: Option<kit_contract::Code>,
+        /// Document number of the sender.
+        sender_document_number: Option<kit_contract::PersonalText>,
+        /// Number for the receipt of whoever pays.
+        receipt_phone: Option<kit_contract::PersonalText>,
+    }
+    /// The quote of a service that the float pays.
+    pub struct AgentServedQuote {
+        /// Quote id.
+        quote_id: kit_ids::QuoteId,
+        /// Amount without the charges.
+        amount: kit_money::Money,
+        /// The fees that whoever pays bears.
+        fee: kit_money::Money,
+        /// The taxes that whoever pays bears.
+        tax: kit_money::Money,
+    }
+    /// Answer of `ServeFromFloat`.
+    pub struct ServeFromFloatResponse {
+        /// The agent to whom the float belongs.
+        agent_party_id: kit_ids::PartyId,
+        /// Number of the outlet.
+        outlet_number: kit_contract::Token,
+        /// Public name of the outlet.
+        outlet_name: kit_contract::PersonalText,
+        /// The float.
+        float_wallet_id: kit_ids::WalletId,
+    }
 }

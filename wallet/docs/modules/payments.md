@@ -64,6 +64,7 @@ No field of this schema holds a name, a phone number, a customer reference or fr
 | Field | Type | Notes |
 |---|---|---|
 | `id`, `party_id`, `acting_for` | UUID, `pty_` | One per prepared payment |
+| `asked_by` | `pty_` | Who served at the outlet whose float pays; the check of the bill is theirs |
 | `kind` | `bill`, `prepaid`, `airtime`, `data`, `merchant` | |
 | `biller_id`, `product_id`, `lookup_id` | | For all but merchant |
 | `merchant_id`, `shop_id`, `till_id`, `code_id` | `mer_`, `sto_`, `til_`, `qrc_` or `lnk_` | For merchant |

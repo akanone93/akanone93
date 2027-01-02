@@ -91,7 +91,6 @@ support	Ports	assistant_answer
 support	Ports	assistant_at_institution
 support	Ports	close_ticket
 support	Ports	complained_about
-support	Ports	conflicted
 support	Ports	create_ticket
 support	Ports	customer_confirmed
 support	Ports	file_rejected

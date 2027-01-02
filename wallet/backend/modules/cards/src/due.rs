@@ -35,6 +35,7 @@ impl CardModule {
         let _ = self.work_cash(ctx).await;
         let _ = self.book_stand_ins(ctx).await;
         let _ = self.book_clearings(ctx).await;
+        let _ = self.compare_foreign(ctx).await;
         let _ = self.recover_debts(ctx).await;
         let _ = self.expire_holds(ctx).await;
         let _ = self.void_open(ctx).await;

@@ -9,8 +9,10 @@ mod connector;
 mod facts;
 mod message;
 mod movement;
+mod outlet;
 mod party;
 mod protection;
+mod rates;
 mod registration;
 mod settlement;
 mod wallet;
@@ -35,7 +37,10 @@ use kit_request::passes_to;
 pub(crate) use connector::{Class, Kind, Outward, Said};
 pub(crate) use facts::{Applied, Facts};
 pub(crate) use message::Filled;
-pub(crate) use movement::{End, Look, MandateBody, QuoteBody, Quoted, Standing};
+pub(crate) use movement::{
+    At, End, Look, MandateBody, QuoteBody, Quoted, Standing, referred, referring,
+};
+pub(crate) use outlet::ServeBody;
 pub(crate) use party::{Alike, Masked, Outside, Text};
 pub(crate) use settlement::Days;
 pub(crate) use wallet::{Held, Line, Opening, Wallet};
@@ -63,6 +68,8 @@ called! {
     QUOTE = "movement.Quote", Movement, true;
     SUBMIT = "movement.Submit", Movement, true;
     GET_STATE = "movement.GetState", Movement, false;
+    GET_MANDATE = "movement.GetMandate", Movement, false;
+    GET_FOR_MERCHANT = "movement.GetForMerchant", Movement, false;
     REPORT_RESULT = "movement.ReportResult", Movement, true;
     GET_FOR_CASE = "movement.GetForCase", Movement, false;
     PUT_MANDATE = "movement.PutMandate", Movement, true;
@@ -99,11 +106,14 @@ called! {
     OPEN_CASE = "risk.OpenCase", Risk, true;
     SCREEN = "risk.Screen", Risk, true;
     GET_RATING = "risk.GetPartyRating", Risk, false;
+    CHECK_STAFF = "risk.CheckStaffLink", Risk, false;
     RESOLVE_CODE = "merchant.ResolveCode", Merchants, false;
     LIST_BATCHES = "settlement.ListBatches", Settlement, false;
     GET_BATCH = "settlement.GetBatch", Settlement, false;
     END_PAYOUT_ACCOUNT = "settlement.EndPayoutAccount", Settlement, true;
     SEND = "message.Send", Messages, true;
+    SERVE_FROM_FLOAT = "agent.ServeFromFloat", Agents, true;
+    GET_RATES = "pricing.GetRates", PricingLimits, false;
     SET_PROTECTION = "risk.SetProtection", Risk, true;
     END_SESSION = "identity.EndSession", Identity, true;
     BLOCK_ACCESS = "identity.BlockAccess", Identity, true;

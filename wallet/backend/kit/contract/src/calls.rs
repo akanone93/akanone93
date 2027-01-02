@@ -29,10 +29,15 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "wallet.SetRestriction",
     ]),
     ("agent.PrepareCashIn", &[
+        "movement.Quote",
         "risk.OpenCase",
     ]),
     ("agent.PrepareCashOut", &[
+        "movement.Quote",
         "risk.OpenCase",
+    ]),
+    ("agent.PrepareFloatTransfer", &[
+        "movement.Quote",
     ]),
     ("agent.RecordVisit", &[
         "ledger.OpenAccount",
@@ -652,6 +657,11 @@ pub const CALLS: &[(&str, &[&str])] = &[
 /// both sorted.
 #[rustfmt::skip]
 pub const NAMED_PASSES: &[(&str, &[&str])] = &[
+    ("agent.ServeFromFloat", &[
+        "payment.PrepareAirtime",
+        "payment.PrepareBill",
+        "transfer.Prepare",
+    ]),
     ("settlement.EndPayoutAccount", &[
         "agent.EndPayoutAccount",
         "merchant.EndPayoutAccount",

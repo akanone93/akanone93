@@ -73,6 +73,9 @@ impl<O: Outside> AgentModule<O> {
                     kind: match kind.as_str() {
                         "cash_in" => Kind::CashIn,
                         "cash_out" => Kind::CashOut,
+                        "bill" => Kind::Bills,
+                        "airtime" => Kind::Airtime,
+                        "claim_transfer" => Kind::ClaimTransfer,
                         _ => return Err(DAMAGED),
                     },
                     completed: state == "completed",

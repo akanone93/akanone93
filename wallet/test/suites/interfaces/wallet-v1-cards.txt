@@ -18,6 +18,8 @@ message wallet.v1.CardCodes
 message wallet.v1.CardContent
 message wallet.v1.CardContentRow
 message wallet.v1.CardControls
+message wallet.v1.CardForeignCost
+message wallet.v1.CardForeignPayment
 message wallet.v1.CardMerchant
 message wallet.v1.CardMerchantRefs
 message wallet.v1.CardNameForm
@@ -64,6 +66,8 @@ message wallet.v1.CardServiceListAuthorisationsRequest
 message wallet.v1.CardServiceListAuthorisationsResponse
 message wallet.v1.CardServiceListCashOrdersRequest
 message wallet.v1.CardServiceListCashOrdersResponse
+message wallet.v1.CardServiceListForeignPaymentsRequest
+message wallet.v1.CardServiceListForeignPaymentsResponse
 message wallet.v1.CardServiceListRecurringRequest
 message wallet.v1.CardServiceListRecurringResponse
 message wallet.v1.CardServiceListRequest
@@ -205,6 +209,19 @@ wallet.v1.CardControls.temporary 12 repeated CardTemporary
 wallet.v1.CardDecision.CARD_DECISION_APPROVE 1
 wallet.v1.CardDecision.CARD_DECISION_DECLINE 2
 wallet.v1.CardDecision.CARD_DECISION_UNSPECIFIED 0
+wallet.v1.CardForeignCost.billing_amount 1 Money
+wallet.v1.CardForeignCost.fee 2 Money
+wallet.v1.CardForeignCost.margin 3 Money
+wallet.v1.CardForeignCost.unknown 4 uint32
+wallet.v1.CardForeignPayment.amount 3 Money
+wallet.v1.CardForeignPayment.billing_amount 4 Money
+wallet.v1.CardForeignPayment.card_id 1 string
+wallet.v1.CardForeignPayment.cleared_at 9 string
+wallet.v1.CardForeignPayment.fee 6 Money
+wallet.v1.CardForeignPayment.margin 8 optional Money
+wallet.v1.CardForeignPayment.rate 5 string
+wallet.v1.CardForeignPayment.reference_rate 7 optional string
+wallet.v1.CardForeignPayment.shop 2 optional string
 wallet.v1.CardForm.CARD_FORM_PHYSICAL 1
 wallet.v1.CardForm.CARD_FORM_SINGLE_USE 3
 wallet.v1.CardForm.CARD_FORM_UNSPECIFIED 0
@@ -275,6 +292,7 @@ wallet.v1.CardService rpc HandleTokenChange ( CardServiceHandleTokenChangeReques
 wallet.v1.CardService rpc List ( CardServiceListRequest ) returns ( CardServiceListResponse )
 wallet.v1.CardService rpc ListAuthorisations ( CardServiceListAuthorisationsRequest ) returns ( CardServiceListAuthorisationsResponse )
 wallet.v1.CardService rpc ListCashOrders ( CardServiceListCashOrdersRequest ) returns ( CardServiceListCashOrdersResponse )
+wallet.v1.CardService rpc ListForeignPayments ( CardServiceListForeignPaymentsRequest ) returns ( CardServiceListForeignPaymentsResponse )
 wallet.v1.CardService rpc ListRecurring ( CardServiceListRecurringRequest ) returns ( CardServiceListRecurringResponse )
 wallet.v1.CardService rpc ListTokens ( CardServiceListTokensRequest ) returns ( CardServiceListTokensResponse )
 wallet.v1.CardService rpc PrepareCash ( CardServicePrepareCashRequest ) returns ( CardServicePrepareCashResponse )
@@ -355,10 +373,12 @@ wallet.v1.CardServiceHandleCashRequestRequest.request_ref 1 string
 wallet.v1.CardServiceHandleCashRequestRequest.statement 6 string
 wallet.v1.CardServiceHandleCashRequestResponse.approved_amount 2 optional Money
 wallet.v1.CardServiceHandleCashRequestResponse.decision 1 CardDecision
+wallet.v1.CardServiceHandleClearingRequest.amount 6 Money
 wallet.v1.CardServiceHandleClearingRequest.authorisation_ref 2 optional string
 wallet.v1.CardServiceHandleClearingRequest.billing_amount 4 Money
 wallet.v1.CardServiceHandleClearingRequest.card_ref 3 string
 wallet.v1.CardServiceHandleClearingRequest.clearing_ref 1 string
+wallet.v1.CardServiceHandleClearingRequest.fee 7 optional Money
 wallet.v1.CardServiceHandleClearingRequest.last_of_authorisation 5 bool
 wallet.v1.CardServiceHandleClearingResponse.accepted 1 bool
 wallet.v1.CardServiceHandleDisputeChangeRequest.dispute_ref 1 string
@@ -397,6 +417,12 @@ wallet.v1.CardServiceListAuthorisationsResponse.as_of 3 string
 wallet.v1.CardServiceListAuthorisationsResponse.entries 1 repeated CardAuthorisation
 wallet.v1.CardServiceListAuthorisationsResponse.next_page_token 2 optional string
 wallet.v1.CardServiceListCashOrdersResponse.orders 1 repeated CardCashOrder
+wallet.v1.CardServiceListForeignPaymentsRequest.from 1 string
+wallet.v1.CardServiceListForeignPaymentsRequest.page_token 3 optional string
+wallet.v1.CardServiceListForeignPaymentsRequest.until 2 string
+wallet.v1.CardServiceListForeignPaymentsResponse.costs 2 repeated CardForeignCost
+wallet.v1.CardServiceListForeignPaymentsResponse.next_page_token 3 optional string
+wallet.v1.CardServiceListForeignPaymentsResponse.payments 1 repeated CardForeignPayment
 wallet.v1.CardServiceListRecurringRequest.card_id 1 string
 wallet.v1.CardServiceListRecurringResponse.as_of 2 string
 wallet.v1.CardServiceListRecurringResponse.entries 1 repeated CardMerchant

@@ -24,6 +24,7 @@ mod mandate_ports;
 mod module;
 mod once;
 mod outcome;
+mod outlet;
 mod pay;
 mod ports;
 mod program;
@@ -125,6 +126,11 @@ pub const MIGRATIONS: &[Migration] = &[
         511,
         "0511_payment_program",
         include_str!("../../../migrations/0511_payment_program.sql"),
+    ),
+    Migration::new(
+        518,
+        "0518_payment_outlets",
+        include_str!("../../../migrations/0518_payment_outlets.sql"),
     ),
 ];
 

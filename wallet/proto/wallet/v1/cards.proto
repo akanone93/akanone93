@@ -395,6 +395,15 @@ service CardService {
       effect: EFFECT_READS
     };
   }
+  // What payments in another currency have cost, for a period.
+  rpc ListForeignPayments(CardServiceListForeignPaymentsRequest) returns (CardServiceListForeignPaymentsResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Cancels an order until a machine has asked for it.
   rpc CancelCash(CardServiceCancelCashRequest) returns (CardServiceCancelCashResponse) {
     option (declaration) = {
@@ -1325,10 +1334,14 @@ message CardServiceHandleClearingRequest {
   optional string authorisation_ref = 2;
   // Card. Type: token.
   string card_ref = 3;
-  // Amount.
+  // Amount in the card currency, with the fee in it.
   Money billing_amount = 4;
   // Final.
   bool last_of_authorisation = 5;
+  // Amount of the shop.
+  Money amount = 6;
+  // The fee of the processor for another currency, in the card currency.
+  optional Money fee = 7;
 }
 
 // Answer of card.HandleClearing.
@@ -1592,4 +1605,58 @@ message CardServiceHandleCashReportRequest {
 message CardServiceHandleCashReportResponse {
   // The report is taken.
   bool accepted = 1;
+}
+
+// A payment in another currency and what the exchange cost.
+message CardForeignPayment {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // The shop as the processor names it. Type: personal.
+  optional string shop = 2;
+  // Amount of the shop.
+  Money amount = 3;
+  // What the card paid, with the fee in it.
+  Money billing_amount = 4;
+  // The rate that was used, without the fee. Type: decimal.
+  string rate = 5;
+  // The fee.
+  Money fee = 6;
+  // The mid rate of the institution; absent while nobody knows it. Type: decimal.
+  optional string reference_rate = 7;
+  // What was paid above the mid rate; below zero where it was less.
+  optional Money margin = 8;
+  // When it was cleared. Type: instant.
+  string cleared_at = 9;
+}
+
+// What the exchange cost in one card currency.
+message CardForeignCost {
+  // What the cards paid.
+  Money billing_amount = 1;
+  // The fees.
+  Money fee = 2;
+  // The margin of the payments whose mid rate is known.
+  Money margin = 3;
+  // How many payments have no known margin.
+  uint32 unknown = 4;
+}
+
+// Request of card.ListForeignPayments.
+message CardServiceListForeignPaymentsRequest {
+  // The beginning of the period. Type: instant.
+  string from = 1;
+  // The end, which is not in it. Type: instant.
+  string until = 2;
+  // Where the next page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of card.ListForeignPayments.
+message CardServiceListForeignPaymentsResponse {
+  // The newest first, at most 100.
+  repeated CardForeignPayment payments = 1;
+  // The cost of the whole period, for each card currency.
+  repeated CardForeignCost costs = 2;
+  // The next page. Type: token.
+  optional string next_page_token = 3;
 }

@@ -1392,6 +1392,18 @@ kit_contract::message! {
         /// The links now.
         link: super::RiskStaffLink,
     }
+    /// Request of `CheckStaffLink`.
+    pub struct CheckStaffLinkRequest {
+        /// The member of staff.
+        staff_id: kit_ids::StaffId,
+        /// The party of the record.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `CheckStaffLink`.
+    pub struct CheckStaffLinkResponse {
+        /// Whether the record is closed to this member of staff.
+        concerned: bool,
+    }
     /// Request of `ListStaffLinks`.
     pub struct ListStaffLinksRequest {
         /// Only this member.

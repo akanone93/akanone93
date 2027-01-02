@@ -76,6 +76,7 @@ fn shown(quote: MovementQuote) -> Option<TransferQuote> {
         };
         Some(TransferCharge {
             code: c.code,
+            tax: c.tax,
             amount: c.amount,
             payer: Code::parse(payer).ok()?,
         })
@@ -172,6 +173,8 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let call =
             Call::new(principal.clone(), deadline).with_key(key_text(key).ok_or_else(failed)?);

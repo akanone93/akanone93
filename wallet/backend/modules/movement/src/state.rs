@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! `movement.GetState`: how a movement stands, told to the module that asked for its quote and
-//! to no other (MOV-096). It is read from the primary database.
+//! to no other (MOV-096), and `movement.GetMandate` for the owner of a mandate. It is read from the primary database.
 
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId, Tx};
@@ -11,11 +11,13 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::engine::{Fault, row};
+use crate::mandate::held;
 use crate::queries::{Asked, Close, FindKey, QuoteOf};
 use crate::stored::load;
 use crate::submit::key_of;
 use crate::{
-    Engine, GetStateRequest, GetStateResponse, MovementError, MovementLookup, MovementStanding, op,
+    Engine, GetMandateRequest, GetMandateResponse, GetStateRequest, GetStateResponse,
+    MovementError, MovementLookup, MovementStanding, op,
 };
 
 fn unknown() -> Fault {
@@ -55,6 +57,33 @@ impl Engine {
         self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.GetState"), |tx| {
             Box::pin(self.state_in(tx, module, &asked.lookup))
+        })
+        .await
+    }
+
+    /// How a mandate stands, for the module that owns it.
+    ///
+    /// # Errors
+    /// `NotFound` for an unknown mandate and for that of another module, and a failure of the
+    /// database.
+    pub async fn get_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetMandate>,
+        request: GetMandateRequest,
+    ) -> Result<GetMandateResponse, Fault> {
+        let module = admitted.principal().calling_module();
+        let module = module.ok_or(MovementError::TypeNotAvailable)?.name();
+        let id = request.mandate_id;
+        let boundary = Boundary::new("movement.GetMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
+        ctx.transaction_boxed(Cause::operation("movement.GetMandate"), |tx| {
+            Box::pin(async move {
+                let found = held(tx, id).await?;
+                let found = found.filter(|mandate| mandate.owner == module);
+                let mandate = found.ok_or_else(unknown)?.answer(id)?;
+                Ok(GetMandateResponse { mandate })
+            })
         })
         .await
     }

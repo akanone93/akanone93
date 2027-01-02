@@ -10,7 +10,9 @@ use std::sync::Arc;
 
 use kit_contract::shared::queue::QueueItem;
 use kit_contract::{Code, Language};
-use kit_ids::{CalendarDate, Clock as _, MovementId, PartyId, ServiceNoticeId, SystemClock};
+use kit_ids::{
+    CalendarDate, Clock as _, MovementId, PartyId, ServiceNoticeId, StaffId, SystemClock,
+};
 use kit_money::Money;
 use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
@@ -204,6 +206,11 @@ impl support::Ports for Settled {
     fn alert(&self, alert: Alert) -> impl Future<Output = Option<()>> + Send {
         self.alerts.raise(alarm(&alert));
         ready(Some(()))
+    }
+
+    async fn conflicted(&self, staff: StaffId, party: PartyId) -> Option<bool> {
+        let party = party.to_string();
+        self.net.own_record(staff, &party).await.ok()
     }
 
     async fn queue_case(&self, item: QueueItem) -> Option<()> {

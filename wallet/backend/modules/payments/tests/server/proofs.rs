@@ -253,11 +253,10 @@ async fn resends_are_counted_over_a_day_and_go_to_the_owner() {
     day(2);
     assert_eq!(again(&world, &purchase).await.unwrap(), 4);
     let sent = world.stub.set(|s| s.sent.clone());
-    assert!(
-        sent.iter().all(|(to, _)| to == "+999911000001"),
-        "{}",
-        sent.len()
-    );
+    let owner = world
+        .db
+        .ask("SELECT DISTINCT party_id FROM payment.purchase");
+    assert!(sent.iter().all(|(to, _)| *to == owner), "{}", sent.len());
 }
 
 // Verifies: PMT-035 (S).

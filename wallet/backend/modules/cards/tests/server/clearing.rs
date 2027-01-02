@@ -10,6 +10,7 @@ use crate::world::{Who, World, amount, card, decision, order, payment};
 fn clearing(reference: &str, of: Option<&str>, minor: i64, last: bool) -> Value {
     let mut request = json!({
         "clearingRef": reference, "cardRef": "ref-1", "billingAmount": amount("XAF", minor),
+        "amount": amount("XAF", minor),
         "lastOfAuthorisation": last,
     });
     if let Some(of) = of {
@@ -224,9 +225,17 @@ async fn stand_in_reports_are_booked_in_the_order_of_their_decisions() {
     };
     assert_eq!(standins(&world), [id("early"), id("late")]);
     assert_eq!(balance(&world), 6_000);
-    // Its clearing books nothing a second time.
-    clear(&world, "c1", Some("late"), 6_000).await;
+    // Its clearing books nothing a second time, and neither does the same report again.
+    for _ in 0..2 {
+        clear(&world, "c1", Some("late"), 6_000).await;
+        assert!(!world.outside.get().booked.contains_key("sample:c1:more"));
+    }
+    world.run_due().await;
     assert!(!world.outside.get().booked.contains_key("sample:c1:more"));
+    assert_eq!(
+        world.ask("SELECT state || amount_minor FROM cards.clearing"),
+        "booked0"
+    );
     assert_eq!(world.outside.get().alerts.len(), 0);
 }
 

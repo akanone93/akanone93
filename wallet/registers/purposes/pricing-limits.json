@@ -5,6 +5,10 @@
       "only": null
     },
     {
+      "module": "cards",
+      "only": "public rates"
+    },
+    {
       "module": "operations",
       "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
@@ -21,6 +25,7 @@
       "connectors": [],
       "modules": [
         "movement",
+        "cards",
         "pricing-limits"
       ],
       "operation": "pricing.Calculate",
@@ -35,6 +40,7 @@
       "connectors": [],
       "modules": [
         "movement",
+        "cards",
         "pricing-limits"
       ],
       "operation": "pricing.CheckLimits",
@@ -49,6 +55,7 @@
       "connectors": [],
       "modules": [
         "movement",
+        "cards",
         "pricing-limits"
       ],
       "operation": "pricing.ReserveLimits",
@@ -63,6 +70,7 @@
       "connectors": [],
       "modules": [
         "movement",
+        "cards",
         "pricing-limits"
       ],
       "operation": "pricing.ConfirmLimits",
@@ -77,6 +85,7 @@
       "connectors": [],
       "modules": [
         "movement",
+        "cards",
         "pricing-limits"
       ],
       "operation": "pricing.ReleaseLimits",

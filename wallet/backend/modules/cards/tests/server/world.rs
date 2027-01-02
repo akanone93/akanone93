@@ -76,6 +76,7 @@ impl World {
             products: Arc::new(outside.clone()),
             money: Arc::new(outside.clone()),
             cash: Arc::new(outside.clone()),
+            rates: Arc::new(outside.clone()),
             code_key: CODE_KEY,
             alerts: Arc::new(outside.clone()),
             configuration: Arc::new(outside.clone()),

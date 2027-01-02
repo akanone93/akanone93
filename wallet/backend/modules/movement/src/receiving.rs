@@ -338,6 +338,10 @@ impl Engine {
         if balance.booked.currency() != arrival.amount.currency() {
             return Ok(Some("receiver"));
         }
+        // A float is filled at a counter; from outside only its own money comes back.
+        if balance.kind == wallets::WalletKind::AgentFloat && arrival.movement_type != "return" {
+            return Ok(Some("type"));
+        }
         let held = matches!(before, Some((_, Some("screening"))));
         let blocked = matches!(
             balance.blocked_sides,

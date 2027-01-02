@@ -174,6 +174,14 @@ pub(crate) fn to_agents<O: agents::Outside + 'static>(
                 let done = module.service_ended(ctx, quote, movement, completed);
                 return done.await.ok();
             }
+            // A transfer waits for its receiver: whoever sent it has paid (AGT-082).
+            if fact.name == "movement.awaitingApproval" {
+                if fact.data.get("quoteId").is_none() {
+                    return Some(());
+                }
+                let (quote, movement) = (fact.id("quoteId")?, fact.id("movementId")?);
+                return module.service_waits(ctx, quote, movement).await.ok();
+            }
             // What was undone gives no commission; a refund by the customer is another service.
             if fact.name == "movement.linked" {
                 if fact.word("relation")? != "MOVEMENT_RELATION_REVERSES" {
@@ -382,6 +390,9 @@ pub(crate) fn to_marketplace(module: Arc<Live<marketplace::MarketModule>>) -> Ar
     )
 }
 
+/// The movements that concern a merchant.
+const OF_SHOPS: [&str; 2] = ["merchant_payment", "refund"];
+
 /// The end of a registration as a merchant (`MER-003`), of the work of a person or a device in a
 /// shop (`MER-015`), disputes (`MER-080`, `MER-081`) and a party that is restricted (`MER-084`).
 pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
@@ -398,6 +409,9 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
             // Amount, shop and state are asked at `movement`, never taken from the event.
             if ended(fact).is_some() {
                 let movement = fact.id("movementId")?;
+                if !OF_SHOPS.contains(&fact.word("movementType")?) {
+                    return Some(());
+                }
                 return module.movement_ended(ctx, movement).await.ok();
             }
             match fact.name {

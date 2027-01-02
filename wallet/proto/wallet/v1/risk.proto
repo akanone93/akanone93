@@ -397,6 +397,15 @@ service RiskService {
       steps: ["put_link"]
     };
   }
+  // Whether a party is a member of staff or a declared relation of one; nothing else is told.
+  rpc CheckStaffLink(RiskServiceCheckStaffLinkRequest) returns (RiskServiceCheckStaffLinkResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Links of staff.
   rpc ListStaffLinks(RiskServiceListStaffLinksRequest) returns (RiskServiceListStaffLinksResponse) {
     option (declaration) = {
@@ -2015,6 +2024,20 @@ message RiskServicePutStaffLinkRequest {
 message RiskServicePutStaffLinkResponse {
   // The links now.
   RiskStaffLink link = 1;
+}
+
+// Request of CheckStaffLink.
+message RiskServiceCheckStaffLinkRequest {
+  // The member of staff. Type: stf_.
+  string staff_id = 1;
+  // The party of the record. Type: pty_.
+  string party_id = 2;
+}
+
+// Answer of CheckStaffLink.
+message RiskServiceCheckStaffLinkResponse {
+  // Whether the record is closed to this member of staff.
+  bool concerned = 1;
 }
 
 // Request of ListStaffLinks.

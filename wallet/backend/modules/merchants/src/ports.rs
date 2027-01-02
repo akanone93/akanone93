@@ -60,12 +60,8 @@ pub enum Stand {
 pub struct Sale {
     /// The merchant.
     pub merchant: MerchantId,
-    /// The `sto_` ID.
-    pub shop: String,
-    /// The `til_` ID.
-    pub till: Option<String>,
-    /// The `qrc_` or `lnk_` ID.
-    pub code: Option<String>,
+    /// The `qrc_`, `lnk_` or `til_` ID that was paid, as the payer named it.
+    pub place: Option<String>,
     /// `till_number`, `scan_customer`, `card` or `network_qr`; otherwise the code says it.
     pub method: Option<&'static str>,
     /// The key of a sale that began at the till.

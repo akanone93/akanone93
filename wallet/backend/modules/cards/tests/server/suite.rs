@@ -75,7 +75,7 @@ pub(crate) async fn dispatch(
         reads StartPinChange start_pin_change
         reads StartDetailsView start_details_view reads ListTokens list_tokens
         reads ListAuthorisations list_authorisations reads ListRecurring list_recurring
-        reads ListCashOrders list_cash_orders;
+        reads ListCashOrders list_cash_orders reads ListForeignPayments list_foreign_payments;
         writes ReleaseActivation release_activation writes BlockMerchant block_merchant
         writes HandleStateChange handle_state_change writes CancelCash cancel_cash
         writes HandleCashRequest handle_cash_request writes HandleCashReport handle_cash_report)

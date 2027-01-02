@@ -12,8 +12,9 @@ use kit_money::{Currency, Money};
 use crate::biller::Biller;
 use crate::check::{due, payable, within};
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{PaymentModule, customer};
+use crate::module::PaymentModule;
 use crate::once::Once;
+use crate::outlet::{Buyer, Seat};
 use crate::ports::{Outside, QuoteAsk, Quoted};
 use crate::queries::{BillState, ExpiredOfBill, InsertPurchase, LookupOf, MarkUssd, PurchaseById};
 use crate::records::{row, uuid};
@@ -53,6 +54,10 @@ pub(crate) struct Plan {
     pub(crate) numbered: bool,
     pub(crate) partial: bool,
     pub(crate) amount: Money,
+    /// The outlet whose float pays.
+    pub(crate) seat: Option<Seat>,
+    /// Who asked at the outlet; otherwise the payer did.
+    pub(crate) asked_by: Option<String>,
 }
 
 impl Plan {
@@ -66,6 +71,7 @@ impl Plan {
             amount: self.amount,
             tip: None,
             shop: None,
+            counter: self.seat.clone(),
         }
     }
 }
@@ -180,11 +186,11 @@ impl<O: Outside> PaymentModule<O> {
         ctx: &mut Context,
         admitted: &Admitted<D>,
         once: &Once,
-        party: &str,
+        buyer: &Buyer,
         purchase: &str,
         source: &PaymentSource,
     ) -> Result<(PaymentQuote, PaymentKind, String), Fault> {
-        let id = row(purchase)?;
+        let (id, party) = (row(purchase)?, buyer.party.as_str());
         let found = ctx
             .read_boxed(|rx| {
                 Box::pin(
@@ -204,6 +210,7 @@ impl<O: Outside> PaymentModule<O> {
             amount: crate::check::stored(&currency, amount)?,
             tip: None,
             shop: None,
+            counter: buyer.seat.clone(),
         };
         let quote = self.quote_of(admitted, once, &ask).await?;
         if quote.quote_id.to_string() != quote_id {
@@ -261,6 +268,7 @@ impl<O: Outside> PaymentModule<O> {
                     quote_id.as_str(),
                     expires.as_str(),
                     plan.amount.currency().code(),
+                    plan.asked_by.as_deref(),
                 );
                 if tx.run::<InsertPurchase>(params).await? != 1 {
                     return Err(Fault::Damaged("purchase"));
@@ -292,22 +300,28 @@ impl<O: Outside> PaymentModule<O> {
         admitted: &Admitted<op::PrepareBill>,
         request: PrepareBillRequest,
     ) -> Result<PrepareBillResponse, Fault> {
-        let party = customer(admitted)?;
         let once = Once::of(&self.keys, admitted, &request)?;
+        let outlet = (request.counter.as_ref(), false);
+        let buyer = self.buyer(admitted, &once, outlet, &request.source).await?;
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             let source = &request.source;
             let (quote, ..) = self
-                .again(ctx, admitted, &once, &party, &first, source)
+                .again(ctx, admitted, &once, &buyer, &first, source)
                 .await?;
+            self.record_service(&once, outlet, &quote).await?;
             let purchase_id = kit_contract::UuidText::parse(&first);
             let purchase_id = purchase_id.map_err(|_| Fault::Damaged("purchase"))?;
             return Ok(PrepareBillResponse { purchase_id, quote });
         }
         let lookup = row(request.lookup_id.as_str())?;
-        let found = self.lookup(ctx, lookup, &party).await?;
+        let found = self.lookup(ctx, lookup, &buyer.person).await?;
         let biller = self.biller_of(ctx, found.biller.parse().map_err(|_| invalid("biller"))?);
         let biller = biller.await?;
         payable(&biller)?;
+        // What is bought in advance is a code, which would go to the outlet and not to the payer.
+        if buyer.seat.is_some() && biller.shown.kind != PaymentKind::Bill {
+            return Err(invalid("lookup_id"));
+        }
         if found.name_masked.is_some() && !request.name_confirmed {
             return Err(PaymentError::ConfirmationNeeded.into());
         }
@@ -315,14 +329,17 @@ impl<O: Outside> PaymentModule<O> {
         let stated = found.amount_due.map(|units| Money::new(currency, units));
         let amount = request.amount.or(stated).ok_or(invalid("amount"))?;
         allowed(&biller, currency, found.amount_due, amount)?;
-        if self.own_source(&party, &request.source).await? != currency {
+        // The currency of a float is the one of the quote; the outlet checks it.
+        if buyer.seat.is_none() && self.own_source(&buyer.party, &request.source).await? != currency
+        {
             return Err(invalid("source"));
         }
         self.unchanged(&biller, &found).await?;
-        let plan = self.bill_plan(party, &biller, &found, lookup, amount);
+        let plan = self.bill_plan(buyer, &biller, &found, lookup, amount);
         let (purchase_id, quote) = self
             .hold(ctx, admitted, &once, NAME, &request.source, &plan)
             .await?;
+        self.record_service(&once, outlet, &quote).await?;
         Ok(PrepareBillResponse { purchase_id, quote })
     }
 
@@ -407,7 +424,7 @@ impl<O: Outside> PaymentModule<O> {
 
     fn bill_plan(
         &self,
-        party: String,
+        buyer: Buyer,
         biller: &Biller,
         found: &Lookup,
         lookup: RowId,
@@ -418,7 +435,9 @@ impl<O: Outside> PaymentModule<O> {
         let stated = found.amount_due.unwrap_or(amount.minor_units());
         let bill_key = self.bill_key(&id, found.hash, number, found.due_date.as_deref(), stated);
         Plan {
-            party,
+            asked_by: buyer.seat.is_some().then_some(buyer.person),
+            party: buyer.party,
+            seat: buyer.seat,
             kind: biller.shown.kind,
             biller: id,
             product: None,

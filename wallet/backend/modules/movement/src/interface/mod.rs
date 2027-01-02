@@ -27,6 +27,10 @@ kit_contract::interface! {
         reads GetByReference(operations::GET_BY_REFERENCE) fn get_by_reference(GetByReferenceRequest) -> GetByReferenceResponse;
         /// State, outcome and reason of a movement for the module that asked for its quote.
         reads GetState(operations::GET_STATE) fn get_state(GetStateRequest) -> GetStateResponse;
+        /// How a mandate stands, for the module that owns it.
+        reads GetMandate(operations::GET_MANDATE) fn get_mandate(GetMandateRequest) -> GetMandateResponse;
+        /// What a movement is for a merchant: a payment to its shop or the refund of one.
+        reads GetForMerchant(operations::GET_FOR_MERCHANT) fn get_for_merchant(GetForMerchantRequest) -> GetForMerchantResponse;
         /// Facts of one movement for a case or a report of fraud; below the pass of a person only an own one.
         reads GetForCase(operations::GET_FOR_CASE) fn get_for_case(GetForCaseRequest) -> GetForCaseResponse;
         /// Movements of the caller, for staff by one filter, in pages.

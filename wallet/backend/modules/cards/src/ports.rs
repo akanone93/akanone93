@@ -334,6 +334,16 @@ pub trait Movements: Send + Sync {
     fn approve_online<'a>(&'a self, order: &'a OnlineOrder) -> Later<'a, Said<()>>;
 }
 
+/// A mid rate that the institution publishes, for one unit of its base.
+#[derive(Debug, Clone, Copy)]
+pub struct MidRate(pub kit_money::Rate);
+
+/// The published rates of the institution (`CRD-066`).
+pub trait Rates: Send + Sync {
+    /// Every rate that can be used now; nothing where nobody answers.
+    fn mid_rates(&self) -> Later<'_, Option<Vec<MidRate>>>;
+}
+
 /// What staff must look at. The code holds no data.
 pub trait Alerts: Send + Sync {
     /// Raises an alert about a card.

@@ -9,15 +9,17 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
 
-use kit_contract::EntityRef;
+use kit_contract::{EntityRef, Module};
 use kit_db::{DbError, Tx, Work};
+use kit_errors::GeneralError;
 use kit_ids::{MerchantId, MovementId};
 use movement::{
-    Fault, Merchant, MerchantAccount, Merchants, Movement, MovementAmountMode, MovementEndpoint,
-    MovementEndpointKind, MovementError, MovementQuote, MovementRelation, MovementState,
-    QuoteRequest, op,
+    Fault, GetForMerchantRequest, Merchant, MerchantAccount, Merchants, Movement,
+    MovementAmountMode, MovementEndpoint, MovementEndpointKind, MovementError, MovementQuote,
+    MovementRelation, MovementShopFacts, MovementState, QuoteRequest, op,
 };
 
+use crate::mandates::module;
 use crate::world::{Person, World, code, key, money};
 
 #[derive(Default)]
@@ -113,6 +115,8 @@ impl Bench {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         }
     }
 
@@ -154,6 +158,54 @@ impl Bench {
             .submit(who, &quote, key(self.world.next()), false)
             .await
     }
+}
+
+async fn told(bench: &Bench, movement: MovementId) -> Result<MovementShopFacts, Fault> {
+    let world = &bench.world;
+    let admitted = module::<op::GetForMerchant>(world, Module::Merchants, None);
+    let wanted = GetForMerchantRequest {
+        movement_id: movement,
+    };
+    let mut ctx = world.context();
+    let answer = world.engine.get_for_merchant(&mut ctx, &admitted, wanted);
+    answer.await.map(|answer| answer.facts)
+}
+
+// Verifies: MER-050 (I), MER-070 (I), MOV-090 (S).
+#[tokio::test]
+async fn a_merchant_learns_of_its_payment_and_refund_and_of_no_other_movement() {
+    let bench = Bench::refunding().await;
+    let payer = bench.world.person(100_000).await;
+    let (id, shop) = bench.merchant().await;
+    let mut asked = Bench::payment(&payer, id, 10_000);
+    asked.structured_reference = Some(code("LNK-01JV00-0000E0-080000-000000-0A"));
+    let paid = bench.send(&payer, asked).await.unwrap();
+    let facts = told(&bench, paid.movement_id).await.unwrap();
+    assert_eq!(
+        (facts.merchant_id, facts.payer_party_id, facts.state),
+        (id, Some(payer.party), MovementState::Completed)
+    );
+    assert_eq!(
+        facts.place.unwrap().as_str(),
+        "LNK-01JV00-0000E0-080000-000000-0A"
+    );
+    let net = facts.amount.minor_units() - facts.fee.minor_units() - facts.tax.minor_units();
+    assert_eq!(net, paid.received.minor_units());
+    let back = bench
+        .send(&shop, Bench::refund(&shop, paid.movement_id, 4_000))
+        .await
+        .unwrap();
+    let facts = told(&bench, back.movement_id).await.unwrap();
+    assert_eq!(
+        (facts.parent_id, facts.payer_party_id, facts.quote_id),
+        (Some(paid.movement_id), None, back.quote_id)
+    );
+    let bob = bench.world.person(0).await;
+    let quote = bench.world.quote(&payer, bob.wallet, 100).await.unwrap();
+    let number = key(bench.world.next());
+    let sent = bench.world.submit(&payer, &quote, number, false).await;
+    let none = told(&bench, sent.unwrap().movement_id).await;
+    assert!(matches!(none, Err(Fault::General(GeneralError::NotFound))));
 }
 
 // Verifies: MOV-044 (I).

@@ -19,6 +19,7 @@ mod debts;
 mod dispute_work;
 mod disputes;
 mod due;
+mod foreign;
 mod interface;
 mod life;
 mod module;
@@ -84,6 +85,11 @@ pub const MIGRATIONS: &[Migration] = &[
         512,
         "0512_cards_cash",
         include_str!("../../../migrations/0512_cards_cash.sql"),
+    ),
+    Migration::new(
+        516,
+        "0516_cards_foreign",
+        include_str!("../../../migrations/0516_cards_foreign.sql"),
     ),
 ];
 

@@ -23,9 +23,9 @@ use kit_program::run::StartFault;
 use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
     DebitSent, DebitTerms, Debits, Down, Holder, ImportedBiller, ImportedProduct, Mandated,
-    Mandates, Merchants, Messages, MovementNews, Operator, Parties, PaymentModule, PaymentQuote,
-    PaymentSource, Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal,
-    RunSent, Settings, Shop, ShopRef, Staff, Standing,
+    Mandates, Merchants, Messages, MovementNews, Operator, Outlets, Parties, PaymentModule,
+    PaymentQuote, PaymentSource, Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk,
+    RunRefusal, RunSent, Seat, ServeAsk, Settings, Shop, ShopRef, Staff, Standing,
 };
 use serde_json::{Value, json};
 
@@ -123,6 +123,16 @@ fn source(source: &PaymentSource) -> (&'static str, String) {
     }
 }
 
+/// The outlet as `movement` is told of it.
+fn seated(seat: &Seat) -> net::At<'_> {
+    net::At {
+        agent: seat.agent,
+        outlet: seat.outlet,
+        number: &seat.number,
+        name: &seat.name,
+    }
+}
+
 /// The destination: the merchant for a shop, otherwise the biller.
 fn target(ask: &QuoteAsk) -> net::End<'_> {
     let kind = if ask.movement_type == "merchant_payment" {
@@ -157,17 +167,22 @@ impl Peers {
             return Err(NotDone::NotSent);
         }
         let (kind, reference) = source(&ask.source);
+        // `merchants` learns from it which code, link or till was paid (`MER-050`).
+        let about = ask.shop.as_ref().map(|shop| &shop.code_id);
+        let about = net::referring(about.unwrap_or(&ask.purchase_id));
         let body = QuoteBody {
             order,
             movement_type: ask.movement_type,
             source: (kind, &reference),
             destination: target(ask),
             amount: ask.amount,
-            reference: Some(&ask.purchase_id),
+            reference: Some(&about),
             mandate,
             parent: None,
             own: false,
             service_step: false,
+            counter: ask.counter.as_ref().map(seated),
+            counter_receiver: None,
         };
         let found = self.net.quote(&keyed(key)?, &body).await?;
         let quote = found
@@ -179,6 +194,31 @@ impl Peers {
             shop: ask.shop.clone(),
             tip: ask.tip,
             quote: quote.ok_or_else(net::unread)?,
+        })
+    }
+}
+
+impl Outlets for Peers {
+    async fn serve(&self, key: [u8; 16], ask: &ServeAsk) -> Result<Seat, Halted> {
+        let body = net::ServeBody {
+            counter: ask.counter.write(),
+            service: if ask.airtime { "AIRTIME" } else { "BILLS" },
+            quote: ask
+                .quote
+                .as_ref()
+                .map(|q| (q.quote_id, [q.amount, q.fee, q.tax])),
+        };
+        let found = match keyed(key) {
+            Ok(key) => self.net.serve(&key, body).await,
+            Err(fault) => Err(fault),
+        };
+        let found = found.map_err(halted)?;
+        Ok(Seat {
+            outlet: ask.counter.outlet_id,
+            agent: found.agent,
+            number: found.number,
+            name: found.name,
+            float: found.float,
         })
     }
 }
@@ -370,7 +410,11 @@ impl Mandates for Peers {
     }
 
     // `movement` has no reading of a mandate.
-    absent! { Err(Down) => mandate_active(&str) -> Answered<bool>; }
+
+    async fn mandate_active(&self, mandate_id: &str) -> Answered<bool> {
+        let found = self.net.mandate(mandate_id).await.map_err(down)?;
+        Ok(found.is_some_and(|mandate| mandate.active))
+    }
 
     async fn end_mandate(&self, mandate_id: &str) -> Answered<()> {
         let key = step(&["end_mandate", mandate_id]).map_err(down)?;
@@ -453,7 +497,12 @@ impl Parties for Peers {
     }
 
     // No purpose of this module reads a phone number (parties §15).
-    absent! { Err(Down) => phones(&str) -> Answered<Vec<String>>; }
+
+    /// `parties` tells who holds a number, so that no list of numbers leaves it.
+    async fn own_number(&self, party: &str, number: &str) -> Answered<bool> {
+        let found = self.net.by_phone(number, "payee_confirmation").await;
+        Ok(found.map_err(down)?.iter().any(|holder| holder == party))
+    }
 
     async fn put_reference(&self, party: &str, value: &str, key: [u8; 16]) -> Answered<String> {
         let outside = Outside {
@@ -488,7 +537,19 @@ impl Parties for Peers {
 
 impl Messages for Peers {
     // `message.Send` takes a number only for a code: a token to another number has no way yet.
-    absent! { Err(Down) => send_token(&str, &str, &str, &str, [u8; 16]) -> Answered<()>; }
+
+    async fn send_token(
+        &self,
+        party: &str,
+        purchase_id: &str,
+        token: &str,
+        key: [u8; 16],
+    ) -> Answered<()> {
+        let values = Filled::default()
+            .text("token", token)
+            .text("reference", purchase_id);
+        self.told("token_ready", party, key, values).await
+    }
 
     async fn debit_news(
         &self,

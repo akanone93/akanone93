@@ -207,6 +207,22 @@ async fn links_of_staff_are_listed_by_pages() {
     assert_eq!(world.staff_link(3, CARA).await, "done");
     let other = "stf_01jv000000e00800000000000m";
     assert_eq!(world.staff_link(4, other).await, "done");
+    for (about, party, concerned) in [
+        (CARA, PARTY, true),
+        (CARA, PAYEE, true),
+        (CARA, "pty_01jv000000e0080000000000zz", false),
+        (ANNA, PARTY, false),
+    ] {
+        let ask = Ask::new(<op::CheckStaffLink as Declared>::OPERATION, Caller::System);
+        let ask = ask.unwrap().from_module(kit_contract::Module::Agents);
+        let call = Admitted::<op::CheckStaffLink>::check(&ask.call().unwrap()).unwrap();
+        let body = request::<op::CheckStaffLink>(
+            serde_json::json!({ "staffId": about, "partyId": party }),
+        );
+        let mut ctx = world.context();
+        let found = world.module.check_staff_link(&mut ctx, &call, body).await;
+        assert_eq!(found.unwrap().concerned, concerned, "{about} {party}");
+    }
     let (first, next) = world.staff_links(1, None).await;
     assert_eq!(first.len(), 1);
     let (second, last) = world.staff_links(2, next.as_deref()).await;

@@ -218,6 +218,8 @@ impl Bench<'_> {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let admitted = Self::admitted::<op::Quote>(from, None, self.next());
         let answer = self

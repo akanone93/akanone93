@@ -566,6 +566,25 @@ pub(super) const LIST_CASH_ORDERS: Operation = Operation {
     takes_id: false,
 };
 
+/// `card.ListForeignPayments`.
+#[rustfmt::skip]
+pub(super) const LIST_FOREIGN_PAYMENTS: Operation = Operation {
+    name: "ListForeignPayments",
+    full_name: "card.ListForeignPayments",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `card.CancelCash`.
 #[rustfmt::skip]
 pub(super) const CANCEL_CASH: Operation = Operation {

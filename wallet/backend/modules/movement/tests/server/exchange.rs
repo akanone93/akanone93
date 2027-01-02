@@ -65,6 +65,8 @@ async fn quote(
         parent_id: None,
         relation: None,
         mandate: None,
+        counter: None,
+        counter_receiver: None,
     };
     let of_key = key(world.next());
     let admitted = world.admitted::<op::Quote>(who, None, of_key).unwrap();

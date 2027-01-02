@@ -23,7 +23,7 @@ use crate::engine::{CLAIM, Customer, Fault, row};
 use crate::events_out::publish_waiting;
 use crate::journal::{definition_of, lines};
 use crate::ports::WalletFacts;
-use crate::price::{in_app, pricing_code};
+use crate::price::{pricing_code, seated};
 use crate::process::step;
 use crate::queries::{AcceptClaim, LockMovement, OpenClaim};
 use crate::stored::{Stored, load};
@@ -371,7 +371,7 @@ impl Engine {
             .ok_or(MovementError::TypeNotAvailable)?;
         let named = pricing_code(CLAIM)?;
         let mut side = to.limits.clone();
-        side.facts = in_app(side.facts, named.clone())?;
+        side.facts = seated(side.facts, named.clone(), None)?;
         let amount = movement.received.require_positive()?;
         let request = LimitRequest {
             movement_type: named,

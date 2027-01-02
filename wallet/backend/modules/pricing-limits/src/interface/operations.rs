@@ -15,7 +15,7 @@ pub(super) const CALCULATE: Operation = Operation {
     full_name: "pricing.Calculate",
     effect: Effect::Reads,
     access: &[
-        Access::modules(&[Module::Movement, Module::PricingLimits, Module::Reporting], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Movement, Module::PricingLimits, Module::Reporting], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -34,7 +34,7 @@ pub(super) const CHECK_LIMITS: Operation = Operation {
     full_name: "pricing.CheckLimits",
     effect: Effect::Reads,
     access: &[
-        Access::modules(&[Module::Movement, Module::PricingLimits, Module::Reporting], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Movement, Module::PricingLimits, Module::Reporting], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -53,7 +53,7 @@ pub(super) const RESERVE_LIMITS: Operation = Operation {
     full_name: "pricing.ReserveLimits",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Movement, Module::PricingLimits], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Movement, Module::PricingLimits], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -72,7 +72,7 @@ pub(super) const CONFIRM_LIMITS: Operation = Operation {
     full_name: "pricing.ConfirmLimits",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Movement, Module::PricingLimits], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Movement, Module::PricingLimits], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -91,7 +91,7 @@ pub(super) const RELEASE_LIMITS: Operation = Operation {
     full_name: "pricing.ReleaseLimits",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Movement, Module::PricingLimits], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Movement, Module::PricingLimits], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",

@@ -29,7 +29,7 @@ queries! {
     read LookupOf = "queries/lookup_of.sql": (RowId, &'a str) -> (String, String, Digest, String, Option<String>, Option<String>, Option<i64>, String, Option<String>, bool);
     write InsertMismatch = "queries/insert_mismatch.sql": (RowId, &'a str) -> ();
     write BillState = "queries/bill_state.sql": (Digest, &'a str, bool, bool, Option<RowId>) -> (String);
-    write InsertPurchase = "queries/insert_purchase.sql": (RowId, &'a str, &'a str, &'a str, Option<&'a str>, Option<RowId>, &'a str, Digest, &'a str, Digest, bool, i64, &'a str, &'a str, &'a str) -> ();
+    write InsertPurchase = "queries/insert_purchase.sql": (RowId, &'a str, &'a str, &'a str, Option<&'a str>, Option<RowId>, &'a str, Digest, &'a str, Digest, bool, i64, &'a str, &'a str, &'a str, Option<&'a str>) -> ();
     read PurchaseById = "queries/purchase_by_id.sql": (RowId, &'a str) -> (String, String, String, String, i64, String, String, Option<String>);
     write PurchaseByQuote = "queries/purchase_by_quote.sql": (&'a str) -> (RowId, String, String, String, Option<String>, String, i64, String, bool);
     read ExpiredOfBill = "queries/expired_of_bill.sql": (Digest) -> (String);

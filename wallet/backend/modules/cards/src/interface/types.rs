@@ -823,10 +823,14 @@ kit_contract::message! {
         authorisation_ref: Option<kit_contract::Token>,
         /// Card.
         card_ref: kit_contract::Token,
-        /// Amount.
+        /// Amount in the card currency, with the fee in it.
         billing_amount: kit_money::Money,
         /// Final.
         last_of_authorisation: bool,
+        /// Amount of the shop.
+        amount: kit_money::Money,
+        /// The fee of the processor for another currency, in the card currency.
+        fee: Option<kit_money::Money>,
     }
     /// Answer of `card.HandleClearing`.
     pub struct HandleClearingResponse {
@@ -1044,5 +1048,55 @@ kit_contract::message! {
     pub struct HandleCashReportResponse {
         /// The report is taken.
         accepted: bool,
+    }
+    /// A payment in another currency and what the exchange cost.
+    pub struct CardForeignPayment {
+        /// The card.
+        card_id: kit_ids::CardId,
+        /// The shop as the processor names it.
+        shop: Option<kit_contract::PersonalText>,
+        /// Amount of the shop.
+        amount: kit_money::Money,
+        /// What the card paid, with the fee in it.
+        billing_amount: kit_money::Money,
+        /// The rate that was used, without the fee.
+        rate: kit_contract::Decimal,
+        /// The fee.
+        fee: kit_money::Money,
+        /// The mid rate of the institution; absent while nobody knows it.
+        reference_rate: Option<kit_contract::Decimal>,
+        /// What was paid above the mid rate; below zero where it was less.
+        margin: Option<kit_money::Money>,
+        /// When it was cleared.
+        cleared_at: kit_ids::Instant,
+    }
+    /// What the exchange cost in one card currency.
+    pub struct CardForeignCost {
+        /// What the cards paid.
+        billing_amount: kit_money::Money,
+        /// The fees.
+        fee: kit_money::Money,
+        /// The margin of the payments whose mid rate is known.
+        margin: kit_money::Money,
+        /// How many payments have no known margin.
+        unknown: u32,
+    }
+    /// Request of `card.ListForeignPayments`.
+    pub struct ListForeignPaymentsRequest {
+        /// The beginning of the period.
+        from: kit_ids::Instant,
+        /// The end, which is not in it.
+        until: kit_ids::Instant,
+        /// Where the next page begins.
+        page_token: Option<kit_contract::Token>,
+    }
+    /// Answer of `card.ListForeignPayments`.
+    pub struct ListForeignPaymentsResponse {
+        /// The newest first, at most 100.
+        payments: Vec<super::CardForeignPayment>,
+        /// The cost of the whole period, for each card currency.
+        costs: Vec<super::CardForeignCost>,
+        /// The next page.
+        next_page_token: Option<kit_contract::Token>,
     }
 }

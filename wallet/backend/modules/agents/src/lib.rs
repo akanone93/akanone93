@@ -34,6 +34,7 @@ mod ports;
 mod queries;
 mod rebalance;
 mod registration;
+mod served;
 mod shifts;
 mod status;
 mod supervision;
@@ -45,8 +46,8 @@ pub use interface::*;
 pub use menu::RecentService;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Look, Notice, Outside,
-    PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered,
+    Answer, Application, Balance, Counter, Course, Credit, Customer, CustomerBy, Look, Notice,
+    Outside, PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered,
 };
 pub use values::{Class, Narrowing, Supervision, Values};
 
@@ -119,6 +120,11 @@ pub const MIGRATIONS: &[Migration] = &[
         409,
         "0409_agents_menu",
         include_str!("../../../migrations/0409_agents_menu.sql"),
+    ),
+    Migration::new(
+        515,
+        "0515_agents_counter_services",
+        include_str!("../../../migrations/0515_agents_counter_services.sql"),
     ),
 ];
 

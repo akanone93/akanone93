@@ -22,25 +22,25 @@ use crate::signals::{Observation, observe};
 use crate::{
     AddEvidenceRequest, AddEvidenceResponse, AnswerInformationRequestRequest,
     AnswerInformationRequestResponse, ApproveSuspicionReportRequest,
-    ApproveSuspicionReportResponse, AssignCaseRequest, AssignCaseResponse,
-    CloseInformationRequestRequest, CloseInformationRequestResponse, ConfirmListEntryRequest,
-    ConfirmListEntryResponse, DecideCaseRequest, DecideCaseResponse, DecideRequest, DecideResponse,
-    EndListEntryRequest, EndListEntryResponse, FindListEntriesRequest, FindListEntriesResponse,
-    GetCaseRequest, GetCaseResponse, GetDecisionRequest, GetDecisionResponse,
-    GetInformationRequestRequest, GetInformationRequestResponse, GetPartyRatingRequest,
-    GetPartyRatingResponse, GetRuleQualityRequest, GetRuleQualityResponse,
-    GetSuspicionReportRequest, GetSuspicionReportResponse, KeepAmountRequest, KeepAmountResponse,
-    LinkCasesRequest, LinkCasesResponse, ListCasesRequest, ListCasesResponse,
-    ListStaffLinksRequest, ListStaffLinksResponse, ListSuspicionReportsRequest,
-    ListSuspicionReportsResponse, OpenCaseRequest, OpenCaseResponse, PutListEntryRequest,
-    PutListEntryResponse, PutStaffLinkRequest, PutStaffLinkResponse, ReceiveListUpdateRequest,
-    ReceiveListUpdateResponse, ReceiveScreeningResultRequest, ReceiveScreeningResultResponse,
-    RecordWarningAnswerRequest, RecordWarningAnswerResponse, ReleaseAmountRequest,
-    ReleaseAmountResponse, RequestInformationRequest, RequestInformationResponse,
-    ReturnCaseRequest, ReturnCaseResponse, RiskApi, RiskError, ScreenRequest, ScreenResponse,
-    SetProtectionRequest, SetProtectionResponse, SetRatingRequest, SetRatingResponse,
-    StartSilentRunRequest, StartSilentRunResponse, StopSilentRunRequest, StopSilentRunResponse,
-    TrialRulesRequest, TrialRulesResponse, op,
+    ApproveSuspicionReportResponse, AssignCaseRequest, AssignCaseResponse, CheckStaffLinkRequest,
+    CheckStaffLinkResponse, CloseInformationRequestRequest, CloseInformationRequestResponse,
+    ConfirmListEntryRequest, ConfirmListEntryResponse, DecideCaseRequest, DecideCaseResponse,
+    DecideRequest, DecideResponse, EndListEntryRequest, EndListEntryResponse,
+    FindListEntriesRequest, FindListEntriesResponse, GetCaseRequest, GetCaseResponse,
+    GetDecisionRequest, GetDecisionResponse, GetInformationRequestRequest,
+    GetInformationRequestResponse, GetPartyRatingRequest, GetPartyRatingResponse,
+    GetRuleQualityRequest, GetRuleQualityResponse, GetSuspicionReportRequest,
+    GetSuspicionReportResponse, KeepAmountRequest, KeepAmountResponse, LinkCasesRequest,
+    LinkCasesResponse, ListCasesRequest, ListCasesResponse, ListStaffLinksRequest,
+    ListStaffLinksResponse, ListSuspicionReportsRequest, ListSuspicionReportsResponse,
+    OpenCaseRequest, OpenCaseResponse, PutListEntryRequest, PutListEntryResponse,
+    PutStaffLinkRequest, PutStaffLinkResponse, ReceiveListUpdateRequest, ReceiveListUpdateResponse,
+    ReceiveScreeningResultRequest, ReceiveScreeningResultResponse, RecordWarningAnswerRequest,
+    RecordWarningAnswerResponse, ReleaseAmountRequest, ReleaseAmountResponse,
+    RequestInformationRequest, RequestInformationResponse, ReturnCaseRequest, ReturnCaseResponse,
+    RiskApi, RiskError, ScreenRequest, ScreenResponse, SetProtectionRequest, SetProtectionResponse,
+    SetRatingRequest, SetRatingResponse, StartSilentRunRequest, StartSilentRunResponse,
+    StopSilentRunRequest, StopSilentRunResponse, TrialRulesRequest, TrialRulesResponse, op,
 };
 
 /// The module on its database.
@@ -415,6 +415,15 @@ impl RiskApi for RiskModule {
     ) -> Result<PutStaffLinkResponse, Refusal<RiskError>> {
         self.put_link(tx, admitted, request).await.map_err(refusal)
     }
+    async fn check_staff_link(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::CheckStaffLink>,
+        request: CheckStaffLinkRequest,
+    ) -> Result<CheckStaffLinkResponse, Refusal<RiskError>> {
+        self.linked(ctx, request).await.map_err(refusal)
+    }
+
     async fn list_staff_links(
         &self,
         ctx: &mut Context,

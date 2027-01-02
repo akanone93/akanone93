@@ -627,6 +627,25 @@ pub(super) const PUT_STAFF_LINK: Operation = Operation {
     takes_id: true,
 };
 
+/// `risk.CheckStaffLink`.
+#[rustfmt::skip]
+pub(super) const CHECK_STAFF_LINK: Operation = Operation {
+    name: "CheckStaffLink",
+    full_name: "risk.CheckStaffLink",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Agents, Module::Merchants, Module::Onboarding, Module::Support], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `risk.ListStaffLinks`.
 #[rustfmt::skip]
 pub(super) const LIST_STAFF_LINKS: Operation = Operation {

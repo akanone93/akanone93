@@ -89,6 +89,8 @@ kit_contract::interface! {
         acts ShowCashCode(operations::SHOW_CASH_CODE) fn show_cash_code(ShowCashCodeRequest) -> ShowCashCodeResponse;
         /// The orders of cash of the person, without their codes.
         reads ListCashOrders(operations::LIST_CASH_ORDERS) fn list_cash_orders(ListCashOrdersRequest) -> ListCashOrdersResponse;
+        /// What payments in another currency have cost, for a period.
+        reads ListForeignPayments(operations::LIST_FOREIGN_PAYMENTS) fn list_foreign_payments(ListForeignPaymentsRequest) -> ListForeignPaymentsResponse;
         /// Cancels an order until a machine has asked for it.
         writes CancelCash(operations::CANCEL_CASH) fn cancel_cash(CancelCashRequest) -> CancelCashResponse;
         /// The processor asks whether a machine may give cash for a code.

@@ -17,7 +17,7 @@ use serde_json::Value;
 use crate::fault::{Fault, not_found};
 use crate::module::{PaymentModule, customer};
 use crate::once::{Once, answer};
-use crate::ports::{BillerPayment, Down, IssuedToken, Outside, Rules};
+use crate::ports::{BillerPayment, IssuedToken, Outside, Rules};
 use crate::queries::{
     CountResend, MarkSent, MarkTold, MissingToken, NextAsk, PurgeTokens, ReadyToken, SealedOf,
     StoreRefs, TakeDue, TokenOf, Unsent, Untold,
@@ -332,22 +332,6 @@ impl<O: Outside> PaymentModule<O> {
         .await
     }
 
-    /// The token to the verified phone of its owner; false where it did not go.
-    async fn message_token(
-        &self,
-        party: &str,
-        purchase: &str,
-        token: &str,
-        key: [u8; 16],
-    ) -> Result<bool, Fault> {
-        let phones = self.outside.phones(party).await?;
-        let Some(number) = phones.first() else {
-            return Ok(false);
-        };
-        let sent = self.outside.send_token(party, number, purchase, token, key);
-        Ok(sent.await.is_ok())
-    }
-
     /// Messages that did not go yet: a ready token and the word that one is late. The key of
     /// a message is that of the purchase, so one that is tried again is one message.
     async fn send_waiting(&self, ctx: &mut Context, limit: i64) -> Result<(), Fault> {
@@ -364,10 +348,10 @@ impl<O: Outside> PaymentModule<O> {
             let token = self.seal.open(id.as_bytes(), &sealed)?;
             let purchase = uuid(*id.as_bytes())?;
             let key = self.keys.short("token message", &[id.as_bytes()]);
-            if self
-                .message_token(&party, purchase.as_str(), &token, key)
-                .await?
-            {
+            let sent = self
+                .outside
+                .send_token(&party, purchase.as_str(), &token, key);
+            if sent.await.is_ok() {
                 self.boundaries.step_boundary(Boundary::new(
                     NAME,
                     "send_waiting",
@@ -479,9 +463,9 @@ impl<O: Outside> PaymentModule<O> {
             .count_resend(ctx, id, once.derive(&self.keys, "resend"))
             .await?;
         let key = once.derive(&self.keys, "resend message");
-        if !self.message_token(&party, purchase, &token, key).await? {
-            return Err(Down.into());
-        }
+        self.outside
+            .send_token(&party, purchase, &token, key)
+            .await?;
         let response = SendTokenResponse {
             purchase_id: request.purchase_id,
             resends_left: remaining,

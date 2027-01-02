@@ -61,6 +61,8 @@ message wallet.v1.RiskServiceApproveSuspicionReportRequest
 message wallet.v1.RiskServiceApproveSuspicionReportResponse
 message wallet.v1.RiskServiceAssignCaseRequest
 message wallet.v1.RiskServiceAssignCaseResponse
+message wallet.v1.RiskServiceCheckStaffLinkRequest
+message wallet.v1.RiskServiceCheckStaffLinkResponse
 message wallet.v1.RiskServiceCloseInformationRequestRequest
 message wallet.v1.RiskServiceCloseInformationRequestResponse
 message wallet.v1.RiskServiceConfirmListEntryRequest
@@ -413,6 +415,7 @@ wallet.v1.RiskService rpc AddEvidence ( RiskServiceAddEvidenceRequest ) returns 
 wallet.v1.RiskService rpc AnswerInformationRequest ( RiskServiceAnswerInformationRequestRequest ) returns ( RiskServiceAnswerInformationRequestResponse )
 wallet.v1.RiskService rpc ApproveSuspicionReport ( RiskServiceApproveSuspicionReportRequest ) returns ( RiskServiceApproveSuspicionReportResponse )
 wallet.v1.RiskService rpc AssignCase ( RiskServiceAssignCaseRequest ) returns ( RiskServiceAssignCaseResponse )
+wallet.v1.RiskService rpc CheckStaffLink ( RiskServiceCheckStaffLinkRequest ) returns ( RiskServiceCheckStaffLinkResponse )
 wallet.v1.RiskService rpc CloseInformationRequest ( RiskServiceCloseInformationRequestRequest ) returns ( RiskServiceCloseInformationRequestResponse )
 wallet.v1.RiskService rpc ConfirmListEntry ( RiskServiceConfirmListEntryRequest ) returns ( RiskServiceConfirmListEntryResponse )
 wallet.v1.RiskService rpc Decide ( RiskServiceDecideRequest ) returns ( RiskServiceDecideResponse )
@@ -462,6 +465,9 @@ wallet.v1.RiskServiceAssignCaseRequest.assignee 3 string
 wallet.v1.RiskServiceAssignCaseRequest.case_id 1 string
 wallet.v1.RiskServiceAssignCaseRequest.etag 2 string
 wallet.v1.RiskServiceAssignCaseResponse.case 1 RiskCaseSummary
+wallet.v1.RiskServiceCheckStaffLinkRequest.party_id 2 string
+wallet.v1.RiskServiceCheckStaffLinkRequest.staff_id 1 string
+wallet.v1.RiskServiceCheckStaffLinkResponse.concerned 1 bool
 wallet.v1.RiskServiceCloseInformationRequestRequest.reason_code 2 string
 wallet.v1.RiskServiceCloseInformationRequestRequest.request_id 1 string
 wallet.v1.RiskServiceConfirmListEntryRequest.confirm 2 bool

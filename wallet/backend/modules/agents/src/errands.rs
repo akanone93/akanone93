@@ -11,8 +11,8 @@ use kit_ids::PartyId;
 use crate::core::{agent_of, read_id, tell};
 use crate::fault::{DAMAGED, Fault};
 use crate::queries::{
-    CardFacts, CloseOverdue, CustomerOf, DueErrands, ErrandDone, Overdue, RebalanceEnd,
-    RebalanceLate, RebalanceOutlet, ServiceFacts, Unanswered,
+    CardFacts, CloseOverdue, CounterFacts, CustomerOf, DueErrands, ErrandDone, Overdue,
+    RebalanceEnd, RebalanceLate, RebalanceOutlet, ServiceFacts, Unanswered,
 };
 use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Look, Notice, Outside, Values};
 
@@ -87,6 +87,7 @@ impl<O: Outside> AgentModule<O> {
                 shift: subject.to_owned(),
             },
             "cash_in" => self.deposited(ctx, subject).await?,
+            "counter" => self.paid_at_outlet(ctx, subject).await?,
             "receipt" | "failed" | "served" => self.receipt(ctx, kind, subject).await?,
             "paid" | "ask" | "disputed" | "resolved" => {
                 let (amount_minor, _, _, _, _, reference) = self.facts(ctx, subject).await?;
@@ -289,6 +290,25 @@ impl<O: Outside> AgentModule<O> {
             })
             .await?;
         found.ok_or(crate::fault::DAMAGED)
+    }
+
+    async fn paid_at_outlet(&self, ctx: &mut Context, quote: &str) -> Result<Notice, Fault> {
+        let found = ctx
+            .read_boxed(|tx| {
+                Box::pin(
+                    async move { Ok::<_, Fault>(tx.optional::<CounterFacts>((quote,)).await?) },
+                )
+            })
+            .await?;
+        let (amount_minor, currency, outlet_number, outlet_name, reference) =
+            found.ok_or(DAMAGED)?;
+        Ok(Notice::PaidAtOutlet {
+            amount_minor,
+            currency,
+            outlet_number,
+            outlet_name,
+            reference,
+        })
     }
 
     async fn deposited(&self, ctx: &mut Context, quote: &str) -> Result<Notice, Fault> {

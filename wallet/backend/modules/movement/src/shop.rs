@@ -109,11 +109,18 @@ impl ShopTerms {
         self.refund.is_some().then_some(self.shop.merchant)
     }
 
-    /// The merchant pays the charges of a payment, and a refund has none (§15.4).
-    pub(crate) fn allows(&self, priced: &Priced, asked: Money) -> bool {
+    /// The merchant pays the charges of a payment, and a refund has none (§15.4). The payer of a
+    /// refunded payment gets the charges back on top of the amount.
+    pub(crate) fn agree(&self, priced: &mut Priced, asked: Money) -> Result<(), Fault> {
         let sums = &priced.sums;
         let charged = sums.fee.minor_units() != 0 || sums.tax.minor_units() != 0;
-        priced.price.source_pays == asked && !(self.refund.is_some() && charged)
+        if priced.price.source_pays != asked || (self.refund.is_some() && charged) {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        let (fee, tax, _) = self.back;
+        let back = Money::new(asked.currency(), fee.saturating_add(tax));
+        priced.price.receiver_gets = priced.price.receiver_gets.checked_add(back)?;
+        Ok(())
     }
 
     /// A refund is shown as going to the origin, never to the number of the payer.

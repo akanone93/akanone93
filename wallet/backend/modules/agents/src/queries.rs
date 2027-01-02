@@ -96,6 +96,9 @@ kit_db::queries! {
     read DayOfCustomer = "queries/day_of_customer.sql": (&'a str, &'a str, At, i64) -> (i64,);
     write PrepareService = "queries/prepare_service.sql": (&'a str, At) -> (String,);
     write ServiceEnded = "queries/service_ended.sql": (&'a str, &'a str, bool, At, i64) -> (bool,);
+    write ServiceWaits = "queries/service_waits.sql": (&'a str, &'a str, At) -> (bool,);
+    read OutletShown = "queries/outlet_shown.sql": (&'a str,) -> (String, String);
+    read CounterFacts = "queries/counter_facts.sql": (&'a str,) -> (i64, String, String, String, String);
     write SetStranger = "queries/set_stranger.sql": (&'a str, bool) -> ();
     read ServiceFacts = "queries/service_facts.sql": (&'a str,) -> (i64, i64, String, String, String, String);
     read OutletByNumber = "queries/outlet_by_number.sql": (&'a str,) -> (String,);

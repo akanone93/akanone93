@@ -263,6 +263,16 @@ kit_db::queries! {
         (RowId, RowId, &'a str, &'a str, &'a str, i64) -> (bool);
     /// Who has paid these movements for somebody else.
     read HelpersOf = "queries/helpers_of.sql": (&'a [RowId]) -> (RowId, String);
+    /// The outlets of agents at which movements were started, and who stood there.
+    read CountersOf = "queries/counters_of.sql": (&'a [RowId]) -> (
+        RowId, bool, String, String, String, String, String
+    );
+    /// Notes an outlet of a quote and who stood there.
+    write PutCounter = "queries/put_counter.sql": (
+        RowId, bool, &'a str, &'a str, &'a str, &'a str, &'a str
+    ) -> ();
+    /// Who stood at the outlet of a quote, and the agents whose floats it moves.
+    read CounterOf = "queries/counter_of.sql": (RowId) -> (bool, String, String);
     /// Opens the time of a claim; answers its end.
     write OpenClaim = "queries/open_claim.sql": (RowId, i64) -> (Option<i64>);
     /// Records who claims.

@@ -251,6 +251,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Who pays it.
         payer: super::MovementPayer,
+        /// Whether it is a tax.
+        tax: bool,
     }
     /// Why other persons must approve.
     pub struct MovementSecondPerson {
@@ -511,6 +513,8 @@ kit_contract::message! {
         final_at: Option<kit_ids::Instant>,
         /// When its present step ends.
         deadline_at: Option<kit_ids::Instant>,
+        /// The outlet at which an agent has served the customer.
+        counter: Option<super::MovementCounter>,
     }
     /// One change of state.
     pub struct MovementTransition {
@@ -709,6 +713,26 @@ kit_contract::message! {
         relation: Option<super::MovementRelation>,
         /// Execution of a mandate.
         mandate: Option<super::MovementMandateUse>,
+        /// The outlet at which an agent serves the customer. Only a module names it, after it has checked outlet, phone, hours and right of the person.
+        counter: Option<super::MovementAgent>,
+        /// The outlet that gets the money of a `float_transfer`.
+        counter_receiver: Option<super::MovementAgent>,
+    }
+    /// An agent at one of its outlets.
+    pub struct MovementAgent {
+        /// The agent, to whom the float belongs.
+        agent_party_id: kit_ids::PartyId,
+        /// The outlet.
+        outlet: super::MovementCounter,
+    }
+    /// An outlet of an agent, as customers know it.
+    pub struct MovementCounter {
+        /// Outlet.
+        outlet_id: kit_ids::OutletId,
+        /// Number of the outlet.
+        outlet_number: kit_contract::Token,
+        /// Public name of the outlet.
+        outlet_name: kit_contract::PersonalText,
     }
     /// Answer of Quote.
     pub struct QuoteResponse {
@@ -784,6 +808,55 @@ kit_contract::message! {
         standing: Option<super::MovementStanding>,
         /// Whether a movement can still follow; false once there is one or the quote has ended.
         may_follow: bool,
+    }
+    /// Request of `GetMandate`.
+    pub struct GetMandateRequest {
+        /// The mandate.
+        mandate_id: kit_ids::MandateId,
+    }
+    /// Answer of `GetMandate`.
+    pub struct GetMandateResponse {
+        /// The mandate as it is now.
+        mandate: super::MovementMandate,
+    }
+    /// A payment to a merchant, or the refund of one, for the module `merchants` alone.
+    pub struct MovementShopFacts {
+        /// The movement.
+        movement_id: kit_ids::MovementId,
+        /// Reference on the receipt.
+        reference: kit_ids::MovementReference,
+        /// Type.
+        movement_type: kit_contract::Code,
+        /// State.
+        state: super::MovementState,
+        /// The merchant that is paid or pays back.
+        merchant_id: kit_ids::MerchantId,
+        /// The quote; absent where none was made.
+        quote_id: Option<kit_ids::QuoteId>,
+        /// The payment that a refund gives back.
+        parent_id: Option<kit_ids::MovementId>,
+        /// The code, link or till that was paid, as the quote named it.
+        place: Option<kit_contract::Code>,
+        /// Who paid; absent for a refund.
+        payer_party_id: Option<kit_ids::PartyId>,
+        /// Amount.
+        amount: kit_money::Money,
+        /// Fee of the merchant.
+        fee: kit_money::Money,
+        /// Tax on it.
+        tax: kit_money::Money,
+        /// When it was stored.
+        created_at: kit_ids::Instant,
+    }
+    /// Request of `GetForMerchant`.
+    pub struct GetForMerchantRequest {
+        /// The movement.
+        movement_id: kit_ids::MovementId,
+    }
+    /// Answer of `GetForMerchant`.
+    pub struct GetForMerchantResponse {
+        /// The facts.
+        facts: super::MovementShopFacts,
     }
     /// What a case of support or a report of fraud rests on: no charge, no note and no name.
     pub struct MovementFacts {

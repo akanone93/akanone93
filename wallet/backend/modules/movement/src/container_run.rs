@@ -57,6 +57,8 @@ impl Item {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         Some(Self {
             leaf: leaf?,
@@ -206,6 +208,7 @@ impl Engine {
             acting: None,
             helper: None,
             program: false,
+            counter: None,
         };
         let quoted = self.quote_in(tx, &asker, &item.request, None).await?;
         if !item.is(n, &quoted) {

@@ -41,6 +41,7 @@ kit_contract::fake! {
         writes ApproveSuspicionReport fn approve_suspicion_report(ApproveSuspicionReportRequest) -> ApproveSuspicionReportResponse;
         writes GetSuspicionReport fn get_suspicion_report(GetSuspicionReportRequest) -> GetSuspicionReportResponse;
         writes PutStaffLink fn put_staff_link(PutStaffLinkRequest) -> PutStaffLinkResponse;
+        reads CheckStaffLink fn check_staff_link(CheckStaffLinkRequest) -> CheckStaffLinkResponse;
         reads ListStaffLinks fn list_staff_links(ListStaffLinksRequest) -> ListStaffLinksResponse;
         reads ListSuspicionReports fn list_suspicion_reports(ListSuspicionReportsRequest) -> ListSuspicionReportsResponse;
         writes ReceiveListUpdate fn receive_list_update(ReceiveListUpdateRequest) -> ReceiveListUpdateResponse;

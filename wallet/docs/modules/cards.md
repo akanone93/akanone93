@@ -364,7 +364,7 @@ sequenceDiagram
 | `CRD-063` | If the holder has no usable app, then the module **MUST** use the method that `card.onlineFallback` allows; `sms_code` **MUST** be offered only where the country pack permits it. | U, S | High | WIP |
 | `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor (`card_processor.RemoveToken`). A token that the phone wallet, scheme or processor adds or removes **MUST** be taken over from `TokenChanged`. Every change **MUST** publish `card.tokenChanged`, and the holder **MUST** be told of every new one. | E, S | High | WIP |
 | `CRD-065` | When a card is replaced, tokens **MUST** move to the new card where the scheme allows and be removed otherwise; on `cancelled`, `expired`, `lost` or `stolen` all tokens of the old card **MUST** be removed. | I, C | High | WIP |
-| `CRD-066` | For a payment in another currency the module **MUST** show the original amount, the amount in the card currency, the rate, the fee and the margin, and **MUST** give a statement of exchange cost for any period. | E | Medium | SPEC |
+| `CRD-066` | For a payment in another currency the module **MUST** show the original amount, the amount in the card currency, the rate, the fee and the margin, and **MUST** give a statement of exchange cost for any period. | E | Medium | WIP |
 | `CRD-067` | The module **MUST** list the shops that store the card, with the next expected amount and date from earlier payments, and **MUST** let the holder block one shop; later authorisations of that shop are refused with reason `merchant_blocked`. | I, E | Medium | WIP |
 
 ### 5.7 Disputes, top-up, closing
@@ -435,6 +435,7 @@ Staff operations carry the permission of §10.
 | `card.PrepareCash` | `customer` | Quote an order of cash for a code; the person submits the quote | `session` |
 | `card.ShowCashCode` | `customer` | The code of the confirmed order, once | `session` |
 | `card.ListCashOrders` | `customer` | Own orders of cash | `session` |
+| `card.ListForeignPayments` | `customer` | Own payments in another currency with both amounts, rate, fee and margin, and their cost in a period (`CRD-066`) | `session` |
 | `card.CancelCash` | `customer` | End an order until a machine has asked for it | `session` |
 | `card.Block`, `card.ReleaseActivation` | `staff` | Block; reset attempts | `permission+reason` |
 | `card.Unblock` | `staff` | Lift | `four-eyes+reason` |
@@ -635,7 +636,7 @@ Card search and detail with block and release, authorisations and debts, process
 | A fallback method that does not confirm, or one that is not permitted, declines | No silent yes | `CRD-063` |
 | Only shops with two or more online payments are listed, the next amount and date from the last two | A shop is not guessed to store a card from one payment | `CRD-067` |
 | A token that is removed never returns; a lost or replaced phone removes all tokens of the holder | A token is bound to one device | `CRD-064` |
-| Rate, fee, margin and the statement of exchange cost are not built: nothing in the interface carries them to the customer | Nothing is invented | `CRD-066` |
+| The cost of a payment in another currency is written when it is cleared: both amounts and the fee come from the processor, and the rate follows from them. The margin is what was paid above the mid rate that `pricing.GetRates` publishes when the job compares it, at most 48 hours later; without that rate the margin is shown as unknown and never as zero | The usual measure for the cost of card payments in another currency is the distance to a published reference rate (Regulation (EU) 2021/1230, Article 4) | `CRD-066` |
 | A dispute that was decided, or gave money, is not raised again; one for a movement that is not a cleared payment of the card is refused | Nothing is refunded twice | `CRD-070` |
 | A withdrawn dispute takes a provisional credit back like a lost one | No money for a claim that was dropped | `CRD-073` |
 | `card.topupCardMax` counts for one outside card and day; both top-up maxima are 0 until set; the day begins up to a quarter hour early | Stricter reading | `CRD-076` |

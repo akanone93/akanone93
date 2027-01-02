@@ -12,10 +12,11 @@ use kit_contract::{
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, CellId, Instant, MandateId};
 use movement::{
-    EndMandateRequest, Fault, GetStateRequest, GetStateResponse, Movement, MovementAmountMode,
-    MovementEndpoint, MovementEndpointKind, MovementError, MovementLookup, MovementMandate,
-    MovementMandateState, MovementMandateTerms, MovementMandateUse, MovementProof, MovementQuote,
-    MovementRhythm, MovementState, PutMandateRequest, QuoteRequest, SubmitRequest, op,
+    EndMandateRequest, Fault, GetMandateRequest, GetStateRequest, GetStateResponse, Movement,
+    MovementAmountMode, MovementEndpoint, MovementEndpointKind, MovementError, MovementLookup,
+    MovementMandate, MovementMandateState, MovementMandateTerms, MovementMandateUse, MovementProof,
+    MovementQuote, MovementRhythm, MovementState, PutMandateRequest, QuoteRequest, SubmitRequest,
+    op,
 };
 
 use crate::pins::encode;
@@ -172,6 +173,8 @@ pub(crate) async fn quote(
             execution,
             order: None,
         }),
+        counter: None,
+        counter_receiver: None,
     };
     let admitted = module::<op::Quote>(world, Module::Transfers, None);
     let answer = world
@@ -359,6 +362,29 @@ pub(crate) async fn state(
 
 fn unknown<T>(answer: &Result<T, Fault>) -> bool {
     matches!(answer, Err(Fault::General(GeneralError::NotFound)))
+}
+
+// Verifies: MOV-096 (S), PMT-042 (I).
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_owner_of_a_mandate_learns_how_it_stands() {
+    let world = World::new().await;
+    let (alice, bob) = (world.person(100_000).await, world.person(0).await);
+    let id = mandate(&world, &alice, &bob, 2_000).await;
+    let ask = async |by: Module, id| {
+        let admitted = module::<op::GetMandate>(&world, by, None);
+        let request = GetMandateRequest { mandate_id: id };
+        let mut ctx = world.context();
+        let answer = world.engine.get_mandate(&mut ctx, &admitted, request);
+        answer.await.map(|answer| answer.mandate)
+    };
+    let found = ask(Module::Transfers, id).await.unwrap();
+    assert_eq!(
+        (found.mandate_id, found.party_id, found.state),
+        (id, alice.party, MovementMandateState::Active)
+    );
+    assert!(unknown(&ask(Module::Payments, id).await));
+    let none = MandateId::from_bytes(bob.wallet.to_bytes()).unwrap();
+    assert!(unknown(&ask(Module::Transfers, none).await));
 }
 
 // Verifies: MOV-096 (S).

@@ -15,11 +15,13 @@ enum wallet.v1.MovementReversalRest
 enum wallet.v1.MovementRhythm
 enum wallet.v1.MovementState
 message wallet.v1.Movement
+message wallet.v1.MovementAgent
 message wallet.v1.MovementCharge
 message wallet.v1.MovementContainer
 message wallet.v1.MovementContainerItem
 message wallet.v1.MovementContent
 message wallet.v1.MovementContentRow
+message wallet.v1.MovementCounter
 message wallet.v1.MovementDetails
 message wallet.v1.MovementEndpoint
 message wallet.v1.MovementEvidence
@@ -58,6 +60,10 @@ message wallet.v1.MovementServiceGetContainerRequest
 message wallet.v1.MovementServiceGetContainerResponse
 message wallet.v1.MovementServiceGetForCaseRequest
 message wallet.v1.MovementServiceGetForCaseResponse
+message wallet.v1.MovementServiceGetForMerchantRequest
+message wallet.v1.MovementServiceGetForMerchantResponse
+message wallet.v1.MovementServiceGetMandateRequest
+message wallet.v1.MovementServiceGetMandateResponse
 message wallet.v1.MovementServiceGetRequest
 message wallet.v1.MovementServiceGetResponse
 message wallet.v1.MovementServiceGetStateRequest
@@ -82,6 +88,7 @@ message wallet.v1.MovementServiceSubmitContainerRequest
 message wallet.v1.MovementServiceSubmitContainerResponse
 message wallet.v1.MovementServiceSubmitRequest
 message wallet.v1.MovementServiceSubmitResponse
+message wallet.v1.MovementShopFacts
 message wallet.v1.MovementShown
 message wallet.v1.MovementStaffSignature
 message wallet.v1.MovementStanding
@@ -92,6 +99,7 @@ service wallet.v1.MovementService
 wallet.v1.Movement.amount 11 Money
 wallet.v1.Movement.approval_id 17 optional string
 wallet.v1.Movement.charges 14 repeated MovementCharge
+wallet.v1.Movement.counter 33 optional MovementCounter
 wallet.v1.Movement.created_at 29 string
 wallet.v1.Movement.deadline_at 32 optional string
 wallet.v1.Movement.definition_version 4 uint32
@@ -121,6 +129,8 @@ wallet.v1.Movement.state 5 MovementState
 wallet.v1.Movement.structured_reference 27 optional string
 wallet.v1.Movement.submitted_at 30 optional string
 wallet.v1.Movement.total 13 optional Money
+wallet.v1.MovementAgent.agent_party_id 1 string
+wallet.v1.MovementAgent.outlet 2 MovementCounter
 wallet.v1.MovementAmountMode.MOVEMENT_AMOUNT_MODE_RECEIVE 2
 wallet.v1.MovementAmountMode.MOVEMENT_AMOUNT_MODE_SEND 1
 wallet.v1.MovementAmountMode.MOVEMENT_AMOUNT_MODE_UNSPECIFIED 0
@@ -131,6 +141,7 @@ wallet.v1.MovementApprovalLevel.MOVEMENT_APPROVAL_LEVEL_UNSPECIFIED 0
 wallet.v1.MovementCharge.amount 2 Money
 wallet.v1.MovementCharge.code 1 string
 wallet.v1.MovementCharge.payer 3 MovementPayer
+wallet.v1.MovementCharge.tax 4 bool
 wallet.v1.MovementContainer.container_id 1 string
 wallet.v1.MovementContainer.count 4 uint32
 wallet.v1.MovementContainer.items 6 repeated MovementItemSum
@@ -151,6 +162,9 @@ wallet.v1.MovementContent.v 1 string
 wallet.v1.MovementContentRow.key 1 string
 wallet.v1.MovementContentRow.type 2 string
 wallet.v1.MovementContentRow.value 3 string
+wallet.v1.MovementCounter.outlet_id 1 string
+wallet.v1.MovementCounter.outlet_name 3 string
+wallet.v1.MovementCounter.outlet_number 2 string
 wallet.v1.MovementDecision.MOVEMENT_DECISION_APPROVE 1
 wallet.v1.MovementDecision.MOVEMENT_DECISION_CLAIM 3
 wallet.v1.MovementDecision.MOVEMENT_DECISION_DECLINE 2
@@ -373,6 +387,8 @@ wallet.v1.MovementService rpc Get ( MovementServiceGetRequest ) returns ( Moveme
 wallet.v1.MovementService rpc GetByReference ( MovementServiceGetByReferenceRequest ) returns ( MovementServiceGetByReferenceResponse )
 wallet.v1.MovementService rpc GetContainer ( MovementServiceGetContainerRequest ) returns ( MovementServiceGetContainerResponse )
 wallet.v1.MovementService rpc GetForCase ( MovementServiceGetForCaseRequest ) returns ( MovementServiceGetForCaseResponse )
+wallet.v1.MovementService rpc GetForMerchant ( MovementServiceGetForMerchantRequest ) returns ( MovementServiceGetForMerchantResponse )
+wallet.v1.MovementService rpc GetMandate ( MovementServiceGetMandateRequest ) returns ( MovementServiceGetMandateResponse )
 wallet.v1.MovementService rpc GetState ( MovementServiceGetStateRequest ) returns ( MovementServiceGetStateResponse )
 wallet.v1.MovementService rpc List ( MovementServiceListRequest ) returns ( MovementServiceListResponse )
 wallet.v1.MovementService rpc PutMandate ( MovementServicePutMandateRequest ) returns ( MovementServicePutMandateResponse )
@@ -417,6 +433,10 @@ wallet.v1.MovementServiceGetContainerResponse.container 1 MovementContainer
 wallet.v1.MovementServiceGetContainerResponse.lines 2 repeated MovementContainerItem
 wallet.v1.MovementServiceGetForCaseRequest.movement_id 1 string
 wallet.v1.MovementServiceGetForCaseResponse.facts 1 MovementFacts
+wallet.v1.MovementServiceGetForMerchantRequest.movement_id 1 string
+wallet.v1.MovementServiceGetForMerchantResponse.facts 1 MovementShopFacts
+wallet.v1.MovementServiceGetMandateRequest.mandate_id 1 string
+wallet.v1.MovementServiceGetMandateResponse.mandate 1 MovementMandate
 wallet.v1.MovementServiceGetRequest.movement_id 1 string
 wallet.v1.MovementServiceGetResponse.details 1 MovementDetails
 wallet.v1.MovementServiceGetStateRequest.lookup 1 MovementLookup
@@ -450,6 +470,8 @@ wallet.v1.MovementServicePutMandateRequest.terms 4 MovementMandateTerms
 wallet.v1.MovementServicePutMandateResponse.mandate 1 MovementMandate
 wallet.v1.MovementServiceQuoteRequest.amount 5 Money
 wallet.v1.MovementServiceQuoteRequest.amount_mode 4 MovementAmountMode
+wallet.v1.MovementServiceQuoteRequest.counter 13 optional MovementAgent
+wallet.v1.MovementServiceQuoteRequest.counter_receiver 14 optional MovementAgent
 wallet.v1.MovementServiceQuoteRequest.destination 3 MovementEndpoint
 wallet.v1.MovementServiceQuoteRequest.mandate 12 optional MovementMandateUse
 wallet.v1.MovementServiceQuoteRequest.movement_type 1 string
@@ -504,6 +526,19 @@ wallet.v1.MovementServiceSubmitRequest.proofs 2 repeated MovementProof
 wallet.v1.MovementServiceSubmitRequest.quote_id 1 string
 wallet.v1.MovementServiceSubmitResponse.movement 1 Movement
 wallet.v1.MovementServiceSubmitResponse.permit 2 optional string
+wallet.v1.MovementShopFacts.amount 10 Money
+wallet.v1.MovementShopFacts.created_at 13 string
+wallet.v1.MovementShopFacts.fee 11 Money
+wallet.v1.MovementShopFacts.merchant_id 5 string
+wallet.v1.MovementShopFacts.movement_id 1 string
+wallet.v1.MovementShopFacts.movement_type 3 string
+wallet.v1.MovementShopFacts.parent_id 7 optional string
+wallet.v1.MovementShopFacts.payer_party_id 9 optional string
+wallet.v1.MovementShopFacts.place 8 optional string
+wallet.v1.MovementShopFacts.quote_id 6 optional string
+wallet.v1.MovementShopFacts.reference 2 string
+wallet.v1.MovementShopFacts.state 4 MovementState
+wallet.v1.MovementShopFacts.tax 12 Money
 wallet.v1.MovementShown.language 2 string
 wallet.v1.MovementShown.lines 3 string
 wallet.v1.MovementShown.release 1 string

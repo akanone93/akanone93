@@ -420,7 +420,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.ListPayees` | `customer`, `business`, `staff` | Payee list, masked | `session`, `permission` |
 | `transfer.AddPayee`, `RemovePayee` | `customer`, `business` | Change the list | `session` |
 | `transfer.CheckPayee` | `customer`, `business` | Name check | `session` |
-| `transfer.Prepare` | `customer`, `merchant`, `business`, `system` | Quote of a transfer, request payment, return | `session` |
+| `transfer.Prepare` | `customer`, `agent`, `merchant`, `business`, `system` | Quote of a transfer, request payment, return; for an agent only a claim transfer that the float pays (`AGT-082`) | `session` |
 | `transfer.ListCorridors` | `customer` | Corridors, methods and required fields | `session` |
 | `transfer.GetRemittance` | `customer`, `staff` | State and pick-up code | `session`, `permission` |
 | `transfer.CancelRemittance` | `customer`, `staff` | Ask the partner to cancel | `session`, `permission+reason` |

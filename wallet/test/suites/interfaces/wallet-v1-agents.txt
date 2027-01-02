@@ -32,6 +32,7 @@ message wallet.v1.AgentPublicOutlet
 message wallet.v1.AgentQuote
 message wallet.v1.AgentRebalance
 message wallet.v1.AgentRecord
+message wallet.v1.AgentServedQuote
 message wallet.v1.AgentServiceAcceptContractRequest
 message wallet.v1.AgentServiceAcceptContractResponse
 message wallet.v1.AgentServiceAcceptRequestRequest
@@ -118,6 +119,8 @@ message wallet.v1.AgentServiceRequestFloatRequest
 message wallet.v1.AgentServiceRequestFloatResponse
 message wallet.v1.AgentServiceRequestOutletMoveRequest
 message wallet.v1.AgentServiceRequestOutletMoveResponse
+message wallet.v1.AgentServiceServeFromFloatRequest
+message wallet.v1.AgentServiceServeFromFloatResponse
 message wallet.v1.AgentServiceSetAgentStatusRequest
 message wallet.v1.AgentServiceSetAgentStatusResponse
 message wallet.v1.AgentServiceSetOutletStatusRequest
@@ -314,6 +317,10 @@ wallet.v1.AgentRight.AGENT_RIGHT_FLOAT 3
 wallet.v1.AgentRight.AGENT_RIGHT_MANAGE 5
 wallet.v1.AgentRight.AGENT_RIGHT_UNSPECIFIED 0
 wallet.v1.AgentRight.AGENT_RIGHT_VIEW 4
+wallet.v1.AgentServedQuote.amount 2 Money
+wallet.v1.AgentServedQuote.fee 3 Money
+wallet.v1.AgentServedQuote.quote_id 1 string
+wallet.v1.AgentServedQuote.tax 4 Money
 wallet.v1.AgentService rpc AcceptContract ( AgentServiceAcceptContractRequest ) returns ( AgentServiceAcceptContractResponse )
 wallet.v1.AgentService rpc AcceptRequest ( AgentServiceAcceptRequestRequest ) returns ( AgentServiceAcceptRequestResponse )
 wallet.v1.AgentService rpc AddAssistant ( AgentServiceAddAssistantRequest ) returns ( AgentServiceAddAssistantResponse )
@@ -357,6 +364,7 @@ wallet.v1.AgentService rpc ReportNoCash ( AgentServiceReportNoCashRequest ) retu
 wallet.v1.AgentService rpc ReportOutlet ( AgentServiceReportOutletRequest ) returns ( AgentServiceReportOutletResponse )
 wallet.v1.AgentService rpc RequestFloat ( AgentServiceRequestFloatRequest ) returns ( AgentServiceRequestFloatResponse )
 wallet.v1.AgentService rpc RequestOutletMove ( AgentServiceRequestOutletMoveRequest ) returns ( AgentServiceRequestOutletMoveResponse )
+wallet.v1.AgentService rpc ServeFromFloat ( AgentServiceServeFromFloatRequest ) returns ( AgentServiceServeFromFloatResponse )
 wallet.v1.AgentService rpc SetAgentStatus ( AgentServiceSetAgentStatusRequest ) returns ( AgentServiceSetAgentStatusResponse )
 wallet.v1.AgentService rpc SetOutletStatus ( AgentServiceSetOutletStatusRequest ) returns ( AgentServiceSetOutletStatusResponse )
 wallet.v1.AgentService rpc SetStrangerDeposits ( AgentServiceSetStrangerDepositsRequest ) returns ( AgentServiceSetStrangerDepositsResponse )
@@ -597,6 +605,18 @@ wallet.v1.AgentServiceRequestOutletMoveRequest.location 3 AgentLocation
 wallet.v1.AgentServiceRequestOutletMoveRequest.outlet_id 1 string
 wallet.v1.AgentServiceRequestOutletMoveRequest.reason_code 4 optional string
 wallet.v1.AgentServiceRequestOutletMoveResponse.outlet 1 AgentOutlet
+wallet.v1.AgentServiceServeFromFloatRequest.fix 3 AgentFix
+wallet.v1.AgentServiceServeFromFloatRequest.outlet_id 1 string
+wallet.v1.AgentServiceServeFromFloatRequest.quote 4 optional AgentServedQuote
+wallet.v1.AgentServiceServeFromFloatRequest.receipt_phone 8 optional string
+wallet.v1.AgentServiceServeFromFloatRequest.sender_document_number 7 optional string
+wallet.v1.AgentServiceServeFromFloatRequest.sender_document_type 6 optional string
+wallet.v1.AgentServiceServeFromFloatRequest.sender_name 5 optional string
+wallet.v1.AgentServiceServeFromFloatRequest.service 2 AgentServiceKind
+wallet.v1.AgentServiceServeFromFloatResponse.agent_party_id 1 string
+wallet.v1.AgentServiceServeFromFloatResponse.float_wallet_id 4 string
+wallet.v1.AgentServiceServeFromFloatResponse.outlet_name 3 string
+wallet.v1.AgentServiceServeFromFloatResponse.outlet_number 2 string
 wallet.v1.AgentServiceSetAgentStatusRequest.action 2 AgentStatusAction
 wallet.v1.AgentServiceSetAgentStatusRequest.agent_id 1 string
 wallet.v1.AgentServiceSetAgentStatusRequest.reason_code 3 string

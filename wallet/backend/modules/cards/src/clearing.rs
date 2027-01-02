@@ -179,13 +179,11 @@ impl CardModule {
                 spend_single_use(tx, &row.id, self.now_ms()).await?;
             }
         }
-        if clearing.amount_minor == 0 {
-            return Ok(());
-        }
         let text = serde_json::to_string(&clearing).map_err(|_| Fault::Damaged("clearing"))?;
         tx.run::<InsertClearing>((processor, reference, content, &text))
             .await?;
-        Ok(())
+        let of = clearing.authorisation_id.as_deref();
+        crate::foreign::keep(tx, &row, (processor, of), request, self.now_ms()).await
     }
 
     /// The authorisation that a clearing names, if it is one of this card.

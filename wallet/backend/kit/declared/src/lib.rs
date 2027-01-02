@@ -140,6 +140,7 @@ pub const SERVICES: &[Service] = &[
             agents::CHECK_OUTLET,
             agents::REPORT_OUTLET,
             agents::END_PAYOUT_ACCOUNT,
+            agents::SERVE_FROM_FLOAT,
         ],
     },
     Service {
@@ -254,6 +255,7 @@ pub const SERVICES: &[Service] = &[
             cards::PREPARE_CASH,
             cards::SHOW_CASH_CODE,
             cards::LIST_CASH_ORDERS,
+            cards::LIST_FOREIGN_PAYMENTS,
             cards::CANCEL_CASH,
         ],
     },

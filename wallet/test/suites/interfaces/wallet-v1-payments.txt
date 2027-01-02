@@ -25,11 +25,13 @@ message wallet.v1.PaymentBillerField
 message wallet.v1.PaymentCharge
 message wallet.v1.PaymentContent
 message wallet.v1.PaymentContentRow
+message wallet.v1.PaymentCounter
 message wallet.v1.PaymentDebit
 message wallet.v1.PaymentDebitPayee
 message wallet.v1.PaymentDeduction
 message wallet.v1.PaymentFavourite
 message wallet.v1.PaymentFieldValue
+message wallet.v1.PaymentFix
 message wallet.v1.PaymentProduct
 message wallet.v1.PaymentProgram
 message wallet.v1.PaymentProgramPayment
@@ -169,6 +171,7 @@ wallet.v1.PaymentBillerState.PAYMENT_BILLER_STATE_UNSPECIFIED 0
 wallet.v1.PaymentCharge.amount 2 Money
 wallet.v1.PaymentCharge.code 1 string
 wallet.v1.PaymentCharge.payer 3 string
+wallet.v1.PaymentCharge.tax 4 bool
 wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_CHOICES 6
 wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_LUHN 2
 wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_MOD11 4
@@ -185,6 +188,9 @@ wallet.v1.PaymentContent.v 1 string
 wallet.v1.PaymentContentRow.key 1 string
 wallet.v1.PaymentContentRow.type 3 string
 wallet.v1.PaymentContentRow.value 2 string
+wallet.v1.PaymentCounter.fix 2 PaymentFix
+wallet.v1.PaymentCounter.outlet_id 1 string
+wallet.v1.PaymentCounter.receipt_phone 3 optional string
 wallet.v1.PaymentDebit.amount 3 Money
 wallet.v1.PaymentDebit.day 4 string
 wallet.v1.PaymentDebit.debit_id 1 string
@@ -221,6 +227,11 @@ wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_TEXT 2
 wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_UNSPECIFIED 0
 wallet.v1.PaymentFieldValue.key 1 string
 wallet.v1.PaymentFieldValue.value 2 string
+wallet.v1.PaymentFix.accuracy_metres 3 uint32
+wallet.v1.PaymentFix.latitude 1 string
+wallet.v1.PaymentFix.longitude 2 string
+wallet.v1.PaymentFix.measured_at 4 string
+wallet.v1.PaymentFix.source 5 string
 wallet.v1.PaymentKind.PAYMENT_KIND_AIRTIME 3
 wallet.v1.PaymentKind.PAYMENT_KIND_BILL 1
 wallet.v1.PaymentKind.PAYMENT_KIND_DATA 4
@@ -434,6 +445,7 @@ wallet.v1.PaymentServicePayByProgramResponse.payment_id 1 string
 wallet.v1.PaymentServicePayByProgramResponse.reason 3 optional string
 wallet.v1.PaymentServicePayByProgramResponse.state 2 PaymentProgramPaymentState
 wallet.v1.PaymentServicePrepareAirtimeRequest.amount 3 optional Money
+wallet.v1.PaymentServicePrepareAirtimeRequest.counter 7 optional PaymentCounter
 wallet.v1.PaymentServicePrepareAirtimeRequest.irreversible_confirmed 6 bool
 wallet.v1.PaymentServicePrepareAirtimeRequest.number 2 string
 wallet.v1.PaymentServicePrepareAirtimeRequest.price 5 optional Money
@@ -444,6 +456,7 @@ wallet.v1.PaymentServicePrepareAirtimeResponse.own_number 4 bool
 wallet.v1.PaymentServicePrepareAirtimeResponse.purchase_id 1 string
 wallet.v1.PaymentServicePrepareAirtimeResponse.quote 2 PaymentQuote
 wallet.v1.PaymentServicePrepareBillRequest.amount 3 optional Money
+wallet.v1.PaymentServicePrepareBillRequest.counter 5 optional PaymentCounter
 wallet.v1.PaymentServicePrepareBillRequest.lookup_id 1 string
 wallet.v1.PaymentServicePrepareBillRequest.name_confirmed 4 bool
 wallet.v1.PaymentServicePrepareBillRequest.source 2 PaymentSource

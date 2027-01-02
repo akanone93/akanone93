@@ -10,8 +10,8 @@ use std::sync::Arc;
 use aws_lc_rs::hmac;
 use cards::ports::{
     Alerts, Booked, Booking, CashAsk, CashHold, CashMoney, CashOffer, CashSettings, Configuration,
-    Funding, Later, Movements, OnlineOrder, Parties, Payment, Person, Product, Products, Reserved,
-    Said, Settings,
+    Funding, Later, MidRate, Movements, OnlineOrder, Parties, Payment, Person, Product, Products,
+    Rates, Reserved, Said, Settings,
 };
 use cards::{CardCashQuote, CardModule, Parts};
 use kit_contract::Beside;
@@ -237,6 +237,12 @@ fn cash_offer(found: &Quoted) -> Option<CashOffer> {
     Some(CashOffer { quote, ends })
 }
 
+impl Rates for Peers {
+    fn mid_rates(&self) -> Later<'_, Option<Vec<MidRate>>> {
+        Box::pin(async move { self.net.mid_rates().await.ok() })
+    }
+}
+
 impl CashMoney for Peers {
     fn quote_cash<'a>(&'a self, ask: &'a CashAsk) -> Later<'a, Said<CashOffer>> {
         Box::pin(async move {
@@ -254,6 +260,8 @@ impl CashMoney for Peers {
                 parent: None,
                 own: false,
                 service_step: true,
+                counter: None,
+                counter_receiver: None,
             };
             match self.net.quote(&key, &body).await {
                 Ok(found) => cash_offer(&found).map_or(Said::Unconfirmed, Said::Done),
@@ -357,6 +365,7 @@ pub(crate) async fn serve(
             products: peers.clone(),
             money: peers.clone(),
             cash: peers.clone(),
+            rates: peers.clone(),
             code_key,
             alerts: peers.clone(),
             configuration: peers,

@@ -73,7 +73,10 @@ impl Engine {
             .filter_map(|e| wallet_of(e, "source").ok())
             .collect();
         self.parts.directory.learn(ctx, purpose, &named).await?;
-        Ok(())
+        match movement.quote_id.filter(|_| movement.counter.is_some()) {
+            Some(quote) => self.learn_counter(ctx, quote, purpose).await,
+            None => Ok(()),
+        }
     }
 
     /// Carries out a movement that is still `received`; does nothing for any other.
@@ -173,8 +176,14 @@ impl Engine {
         let (_, from, mut to) = match &stored.service {
             Some(served) => self.served_ends(tx, stored, served).await?,
             None => {
-                self.ends(tx, kind, stored.party, stored.source, stored.destination)
-                    .await?
+                self.ends(
+                    tx,
+                    kind,
+                    stored.party,
+                    (stored.source, stored.destination),
+                    stored.counter.as_ref(),
+                )
+                .await?
             }
         };
         // Without the settings of the sending the movement gets no hold (`send_until`).
@@ -348,7 +357,7 @@ impl Engine {
             (movement.amount, movement.received),
             from,
             to,
-            plus,
+            (plus, stored.counter.is_some()),
         )?;
         let pricing = &self.parts.pricing;
         let locked = pricing

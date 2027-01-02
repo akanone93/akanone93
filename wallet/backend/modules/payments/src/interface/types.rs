@@ -333,6 +333,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Who pays it.
         payer: kit_contract::Code,
+        /// Whether it is a tax.
+        tax: bool,
     }
     /// A line of what is confirmed.
     pub struct PaymentContentRow {
@@ -598,6 +600,8 @@ kit_contract::message! {
         amount: Option<kit_money::Money>,
         /// The holder name was confirmed.
         name_confirmed: bool,
+        /// For an outlet only: where somebody pays in cash, with the float as source.
+        counter: Option<super::PaymentCounter>,
     }
     /// Answer of `PrepareBill`.
     pub struct PrepareBillResponse {
@@ -620,6 +624,8 @@ kit_contract::message! {
         price: Option<kit_money::Money>,
         /// Confirmed for another number.
         irreversible_confirmed: bool,
+        /// For an outlet only: where somebody pays in cash, with the float as source.
+        counter: Option<super::PaymentCounter>,
     }
     /// Answer of `PrepareAirtime`.
     pub struct PrepareAirtimeResponse {
@@ -1025,6 +1031,28 @@ kit_contract::message! {
         state: super::PaymentProgramPaymentState,
         /// Why it was refused.
         reason: Option<kit_contract::Code>,
+    }
+    /// The outlet of an agent at which somebody pays in cash.
+    pub struct PaymentCounter {
+        /// Outlet id.
+        outlet_id: kit_ids::OutletId,
+        /// Where the device of the outlet is.
+        fix: super::PaymentFix,
+        /// Number for the receipt of whoever pays.
+        receipt_phone: Option<kit_contract::PersonalText>,
+    }
+    /// Where the device of an outlet is.
+    pub struct PaymentFix {
+        /// Latitude.
+        latitude: kit_contract::PersonalText,
+        /// Longitude.
+        longitude: kit_contract::PersonalText,
+        /// Accuracy metres.
+        accuracy_metres: u32,
+        /// Measured at.
+        measured_at: kit_ids::Instant,
+        /// `device` or `simulated`.
+        source: kit_contract::Code,
     }
 }
 

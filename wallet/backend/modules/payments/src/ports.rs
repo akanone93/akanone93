@@ -161,6 +161,8 @@ pub struct QuoteAsk {
     pub tip: Option<Money>,
     /// For `merchant_payment`: where in the merchant; the destination is the `mer_` ID.
     pub shop: Option<ShopRef>,
+    /// The outlet at which somebody pays in cash, with its float as source.
+    pub counter: Option<Seat>,
 }
 
 /// The place of a shop payment.
@@ -276,6 +278,7 @@ pub trait Payments: Send + Sync {
 }
 
 pub use crate::mandate_ports::*;
+pub use crate::outlet::{Outlets, Seat, ServeAsk, Served};
 
 /// `wallets`, `accounts` and `parties`: where money comes from, and the private values.
 pub trait Parties: Send + Sync {
@@ -287,8 +290,8 @@ pub trait Parties: Send + Sync {
     ) -> impl Future<Output = Answered<Option<Currency>>> + Send;
     /// Whether the party is in the state `active` now.
     fn active(&self, party: &str) -> impl Future<Output = Answered<bool>> + Send;
-    /// The verified phone numbers of the party, with the country code.
-    fn phones(&self, party: &str) -> impl Future<Output = Answered<Vec<String>>> + Send;
+    /// Whether this number, with the country code, is a verified one of the party.
+    fn own_number(&self, party: &str, number: &str) -> impl Future<Output = Answered<bool>> + Send;
     /// Stores a number or reference in the vault; the `xac_` reference.
     fn put_reference(
         &self,
@@ -314,11 +317,11 @@ pub trait Parties: Send + Sync {
 
 /// `message`. The same key sends once.
 pub trait Messages: Send + Sync {
-    /// The token in the inbox and by SMS to this number.
+    /// The token in the inbox and by SMS to the verified number of its owner, which `messages`
+    /// reads itself.
     fn send_token(
         &self,
         party: &str,
-        number: &str,
         purchase_id: &str,
         token: &str,
         key: [u8; 16],
@@ -497,11 +500,20 @@ pub trait Staff: Send + Sync {
 
 /// Everything around the module.
 pub trait Outside:
-    Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
+    Billers + Merchants + Payments + Outlets + Mandates + Debits + Parties + Messages + Settings + Staff
 {
 }
 
 impl<T> Outside for T where
-    T: Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
+    T: Billers
+        + Merchants
+        + Payments
+        + Outlets
+        + Mandates
+        + Debits
+        + Parties
+        + Messages
+        + Settings
+        + Staff
 {
 }

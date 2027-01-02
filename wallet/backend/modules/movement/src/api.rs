@@ -17,7 +17,8 @@ use crate::{
     ApproveWithPinResponse, CancelRequest, CancelResponse, DecideApprovalRequest,
     DecideApprovalResponse, EndMandateRequest, EndMandateResponse, GetByReferenceRequest,
     GetByReferenceResponse, GetContainerRequest, GetContainerResponse, GetForCaseRequest,
-    GetForCaseResponse, GetRequest, GetResponse, GetStateRequest, GetStateResponse, ListRequest,
+    GetForCaseResponse, GetForMerchantRequest, GetForMerchantResponse, GetMandateRequest,
+    GetMandateResponse, GetRequest, GetResponse, GetStateRequest, GetStateResponse, ListRequest,
     ListResponse, MovementApi, MovementError, PutMandateRequest, PutMandateResponse, QuoteRequest,
     QuoteResponse, ReceivePaymentRequest, ReceivePaymentResponse, ReplayRequest, ReplayResponse,
     ReportResultRequest, ReportResultResponse, ResolveRequest, ResolveResponse, ReverseRequest,
@@ -243,6 +244,28 @@ impl MovementApi for Engine {
         request: GetStateRequest,
     ) -> Result<GetStateResponse, Refusal<MovementError>> {
         Engine::get_state(self, ctx, admitted, request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn get_for_merchant(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetForMerchant>,
+        request: GetForMerchantRequest,
+    ) -> Result<GetForMerchantResponse, Refusal<MovementError>> {
+        Engine::get_for_merchant(self, ctx, admitted, request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn get_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetMandate>,
+        request: GetMandateRequest,
+    ) -> Result<GetMandateResponse, Refusal<MovementError>> {
+        Engine::get_mandate(self, ctx, admitted, request)
             .await
             .map_err(refusal)
     }

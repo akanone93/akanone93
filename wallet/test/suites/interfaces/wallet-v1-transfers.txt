@@ -17,8 +17,10 @@ message wallet.v1.TransferCharge
 message wallet.v1.TransferContent
 message wallet.v1.TransferContentRow
 message wallet.v1.TransferCorridor
+message wallet.v1.TransferCounter
 message wallet.v1.TransferEvidence
 message wallet.v1.TransferField
+message wallet.v1.TransferFix
 message wallet.v1.TransferMoneyRequest
 message wallet.v1.TransferNameCheck
 message wallet.v1.TransferPayee
@@ -110,6 +112,7 @@ wallet.v1.TransferBankAccount.number 2 string
 wallet.v1.TransferCharge.amount 2 Money
 wallet.v1.TransferCharge.code 1 string
 wallet.v1.TransferCharge.payer 3 string
+wallet.v1.TransferCharge.tax 4 bool
 wallet.v1.TransferContent.act 2 string
 wallet.v1.TransferContent.hash 5 optional string
 wallet.v1.TransferContent.ref 4 string
@@ -122,6 +125,12 @@ wallet.v1.TransferContentRow.value 3 string
 wallet.v1.TransferCorridor.country 1 string
 wallet.v1.TransferCorridor.methods 2 repeated string
 wallet.v1.TransferCorridor.required 3 repeated string
+wallet.v1.TransferCounter.fix 2 TransferFix
+wallet.v1.TransferCounter.outlet_id 1 string
+wallet.v1.TransferCounter.receipt_phone 3 optional string
+wallet.v1.TransferCounter.sender_document_number 6 string
+wallet.v1.TransferCounter.sender_document_type 5 string
+wallet.v1.TransferCounter.sender_name 4 string
 wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_AFTER 2
 wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_BEFORE 1
 wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_SAME_DAY 3
@@ -142,6 +151,11 @@ wallet.v1.TransferFindable.TRANSFER_FINDABLE_EVERYONE 1
 wallet.v1.TransferFindable.TRANSFER_FINDABLE_KNOWN 2
 wallet.v1.TransferFindable.TRANSFER_FINDABLE_NOBODY 3
 wallet.v1.TransferFindable.TRANSFER_FINDABLE_UNSPECIFIED 0
+wallet.v1.TransferFix.accuracy_metres 3 uint32
+wallet.v1.TransferFix.latitude 1 string
+wallet.v1.TransferFix.longitude 2 string
+wallet.v1.TransferFix.measured_at 4 string
+wallet.v1.TransferFix.source 5 string
 wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_DAILY 2
 wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_MONTHLY 4
 wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_ONCE 1
@@ -383,6 +397,7 @@ wallet.v1.TransferServicePauseScheduleResponse.schedule 1 TransferSchedule
 wallet.v1.TransferServicePrepareRequest.abroad 9 optional TransferAbroad
 wallet.v1.TransferServicePrepareRequest.accepted_check_id 5 optional string
 wallet.v1.TransferServicePrepareRequest.amount 3 Money
+wallet.v1.TransferServicePrepareRequest.counter 11 optional TransferCounter
 wallet.v1.TransferServicePrepareRequest.link_code 10 optional string
 wallet.v1.TransferServicePrepareRequest.name 4 optional string
 wallet.v1.TransferServicePrepareRequest.receiver 2 optional TransferReceiver

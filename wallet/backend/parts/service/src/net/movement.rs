@@ -4,11 +4,15 @@
 //! Questions to `movement`.
 
 use kit_contract::{UuidText, Value, Wire as _};
-use kit_money::Money;
+use kit_ids::{OutletId, PartyId};
+use kit_money::{Currency, Money};
 use kit_program::ask::NotDone;
 use serde_json::{Map, json};
 
-use super::{END_MANDATE, GET_STATE, Net, PUT_MANDATE, QUOTE, REPORT_RESULT, SUBMIT, text, unread};
+use super::{
+    END_MANDATE, GET_MANDATE, GET_STATE, Net, PUT_MANDATE, QUOTE, REPORT_RESULT, SUBMIT, text,
+    unread,
+};
 
 /// One side of a movement: the word of its kind, such as `WALLET`, and its reference.
 pub(crate) type End<'a> = (&'a str, &'a str);
@@ -31,11 +35,63 @@ pub(crate) struct QuoteBody<'a> {
     pub(crate) own: bool,
     /// Whether the money only waits until this module says that the service was given.
     pub(crate) service_step: bool,
+    /// The outlet of an agent at which the person stands, and the one that gets float.
+    pub(crate) counter: Option<At<'a>>,
+    pub(crate) counter_receiver: Option<At<'a>>,
+}
+
+/// An outlet and the agent to whom its float belongs.
+#[derive(Clone, Copy)]
+pub(crate) struct At<'a> {
+    pub(crate) agent: PartyId,
+    pub(crate) outlet: OutletId,
+    pub(crate) number: &'a str,
+    pub(crate) name: &'a str,
+}
+
+impl At<'_> {
+    fn write(&self) -> Value {
+        json!({"agentPartyId": self.agent.to_string(), "outlet": {
+            "outletId": self.outlet.to_string(),
+            "outletNumber": self.number, "outletName": self.name}})
+    }
 }
 
 fn end((kind, reference): End<'_>) -> Value {
     json!({"kind": format!("MOVEMENT_ENDPOINT_KIND_{}", kind.to_uppercase()),
         "reference": reference})
+}
+
+/// An identifier as the structured reference of a movement: capital letters, digits and hyphens,
+/// at most 35 characters (movement.md §2.1). No part of it can be taken for the number of a card
+/// or a telephone: groups have six characters, and a UUID shows its digits as letters.
+pub(crate) fn referring(id: &str) -> String {
+    let Some((kind, rest)) = id.split_once('_') else {
+        let letter = |c: char| match c {
+            '0'..='9' => "GHIJKLMNOP"
+                .chars()
+                .nth(usize::try_from(c.to_digit(10)?).ok()?),
+            '-' => None,
+            _ => Some(c.to_ascii_uppercase()),
+        };
+        return id.chars().filter_map(letter).collect();
+    };
+    let mut text = kind.to_ascii_uppercase();
+    for (at, c) in rest.chars().enumerate() {
+        if at.is_multiple_of(6) {
+            text.push('-');
+        }
+        text.push(c.to_ascii_uppercase());
+    }
+    text
+}
+
+/// The identifier behind [`referring`], where it has a kind. Another text becomes one that no
+/// module knows.
+pub(crate) fn referred(reference: &str) -> String {
+    let text = reference.to_ascii_lowercase();
+    let (kind, rest) = text.split_once('-').unwrap_or(("", &text));
+    format!("{kind}_{}", rest.replace('-', ""))
 }
 
 /// An offer of the engine. What the module does not find in it as it asked is no offer.
@@ -52,6 +108,29 @@ impl Quoted {
 
     pub(crate) fn id(&self) -> Option<String> {
         self.text("quoteId")
+    }
+
+    /// The fees and the taxes that the payer bears, in minor units of this currency.
+    pub(crate) fn charges(&self, currency: Currency) -> Option<(i64, i64)> {
+        let (mut fee, mut tax) = (0_i64, 0_i64);
+        let lines = match self.0.get("charges") {
+            Some(lines) => lines.as_array()?.as_slice(),
+            None => &[],
+        };
+        for line in lines {
+            if text(line, "payer")? != "MOVEMENT_PAYER_SOURCE" {
+                continue;
+            }
+            let money = Money::accept(line.get("amount")?.clone()).ok()?;
+            let units = Some(money.minor_units()).filter(|units| *units >= 0)?;
+            if money.currency() != currency {
+                return None;
+            }
+            let is_tax = line.get("tax").and_then(Value::as_bool) == Some(true);
+            let sum = if is_tax { &mut tax } else { &mut fee };
+            *sum = sum.checked_add(units)?;
+        }
+        Some((fee, tax))
     }
 
     /// Kind in small letters and reference of a side.
@@ -184,6 +263,14 @@ impl Net {
             let relation = format!("MOVEMENT_RELATION_{relation}");
             fields.insert("relation".to_owned(), relation.into());
         }
+        for (name, at) in [
+            ("counter", &asked.counter),
+            ("counterReceiver", &asked.counter_receiver),
+        ] {
+            if let Some(at) = at {
+                fields.insert(name.to_owned(), at.write());
+            }
+        }
         let asking = async {
             if asked.own {
                 return Ok(());
@@ -295,6 +382,18 @@ impl Net {
         same.then_some(mandate).ok_or_else(unread)
     }
 
+    /// A mandate of the asking module as it is now, or nothing where the engine knows none.
+    pub(crate) async fn mandate(&self, mandate: &str) -> Result<Option<Mandate>, NotDone> {
+        let answer = match self.read(GET_MANDATE, json!({"mandateId": mandate})).await {
+            Ok(answer) => answer,
+            Err(fault) if fault.is(4) => return Ok(None),
+            Err(fault) => return Err(fault),
+        };
+        let found = answer.get("mandate").and_then(Mandate::of);
+        let found = found.filter(|found| found.id == mandate);
+        found.map(Some).ok_or_else(unread)
+    }
+
     pub(crate) async fn end_mandate(&self, key: &UuidText, mandate: &str) -> Result<(), NotDone> {
         let body = json!({"mandateId": mandate});
         let answer = self.act(END_MANDATE, key, body).await?;
@@ -310,15 +409,19 @@ pub(crate) struct Mandate {
     pub(crate) party: String,
     pub(crate) owner: String,
     pub(crate) active: bool,
+    /// Whether it can never be used again.
+    pub(crate) ended: bool,
 }
 
 impl Mandate {
     fn of(value: &Value) -> Option<Self> {
+        let state = text(value, "state")?;
         Some(Self {
             id: text(value, "mandateId")?,
             party: text(value, "partyId")?,
             owner: text(value, "owner")?,
-            active: text(value, "state")? == "MOVEMENT_MANDATE_STATE_ACTIVE",
+            active: state == "MOVEMENT_MANDATE_STATE_ACTIVE",
+            ended: state == "MOVEMENT_MANDATE_STATE_ENDED",
         })
     }
 }

@@ -834,6 +834,8 @@ message PaymentCharge {
   Money amount = 2;
   // Who pays it. Type: code.
   string payer = 3;
+  // Whether it is a tax.
+  bool tax = 4;
 }
 
 // A line of what is confirmed.
@@ -1120,6 +1122,8 @@ message PaymentServicePrepareBillRequest {
   optional Money amount = 3;
   // The holder name was confirmed.
   bool name_confirmed = 4;
+  // For an outlet only: where somebody pays in cash, with the float as source.
+  optional PaymentCounter counter = 5;
 }
 
 // Answer of PrepareBill.
@@ -1144,6 +1148,8 @@ message PaymentServicePrepareAirtimeRequest {
   optional Money price = 5;
   // Confirmed for another number.
   bool irreversible_confirmed = 6;
+  // For an outlet only: where somebody pays in cash, with the float as source.
+  optional PaymentCounter counter = 7;
 }
 
 // Answer of PrepareAirtime.
@@ -1602,4 +1608,28 @@ message PaymentServicePayByProgramResponse {
   PaymentProgramPaymentState state = 2;
   // Why it was refused. Type: code.
   optional string reason = 3;
+}
+
+// The outlet of an agent at which somebody pays in cash.
+message PaymentCounter {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Where the device of the outlet is.
+  PaymentFix fix = 2;
+  // Number for the receipt of whoever pays. Type: personal.
+  optional string receipt_phone = 3;
+}
+
+// Where the device of an outlet is.
+message PaymentFix {
+  // Latitude. Type: personal.
+  string latitude = 1;
+  // Longitude. Type: personal.
+  string longitude = 2;
+  // Accuracy metres.
+  uint32 accuracy_metres = 3;
+  // Measured at. Type: instant.
+  string measured_at = 4;
+  // `device` or `simulated`. Type: code.
+  string source = 5;
 }

@@ -17,6 +17,7 @@ mod clearing;
 mod controls;
 mod disputes;
 mod fakes;
+mod foreign;
 mod holds;
 mod life;
 mod online;

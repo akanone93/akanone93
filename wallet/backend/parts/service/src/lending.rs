@@ -34,7 +34,7 @@ use lending::{CodeKey, LendingModule, Parts};
 
 use crate::around::Around;
 use crate::loan_terms;
-use crate::net::{Filled, Net, step};
+use crate::net::{Filled, Net, step, text};
 use standing::absent_boxed;
 use standing::{Chosen, House};
 
@@ -50,6 +50,22 @@ struct Peers {
 /// The purpose for which this module reads a person.
 const CREDIT: &str = "credit_application";
 
+/// The full years of a person on a day. Where only the month or the year of the birth is known,
+/// the last day of it counts: nobody is made older than is certain.
+fn full_years(born: &str, precision: Option<&str>, today: CalendarDate) -> Option<u16> {
+    let born: Date = born.parse().ok()?;
+    let today: Date = today.to_string().parse().ok()?;
+    let born = match precision?.strip_prefix("PARTY_BIRTH_DATE_PRECISION_")? {
+        "DAY" => born,
+        "MONTH" => born.last_of_month(),
+        "YEAR" => born.last_of_year(),
+        _ => return None,
+    };
+    let years = today.year().checked_sub(born.year())?;
+    let before = (today.month(), today.day()) < (born.month(), born.day());
+    u16::try_from(years.checked_sub(i16::from(before))?).ok()
+}
+
 impl Catalogue for Peers {
     fn terms(&self) -> Later<'_, Option<Arc<Terms>>> {
         let terms = self.terms.clone();
@@ -58,12 +74,28 @@ impl Catalogue for Peers {
 }
 
 impl Parties for Peers {
-    // The age needs the day of birth together with the segments, which are not registered for
-    // this module; what belongs to a loan and which papers are missing says no operation.
+    // What belongs to a loan and which papers are missing says no operation.
     absent_boxed! { None =>
-        facts(PartyId) -> Later<'a, Option<Facts>>;
         owns_target(PartyId, &'a str) -> Later<'a, Option<bool>>;
         missing_documents(PartyId, &'a str, &'a [String]) -> Later<'a, Option<Vec<String>>>;
+    }
+
+    fn facts(&self, party: PartyId) -> Later<'_, Option<Facts>> {
+        Box::pin(async move {
+            let party = party.to_string();
+            let known = self.net.masked(&party).await.ok()??;
+            let wanted = ["date_of_birth", "segment"];
+            let data = self.net.fields(&party, CREDIT, &wanted).await.ok()?;
+            let (today, _) = self.house.now(SystemClock.now());
+            let precision = text(&data, "birthDatePrecision");
+            let born = text(&data, "dateOfBirth");
+            Some(Facts {
+                active: known.state == "ACTIVE",
+                age: born.and_then(|born| full_years(&born, precision.as_deref(), today)),
+                level: known.level,
+                segments: text(&data, "segment").into_iter().collect(),
+            })
+        })
     }
 
     fn check_right(&self, person: PartyId, whom: PartyId, right: &'static str) -> Later<'_, Right> {
@@ -354,4 +386,35 @@ pub(crate) async fn serve(
     };
     let shared = &[closure::OPERATIONS, wallet_use::OPERATIONS];
     Box::pin(common.serve_sharing(offer, shared, random, work)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use kit_ids::CalendarDate;
+
+    use super::full_years;
+
+    // Verifies: LND-017.
+    #[test]
+    fn nobody_is_older_than_is_certain() {
+        let age = |born: &str, known: &str, today: &str| {
+            let word = format!("PARTY_BIRTH_DATE_PRECISION_{known}");
+            full_years(born, Some(&word), CalendarDate::parse(today).ok()?)
+        };
+        assert_eq!(age("2008-06-15", "DAY", "2026-06-14"), Some(17));
+        assert_eq!(age("2008-06-15", "DAY", "2026-06-15"), Some(18));
+        assert_eq!(age("2008-06-01", "MONTH", "2026-06-29"), Some(17));
+        assert_eq!(age("2008-01-01", "YEAR", "2026-12-30"), Some(17));
+        assert_eq!(age("2008-01-01", "YEAR", "2026-12-31"), Some(18));
+        assert_eq!(age("2008-02-29", "DAY", "2026-02-28"), Some(17));
+        // Not born yet, no date, and a precision that nobody gave.
+        assert_eq!(age("2027-01-01", "DAY", "2026-12-31"), None);
+        assert_eq!(age("", "DAY", "2026-12-31"), None);
+        assert_eq!(age("2000-01-01", "UNSPECIFIED", "2026-12-31"), None);
+        let today = CalendarDate::parse("2026-12-31").ok();
+        assert_eq!(
+            today.and_then(|day| full_years("2000-01-01", None, day)),
+            None
+        );
+    }
 }

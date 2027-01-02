@@ -49,7 +49,7 @@ pub struct Disputed {
 
 fn sale_json(movement: &str, sale: &Sale) -> Value {
     let mut told = json!({
-        "movementId": movement, "merchantId": sale.merchant.to_string(), "shopId": sale.shop,
+        "movementId": movement, "merchantId": sale.merchant.to_string(),
         "amount": sale.amount, "tip": sale.tip, "fee": sale.fee, "tax": sale.tax,
         "currency": sale.currency, "startedAt": sale.started_at.to_string(),
         "state": match sale.stand {
@@ -61,8 +61,7 @@ fn sale_json(movement: &str, sale: &Sale) -> Value {
     });
     let payer = sale.payer.map(|payer| payer.to_string());
     let more = [
-        ("tillId", sale.till.as_deref()),
-        ("codeId", sale.code.as_deref()),
+        ("place", sale.place.as_deref()),
         ("method", sale.method),
         ("paymentId", sale.key.as_deref()),
         ("reference", sale.reference.as_deref()),

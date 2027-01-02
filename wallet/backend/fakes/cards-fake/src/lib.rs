@@ -46,6 +46,7 @@ kit_contract::fake! {
         acts PrepareCash fn prepare_cash(PrepareCashRequest) -> PrepareCashResponse;
         acts ShowCashCode fn show_cash_code(ShowCashCodeRequest) -> ShowCashCodeResponse;
         reads ListCashOrders fn list_cash_orders(ListCashOrdersRequest) -> ListCashOrdersResponse;
+        reads ListForeignPayments fn list_foreign_payments(ListForeignPaymentsRequest) -> ListForeignPaymentsResponse;
         writes CancelCash fn cancel_cash(CancelCashRequest) -> CancelCashResponse;
         writes HandleCashRequest fn handle_cash_request(HandleCashRequestRequest) -> HandleCashRequestResponse;
         writes HandleCashReport fn handle_cash_report(HandleCashReportRequest) -> HandleCashReportResponse;

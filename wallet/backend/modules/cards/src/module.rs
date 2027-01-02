@@ -12,7 +12,7 @@ use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{Clock, Instant, PartyId, Random};
 
 use crate::ports::{
-    Alerts, CardProcessor, CashMoney, Configuration, Movements, Parties, Products, Settings,
+    Alerts, CardProcessor, CashMoney, Configuration, Movements, Parties, Products, Rates, Settings,
 };
 use crate::store::Fault;
 use crate::text::holds_card_number;
@@ -32,6 +32,8 @@ pub struct Parts {
     pub cash: Arc<dyn CashMoney>,
     /// The key of the codes, which serves for nothing else.
     pub code_key: [u8; 32],
+    /// The mid rates of the institution.
+    pub rates: Arc<dyn Rates>,
     /// Where alerts go.
     pub alerts: Arc<dyn Alerts>,
     /// The settings.
@@ -193,6 +195,8 @@ impl CardApi for CardModule {
     built!(acts show_cash_code(ShowCashCode, ShowCashCodeRequest) -> ShowCashCodeResponse = cash_code);
     built!(reads list_cash_orders(ListCashOrders, ListCashOrdersRequest)
         -> ListCashOrdersResponse = cash_orders);
+    built!(reads list_foreign_payments(ListForeignPayments, ListForeignPaymentsRequest)
+        -> ListForeignPaymentsResponse = foreign_payments);
     built!(writes cancel_cash(CancelCash, CancelCashRequest) -> CancelCashResponse = cancel_cash_order);
     built!(writes handle_cash_request(HandleCashRequest, HandleCashRequestRequest)
         -> HandleCashRequestResponse = cash_question);

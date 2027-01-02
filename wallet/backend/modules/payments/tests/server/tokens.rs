@@ -185,7 +185,10 @@ async fn a_token_that_comes_late_is_fetched_once_and_nothing_is_paid_again() {
     assert_eq!(ready.token.unwrap().as_str(), TOKEN);
     assert_eq!(ready.deductions.len(), 1);
     let sent = world.stub.set(|s| s.sent.clone());
-    assert_eq!(sent, [("+999911000001".to_owned(), TOKEN.to_owned())]);
+    let owner = world
+        .db
+        .ask("SELECT DISTINCT party_id FROM payment.purchase");
+    assert_eq!(sent, [(owner, TOKEN.to_owned())]);
     assert_eq!(events(&world, "tokenReady"), "1");
     assert_eq!(events(&world, "billPaid"), "1");
     let kept_ref = world

@@ -552,6 +552,17 @@ service AgentService {
       steps: ["end_payout_account"]
     };
   }
+  // Checks whether an outlet may serve somebody who pays in cash for a service of another
+  // module, and with a quote records the service.
+  rpc ServeFromFloat(AgentServiceServeFromFloatRequest) returns (AgentServiceServeFromFloatResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL1
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_service"]
+    };
+  }
 }
 
 // State.
@@ -2112,4 +2123,48 @@ message AgentServiceEndPayoutAccountRequest {
 message AgentServiceEndPayoutAccountResponse {
   // Ended at. Type: instant.
   string ended_at = 1;
+}
+
+// Request of ServeFromFloat.
+message AgentServiceServeFromFloatRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Service: bills, airtime or claim transfer.
+  AgentServiceKind service = 2;
+  // Fix.
+  AgentFix fix = 3;
+  // What `movement` has quoted; without it the service is only checked.
+  optional AgentServedQuote quote = 4;
+  // Name of the sender; a transfer is never recorded without it. Type: personal.
+  optional string sender_name = 5;
+  // Document type of the sender. Type: code.
+  optional string sender_document_type = 6;
+  // Document number of the sender. Type: personal.
+  optional string sender_document_number = 7;
+  // Number for the receipt of whoever pays. Type: personal.
+  optional string receipt_phone = 8;
+}
+
+// The quote of a service that the float pays.
+message AgentServedQuote {
+  // Quote id. Type: qte_.
+  string quote_id = 1;
+  // Amount without the charges.
+  Money amount = 2;
+  // The fees that whoever pays bears.
+  Money fee = 3;
+  // The taxes that whoever pays bears.
+  Money tax = 4;
+}
+
+// Answer of ServeFromFloat.
+message AgentServiceServeFromFloatResponse {
+  // The agent to whom the float belongs. Type: pty_.
+  string agent_party_id = 1;
+  // Number of the outlet. Type: token.
+  string outlet_number = 2;
+  // Public name of the outlet. Type: personal.
+  string outlet_name = 3;
+  // The float. Type: wal_.
+  string float_wallet_id = 4;
 }

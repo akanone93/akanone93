@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use cards::CardCashQuote;
 use cards::ports::{
     Alerts, Booked, Booking, CardProcessor, CashAsk, CashHold, CashMoney, CashOffer, CashSettings,
-    Configuration, Filed, Filing, Funding, Issue, Issued, Later, Movements, NoMoney, OnlineOrder,
-    Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said, Session,
-    Settings,
+    Configuration, Filed, Filing, Funding, Issue, Issued, Later, MidRate, Movements, NoMoney,
+    OnlineOrder, Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Rates,
+    Reserved, Said, Session, Settings,
 };
 use kit_contract::Wire as _;
 use kit_ids::{CardId, Instant, PartyId};
@@ -29,6 +29,8 @@ use crate::world::{FINE_WALLET, MOVEMENT, NOW, OTHER, PERSON, WALLET};
 )]
 pub(crate) struct Outside {
     pub(crate) down: bool,
+    /// The mid rates; nothing while nobody answers.
+    pub(crate) rates: Option<Vec<kit_money::Rate>>,
     pub(crate) silent_money: bool,
     /// Why movement does not reserve, whatever the balance.
     pub(crate) no_money: Option<NoMoney>,
@@ -438,6 +440,13 @@ impl Movements for Fakes {
     fn release_fee(&self, card: CardId) -> Later<'_, bool> {
         self.get().fees.push(format!("release {card}"));
         ready(true)
+    }
+}
+
+impl Rates for Fakes {
+    fn mid_rates(&self) -> Later<'_, Option<Vec<MidRate>>> {
+        let rates = self.get().rates.clone();
+        ready(rates.map(|rates| rates.into_iter().map(MidRate).collect()))
     }
 }
 

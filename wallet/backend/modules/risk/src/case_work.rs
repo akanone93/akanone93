@@ -18,10 +18,11 @@ use crate::queries::{
     RaiseOverdue, StaffLinks,
 };
 use crate::{
-    AddEvidenceRequest, AddEvidenceResponse, LinkCasesRequest, LinkCasesResponse,
-    ListStaffLinksRequest, ListStaffLinksResponse, OpenCaseRequest, OpenCaseResponse,
-    PutStaffLinkRequest, PutStaffLinkResponse, ReturnCaseRequest, ReturnCaseResponse, RiskCaseKind,
-    RiskError, RiskFilePart, RiskModule, RiskStaffLink, Settings, op,
+    AddEvidenceRequest, AddEvidenceResponse, CheckStaffLinkRequest, CheckStaffLinkResponse,
+    LinkCasesRequest, LinkCasesResponse, ListStaffLinksRequest, ListStaffLinksResponse,
+    OpenCaseRequest, OpenCaseResponse, PutStaffLinkRequest, PutStaffLinkResponse,
+    ReturnCaseRequest, ReturnCaseResponse, RiskCaseKind, RiskError, RiskFilePart, RiskModule,
+    RiskStaffLink, Settings, op,
 };
 
 /// Who may open which kind: `aml` and `insider` only staff with the right of its own
@@ -350,6 +351,29 @@ impl RiskModule {
         let response = PutStaffLinkResponse { link: request.link };
         once.keep(tx, &response).await?;
         Ok(response)
+    }
+
+    /// `risk.CheckStaffLink`: what modules ask before a person of the staff decides about a
+    /// party (`STF-015`).
+    pub(crate) async fn linked(
+        &self,
+        ctx: &mut Context,
+        request: CheckStaffLinkRequest,
+    ) -> Result<CheckStaffLinkResponse, Fault> {
+        let (staff, party) = (
+            [request.staff_id.to_string()],
+            [request.party_id.to_string()],
+        );
+        let boundary = Boundary::new("risk.CheckStaffLink", "read", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
+        let found = ctx
+            .transaction_boxed(Cause::operation("risk.CheckStaffLink"), |tx| {
+                Box::pin(async { conflict(tx, &staff, &party).await })
+            })
+            .await?;
+        Ok(CheckStaffLinkResponse {
+            concerned: found.0 || found.1,
+        })
     }
 
     pub(crate) async fn links(

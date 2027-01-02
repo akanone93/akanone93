@@ -601,6 +601,7 @@ The screening of a payment has its own time limit, because the answer comes from
 | `risk.GetSuspicionReport` | `staff`, `system` | Read; `reporting` takes it over and gives its report ID | `permission`, `none` |
 | `risk.PutStaffLink` | `staff` | Persons related to a member of staff | `four-eyes+reason` |
 | `risk.ListStaffLinks`, `ListSuspicionReports` | `staff` | Only for holders of `wallet.risk.insider` and of `wallet.risk.aml` | `permission` |
+| `risk.CheckStaffLink` | `system` (`onboarding`, `agents`, `merchants`, `support`) | Whether a party is this member of staff or a declared relation, before a module lets the person decide about it (`STF-015`) | `none` |
 | `risk.ReceiveListUpdate`, `ReceiveScreeningResult` | `connector` | Callbacks of the connector `screening` | `none` |
 
 Operations for customers need the assurance level `AL1`.

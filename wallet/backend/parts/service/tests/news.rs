@@ -660,12 +660,14 @@ async fn the_marketplace_takes_no_withdrawal_over_while_consent_does_not_answer(
 async fn an_event_that_needs_its_owner_is_not_taken_over_without_an_answer() {
     let mut repaid = moved(1, "completed", "500");
     repaid["data"]["movementType"] = "loan_repayment".into();
+    let mut sold = moved(1, "completed", "500");
+    sold["data"]["movementType"] = "merchant_payment".into();
     let cases: [Case; 3] = [
         (
             Module::Merchants,
             merchants::MIGRATIONS,
             "merchants",
-            vec![(Module::Movement, moved(1, "completed", "500"))],
+            vec![(Module::Movement, sold)],
         ),
         (
             Module::Support,

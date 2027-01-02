@@ -256,6 +256,8 @@ impl Outside for Peers {
             parent: None,
             own: matches!(transfer.kind, MoveKind::Withdrawal | MoveKind::DepositClose),
             service_step: false,
+            counter: None,
+            counter_receiver: None,
         };
         let key = step(&["quote", &transfer.key]).map_err(down)?;
         match self.net.quote(&key, &body).await {

@@ -8,13 +8,14 @@ use std::collections::BTreeMap;
 use kit_contract::Value;
 use kit_contract::Wire as _;
 use kit_errors::codes::consent::Consent;
+use kit_ids::StaffId;
 use kit_program::ask::{NotDone, person};
 use serde_json::json;
 
 use super::{
-    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, COMPARE_NAME, END_RELATION, FIND_BY_VALUE,
-    GET_ACCOUNT, GET_CARE, GET_MASKED, GET_NOTE, GET_PARTY, GET_RATING, LIST_RELATIONS, Net,
-    OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed, step, text, unread,
+    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, CHECK_STAFF, COMPARE_NAME, END_RELATION,
+    FIND_BY_VALUE, GET_ACCOUNT, GET_CARE, GET_MASKED, GET_NOTE, GET_PARTY, GET_RATING,
+    LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed, step, text, unread,
 };
 
 /// What everybody may see of a party.
@@ -378,6 +379,18 @@ impl Net {
         let state = text(rating, "state").ok_or_else(unread)?;
         let current = state == "RISK_RATING_STATE_CURRENT";
         Ok(if current { named } else { "HIGH" }.to_owned())
+    }
+
+    /// Whether the record of a party is closed to this member of staff (`STF-015`).
+    pub(crate) async fn own_record(&self, staff: StaffId, party: &str) -> Result<bool, NotDone> {
+        let body = json!({"staffId": staff.to_string(), "partyId": party});
+        let answer = self.read(CHECK_STAFF, body).await?;
+        // A default is left out of an answer; anything but a plain no or its absence is a yes.
+        match answer.as_object().ok_or_else(unread)?.get("concerned") {
+            None | Some(Value::Bool(false)) => Ok(false),
+            Some(Value::Bool(true)) => Ok(true),
+            Some(_) => Err(unread()),
+        }
     }
 
     /// The owner and the text of a note, or nothing if it is gone.

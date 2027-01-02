@@ -113,6 +113,7 @@ impl Work {
             amount: self.amount,
             tip: None,
             shop: None,
+            counter: None,
         })
     }
 

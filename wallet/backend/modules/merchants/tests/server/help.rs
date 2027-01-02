@@ -8,17 +8,14 @@ use kit_ids::{Instant, MerchantId, PartyId};
 use merchants::{MerchantError, Moved, Sale, Stand};
 use serde_json::{Value, json};
 
-use crate::seed::{CODE, MERCHANT, SHOP, TILL, moment, movement, now, reference};
+use crate::seed::{CODE, MERCHANT, TILL, moment, movement, now, reference};
 use crate::world::World;
 
 /// A sale at the till of the samples.
 pub(crate) fn sale(code: Option<&str>, amount: i64, stand: Stand) -> Sale {
-    let at_till = code.is_none_or(|code| code.starts_with("qrc_"));
     Sale {
         merchant: MerchantId::parse(MERCHANT).unwrap(),
-        shop: SHOP.to_owned(),
-        till: at_till.then(|| TILL.to_owned()),
-        code: code.map(str::to_owned),
+        place: Some(code.unwrap_or(TILL).to_owned()),
         method: None,
         key: None,
         amount,

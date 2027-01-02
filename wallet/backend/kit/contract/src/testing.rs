@@ -214,9 +214,15 @@ impl Ask {
         let role = match module {
             Module::Merchants => Caller::Merchant,
             Module::Agents => Caller::Agent,
+            // An outlet is asked only for whoever serves there.
+            _ if self.operation.full_name.starts_with("agent.") => Caller::Agent,
             _ => Caller::Customer,
         };
         let principal = principal.for_person(self.session()?, role, None)?;
+        let principal = principal.signed_in_at(Channel::App).on_device(Device {
+            id: DeviceId::parse(DEVICE).ok()?,
+            assurance: Assurance::Al3,
+        });
         let own = |name: &&&str| {
             name.split_once('.').map(|(package, _)| package) == Some(module.package())
         };

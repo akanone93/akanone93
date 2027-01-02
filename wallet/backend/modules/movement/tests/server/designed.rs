@@ -179,7 +179,7 @@ async fn no_designed_type_can_be_started() {
     let names = all().map(|one| &one.definition);
     let names = names.filter(|one| definition(one.name).is_none());
     let names: BTreeSet<&str> = names.map(|one| one.name).collect();
-    assert_eq!(names.len(), 38);
+    assert_eq!(names.len(), 35);
     for name in names {
         let asked = quoted(&world, &alice, (name, wallet(&bob)), 1_000, None).await;
         assert_eq!(refused(asked), MovementError::TypeNotAvailable, "{name}");

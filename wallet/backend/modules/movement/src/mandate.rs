@@ -37,7 +37,7 @@ pub(crate) struct Held {
     pub(crate) party: PartyId,
     /// The person who made the mandate of a company.
     person: Option<PartyId>,
-    owner: String,
+    pub(crate) owner: String,
     pub(crate) destination: RowId,
     pub(crate) most: Money,
     pub(crate) rhythm: MovementRhythm,
@@ -469,6 +469,7 @@ impl Engine {
                     acting: None,
                     helper: None,
                     program: order.is_some(),
+                    counter: None,
                 };
                 let answer = self.quote_in(tx, &asker, request, None).await?;
                 // Nobody is there to give the stronger approval.
@@ -533,6 +534,7 @@ impl Engine {
             acting: None,
             helper: None,
             program: false,
+            counter: None,
         };
         // The movement has no approval of its own; the ID that stands for it is new.
         let proof = Proof {

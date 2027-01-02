@@ -928,7 +928,7 @@ pub(super) const FIND_OUTLETS: Operation = Operation {
     effect: Effect::Reads,
     access: &[
         Access::new(Caller::Customer, &[Approval::None]),
-        Access::modules(&[Module::Agents, Module::Reporting], &[Approval::None]),
+        Access::modules(&[Module::Agents, Module::Payments, Module::Reporting, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -948,7 +948,7 @@ pub(super) const CHECK_OUTLET: Operation = Operation {
     effect: Effect::Reads,
     access: &[
         Access::new(Caller::Customer, &[Approval::None]),
-        Access::modules(&[Module::Agents, Module::Reporting], &[Approval::None]),
+        Access::modules(&[Module::Agents, Module::Payments, Module::Reporting, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -996,4 +996,24 @@ pub(super) const END_PAYOUT_ACCOUNT: Operation = Operation {
     confirmation: "",
     part: "",
     takes_id: false,
+};
+
+/// `agent.ServeFromFloat`.
+#[rustfmt::skip]
+pub(super) const SERVE_FROM_FLOAT: Operation = Operation {
+    name: "ServeFromFloat",
+    full_name: "agent.ServeFromFloat",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Agent, &[Approval::Session]),
+        Access::modules(&[Module::Payments, Module::Transfers], &[Approval::Session]).passes(&["payment.PrepareBill", "payment.PrepareAirtime", "transfer.Prepare"]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al1,
+    steps: &["record_service"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
 };

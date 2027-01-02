@@ -20,9 +20,9 @@ async fn opened(words: &str) -> World {
 // Verifies: MER-031 (P, E), MER-035 (P, I, F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_single_use_code_takes_one_payment_of_two_payers() {
-    for (words, code) in [("shop+once", ONCE), ("shop+link", LINK)] {
+    for (words, code, amount) in [("shop+once", ONCE, 1500), ("shop+link", LINK, 1000)] {
         let world = opened(words).await;
-        let sale = sale(Some(code), 1500, Stand::Asking);
+        let sale = sale(Some(code), amount, Stand::Asking);
         let (one, two) = tokio::join!(world.claims(1, &sale), world.claims(2, &sale));
         let refused: Vec<_> = [&one, &two]
             .into_iter()
@@ -35,7 +35,7 @@ async fn a_single_use_code_takes_one_payment_of_two_payers() {
         world
             .moves(
                 number,
-                crate::help::sale(Some(code), 1500, Stand::Completed),
+                crate::help::sale(Some(code), amount, Stand::Completed),
             )
             .await
             .unwrap();
@@ -193,6 +193,45 @@ async fn a_replaced_code_takes_no_money() {
         .unwrap();
     assert!(world.tends().await);
     assert_eq!(world.asked("paid_after_end"), 1);
+}
+
+// Verifies: MER-041 (S), MER-050 (S), MER-070 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn whoever_pays_another_amount_or_names_another_place_pays_no_code() {
+    let world = opened("shop+link").await;
+    let ask = json!({"merchantId": MERCHANT, "tillId": TILL, "amount": money(1000)});
+    let code = world.does(ME, "CreateDynamicCode", 1, ask).await.unwrap();
+    let code = code["code"]["id"].as_str().unwrap().to_owned();
+    let states = || {
+        world
+            .db
+            .ask("SELECT state FROM merchants.code WHERE kind = 'dynamic'")
+    };
+    // Before the money is taken it is refused.
+    for amount in [1, 999, 1001] {
+        let asked = sale(Some(&code), amount, Stand::Asking);
+        assert_eq!(world.claims(1, &asked).await, Err(TAKEN.to_owned()));
+    }
+    // What has come all the same is money for the shop, and the code still waits.
+    let less = sale(Some(&code), 1, Stand::Completed);
+    world.moves(2, less).await.unwrap();
+    let foreign = sale(Some("qrc_01jv000000e0080000000000zz"), 5, Stand::Completed);
+    world.moves(3, foreign).await.unwrap();
+    let mut none = sale(None, 7, Stand::Completed);
+    none.place = None;
+    world.moves(4, none).await.unwrap();
+    let kept = "SELECT string_agg(amount || ' ' || state || ' ' || (code_row IS NULL), ','
+        ORDER BY amount) FROM merchants.payment";
+    assert_eq!(
+        (states().as_str(), world.db.ask(kept).as_str()),
+        ("open", "1 received true,5 received true,7 received true")
+    );
+    while world.asked("paid_otherwise") < 3 {
+        assert!(world.tends().await);
+    }
+    let whole = sale(Some(&code), 1000, Stand::Completed);
+    world.moves(5, whole).await.unwrap();
+    assert_eq!(states(), "paid");
 }
 
 fn scan(amount: i64) -> Value {

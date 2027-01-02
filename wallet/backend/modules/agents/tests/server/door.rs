@@ -143,6 +143,7 @@ impl Door for World {
             "CheckOutlet" => acts!(self, call, request, CheckOutlet, check_outlet),
             "ReportOutlet" => writes!(self, call, request, ReportOutlet, report_outlet),
             "EndPayoutAccount" => acts!(self, call, request, EndPayoutAccount, end_payout_account),
+            "ServeFromFloat" => acts!(self, call, request, ServeFromFloat, serve_from_float),
             _ => Err(Refusal::<AgentError>::from(GeneralError::NotFound).into()),
         }
     }

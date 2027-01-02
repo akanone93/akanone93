@@ -17,7 +17,7 @@ const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
 async fn paid(world: &World) {
     assert_eq!(world.decided("ref-1", "p", 500).await, "approve");
     let clearing = json!({ "clearingRef": "c", "authorisationRef": "p", "cardRef": "ref-1",
-        "billingAmount": amount("XAF", 500), "lastOfAuthorisation": true });
+        "amount": amount("XAF", 500), "billingAmount": amount("XAF", 500), "lastOfAuthorisation": true });
     world.processor("HandleClearing", clearing).await.unwrap();
 }
 
@@ -163,7 +163,7 @@ async fn closing_lists_what_is_open_and_ends_every_card() {
     let world = World::seeded().await;
     world.outside.get().balance.insert(WALLET.to_owned(), 0);
     let clearing = json!({ "clearingRef": "c", "cardRef": "ref-1",
-        "billingAmount": amount("XAF", 15), "lastOfAuthorisation": true });
+        "amount": amount("XAF", 15), "billingAmount": amount("XAF", 15), "lastOfAuthorisation": true });
     world.processor("HandleClearing", clearing).await.unwrap();
     let holder = kit_ids::PartyId::parse(PERSON).unwrap();
     let mut context = world.context();

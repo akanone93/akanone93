@@ -279,6 +279,35 @@ pub(crate) const EXAMPLES: &[Example] = &[
         ],
         reserve: &[],
     },
+    Example {
+        of: "cash_in",
+        way: "",
+        version: 1,
+        amounts: &[("amount", 100_000)],
+        journal: &[("2100", Debit, 100_000), ("2000", Credit, 100_000)],
+        reserve: &[],
+    },
+    Example {
+        of: "cash_out",
+        way: "",
+        version: 1,
+        amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
+        journal: &[
+            ("2000", Debit, 100_575),
+            ("2100", Credit, 100_000),
+            ("4000", Credit, 500),
+            ("2500", Credit, 75),
+        ],
+        reserve: &[],
+    },
+    Example {
+        of: "float_transfer",
+        way: "",
+        version: 1,
+        amounts: &[("amount", 100_000)],
+        journal: &[("2100", Debit, 100_000), ("2100", Credit, 100_000)],
+        reserve: &[],
+    },
     // Of a fee there is no amount beside the fee and its tax.
     Example {
         of: "fee",

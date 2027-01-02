@@ -79,6 +79,8 @@ kit_contract::interface! {
         writes GetSuspicionReport(operations::GET_SUSPICION_REPORT) fn get_suspicion_report(GetSuspicionReportRequest) -> GetSuspicionReportResponse;
         /// Sets the persons related to a member of staff.
         writes PutStaffLink(operations::PUT_STAFF_LINK) fn put_staff_link(PutStaffLinkRequest) -> PutStaffLinkResponse;
+        /// Whether a party is a member of staff or a declared relation of one; nothing else is told.
+        reads CheckStaffLink(operations::CHECK_STAFF_LINK) fn check_staff_link(CheckStaffLinkRequest) -> CheckStaffLinkResponse;
         /// Links of staff.
         reads ListStaffLinks(operations::LIST_STAFF_LINKS) fn list_staff_links(ListStaffLinksRequest) -> ListStaffLinksResponse;
         /// Reports of suspicion.

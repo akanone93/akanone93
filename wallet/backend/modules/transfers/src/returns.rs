@@ -157,6 +157,7 @@ impl<O: Outside> TransferModule<O> {
         };
         Ok(Plan {
             ask: QuoteAsk {
+                counter: None,
                 own: true,
                 network_reference: None,
                 movement_type: movement_type.to_owned(),

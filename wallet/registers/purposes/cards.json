@@ -151,6 +151,7 @@
     "card.PrepareCash",
     "card.ShowCashCode",
     "card.ListCashOrders",
+    "card.ListForeignPayments",
     "card.CancelCash",
     "card.Block",
     "card.ReleaseActivation",

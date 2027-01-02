@@ -24,6 +24,7 @@ mod container_read;
 mod container_run;
 mod containers;
 mod content;
+mod counter;
 mod debit;
 mod definition_check;
 pub mod definitions;
@@ -255,6 +256,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         513,
         "0513_movement_service_kinds",
         include_str!("../../../migrations/0513_movement_service_kinds.sql"),
+    ),
+    kit_db::Migration::new(
+        514,
+        "0514_movement_counter",
+        include_str!("../../../migrations/0514_movement_counter.sql"),
     ),
 ];
 

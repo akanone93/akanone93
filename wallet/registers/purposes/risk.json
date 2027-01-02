@@ -192,6 +192,20 @@
       ]
     },
     {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "onboarding",
+        "support"
+      ],
+      "operation": "risk.CheckStaffLink",
+      "purpose": "Whether a party is this member of staff or a declared relation, before a module lets the person decide about it (`STF-015`)",
+      "readers": []
+    },
+    {
       "caller": "connector",
       "condition": null,
       "connectors": [],
@@ -245,6 +259,7 @@
     "risk.PutStaffLink",
     "risk.ListStaffLinks",
     "risk.ListSuspicionReports",
+    "risk.CheckStaffLink",
     "risk.ReceiveListUpdate",
     "risk.ReceiveScreeningResult"
   ]

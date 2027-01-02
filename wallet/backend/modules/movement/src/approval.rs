@@ -271,10 +271,8 @@ impl Engine {
             return Err(MovementError::ApprovalInvalid.into());
         }
         // Money sent out asks nobody else, so what waits is between wallets.
-        let destination = crate::stored::wallet(stored.destination)?;
-        let to = self.parts.directory.wallet(tx, destination).await?;
-        let to = to.ok_or(MovementError::DestinationNotUsable)?;
-        Ok((stored, receiver(to), until))
+        let to = self.receiver_of(tx, &stored).await?;
+        Ok((stored, to, until))
     }
 
     /// Whether the hash of this content is the approved one.

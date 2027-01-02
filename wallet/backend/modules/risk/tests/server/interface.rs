@@ -153,6 +153,7 @@ impl Real {
             "GetCase" => answers!(self, call, request, GetCase, get_case),
             "FindListEntries" => answers!(self, call, request, FindListEntries, find_list_entries),
             "GetRuleQuality" => answers!(self, call, request, GetRuleQuality, get_rule_quality),
+            "CheckStaffLink" => answers!(self, call, request, CheckStaffLink, check_staff_link),
             "ListStaffLinks" => answers!(self, call, request, ListStaffLinks, list_staff_links),
             "ListSuspicionReports" => {
                 answers!(

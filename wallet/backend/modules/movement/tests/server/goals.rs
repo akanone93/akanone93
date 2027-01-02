@@ -76,6 +76,8 @@ fn request(kind: &str, from: WalletId, to: WalletId, units: i64) -> QuoteRequest
         parent_id: None,
         relation: None,
         mandate: None,
+        counter: None,
+        counter_receiver: None,
     }
 }
 

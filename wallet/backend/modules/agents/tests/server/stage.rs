@@ -45,6 +45,7 @@ pub(crate) async fn stage(given: String) -> World {
     }
     match given.as_str() {
         "new" => {}
+        "serving" => crate::served::serving(&world),
         "cashout" => {
             world.network();
             world.by_hand(&cash_out_rows());

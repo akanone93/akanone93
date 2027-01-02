@@ -120,14 +120,19 @@ impl Engine {
             }
             return self.submit_mandate(ctx, admitted, &request).await;
         }
-        let customer = Customer::or_helper(admitted)?;
+        let agent = admitted.principal().caller() == kit_contract::Caller::Agent;
+        let mut asker = if agent {
+            self.submitting_agent(ctx, admitted, request.quote_id)
+                .await?
+        } else {
+            Customer::or_helper(admitted)?.asker()
+        };
         let proof = proof(admitted)?;
         if !request.proofs.is_empty() {
             // The approval is that of the call; a second one is not taken on trust.
             return Err(Fault::invalid("proofs"));
         }
         let key = key_of(admitted.key())?;
-        let mut asker = customer.asker();
         self.asked_help(&mut asker).await?;
         let movement = self
             .accept(ctx, (&asker, &proof), key, &request, "movement.Submit")

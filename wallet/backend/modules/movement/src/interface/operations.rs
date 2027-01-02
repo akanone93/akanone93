@@ -142,6 +142,44 @@ pub(super) const GET_STATE: Operation = Operation {
     takes_id: true,
 };
 
+/// `movement.GetMandate`.
+#[rustfmt::skip]
+pub(super) const GET_MANDATE: Operation = Operation {
+    name: "GetMandate",
+    full_name: "movement.GetMandate",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Business, Module::Lending, Module::Payments, Module::Savings, Module::Transfers], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `movement.GetForMerchant`.
+#[rustfmt::skip]
+pub(super) const GET_FOR_MERCHANT: Operation = Operation {
+    name: "GetForMerchant",
+    full_name: "movement.GetForMerchant",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Merchants], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `movement.GetForCase`.
 #[rustfmt::skip]
 pub(super) const GET_FOR_CASE: Operation = Operation {

@@ -49,9 +49,9 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors. One read beside the calls: `card.GetMasked` | Push, SMS, email, inbox, message rules |
 | [onboarding](modules/onboarding.md) | `ONB` | `onboarding` (vault) | 1450–1499 | parties, identity, consent, risk, wallets, connectors, messages | Registration, identity checks, levels, closing |
 | [accounts](modules/accounts.md) | `ACC` | `account` (core; names for the search in vault) | 1750–1799 | wallets, movement, connectors, parties | One view of everything held; history, statements |
-| [transfers](modules/transfers.md) | `TRF` | `transfer` | 1800–1849 | movement, parties, wallets, connectors, messages, consent | Payees, transfers, schedules, requests, splits |
-| [payments](modules/payments.md) | `PMT` | `payment` | 1850–1899 | movement, merchants, connectors, wallets, parties, messages, reach (blocked categories), consent | Bills, airtime, prepaid, merchant payment by the customer |
-| [cards](modules/cards.md) | `CRD` | `card` | 1900–1949 | movement, wallets, connectors, parties, messages, reach (blocked categories), consent | Card life cycle, controls, online approval |
+| [transfers](modules/transfers.md) | `TRF` | `transfer` | 1800–1849 | movement, parties, wallets, connectors, messages, consent, agents | Payees, transfers, schedules, requests, splits |
+| [payments](modules/payments.md) | `PMT` | `payment` | 1850–1899 | movement, merchants, connectors, wallets, parties, messages, reach (blocked categories), consent, agents | Bills, airtime, prepaid, merchant payment by the customer |
+| [cards](modules/cards.md) | `CRD` | `card` | 1900–1949 | movement, wallets, connectors, parties, messages, reach (blocked categories), consent, pricing-limits (public rates) | Card life cycle, controls, online approval |
 | [lending](modules/lending.md) | `LND` | `lending` | 1950–1999 | movement, wallets, ledger, risk, consent, connectors, parties, messages | Loan products, application, schedule, collection |
 | [savings](modules/savings.md) | `SAV` | `savings` | 2000–2049 | movement, wallets, ledger, connectors, parties, messages, consent | Goals, deposits, groups, insurance, investments view |
 | [agents](modules/agents.md) | `AGT` | `agent` | 2050–2099 | movement, wallets, parties, identity (payer codes for actions without money only), onboarding, risk, settlement, messages | Agent network, cash services, float, commission |

@@ -37,7 +37,7 @@ impl Names {
             // The sample's second person is the one who confirms: the caller.
             "ConfirmListEntry" => (CO_SIGNER, STAFF),
             // Links are about somebody who neither signs nor works on the cases.
-            "PutStaffLink" | "ListStaffLinks" => (LINKED, CO_SIGNER),
+            "CheckStaffLink" | "PutStaffLink" | "ListStaffLinks" => (LINKED, CO_SIGNER),
             "AssignCase" => (STAFF, OTHER_STAFF),
             _ => (STAFF, CO_SIGNER),
         };
