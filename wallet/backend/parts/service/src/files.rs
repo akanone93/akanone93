@@ -29,21 +29,42 @@ const PLACE: &str = "files.place";
 /// The settings of the store, all or none.
 pub(crate) const KEYS: [&str; 7] = [ADDRESS, BUCKET, REGION, CA, ACCESS, SEALING, PLACE];
 
-/// The pictures of documents that `onboarding` stores.
-const DOCUMENT: Area = Area {
-    module: "onboarding",
-    kind: "document",
-};
+/// What one module stores: its area, the class for the residency table (security §6.1) and the
+/// greatest size of one file, as the module's own format bounds it.
+struct Kind {
+    module: Module,
+    area: Area,
+    class: &'static str,
+    most: usize,
+}
 
-/// Their class (security §6.1).
-const DOCUMENT_CLASS: &str = "sensitive";
-
-/// A picture has at most 8 `MiB`; the module's own seal adds a little.
-const MOST_DOCUMENT: usize = 8 * 1_048_576 + 64;
+/// The modules that store files. A picture of a document has at most 8 `MiB` and a part of a
+/// report 48 `KiB`; the module's own seal adds a little.
+const KINDS: [Kind; 2] = [
+    Kind {
+        module: Module::Onboarding,
+        area: Area {
+            module: "onboarding",
+            kind: "document",
+        },
+        class: "sensitive",
+        most: 8 * 1_048_576 + 64,
+    },
+    Kind {
+        module: Module::Reporting,
+        area: Area {
+            module: "reporting",
+            kind: "part",
+        },
+        class: "sensitive",
+        most: 49_152 + 64,
+    },
+];
 
 /// The store of one module.
 pub(crate) struct Stored {
     files: Files,
+    kind: &'static Kind,
     place: String,
     /// What the program must be able to connect to.
     pub(crate) port: u16,
@@ -69,9 +90,9 @@ pub(crate) fn read(
     if KEYS.iter().all(|key| settings.text(key).is_err()) {
         return Ok(None);
     }
-    if module != Module::Onboarding {
-        return Err(ConfigFault::Invalid(ADDRESS, "only for the module onboarding").into());
-    }
+    let kind = KINDS.iter().find(|kind| kind.module == module);
+    let only = ConfigFault::Invalid(ADDRESS, "only for a module that stores files");
+    let kind = kind.ok_or(only)?;
     let address = settings.address(ADDRESS)?;
     let bucket = settings.text(BUCKET)?.to_owned();
     let region = settings.text(REGION)?.to_owned();
@@ -95,13 +116,27 @@ pub(crate) fn read(
     let cell = home.identity(home.part);
     Ok(Some(Stored {
         files: Files::new(store, cell, keys, Arc::new(SystemRandom), limits),
+        kind,
         place,
         port: address.port(),
     }))
 }
 
 impl Stored {
-    /// Stores a picture, if the table permits it at the place of the store.
+    fn permitted(
+        &self,
+        table: &Residency,
+        today: CalendarDate,
+        raise: impl Fn(&'static str),
+    ) -> bool {
+        let permitted = table.allows(self.kind.class, Use::Store, &self.place, today);
+        if !permitted {
+            raise("files.residencyRefused");
+        }
+        permitted
+    }
+
+    /// Stores a file, if the table permits it at the place of the store.
     pub(crate) async fn keep(
         &self,
         table: &Residency,
@@ -109,27 +144,63 @@ impl Stored {
         sealed: &[u8],
         raise: impl Fn(&'static str) + Send,
     ) -> Option<String> {
-        if !table.allows(DOCUMENT_CLASS, Use::Store, &self.place, today) {
-            raise("files.residencyRefused");
+        if !self.permitted(table, today, raise) {
             return None;
         }
-        let stored = self.files.put(DOCUMENT, &[], sealed).await;
+        let stored = self.files.put(self.kind.area, &[], sealed).await;
         stored.ok().map(|reference| reference.as_str().to_owned())
     }
 
-    /// The picture of this reference.
+    /// A reference to write down before [`Stored::keep_as`].
+    pub(crate) fn reference(&self) -> String {
+        self.files.reference().as_str().to_owned()
+    }
+
+    /// Stores a file of this owner under a reference of [`Stored::reference`], if the table
+    /// permits it.
+    pub(crate) async fn keep_as(
+        &self,
+        (reference, owner): (&str, &str),
+        table: &Residency,
+        today: CalendarDate,
+        sealed: &[u8],
+        raise: impl Fn(&'static str) + Send,
+    ) -> Option<()> {
+        if !self.permitted(table, today, raise) {
+            return None;
+        }
+        let reference = Reference::parse(reference)?;
+        let area = self.kind.area;
+        let put = self
+            .files
+            .put_as(area, &reference, owner.as_bytes(), sealed);
+        put.await.ok()
+    }
+
+    /// The file of this reference.
     pub(crate) async fn fetch(
         &self,
         reference: &str,
+        raise: impl Fn(&'static str) + Send,
+    ) -> Option<Vec<u8>> {
+        self.fetch_of(reference, "", raise).await
+    }
+
+    /// The same for a file that was stored for this owner.
+    pub(crate) async fn fetch_of(
+        &self,
+        reference: &str,
+        owner: &str,
         raise: impl Fn(&'static str) + Send,
     ) -> Option<Vec<u8>> {
         let Some(reference) = Reference::parse(reference) else {
             raise("files.unreadable");
             return None;
         };
+        let (area, most) = (self.kind.area, self.kind.most);
         let found = self
             .files
-            .get(DOCUMENT, &reference, &[], MOST_DOCUMENT)
+            .get(area, &reference, owner.as_bytes(), most)
             .await;
         if found == Err(Fault::NotFound) {
             raise("files.unreadable");
@@ -140,7 +211,7 @@ impl Stored {
     /// Deletes it; done as well when it was gone already.
     pub(crate) async fn remove(&self, reference: &str) -> Option<()> {
         let reference = Reference::parse(reference)?;
-        self.files.delete(DOCUMENT, &reference).await.ok()
+        self.files.delete(self.kind.area, &reference).await.ok()
     }
 }
 
@@ -163,6 +234,7 @@ mod tests {
         let store = Arc::new(InMemory::new());
         let random = Arc::new(SystemRandom);
         Stored {
+            kind: &KINDS[0],
             files: Files::new(store, "cell", keys, random, Limits::default()),
             place: place.to_owned(),
             port: 443,
@@ -200,6 +272,29 @@ mod tests {
         assert_eq!(*raised.lock().unwrap(), ["files.unreadable"; 2]);
     }
 
+    // Verifies: SCR-162, RPT-025.
+    #[tokio::test]
+    async fn a_part_of_a_report_is_given_only_for_its_run_and_not_while_the_store_is_refused() {
+        let table = Residency::of_document(&json!({"table": [{"class": "sensitive",
+            "use": "store", "place": "XT", "basis": "Law", "evidence": "L1"}]}))
+        .unwrap();
+        let today = CalendarDate::parse("2027-01-02").unwrap();
+        let raise = |_: &'static str| {};
+        let mut home = stored("XT");
+        home.kind = &KINDS[1];
+        let reference = home.reference();
+        let abroad = stored("XQ");
+        let refused = abroad.keep_as((&reference, "run"), &table, today, b"part", raise);
+        assert_eq!(refused.await, None);
+        let kept = home.keep_as((&reference, "run"), &table, today, b"part", raise);
+        assert_eq!(kept.await, Some(()));
+        assert_eq!(home.fetch_of(&reference, "other", raise).await, None);
+        let read = home.fetch_of(&reference, "run", raise).await;
+        assert_eq!(read.as_deref(), Some(&b"part"[..]));
+        assert_eq!(home.remove(&reference).await, Some(()));
+        assert_eq!(home.fetch_of(&reference, "run", raise).await, None);
+    }
+
     #[test]
     fn half_of_the_settings_does_not_start_and_none_is_no_store() {
         let settings = |text: &str| Settings::read(text, Vec::new(), &KEYS).unwrap();
@@ -211,6 +306,7 @@ mod tests {
         let read = |text: &str, module| read(&settings(text), module, home);
         assert!(read("", Module::Onboarding).unwrap().is_none());
         assert!(read("", Module::Payments).unwrap().is_none());
+        assert!(read("", Module::Reporting).unwrap().is_none());
         for key in KEYS {
             let half = format!("{key} = /a\n");
             assert!(read(&half, Module::Onboarding).is_err(), "{key}");

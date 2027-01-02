@@ -4,6 +4,7 @@
 //! What leaves the module: parts of a file to a person with the right, scheduled reports to
 //! their receivers, and the end of a file's time (RPT-025 to RPT-028).
 
+use aws_lc_rs::digest;
 use kit_contract::{Admitted, Code, FileHead, FilePart, Hash, PartContent};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
@@ -18,6 +19,24 @@ use crate::{
     Alert, DownloadReportRequest, DownloadReportResponse, Fault, ReportError, ReportFormat,
     ReportModule, RequestReportRequest, Scheduled, op,
 };
+
+/// How long a part may be on its way to the store before it counts as left over.
+const GRACE_MILLIS: i64 = 600_000;
+
+/// The run of a file named `<run>/<attempt>`.
+pub(crate) fn owner_of(file: &str) -> &str {
+    file.split_once('/').map_or(file, |(run, _)| run)
+}
+
+/// What the store answers is what was stored.
+pub(crate) fn unchanged(sealed: &[u8], sum: &[u8]) -> Result<(), Fault> {
+    let read = digest::digest(&digest::SHA256, sealed);
+    if read.as_ref() == sum {
+        Ok(())
+    } else {
+        Err(Fault::Damaged("part"))
+    }
+}
 
 impl ReportModule {
     pub(crate) async fn download(
@@ -52,7 +71,12 @@ impl ReportModule {
         }
         self.record_download(tx, admitted, &person, id, request.position)
             .await?;
-        let sealed = self.outside.files.get(file, request.position).await?;
+        let position = i32::try_from(request.position).map_err(|_| invalid("position"))?;
+        let stored = tx.optional::<q::Part>((file, position)).await?;
+        let (reference, sum) = stored.ok_or(Fault::Damaged("part"))?;
+        let owner = owner_of(file);
+        let sealed = self.outside.files.hand_out(owner, &reference).await?;
+        unchanged(&sealed, &sum)?;
         let plain = self
             .outside
             .key
@@ -139,7 +163,62 @@ impl ReportModule {
         self.remove_files(context).await
     }
 
+    /// The store first, then the row: a part stays written down until the store has it no
+    /// more.
+    async fn remove_part(
+        &self,
+        context: &mut Context,
+        (id, attempt, position, reference): &(RowId, i32, i32, String),
+    ) -> Result<(), Fault> {
+        self.outside.files.remove(reference).await?;
+        let row = (*id, *attempt, *position);
+        context
+            .transaction_boxed::<_, Fault, _>(Cause::operation("report.PartGone"), |tx| {
+                Box::pin(async move {
+                    tx.run::<q::DropPart>(row).await?;
+                    Ok(())
+                })
+            })
+            .await
+    }
+
+    pub(crate) async fn remove_parts_of(
+        &self,
+        context: &mut Context,
+        file: &str,
+    ) -> Result<(), Fault> {
+        let parts = context
+            .read_boxed::<_, Fault, _>(|rx| {
+                let file = file.to_owned();
+                Box::pin(async move { Ok(rx.all::<q::PartsOf>((&*file,)).await?) })
+            })
+            .await?;
+        for part in &parts {
+            self.remove_part(context, part).await?;
+        }
+        Ok(())
+    }
+
+    /// What no run keeps any more: of an earlier attempt, or of a run that was stopped.
+    async fn remove_unwanted(&self, context: &mut Context) -> Result<(), Fault> {
+        let before = self.now().saturating_sub(GRACE_MILLIS);
+        loop {
+            let parts = context
+                .read_boxed::<_, Fault, _>(|rx| {
+                    Box::pin(async move { Ok(rx.all::<q::UnwantedParts>((before,)).await?) })
+                })
+                .await?;
+            if parts.is_empty() {
+                return Ok(());
+            }
+            for part in &parts {
+                self.remove_part(context, part).await?;
+            }
+        }
+    }
+
     async fn remove_files(&self, context: &mut Context) -> Result<usize, Fault> {
+        self.remove_unwanted(context).await?;
         let mut removed = 0_usize;
         loop {
             let ended = context
@@ -147,12 +226,9 @@ impl ReportModule {
                     Box::pin(async move { Ok(rx.all::<q::Unremoved>(()).await?) })
                 })
                 .await?;
-            for (id, file, parts) in &ended {
-                let parts = u32::try_from(parts.unwrap_or(0)).unwrap_or(0);
-                for part in 0..parts {
-                    if let Some(file) = file {
-                        self.outside.files.remove(file, part).await?;
-                    }
+            for (id, file, _) in &ended {
+                if let Some(file) = file {
+                    self.remove_parts_of(context, file).await?;
                 }
                 let id = *id;
                 context

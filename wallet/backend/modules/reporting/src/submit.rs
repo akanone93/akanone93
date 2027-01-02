@@ -10,6 +10,7 @@ use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::StaffId;
 
+use crate::delivery::{owner_of, unchanged};
 use crate::model::{Once, Seen, code, hex, instant, invalid, reveal, row_of, sha256, uuid_of};
 use crate::queries as q;
 use crate::returns::{SubRow, attached, lock, missing, read, shown};
@@ -94,7 +95,7 @@ impl ReportModule {
             let sar = matches!(leaving.source, Source::Sealed(..));
             let boundary = Boundary::new("report.Submit", "send", Moment::BeforeSending);
             self.boundaries.step_boundary(boundary);
-            match self.send(&leaving).await {
+            match self.send(context, &leaving).await {
                 Sent::Receipt(receipt) if sar => self.receive_sar(context, id, receipt).await?,
                 Sent::Receipt(receipt) => self.store_receipt(context, id, receipt).await?,
                 // It certainly did not leave: approved again, and repeated by `resend`.
@@ -223,13 +224,25 @@ impl ReportModule {
             .await
     }
 
-    async fn bytes_of(&self, source: &Source) -> Result<Vec<u8>, Fault> {
+    async fn bytes_of(&self, context: &mut Context, source: &Source) -> Result<Vec<u8>, Fault> {
         match source {
-            Source::Sealed(row, content) => self.outside.key.open(row.as_bytes(), content),
+            Source::Sealed(id, body) => self.outside.key.open(id.as_bytes(), body),
             Source::Parts { file, parts } => {
                 let mut bytes = Vec::new();
                 for part in 0..u32::try_from(*parts).unwrap_or(0) {
-                    let sealed = self.outside.files.get(file, part).await?;
+                    let position = i32::try_from(part).map_err(|_| Fault::Damaged("parts"))?;
+                    let wanted = file.clone();
+                    let row = context
+                        .read_boxed::<_, Fault, _>(|rx| {
+                            let wanted = wanted.clone();
+                            Box::pin(async move {
+                                Ok(rx.optional::<q::Part>((&*wanted, position)).await?)
+                            })
+                        })
+                        .await?;
+                    let (reference, sum) = row.ok_or(Fault::Damaged("part"))?;
+                    let sealed = self.outside.files.get(owner_of(file), &reference).await?;
+                    unchanged(&sealed, &sum)?;
                     bytes.append(&mut self.outside.key.open(&place(file, part), &sealed)?);
                 }
                 Ok(bytes)
@@ -245,8 +258,8 @@ impl ReportModule {
 
     /// Hands the file to the connector. A file that cannot be read never left; a receipt
     /// that has no form is no receipt.
-    pub(crate) async fn send(&self, leaving: &Leaving) -> Sent {
-        let Ok(bytes) = self.bytes_of(&leaving.source).await else {
+    pub(crate) async fn send(&self, context: &mut Context, leaving: &Leaving) -> Sent {
+        let Ok(bytes) = self.bytes_of(context, &leaving.source).await else {
             return Sent::NotSent;
         };
         // Only the approved bytes leave.
@@ -301,7 +314,7 @@ impl ReportModule {
         };
         let boundary = Boundary::new("report.SendAgain", "send", Moment::BeforeSending);
         self.boundaries.step_boundary(boundary);
-        if let Sent::Receipt(receipt) = self.send(&leaving).await {
+        if let Sent::Receipt(receipt) = self.send(context, &leaving).await {
             self.store_receipt(context, id, receipt).await?;
             return Ok(true);
         }

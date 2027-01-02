@@ -294,14 +294,22 @@ pub trait Staff: Send + Sync {
     ) -> Answer<'_, bool>;
 }
 
-/// Object storage. It sees only encrypted parts.
+/// Object storage. It sees only encrypted parts. `run` is the owner of a part: under another
+/// owner a reference gives nothing. None of it is called while a transaction is open, but
+/// [`Files::hand_out`].
 pub trait Files: Send + Sync {
-    /// Stores one part.
-    fn put<'a>(&'a self, file: &'a str, part: u32, bytes: Vec<u8>) -> Answer<'a, ()>;
+    /// A new reference of the store, without a call of it: it is written down before the part
+    /// is stored. Nothing where there is no store.
+    fn reference(&self) -> Option<String>;
+    /// Stores one part under this reference.
+    fn put<'a>(&'a self, run: &'a str, reference: &'a str, bytes: Vec<u8>) -> Answer<'a, ()>;
     /// Reads one part.
-    fn get<'a>(&'a self, file: &'a str, part: u32) -> Answer<'a, Vec<u8>>;
+    fn get<'a>(&'a self, run: &'a str, reference: &'a str) -> Answer<'a, Vec<u8>>;
+    /// Reads one part for a download. The transaction of the request is open then, so a store
+    /// that is asked over the network answers [`Unavailable`].
+    fn hand_out<'a>(&'a self, run: &'a str, reference: &'a str) -> Answer<'a, Vec<u8>>;
     /// Removes one part; a part that is not there is no fault.
-    fn remove<'a>(&'a self, file: &'a str, part: u32) -> Answer<'a, ()>;
+    fn remove<'a>(&'a self, reference: &'a str) -> Answer<'a, ()>;
 }
 
 /// What became of a return that was handed to the connector.

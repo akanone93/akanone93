@@ -65,6 +65,8 @@ No field holds a name or other personal value in the schema `report`; data sets 
 | `supersedes` | `rpt_` or empty | Correction |
 | `difference_ref` | object | What changed against the superseded run |
 
+The parts of a file lie in the object store ([W-0039](../adr/w-0039-encrypted-file-store.md)); `report.part` keeps for each the reference of the store and its digest. In the program a download is still refused, because it reads in the transaction of its request.
+
 ### 2.4 Submission
 
 | Field | Type | Notes |

@@ -9,6 +9,7 @@ use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, Door, Halted, Operation, enter, leave};
 use kit_ids::Instant;
 use reporting::{CheckRule, Definition, OPERATIONS, ReportApi, RuleTest, delivered, op};
+use std::fmt::Write as _;
 
 use crate::world::{CHECKER, DAY_MILLIS, NOW, Stop, World, change, read};
 
@@ -117,8 +118,16 @@ fn attach(place: usize, approved: bool) -> Vec<String> {
     statements
 }
 
+fn hex_sum(bytes: &[u8]) -> String {
+    let sum = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bytes);
+    sum.as_ref().iter().fold(String::new(), |mut out, byte| {
+        write!(out, "{byte:02x}").unwrap();
+        out
+    })
+}
+
 /// Stores the sealed file of the samples, `a,b` and a line end.
-fn file(world: &World, place: usize) {
+fn file(world: &World, place: usize) -> String {
     let name = format!("{}/1", uuid(RUN[place]));
     let key = RandomizedNonceKey::new(&AES_256_GCM, &[5; 32]).unwrap();
     let mut text = b"a,b\n".to_vec();
@@ -128,7 +137,15 @@ fn file(world: &World, place: usize) {
         .unwrap();
     let mut sealed = nonce.as_ref().to_vec();
     sealed.append(&mut text);
-    world.fakes.files.lock().unwrap().insert((name, 0), sealed);
+    let sum = hex_sum(&sealed);
+    let reference = format!("{place:032x}");
+    let owner = uuid(RUN[place]);
+    let key = (reference.clone(), owner.clone());
+    world.fakes.files.lock().unwrap().insert(key, sealed);
+    format!(
+        "INSERT INTO report.part (run_id, attempt, position, reference, sha256, stored_at) \
+         VALUES ('{owner}', 1, 0, '{reference}', '\\x{sum}', {NOW})"
+    )
 }
 
 /// The definitions of the samples: an `open` one, a financial one and a broken one.
@@ -196,8 +213,8 @@ async fn situation(given: &str) -> World {
         "a ready run" => statements = run(0, true, later),
         "two files" => {
             statements = [run(0, true, later), run(1, true, later)].concat();
-            file(&world, 0);
-            file(&world, 1);
+            statements.push(file(&world, 0));
+            statements.push(file(&world, 1));
         }
         "the file has expired" => statements = run(0, true, NOW - 1),
         "an obligation" => statements = vec![obligation(0)],
@@ -216,8 +233,8 @@ async fn situation(given: &str) -> World {
             world.settings(|s| s.rules[0].test = RuleTest::NoCategory("cash".to_owned()));
         }
         "two approved returns" => {
-            file(&world, 0);
             statements = [run(0, true, later), attach(0, true), attach(1, true)].concat();
+            statements.push(file(&world, 0));
             statements.push(format!(
                 "INSERT INTO report.download (run_id, staff_id, key, position, at, reason)
                  VALUES ('{}', '{CHECKER}', gen_random_uuid(), 0, now(), '\\x00')",

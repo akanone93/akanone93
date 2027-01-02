@@ -66,6 +66,12 @@ kit_db::queries! {
     write StopRun = "queries/stop_run.sql": (RowId, i32, &'a str, &'a str) -> ();
     write ExpireRuns = "queries/expire_runs.sql": (i64, Option<i64>) -> ();
     read Unremoved = "queries/unremoved.sql": () -> (RowId, Option<String>, Option<i32>);
+    write AddPart = "queries/add_part.sql":
+        (RowId, i32, i32, &'a str, &'a Vec<u8>, i64) -> ();
+    read Part = "queries/part.sql": (&'a str, i32) -> (String, Vec<u8>);
+    read PartsOf = "queries/parts_of.sql": (&'a str) -> (RowId, i32, i32, String);
+    read UnwantedParts = "queries/unwanted_parts.sql": (i64) -> (RowId, i32, i32, String);
+    write DropPart = "queries/drop_part.sql": (RowId, i32, i32) -> ();
     write FileGone = "queries/file_gone.sql": (RowId) -> ();
     write TakeLease = "queries/take_lease.sql": (&'a str, i64, i64, RowId) -> ();
     write EndLease = "queries/end_lease.sql": (&'a str, RowId) -> ();

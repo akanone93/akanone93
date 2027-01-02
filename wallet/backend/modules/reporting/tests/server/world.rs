@@ -133,7 +133,9 @@ pub(crate) struct Fakes {
     pub(crate) rights: Mutex<Vec<(String, String)>>,
     pub(crate) export_refused: Mutex<bool>,
     pub(crate) exports: Mutex<Vec<u64>>,
-    pub(crate) files: Mutex<BTreeMap<(String, u32), Vec<u8>>>,
+    pub(crate) files: Mutex<BTreeMap<(String, String), Vec<u8>>>,
+    pub(crate) named: Mutex<u64>,
+    pub(crate) store_away: Mutex<bool>,
     /// Parts that may still be stored before the store stops.
     pub(crate) puts_left: Mutex<Option<u32>>,
     pub(crate) answers: Mutex<Vec<Sent>>,
@@ -284,24 +286,38 @@ impl Staff for Fakes {
 }
 
 impl Files for Fakes {
-    fn put<'a>(&'a self, file: &'a str, part: u32, bytes: Vec<u8>) -> Answer<'a, ()> {
+    fn reference(&self) -> Option<String> {
+        let mut named = locked(&self.named);
+        *named += 1;
+        Some(format!("{:032x}", *named))
+    }
+
+    fn put<'a>(&'a self, run: &'a str, reference: &'a str, bytes: Vec<u8>) -> Answer<'a, ()> {
         if let Some(left) = locked(&self.puts_left).as_mut() {
             if *left == 0 {
                 return answer(Err(Unavailable));
             }
             *left -= 1;
         }
-        locked(&self.files).insert((file.to_owned(), part), bytes);
+        locked(&self.files).insert((reference.to_owned(), run.to_owned()), bytes);
         answer(Ok(()))
     }
 
-    fn get<'a>(&'a self, file: &'a str, part: u32) -> Answer<'a, Vec<u8>> {
-        let found = locked(&self.files).get(&(file.to_owned(), part)).cloned();
+    fn get<'a>(&'a self, run: &'a str, reference: &'a str) -> Answer<'a, Vec<u8>> {
+        let key = (reference.to_owned(), run.to_owned());
+        let found = locked(&self.files).get(&key).cloned();
         answer(found.ok_or(Unavailable))
     }
 
-    fn remove<'a>(&'a self, file: &'a str, part: u32) -> Answer<'a, ()> {
-        locked(&self.files).remove(&(file.to_owned(), part));
+    fn hand_out<'a>(&'a self, run: &'a str, reference: &'a str) -> Answer<'a, Vec<u8>> {
+        self.get(run, reference)
+    }
+
+    fn remove<'a>(&'a self, reference: &'a str) -> Answer<'a, ()> {
+        if *locked(&self.store_away) {
+            return answer(Err(Unavailable));
+        }
+        locked(&self.files).retain(|(kept, _), _| kept != reference);
         answer(Ok(()))
     }
 }

@@ -330,7 +330,7 @@ impl ReportModule {
         };
         let boundary = Boundary::new("report.SendSarAgain", "send", Moment::BeforeSending);
         self.boundaries.step_boundary(boundary);
-        if let crate::Sent::Receipt(receipt) = self.send(&leaving).await {
+        if let crate::Sent::Receipt(receipt) = self.send(context, &leaving).await {
             self.receive_sar(context, id, receipt).await?;
             return Ok(true);
         }
