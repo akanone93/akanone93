@@ -327,13 +327,13 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-520` | Every operation with a mark **MUST** be called through `PhoneSheet` and nowhere else. The portal **MUST NOT** contain a field for a PIN, a password or a code, and **MUST NOT** offer a passkey for a release or a change. | S, C, E | High | SPEC |
-| `PRT-521` | While a question is open, the page **MUST** hold its content unchanged and **MUST NOT** open a second question in this session. If the content has changed on the server, then the question **MUST** be cancelled and the page **MUST** say what changed. | E, F, S | High | SPEC |
-| `PRT-522` | The sheet **MUST** show the content that the module has written, not the fields of the form, and **MUST** say that only what the phone shows counts and what to do if it differs. | S, E | High | SPEC |
-| `PRT-523` | After `refused`, `cancelled` or `expired` the sheet **MUST** say that nothing was sent. A new question **MUST** need a press of the person, and after three expired questions in a row the sheet **MUST** offer the help instead. | E, S | High | SPEC |
-| `PRT-524` | Orders **MUST** be decided one at a time, each with a question of its own (`IDN-079`). The page **MUST NOT** offer one confirmation for several orders; for many payments it **MUST** offer a file. | S, E | High | SPEC |
-| `PRT-525` | If the browser closes or loses its connection after a yes, then the portal **MUST NOT** send the request later by itself. At the next opening of the page it **MUST** say that the action was confirmed and not carried out. | F, E | High | SPEC |
-| `PRT-526` | The words "Handed in", "Approved", "Paid", "Received" and "Changed" **MUST** come only from the answer of the module, never from the state of the question. If the answer is missing, then the page **MUST** say "Not known yet" and ask again with the same idempotency key. | F, E | High | SPEC |
+| `PRT-520` | Every operation with a mark **MUST** be called through `PhoneSheet` and nowhere else. The portal **MUST NOT** contain a field for a PIN, a password or a code, and **MUST NOT** offer a passkey for a release or a change. | S, C, E | High | WIP |
+| `PRT-521` | While a question is open, the page **MUST** hold its content unchanged and **MUST NOT** open a second question in this session. If the content has changed on the server, then the question **MUST** be cancelled and the page **MUST** say what changed. | E, F, S | High | WIP |
+| `PRT-522` | The sheet **MUST** show the content that the module has written, not the fields of the form, and **MUST** say that only what the phone shows counts and what to do if it differs. | S, E | High | WIP |
+| `PRT-523` | After `refused`, `cancelled` or `expired` the sheet **MUST** say that nothing was sent. A new question **MUST** need a press of the person, and after three expired questions in a row the sheet **MUST** offer the help instead. | E, S | High | WIP |
+| `PRT-524` | Orders **MUST** be decided one at a time, each with a question of its own (`IDN-079`). The page **MUST NOT** offer one confirmation for several orders; for many payments it **MUST** offer a file. | S, E | High | WIP |
+| `PRT-525` | If the browser closes or loses its connection after a yes, then the portal **MUST NOT** send the request later by itself. At the next opening of the page it **MUST** say that the action was confirmed and not carried out. | F, E | High | WIP |
+| `PRT-526` | The words "Handed in", "Approved", "Paid", "Received" and "Changed" **MUST** come only from the answer of the module, never from the state of the question. If the answer is missing, then the page **MUST** say "Not known yet" and ask again with the same idempotency key. | F, E | High | WIP |
 
 ### 8.4 Data on the screen
 
@@ -349,7 +349,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-540` | The browser **MUST** send a file unread, with length and digest. Every line, sum and fault on the page **MUST** come from the server. | S, E | High | WIP |
-| `PRT-541` | An upload that was interrupted **MUST** be refused as a whole or continued from the last complete part. A file **MUST NOT** appear with fewer lines than it has. | F, E | High | SPEC |
+| `PRT-541` | An upload that was interrupted **MUST** be refused as a whole or continued from the last complete part. A file **MUST NOT** appear with fewer lines than it has. | F, E | High | WIP |
 | `PRT-542` | The page of a file with 10,000 lines **MUST** show the first screen within 2.5 s and scroll without dropped frames (`QLT-009`). | L | Medium | SPEC |
 
 ### 8.6 Keys and test areas
@@ -369,7 +369,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | `PRT-562` | For an unknown, an ended and a foreign code the answer **MUST** be the same in words, status and time. Tries **MUST** be limited for each network address and each code space. | S, L | High | WIP |
 | `PRT-563` | They **MUST** show nothing about a person or company beyond what stands on the document, invoice or link itself, **MUST** forbid search engines to list them, and **MUST** send no referrer to another page. | S, E | High | WIP |
 | `PRT-564` | They **MUST NOT** start a payment. "Pay in the app" **MUST** only open the app with fields filled in (`SCR-062`), and "Back to the shop" **MUST** lead only to the registered address of the shop. | S, E | High | WIP |
-| `PRT-565` | Each of them **MUST** transfer at most 150 KB and show its main content within 5 s on a connection of 400 kbit/s with 400 ms delay. | L, A | Medium | SPEC |
+| `PRT-565` | Each of them **MUST** transfer at most 150 KB and show its main content within 5 s on a connection of 400 kbit/s with 400 ms delay. | L, A | Medium | WIP |
 
 ### 8.8 Rights and rules in words
 
@@ -384,7 +384,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 |---|---|---|---|---|
 | `PRT-580` | For every right of the tables in [business](../modules/business.md) §10.2 and [merchants](../modules/merchants.md) §10.2, alone, together with the user right, and for each model of BP-76, a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the tables; everything else **MUST** be refused by the module itself. | S, E | High | SPEC |
 | `PRT-581` | A test **MUST** put an intruder into the part `business` who changes pages, contents and answers at will. No payment **MUST** be possible whose content differs from what the phone of an approver has shown, and no right **MUST** grow. | S, F | High | SPEC |
-| `PRT-582` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | SPEC |
+| `PRT-582` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | WIP |
 | `PRT-583` | Every action with a mark **MUST** be tested against all eight states of an approval, against a browser that closes after the yes, and against an answer of the module that is lost. | F, E | High | SPEC |
 
 ## 9. Acceptance examples

@@ -412,7 +412,7 @@ with the correction, which another session writes.
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `DLV-004` | The interface of a module, with its errors, settings, rights, sample events and fake, **MUST** be merged before any behaviour of the module. | U, R | Medium | WIP |
-| `DLV-005` | An interface **MUST** only grow. If a name, a field or a meaning has to change, then the module file **MUST** be changed first, the new form is added beside the old one, and the old form **MUST** be removed only when no caller is left. Callers on the other side of a check are changed by a session of that side. | U, R | Medium | SPEC |
+| `DLV-005` | An interface **MUST** only grow. If a name, a field or a meaning has to change, then the module file **MUST** be changed first, the new form is added beside the old one, and the old form **MUST** be removed only when no caller is left. Callers on the other side of a check are changed by a session of that side. | U, R | Medium | WIP |
 | `DLV-006` | The fake and the real program of an interface **MUST** pass the same suite. | C | Medium | WIP |
 | `DLV-007` | A program of a release **MUST NOT** contain a fake. A crate whose name ends in `-fake` in the list of components **MUST** fail the build of the release. | U, S | High | WIP |
 
@@ -432,7 +432,7 @@ with the correction, which another session writes.
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `DLV-020` | A wave **MUST** count as closed only when all its steps are finished, every condition of its gate has a result on the merged state, and the maintainer has entered the decision in [WORKLOG.md](../WORKLOG.md). | U, R | High | SPEC |
-| `DLV-021` | A step **MUST NOT** start before the gate of the wave two before its own is closed. | U | Medium | SPEC |
+| `DLV-021` | A step **MUST NOT** start before the gate of the wave two before its own is closed. | U | Medium | WIP |
 | `DLV-022` | The review of a step with a High-risk row **SHOULD** be done by a session with another model than the author's, where one is available. The note **MUST** say whether it was. | R | Medium | SPEC |
 
 ## 9. Acceptance examples

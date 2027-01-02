@@ -151,7 +151,7 @@ Pairs that lead to harm H1 to H3, and the limit that is left. They differ in zon
 | `BRC-002` | The build **MUST** fail when a part, module, staff role, key, external system or movement type exists that no row of this file covers. | U | High | WIP |
 | `BRC-003` | The measured worst case **MUST NOT** exceed the one written here. If it does, then the release stops until the design or, by a decision record, the row has changed. | S, R | High | SPEC |
 | `BRC-004` | The breach test for each part **MUST** also measure when the watch noticed the first abnormal act and when the stop acted, and compare them with [recovery](recovery.md) §1. | S, L | High | SPEC |
-| `BRC-005` | A change that gives a part a new ability, credential, route or kind of data **MUST** change its row in the same pull request, with the new worst case. | R, U | High | SPEC |
+| `BRC-005` | A change that gives a part a new ability, credential, route or kind of data **MUST** change its row in the same pull request, with the new worst case. | R, U | High | WIP |
 | `BRC-006` | Before each release and continuously on a copy of the system, attack programs that use the strongest available language models **MUST** try to break in with full knowledge of source code and documents. Every finding **MUST** become a test. | S, R | High | SPEC |
 | `BRC-007` | The attack programs **MUST** start from outside, from inside each part, and as each kind of staff member, customer, agent, merchant and partner. | S | High | SPEC |
 | `BRC-008` | For every pair of §9 a test **MUST** show that the limit that is left works. | S, E | High | SPEC |

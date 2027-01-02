@@ -3,10 +3,13 @@
 
 //! What the institution and the country pack say about wallets (wallets.md §9).
 
+use core::time::Duration;
+
+use kit_contract::{Code, Value, Wire as _};
 use kit_money::{Currency, Money};
 use kit_program::config::ConfigFault;
 use standing::Chosen;
-use wallets::Settings;
+use wallets::{Counting, HandOver, Settings};
 
 fn small<T: TryFrom<u32>>(chosen: &Chosen, key: &'static str) -> Result<T, ConfigFault> {
     let count = T::try_from(chosen.count(key)?);
@@ -21,6 +24,61 @@ fn amount(chosen: &Chosen, key: &str, home: Currency) -> Vec<Money> {
         .map(|units| Money::new(home, units))
         .into_iter()
         .collect()
+}
+
+/// Up to which age money counts that others owe (`wallet.safeguardCounting`).
+fn counting(chosen: &Chosen) -> Result<Counting, ConfigFault> {
+    const KEY: &str = "wallet.safeguardCounting";
+    let found = chosen.shaped(KEY, "1100, 1120` {} d; `1110` {} d; `1200` {} d")?;
+    let days = |at| {
+        let days = u8::try_from(found.count(at)?).ok();
+        let days = days.filter(|days| *days <= 5);
+        days.ok_or(ConfigFault::Invalid(KEY, "0 to 5 days"))
+    };
+    let networks = days(0)?;
+    Ok(Counting {
+        networks,
+        cards: days(1)?,
+        billers: networks,
+        transit: days(2)?,
+    })
+}
+
+const TOLERANCE: &str = "wallet.safeguardTolerance";
+
+/// A share as `0.0005%` in millionths; the setting allows ten of them at most
+/// (`wallet.safeguardTolerance`).
+fn tolerance(text: &str) -> Option<u8> {
+    let text = text.strip_suffix('%').map_or(text, str::trim_end);
+    let (whole, part) = text.split_once('.').unwrap_or((text, "0"));
+    let digits = !part.is_empty() && part.len() <= 4 && part.bytes().all(|b| b.is_ascii_digit());
+    let share: u8 = format!("{part:0<4}").parse().ok()?;
+    (whole == "0" && digits && share <= 10).then_some(share)
+}
+
+/// What goes to the authority, as `authority, smallest amount, waiting time`; nothing is off.
+fn hand_over(chosen: &Chosen, home: Currency) -> Result<Option<HandOver>, ConfigFault> {
+    const KEY: &str = "wallet.handOver";
+    let wrong = || ConfigFault::Invalid(KEY, "off, or authority, smallest amount and time");
+    let Some(named) = chosen.text_at(KEY, 0).filter(|word| *word != "off") else {
+        return Ok(None);
+    };
+    Code::accept(Value::from(named)).map_err(|_| wrong())?;
+    let units = chosen.minor_at(KEY, 1, home.decimals());
+    let wait = chosen.spans(KEY).first().map(Duration::as_secs);
+    let days = wait.and_then(|time| u16::try_from(time.div_euclid(86_400)).ok());
+    Ok(Some(HandOver {
+        smallest: vec![Money::new(home, units.ok_or_else(wrong)?)],
+        wait_days: days.ok_or_else(wrong)?,
+    }))
+}
+
+/// The time after which a wallet sleeps or its money is unclaimed: never later than the law
+/// says, where it says anything.
+fn until(chosen: &Chosen, key: &'static str, law: &str) -> Result<u8, ConfigFault> {
+    let own = chosen.count(key)?;
+    let time = chosen.law_number(law).map_or(own, |law| own.min(law));
+    u8::try_from(time).map_err(|_| ConfigFault::Invalid(key, "a small number"))
 }
 
 /// The settings of `wallets`, for these currencies, of which the first is that of the home.
@@ -58,6 +116,7 @@ pub fn pockets(
             ));
         }
     };
+    let tolerance = chosen.text_at(TOLERANCE, 0).and_then(tolerance);
     let share = chosen.law_number("safeguarding.bankShareMax");
     let share = share.map(|share| u8::try_from(share).unwrap_or(0));
     Ok(Settings {
@@ -71,12 +130,15 @@ pub fn pockets(
             "survivor" => true,
             _ => return Err(ConfigFault::Invalid("wallet.jointOnDeath", "what happens")),
         },
-        dormant_after_months: small(chosen, "wallet.dormantAfter")?,
+        dormant_after_months: until(chosen, "wallet.dormantAfter", "dormancy.dormantMonths")?,
         dormancy_notice_days: notices,
         // A limit that cannot be read is the strictest one.
         bank_share_max: share,
         safeguard_interest_ppm: interest,
-        unclaimed_after_years: small(chosen, "wallet.unclaimedAfter")?,
+        unclaimed_after_years: until(chosen, "wallet.unclaimedAfter", "dormancy.unclaimedYears")?,
+        safeguard_counting: counting(chosen)?,
+        safeguard_tolerance_ppm: tolerance.ok_or(ConfigFault::Invalid(TOLERANCE, "0 to 0.001%"))?,
+        hand_over: hand_over(chosen, home)?,
         ..Settings::new(currencies)
     })
 }
@@ -121,6 +183,26 @@ mod tests {
         assert_eq!(read(40), Some(40));
     }
 
+    // Verifies: CFG-113, WAL-062, WAL-064.
+    #[test]
+    fn a_wallet_never_sleeps_later_than_the_law_says() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let pack = include_str!("../../../../countries/xu/pack.json");
+        let home = Currency::parse("KWD").unwrap();
+        let read = |months: i64, years: i64| {
+            let law = [
+                ("dormancy.dormantMonths", months.into()),
+                ("dormancy.unclaimedYears", years.into()),
+            ];
+            let pack = Chosen::pack_with(pack, &law).unwrap();
+            let chosen = Chosen::of_pack(REGISTER, &pack, Some(base)).unwrap();
+            let read = pockets(&chosen, home, vec![home]).unwrap();
+            (read.dormant_after_months, read.unclaimed_after_years)
+        };
+        assert_eq!(read(6, 3), (6, 3));
+        assert_eq!(read(24, 10), (12, 5));
+    }
+
     // Verifies: CFG-113.
     #[test]
     fn the_delivered_values_are_those_of_the_document_and_every_other_one_has_its_effect() {
@@ -137,6 +219,12 @@ mod tests {
             ("wallet.dormancyNotice", "45 and 5 d before"),
             ("wallet.unclaimedAfter", "9 years"),
             ("wallet.safeguardInterest", "`customers`"),
+            ("wallet.safeguardTolerance", "0.0005%"),
+            (
+                "wallet.safeguardCounting",
+                "`1100`, `1120` 1 d; `1110` 0 d; `1200` 5 d",
+            ),
+            ("wallet.handOver", "`treasury`, 3 in the main unit, 365 d"),
         ]);
         let own = own.unwrap();
         assert_eq!((own.max_per_party, own.pending_max_seconds), (7, 7_200));
@@ -149,10 +237,27 @@ mod tests {
         );
         assert_eq!(own.dormancy_notice_days, [45, 5]);
         assert_eq!(own.safeguard_interest_ppm, 1_000_000);
+        assert_eq!(own.safeguard_tolerance_ppm, 5);
+        let counting = own.safeguard_counting;
+        assert_eq!((counting.networks, counting.cards), (1, 0));
+        assert_eq!((counting.billers, counting.transit), (1, 5));
+        let given = own.hand_over.unwrap();
+        assert_eq!(given.smallest, [Money::new(home, 3_000)]);
+        assert_eq!(given.wait_days, 365);
         for (key, wrong) in [
             ("wallet.jointOnDeath", "`both`"),
             ("wallet.dormancyNotice", "200 d before"),
             ("wallet.maxPerParty", "900"),
+            ("wallet.safeguardTolerance", "0.0011%"),
+            ("wallet.safeguardTolerance", "1%"),
+            ("wallet.safeguardTolerance", "-0.0001%"),
+            (
+                "wallet.safeguardCounting",
+                "`1100`, `1120` 6 d; `1110` 3 d; `1200` 1 d",
+            ),
+            ("wallet.handOver", "`treasury`"),
+            ("wallet.handOver", "3 in the main unit, 365 d"),
+            ("wallet.handOver", "`treasury`, 3 in the main unit"),
         ] {
             assert!(read(&[(key, wrong)]).is_err(), "{key}");
         }

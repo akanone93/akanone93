@@ -50,11 +50,9 @@ data.transferRule
 devices.instantOptOut
 devices.maxActive
 disclosure.required
-dormancy.dormantMonths
 dormancy.inactiveMonths
 dormancy.noticeRule
 dormancy.transferTo
-dormancy.unclaimedYears
 fees.freeServices
 guard.caps
 guard.cardDeadline
@@ -73,7 +71,6 @@ identity.approvalLifetime
 identity.attemptLimits
 identity.challengeLifetime
 identity.confirmationLifetime
-identity.coolingOff
 identity.maxDevices
 identity.maxPersonsPerDevice
 identity.minAssurance
@@ -196,9 +193,6 @@ transfers.partyDataMissing
 trust.outdatedAfter
 wallet.coverCheckTime
 wallet.coverDeadline
-wallet.handOver
 wallet.proofDeadline
 wallet.providerSync
 wallet.safeguardAccounts
-wallet.safeguardCounting
-wallet.safeguardTolerance

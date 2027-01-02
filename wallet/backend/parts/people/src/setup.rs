@@ -26,7 +26,7 @@ use standing::{Chosen, KEYS, Live, Place, Release, Standing};
 
 use crate::absent::Absent;
 use crate::ages::{Ages, Knowing};
-use crate::chosen::{Known, PARTIES, openings, persons};
+use crate::chosen::{Known, PARTIES, SIGN_IN, openings, persons};
 use crate::keys::masters;
 use crate::news::ToParties;
 
@@ -147,10 +147,15 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     };
     let first = made.clone();
     let without = move || first(parties::Settings::default());
-    let told_of = move |chosen: &Chosen, place: &Place, _: &Release| {
+    let told_of = move |chosen: &Chosen, place: &Place, release: &Release| {
         let institution = institution.as_deref();
         let institution = institution.ok_or(ConfigFault::Missing("institution"))?;
-        let settings = persons(chosen, place, institution)?;
+        let settings = persons(
+            chosen,
+            &Chosen::released(SIGN_IN, release)?,
+            place,
+            institution,
+        )?;
         let (contact, protected) = openings(chosen)?;
         counted.set_rates(contact, protected);
         Ok(made(settings))

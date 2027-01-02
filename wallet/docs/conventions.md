@@ -22,7 +22,7 @@ Requirements are table rows with exactly these columns:
 ```markdown
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-012` | When a journal is posted, the ledger **MUST** … | U, P, I | High | SPEC |
+| `LED-012` | When a journal is posted, the ledger **MUST** … | U, P, I | High | WIP |
 ```
 
 The rows of a prefix stand in the file that the [module map](module-map.md) names. These prefixes have rows in further files:

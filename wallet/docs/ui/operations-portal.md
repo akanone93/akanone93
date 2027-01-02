@@ -411,7 +411,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | `PRT-020` | A list **MUST** read rows in blocks of 50, and **MUST** keep its place when a record is opened and left. | E, L | Medium | WIP |
 | `PRT-021` | Filters and order **MUST** be those that the operation offers. The browser **MUST NOT** filter, sort or add up rows unless it has read all of them. | U, E | Medium | WIP |
 | `PRT-022` | A filter **MUST NOT** hold a name, number or other personal value; such a search **MUST** go through `ops.SearchCustomers`. A free amount or time span **MUST** stay in the page and never be in the address. | S, E | High | WIP |
-| `PRT-023` | An action for several rows **MUST** be offered only where the card names it, for at most 50 rows, with a result for each row. | E, S | Medium | SPEC |
+| `PRT-023` | An action for several rows **MUST** be offered only where the card names it, for at most 50 rows, with a result for each row. | E, S | Medium | WIP |
 | `PRT-024` | A file with rows **MUST** be made only by the server through `ops.RequestExport`. The portal **MUST NOT** make one in the browser. | S, E | High | WIP |
 
 ### 7.4 Records and customer view
@@ -428,8 +428,8 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-040` | An action **MUST** follow the steps of §2.5 for its class, without a missing and without an additional step. | E | Medium | WIP |
-| `PRT-041` | A reason **MUST** come from the codes of the action. A text of 10 to 500 characters **MUST** be asked where the code needs it, and a telephone, card or identity number in it **MUST** be refused. | U, E | Medium | SPEC |
-| `PRT-042` | If a change for the same record and action is open, then the page **MUST** show it in place of the action. | I, E | Medium | SPEC |
+| `PRT-041` | A reason **MUST** come from the codes of the action. A text of 10 to 500 characters **MUST** be asked where the code needs it, and a telephone, card or identity number in it **MUST** be refused. | U, E | Medium | WIP |
+| `PRT-042` | If a change for the same record and action is open, then the page **MUST** show it in place of the action. | I, E | Medium | WIP |
 | `PRT-043` | A change **MUST** show which roles can still sign it and whether somebody with such a role is signed in at the moment, before the first signature. | E | Medium | WIP |
 | `PRT-044` | After an action the page **MUST** say what has happened, what comes next, and with which text the customer is told. | E | Medium | WIP |
 | `PRT-045` | A draft **MUST** be stored only on the server. Leaving a page with an unsent form **MUST** ask once. | S, E | Medium | WIP |
@@ -448,7 +448,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-070` | For every role of [operations](../modules/operations.md) §14 a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the permission tables; everything else **MUST** be refused by the module itself. | S, E | High | WIP |
-| `PRT-071` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | SPEC |
+| `PRT-071` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | WIP |
 | `PRT-072` | The training mode **MUST** run the same program with generated customers and mark every page (`OPS-094`). | E | Medium | SPEC |
 | `PRT-073` | The wall **MUST** fit 1920 × 1080 without scrolling and **MUST NOT** show a person, a single payment or an action. | S, E | Medium | WIP |
 
@@ -456,7 +456,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-080` | The pages of the console **MUST** be generated from [pages/console.md](pages/console.md) into the program of the watch. The operations portal **MUST NOT** contain one of them or a link to them. | S, C | High | SPEC |
+| `PRT-080` | The pages of the console **MUST** be generated from [pages/console.md](pages/console.md) into the program of the watch. The operations portal **MUST NOT** contain one of them or a link to them. | S, C | High | WIP |
 | `PRT-081` | A test **MUST** use every page of the console while all parts of the cell are stopped. Only fields whose source is the guard or the cell may then say "Not known". | F, S | High | SPEC |
 
 ## 8. Acceptance examples

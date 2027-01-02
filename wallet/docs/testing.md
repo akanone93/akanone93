@@ -724,7 +724,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `VER-020` | The generator **MUST** produce the same bytes from the same version, seed and profile, on every machine. | P, U | Medium | WIP |
-| `VER-021` | Tests, demonstrations and the environment `test` **MUST** use only data of the generator. Data of real persons, also masked or shortened, **MUST NOT** be used; the only exception is a trial of `migration` under the rules of that module. | S, R | High | SPEC |
+| `VER-021` | Tests, demonstrations and the environment `test` **MUST** use only data of the generator. Data of real persons, also masked or shortened, **MUST NOT** be used; the only exception is a trial of `migration` under the rules of that module. | S, R | High | WIP |
 | `VER-022` | The generated data **MUST** contain every form of §4.1, and every end-to-end run **MUST** use at least one person of each script. | U, E | Medium | WIP |
 | `VER-023` | Every end-to-end run **MUST** plant the marker values of §4.3 and search every place named there. One hit **MUST** fail the run. | S, E | High | WIP |
 
@@ -788,7 +788,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 |---|---|---|---|---|
 | `VER-090` | The access matrix of §10.1 **MUST** be produced from the declarations and be tried completely at every change. An operation without an expected result for a principal, calling part or case **MUST** fail the build. | S | High | WIP |
 | `VER-091` | Every kind of signed, sealed or confirmed message **MUST** be tested with the attacks of §10.2. Each attack **MUST** be refused without effect. | S | High | WIP |
-| `VER-092` | Every reader of §10.3 **MUST** be fuzzed for 10 min each night and for 1 h before a release. A crash, an endless run or memory above the limit **MUST** become a permanent test. | S, P | High | SPEC |
+| `VER-092` | Every reader of §10.3 **MUST** be fuzzed for 10 min each night and for 1 h before a release. A crash, an endless run or memory above the limit **MUST** become a permanent test. | S, P | High | WIP |
 | `VER-093` | The scans of §10.4 **MUST** run at the times named there. A new critical or high finding **MUST** stop the merge. | S | High | SPEC |
 | `VER-094` | A finding of the nightly scan of portals and partner interface **MUST** be judged within 5 bd. A finding **MUST** be set aside only with a reason and the approval of the maintainer. | S, R | High | SPEC |
 | `VER-095` | Before every release of the app each control of MASVS **MUST** be checked on real phones with the tests of §10.4. | S, R | High | SPEC |
@@ -823,7 +823,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | `VER-121` | The reviewing session **MUST** run the checks itself. For each High-risk row it **MUST** break the rule in the code once and see the named test fail. | R | High | WIP |
 | `VER-122` | A finding **MUST** be closed only by the reviewing session after a change, or by a written decision of the maintainer. The author **MUST NOT** close it. | U, R | High | WIP |
 | `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The note of the step **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | WIP |
-| `VER-124` | Expected values in tests of the watch, the guard and `wallet-verify` **MUST** come from the documents or from hand calculation, never from output of the engine. | R | High | SPEC |
+| `VER-124` | Expected values in tests of the watch, the guard and `wallet-verify` **MUST** come from the documents or from hand calculation, never from output of the engine. | R | High | WIP |
 
 ### 16.14 Unstable and slow tests
 

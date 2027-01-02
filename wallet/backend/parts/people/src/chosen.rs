@@ -15,6 +15,7 @@ use parties::PartyNameScript;
 use standing::{Chosen, Place, Release, Residency};
 
 /// The settings of `parties`, which `consent` follows for the age of majority.
+pub(crate) const SIGN_IN: &str = include_str!("../../../../registers/settings/identity.json");
 pub(crate) const PARTIES: &str = include_str!("../../../../registers/settings/parties.json");
 
 fn small<T: TryFrom<u32>>(chosen: &Chosen, key: &'static str) -> Result<T, ConfigFault> {
@@ -44,8 +45,22 @@ pub(crate) fn openings(chosen: &Chosen) -> Result<(u32, u32), ConfigFault> {
     Ok((chosen.count("party.contactRate")?, protected))
 }
 
+/// The waiting time of a change of number: that of the institution, and never below the time
+/// for which the country limits a new device.
+fn cooling_off(chosen: &Chosen) -> Result<core::time::Duration, ConfigFault> {
+    const KEY: &str = "identity.coolingOff";
+    let hours =
+        |hours: u32| core::time::Duration::from_secs(u64::from(hours).saturating_mul(3_600));
+    let law = chosen.law_number("devices.newDeviceHours").map(hours);
+    let own = chosen.span(KEY)?.max(law.unwrap_or_default());
+    let fits = own <= hours(14 * 24);
+    fits.then_some(own)
+        .ok_or(ConfigFault::Invalid(KEY, "at most 14 days"))
+}
+
 pub(crate) fn persons(
     chosen: &Chosen,
+    sign_in: &Chosen,
     place: &Place,
     institution: &str,
 ) -> Result<parties::Settings, ConfigFault> {
@@ -53,6 +68,7 @@ pub(crate) fn persons(
     let share = share.and_then(|share| i32::try_from(share).ok());
     let script = chosen.law_word("names.paymentScript");
     Ok(parties::Settings {
+        cooling_off: cooling_off(sign_in)?,
         data_key_cache: chosen.span("party.dataKeyCache")?,
         key_timeout: chosen.span("party.keyTimeout")?,
         search_max_results: small(chosen, "party.searchMaxResults")?,
@@ -80,7 +96,6 @@ pub(crate) fn persons(
         care_needs: codes(chosen, "party.careNeeds")?,
         care_contacts: codes(chosen, "party.careContacts")?,
         care_max_days: small(chosen, "party.careMaxDays")?,
-        ..parties::Settings::default()
     })
 }
 
@@ -311,7 +326,26 @@ mod tests {
 
     use consent::Due;
 
-    use super::{Chosen, Code, PARTIES, codes, openings, small, step};
+    use super::{Chosen, Code, PARTIES, SIGN_IN, codes, cooling_off, openings, small, step};
+
+    // Verifies: CFG-113, PTY-025.
+    #[test]
+    fn a_change_of_number_waits_at_least_as_long_as_a_new_device() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let own = include_str!("../../../../countries/xu/pack.json");
+        let wait = |hours: i64| {
+            let pack = Chosen::pack_with(own, &[("devices.newDeviceHours", hours.into())]);
+            let chosen = Chosen::of_pack(SIGN_IN, &pack.unwrap(), Some(base)).unwrap();
+            cooling_off(&chosen).map(|time| time.as_secs().div_euclid(3_600))
+        };
+        assert_eq!(wait(12).unwrap(), 24);
+        assert_eq!(wait(48).unwrap(), 48);
+        let refused = wait(15 * 24);
+        assert!(matches!(
+            refused,
+            Err(super::ConfigFault::Invalid("identity.coolingOff", _))
+        ));
+    }
 
     // Verifies: CFG-113.
     #[test]

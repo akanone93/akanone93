@@ -69,7 +69,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 |---|---|---|---|---|
 | `QLT-020` | Sign-in and movement of money **MUST** be available at least 99.95% of each month, all other customer operations at least 99.9%, measured by probes from outside and by the share of failed requests. Planned work counts as unavailability. | L, R | High | SPEC |
 | `QLT-021` | Upgrades, schema changes, key changes and configuration changes **MUST** run without interruption of service. | F, E | High | SPEC |
-| `QLT-022` | The loss of one process, machine or zone **MUST NOT** lose an accepted instruction, and service **MUST** return to its targets within 30 s. | F | High | SPEC |
+| `QLT-022` | The loss of one process, machine or zone **MUST NOT** lose an accepted instruction, and service **MUST** return to its targets within 30 s. | F | High | WIP |
 | `QLT-023` | Each external system **MUST** have its own limits on connections, waiting requests and time. A slow or failed system **MUST NOT** delay operations that do not need it. | F, L | High | WIP |
 | `QLT-024` | Under overload, work **MUST** be shed in this order: exports and reports, insights, search, history, marketplace, new quotes. Approved movements and sign-in are shed last. A shed request receives `WLT-0009` with a retry time. | L, F | High | WIP |
 | `QLT-025` | An institution **MUST** be able to announce maintenance or a fault of a service; the app and USSD show it before the customer starts the action. | E | Medium | WIP |
@@ -79,7 +79,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `QLT-030` | A movement or journal **MUST** be confirmed to a caller only after it is stored durably on the primary database and at least one replica in another zone. Where three zones exist, two replicas **MUST** exist, so that the loss of one zone does not stop commits. If no replica can confirm, then the engine **MUST** refuse new movements instead of confirming without one. | F | High | WIP |
-| `QLT-031` | Failover to the replica in another zone **MUST** lose no data and complete within 60 s. | F | High | SPEC |
+| `QLT-031` | Failover to the replica in another zone **MUST** lose no data and complete within 60 s. | F | High | WIP |
 | `QLT-032` | After the loss of all zones of a cell, service **MUST** be restored at another place within 2 h, and nothing that had a proof 5 s before the loss **MUST** be missing. Movements of these last seconds **MUST** be found by comparison with networks, gates, agents' devices and statements ([recovery](recovery.md) §4). | F, R | High | SPEC |
 | `QLT-033` | The archive **MUST** allow a restore to any second of the last 35 days, be encrypted with the institution's key, and lie at a second place under another administration where nothing can be changed or deleted. | F, S | High | SPEC |
 | `QLT-034` | Every month an automatic drill **MUST** restore the archive of each cell to an empty cell, replay the movements after the point of trust, run the full ledger proof, compare with the watch, and record result and duration. | F | High | SPEC |

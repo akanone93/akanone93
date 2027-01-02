@@ -35,6 +35,7 @@ tokio = { version = "~1.54", default-features = false, features = ["macros"] }
 zeroize = { version = "1.9.2", default-features = false, features = ["alloc"] }
 
 [dev-dependencies]
+standing = { path = "../standing", features = ["testing"] }
 kit-contract = { path = "../../kit/contract", features = ["database", "suite"] }
 zeroize = { version = "1.9.2", default-features = false, features = ["alloc"] }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
