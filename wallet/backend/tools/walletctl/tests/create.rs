@@ -838,4 +838,21 @@ async fn a_minute_is_restored_into_an_empty_place_proven_and_kept_closed() {
     site.write("numbers", statement.replacen('0', "1", 1));
     not_proven("stated", "base", "log", &minute, "statement");
     site.write("numbers", statement);
+
+    // The report of what lies after the minute, from the preserved old cell.
+    reported(&own, &site, &shared, &minute);
+}
+
+fn reported(own: &Own, site: &Site, shared: &str, minute: &str) {
+    own.original();
+    site.write("replay.conf", format!("{shared}replay.minute = {minute}\n"));
+    let (code, line, said) = site.call(&["cell", "replay"], "replay.conf");
+    assert_eq!((code, &*said), (0, ""), "{line}");
+    for amount in ["3", "4", "6"] {
+        let told = format!(r#""amount":"{amount}""#);
+        assert!(line.contains(&told), "{line}");
+    }
+    assert!(!line.contains(r#""amount":"700""#), "{line}");
+    assert!(line.contains(r#""proof":"proven""#), "{line}");
+    own.stop("orig");
 }

@@ -11,7 +11,7 @@ use kit_program::config::ConfigFault;
 pub enum Fault {
     /// The words of the call.
     #[error(
-        "use: walletctl cell create|migrate|prepare|compare|numbers|restore <file> \
+        "use: walletctl cell create|migrate|prepare|compare|numbers|restore|replay <file> \
          | walletctl ledger prove <file>"
     )]
     Usage,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! `walletctl`: procedures of a cell as tested program steps. `cell create` builds an empty cell
-//! from a signed release (CFG-090, CFG-091); `cell restore`, `part replace` and
+//! from a signed release (CFG-090, CFG-091); `cell restore`, `cell replay`, `part replace` and
 //! `part rollback` are procedures of recovery §6; `cell migrate` brings the database of a finished
 //! one to the migrations of this program; `cell prepare` builds an empty
 //! cell, tests it and throws it away (RCV-013); `ledger prove` runs the full proof on any copy of
@@ -16,6 +16,7 @@ mod outside;
 mod plan;
 mod prepare;
 mod prove;
+mod replay;
 mod restore;
 mod server;
 mod set;
@@ -29,6 +30,7 @@ pub use fault::Fault;
 pub use plan::{Outside, Plan};
 pub use prepare::{Prepared, prepare};
 pub use prove::{Proven, prove, statement, verify};
+pub use replay::replay;
 pub use restore::{From, numbers, restore};
 pub use set::{file_message, first_set};
 
@@ -76,6 +78,10 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
         Some(["cell", "restore", file]) => {
             let (plan, from) = Plan::restore(Path::new(file))?;
             told(Box::pin(restore(&plan, &from)).await?)
+        }
+        Some(["cell", "replay", file]) => {
+            let (plan, minute) = Plan::replay(Path::new(file))?;
+            told(replay(&plan, minute).await?)
         }
         _ => Err(Fault::Usage),
     }

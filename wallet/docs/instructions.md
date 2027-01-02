@@ -108,9 +108,9 @@ If only one part is broken, do not rebuild: use its row in the [runbooks](runboo
 
 Every night the machine runs `walletctl cell prepare <file>` by itself. The file is that of the cell with another `database.name`, which ends with `_prepared`, and `keys.folder` holds the file `prove` with the key of the proof. The program builds an empty cell, checks it in six ways, signs the result and throws the cell away. Exit code 0: it can be built. 2: a check does not hold. 1: it was not carried out; the unfinished cell stays for the one who looks for the cause, until the next night. It never touches a database with another ending, or one that holds a person or a booking.
 
-For step 6, `walletctl cell restore <file>` builds the state of a minute into an empty place ([recovery](recovery.md) §6.1). Right after every base backup, `walletctl cell numbers <file>` writes what the backup states; the file is kept with it. Exit code 0 of a restore: proven, and the cell is closed. 2: not proven, and the restored server is stopped.
+For step 6, `walletctl cell restore <file>` builds the state of a minute into an empty place and `walletctl cell replay <file>` lists what lies after that minute ([recovery](recovery.md) §6.1). Right after every base backup, `walletctl cell numbers <file>` writes what the backup states; the file is kept with it. Exit code 0 of a restore: proven, and the cell is closed. 2: not proven, and the restored server is stopped.
 
-**Open:** the archive outside the cell, the replay (`cell.replay`), `cell.level` as a program (the watch has no operation for it), and the step that opens a restored cell.
+**Open:** the archive outside the cell, applying the listed movements (`MOV-118`), `cell.level` as a program (the watch has no operation for it), and the step that opens a restored cell.
 
 ## 6. Leaving the product
 
