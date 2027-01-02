@@ -427,6 +427,8 @@ const NEWS: &[(Module, &[Module])] = &[
         ],
     ),
     (Module::Movement, &[Module::Risk]),
+    // `CNS-025`: a suspended or ended partner receives nothing more.
+    (Module::Consent, &[Module::Marketplace]),
     (Module::Parties, &[Module::Consent]),
     (
         Module::Messages,

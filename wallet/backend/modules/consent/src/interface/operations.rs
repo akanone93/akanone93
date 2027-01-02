@@ -17,7 +17,7 @@ pub(super) const GIVE: Operation = Operation {
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]).heavier(&[Heavier { needs: &[Approval::Approve], when: "with the method `approval`" }]),
         Access::new(Caller::Agent, &[Approval::Session]).heavier(&[Heavier { needs: &[Approval::Approve], when: "with the method `approval`" }]),
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -38,7 +38,7 @@ pub(super) const WITHDRAW: Operation = Operation {
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &["wallet.consent.withdraw"],
     feature: "",
@@ -57,7 +57,7 @@ pub(super) const CHECK: Operation = Operation {
     full_name: "consent.Check",
     effect: Effect::Reads,
     access: &[
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Reporting, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Reporting, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -78,7 +78,7 @@ pub(super) const LIST: Operation = Operation {
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission]),
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Reporting, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Reporting, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &["wallet.consent.view"],
     feature: "",
@@ -117,7 +117,7 @@ pub(super) const REPORT_USE: Operation = Operation {
     full_name: "consent.ReportUse",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -253,7 +253,7 @@ pub(super) const SUBMIT_PART: Operation = Operation {
     full_name: "consent.SubmitPart",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -272,7 +272,7 @@ pub(super) const CONFIRM_CLOSED: Operation = Operation {
     full_name: "consent.ConfirmClosed",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Transfers], &[Approval::None]),
+        Access::modules(&[Module::Cards, Module::Consent, Module::Insights, Module::Lending, Module::Marketplace, Module::Messages, Module::Migration, Module::Onboarding, Module::Payments, Module::Savings, Module::Support, Module::Transfers], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -297,6 +297,25 @@ pub(super) const PLACE_HOLD: Operation = Operation {
     feature: "",
     assurance: Assurance::Al0,
     steps: &["place_hold"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `consent.CheckHold`.
+#[rustfmt::skip]
+pub(super) const CHECK_HOLD: Operation = Operation {
+    name: "CheckHold",
+    full_name: "consent.CheckHold",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Support], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
     acts: &[],
     confirmation: "",
     part: "",

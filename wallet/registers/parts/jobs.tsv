@@ -70,6 +70,7 @@ payments	service	measure_billers	payment.ListBillers	10 min	6 h	a biller that fa
 payments	service	end_mandates	payment.CancelAutoPay	1 min	1 h	an ended automatic payment could still be taken
 payments	service	collect_payments	payment.ListPurchases	1 min	1 h	a bought token or the receipt of a bill does not come
 payments	service	settle_purchases	payment.ListPurchases	1 min	1 h	a paid bill still shows as open
+support	service	retention	support.OpenDispute	1 h	26 h	closed cases stay longer than the law asks
 support	service	dispute_sweep	support.OpenDispute	10 s	15 min	disputes stand still and miss their dates
 support	service	deliver_next	support.SendMessage	10 s	15 min	messages do not reach the desk
 support	service	scan_next	support.UploadFile	10 s	15 min	files of customers stay closed

@@ -722,6 +722,36 @@ async fn direct_debits_are_off_for_a_person_who_has_left() {
     }
 }
 
+// Verifies: ARC-106, MER-084. Whoever leaves without ending the own shop does not keep one that
+// takes money; an application that was never active is left as it is.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shop_takes_no_money_after_its_owner_has_left() {
+    let active = "'active', 'wal_01jv000000e00800000000000a'";
+    let bare = "SET LOCAL session_replication_role = replica";
+    for (stored, after) in [
+        (active, "suspended party_restricted"),
+        ("'applied', NULL", "applied -"),
+    ] {
+        let own = start(Module::Merchants, merchants::MIGRATIONS, "merchants").await;
+        let shop = format!(
+            "INSERT INTO merchants.merchant (cause_id, id, party_id, kind, category, \
+             category_class, currency, language, identified, decided, fee_plan, timing, \
+             timing_after, created_at, state, wallet_id) VALUES (kit.current_cause(), \
+             'mer_01jv000000e00800000000000a', '{PERSON}', 'micro', '5411', 'allowed', 'ETB', \
+             'en', true, true, 'small', 'standard', 'standard', now(), {stored})"
+        );
+        own.db
+            .psql("postgres", &["BEGIN", CAUSE, bare, &shop, "COMMIT"])
+            .unwrap();
+        for _ in 0..2 {
+            let closed = status(1, "closed");
+            assert_eq!(own.send(Module::Parties, &closed).await, Some(200));
+            let state = "SELECT state || ' ' || coalesce(reason_code, '-') FROM merchants.merchant";
+            assert_eq!(own.db.ask(state), after);
+        }
+    }
+}
+
 // Verifies: ARC-106, SUP-072.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_missing_token_opens_one_dispute_and_never_without_the_movement() {

@@ -33,6 +33,10 @@
       "only": null
     },
     {
+      "module": "support",
+      "only": null
+    },
+    {
       "module": "insights",
       "only": null
     },
@@ -64,6 +68,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -87,6 +92,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -110,6 +116,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -133,6 +140,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -156,6 +164,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -179,6 +188,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -202,6 +212,7 @@
         "lending",
         "savings",
         "marketplace",
+        "support",
         "insights",
         "migration",
         "consent"
@@ -211,6 +222,17 @@
       "readers": [
         "reporting"
       ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "support"
+      ],
+      "operation": "consent.CheckHold",
+      "purpose": "Whether a hold covers a person, before it deletes",
+      "readers": []
     }
   ],
   "purposes": [
@@ -228,6 +250,7 @@
     "consent.DecidePrivacyRequest",
     "consent.SubmitPart",
     "consent.ConfirmClosed",
+    "consent.CheckHold",
     "consent.PlaceHold",
     "consent.LiftHold",
     "consent.GetRetentionReport",

@@ -31,7 +31,7 @@ use crate::{
 /// How many deletions one call works on.
 const PAGE: i32 = 100;
 /// More held cases than one question can name; then nothing is deleted.
-const CASES: usize = 1000;
+pub(crate) const CASES: usize = 1000;
 const WAITING: &str = "waiting until the account is closed";
 const KEPT_BY_LAW: &str = "data is kept by law";
 

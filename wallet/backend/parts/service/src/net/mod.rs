@@ -100,6 +100,7 @@ called! {
     GET_CARE = "party.GetCare", Parties, false;
     CALL_DIRECT = "connector.CallDirect", Connectors, true;
     CHECK_CONSENT = "consent.Check", Consent, false;
+    CHECK_HOLD = "consent.CheckHold", Consent, false;
     COMPARE_NAME = "party.CompareName", Parties, false;
     GIVE_CONSENT = "consent.Give", Consent, true;
     CONFIRM_CLOSED = "consent.ConfirmClosed", Consent, true;

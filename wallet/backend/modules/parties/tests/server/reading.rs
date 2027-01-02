@@ -210,3 +210,29 @@ async fn a_typed_name_is_compared_and_the_right_one_told_only_when_nearly_known(
     assert!(admitted::<op::CompareName>(Caller::System, Module::Payments, None).is_none());
     assert!(admitted::<op::CompareName>(Caller::Customer, Module::Identity, None).is_none());
 }
+
+// Verifies: ARC-062.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_foreign_and_an_unknown_party_are_refused_alike() {
+    let world = World::new().await;
+    let other = with_phone(&world, "Abebe", "+251911000002").await;
+    let none = "pty_01jv000000e00800000000000g";
+    let count = "SELECT count(*) FROM party.kit_outbox";
+    let before = world.db.ask(count);
+    let caller = || admitted::<op::Get>(Caller::Customer, Module::Identity, None).unwrap();
+    let a = read!(world, get, caller(), get(&other, "own", &["phone"]));
+    let b = read!(world, get, caller(), get(none, "own", &["phone"]));
+    assert_eq!(a.unwrap_err(), b.unwrap_err());
+    let caller = || admitted::<op::GetMasked>(Caller::Customer, Module::Identity, None).unwrap();
+    let body = |id: &str| json(&format!(r#"{{"partyId":"{id}"}}"#));
+    let a = read!(world, get_masked, caller(), body(&other));
+    let b = read!(world, get_masked, caller(), body(none));
+    assert_eq!(a.unwrap_err(), b.unwrap_err());
+    let caller =
+        || admitted::<op::ListRelations>(Caller::Customer, Module::Identity, None).unwrap();
+    let of = |id: &str| json(&format!(r#"{{"entityRef":"{id}"}}"#));
+    let a = read!(world, list_relations, caller(), of(&other));
+    let b = read!(world, list_relations, caller(), of(none));
+    assert_eq!(a.unwrap_err(), b.unwrap_err());
+    assert_eq!(world.db.ask(count), before);
+}

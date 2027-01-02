@@ -126,23 +126,7 @@ impl Parties {
                 .await?,
         };
         self.insert_party(tx, party, &keys, request).await?;
-        if self.settings.findable_default && request.kind == PartyKind::Person {
-            tx.optional::<UpdateParty>((
-                row(party),
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                Some(true),
-            ))
-            .await?;
-        }
+        self.open_to_contacts(tx, party, request).await?;
         if let Some(organisation) = &request.organisation {
             self.insert_organisation(tx, party, &keys, organisation)
                 .await?;
@@ -160,6 +144,42 @@ impl Parties {
             party_id: party,
             suspected_duplicate: found.is_some_and(|(found,)| found == "true"),
         })
+    }
+
+    /// Lets phone contacts find a new person where the place has chosen it
+    /// (`party.findableDefault`): only one whose day of birth shows an adult. Strangers with the
+    /// number of a child, or of somebody whose age is not known, learn nothing.
+    async fn open_to_contacts(
+        &self,
+        tx: &mut Tx<'_>,
+        party: PartyId,
+        request: &CreateRequest,
+    ) -> Result<(), Fault> {
+        let asked = self.settings.findable_default && request.kind == PartyKind::Person;
+        if !asked || request.date_of_birth.is_none() {
+            return Ok(());
+        }
+        match self.of_age(tx, party).await {
+            Ok(true) => {}
+            Ok(false) | Err(Fault::Refused(PartyError::StateNotAllowed)) => return Ok(()),
+            Err(fault) => return Err(fault),
+        }
+        let params = (
+            row(party),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(true),
+        );
+        let changed = tx.optional::<UpdateParty>(params).await?;
+        changed.map(|_| ()).ok_or(Fault::Damaged("party"))
     }
 
     async fn insert_party(

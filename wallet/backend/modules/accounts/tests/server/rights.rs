@@ -359,3 +359,41 @@ async fn an_order_names_each_account_once_and_only_own_ones() {
     );
     assert_eq!(done.unwrap_err(), "WLT-0004");
 }
+
+// Verifies: ARC-062.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_foreign_and_an_unknown_account_are_refused_alike() {
+    let (world, entry) = held(AccountRight::Owner).await;
+    let none = "wal_01jv000000e00800000000000z";
+    let count = "SELECT count(*) FROM accounts.kit_outbox";
+    let before = world.number(count);
+    let mut context = world.context();
+    let mut told = Vec::new();
+    for id in [WALLET, none] {
+        let get = GetRequest {
+            account_id: entity(id),
+        };
+        let admitted = stranger::<op::Get>();
+        let done = world.module.get(&mut context, &admitted, get).await;
+        let one = format!("{:?}", done.unwrap_err());
+        let admitted = stranger::<op::ListEntries>();
+        let done = world
+            .module
+            .list_entries(&mut context, &admitted, entries(id))
+            .await;
+        told.push((one, format!("{:?}", done.unwrap_err())));
+    }
+    let unknown = UuidText::parse("00000000-0000-4000-8000-00000000dead").unwrap();
+    let mut third = Vec::new();
+    for entry_id in [entry, unknown] {
+        let admitted = stranger::<op::GetEntry>();
+        let done = world
+            .module
+            .get_entry(&mut context, &admitted, GetEntryRequest { entry_id })
+            .await;
+        third.push(format!("{:?}", done.unwrap_err()));
+    }
+    assert_eq!(told.first(), told.last());
+    assert_eq!(third.first(), third.last());
+    assert_eq!(world.number(count), before);
+}

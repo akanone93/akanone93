@@ -333,6 +333,7 @@ The last three are final.
 | `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason`, `four-eyes+reason` for erasure |
 | `consent.SubmitPart` | `system` | A module delivers its part of a copy or deletion | `none` |
 | `consent.ConfirmClosed` | `system` | `onboarding` reports the relationship closed | `none` |
+| `consent.CheckHold` | `system` (`support`) | Whether a hold covers a person, before it deletes | `none` |
 | `consent.PlaceHold` | `staff` | Legal hold | `permission+reason` |
 | `consent.LiftHold` | `staff` | Lift a hold | `four-eyes+reason` |
 | `consent.GetRetentionReport`, `consent.GetRegister` | `staff` | Runs and register | `permission` |
@@ -351,6 +352,8 @@ The last three are final.
 | `consent.partRequested` | A module must deliver or delete its part | Request ID, party ID, type |
 | `consent.erasureStarted` | A deletion was approved | Request ID, party ID |
 | `consent.dataErased` | Erasure completed | Party ID, certificate ID |
+| `consent.holdPlaced` | A legal hold on a person was placed | Party ID, hold ID |
+| `consent.holdLifted` | The last legal hold on a person was lifted | Party ID, hold ID |
 | `consent.termsPublished` | A version of terms started | Text ID, version, mode, accept-by date |
 
 ## 8. Errors

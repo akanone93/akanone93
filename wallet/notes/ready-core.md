@@ -463,4 +463,27 @@ A-16, Q-01, Q-02, Q-11, Q-13, Q-16, Q-18, Q-20, and Q-22 in the program of `part
 - `RSK-111` is built in `risk` (migration 0522): a block of an account that names an institution goes to the register of reported
   accounts after the second signature, and comes back from it when two persons end the block. **Open:** the connector of the type
   `registry` with `fraud_entries`; until then staff are alerted when the time of the country is over.
-- Next migration of this range: 0523.
+
+## Small agents, stops that hold up others, holds (2027-01-02)
+
+Work of several short agents, each in a tree of its own, reviewed together before the merge. What the review and the new tests found
+is worth more than the features:
+
+- One wallet under a stop order undid every round of a sweep, so nobody else was swept. A round now passes by it (migration 0523).
+- A payment that failed but was charged had its legal hours counted in business days. They are days of the calendar.
+- The lender's answer was believed with sums below zero. It now counts only whole.
+- Whoever left with a shop still open kept a shop that took money. It is suspended now; its money stays.
+- `party.findableDefault` on would have shown children to whoever has their number. Only a known adult is found.
+- A country pack without `ages.minorProductsAllowed` counted as "allowed". It now means the age of majority.
+
+Built: nine settings are obeyed; the public mid rate for `accounts`; the loan as its lender states it; `consent.CheckHold`, and
+holds that `parties` knows; `support` deletes what is older than its period, never under a hold and never without an answer; the
+consent of a partner ends with the partner; a release alone adds fee, limit, biller and brand (`QLT-053`).
+
+**Open, of others:** `books` runs in no program (CR-0031), so the sweeps of wallets run in tests only; baskets wait for CR-0030;
+most ports of `lending`, `savings` and `merchants` about money wait for the engine, which takes no word of a module for the proof of
+a person. **Open here:** between `CheckHold` and the deletion in `support` a hold can be placed: both lie in different databases.
+The period has ended by then, and the window is the time of one call. A hold on a case is not known to `parties`.
+
+**Lesson:** a test program started without cargo needs `RUSTUP_TOOLCHAIN`, else each one that builds another program tries to install
+the default toolchain. Each tree needs its own target folder: two trees in one folder check the files of the other.
