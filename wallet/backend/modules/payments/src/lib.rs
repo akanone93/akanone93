@@ -133,6 +133,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0518_payment_outlets",
         include_str!("../../../migrations/0518_payment_outlets.sql"),
     ),
+    Migration::new(
+        525,
+        "0525_payment_stops",
+        include_str!("../../../migrations/0525_payment_stops.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

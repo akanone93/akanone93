@@ -306,7 +306,7 @@ impl<O: Outside> SavingsModule<O> {
         }
         let transfer = Self::premium_transfer(p, p.cover_from()?)?;
         let booked = self.outside.outcome(&transfer.key).await?;
-        if booked == Some(Moved::Refused) {
+        if matches!(booked, Some(Moved::Refused | Moved::Stopped)) {
             return self.reject(ctx, p).await;
         }
         if booked.is_none() {
@@ -343,7 +343,7 @@ impl<O: Outside> SavingsModule<O> {
             self.insurance_step("book", Moment::BeforeSending);
             let moved = self.outside.submit(&transfer).await?;
             self.insurance_step("book", Moment::BeforeStoring);
-            if moved == Moved::Refused {
+            if matches!(moved, Moved::Refused | Moved::Stopped) {
                 return Ok(self.outside.tell_staff(id).await?);
             }
         }

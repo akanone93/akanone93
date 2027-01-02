@@ -508,3 +508,52 @@ async fn two_jobs_at_once_pay_one_bill_once() {
     run(&world).await;
     assert_eq!(sends(&world), 1);
 }
+
+// Verifies: TRS-020.
+#[tokio::test]
+async fn a_stop_counts_no_failure_and_the_next_bill_is_paid_once() {
+    let (world, _, _) = set_up().await;
+    world.stub.set(|s| s.no_quote = Some(RunRefusal::Stopped));
+    for number in ["a", "b", "c", "d", "e"] {
+        let next = bill(ACCOUNT, Some(number), 500);
+        set_bill(&world, ACCOUNT, BillFound::Due(next));
+        world.age(
+            "payment.auto_pay",
+            "UPDATE payment.auto_pay SET looked_on = NULL",
+        );
+        at(&world, "2026-12-02", 600);
+        notice(&world).await;
+        at(&world, "2026-12-04", 600);
+        run(&world).await;
+    }
+    assert_eq!(auto_state(&world), "active 0");
+    assert_eq!(events(&world, "autoPayFailed"), "5");
+
+    // The stop reaches the sending too.
+    world.stub.set(|s| {
+        s.no_quote = None;
+        s.sending = Some(RunSent::Stopped);
+    });
+    let pay = async |number: &str| {
+        let next = bill(ACCOUNT, Some(number), 500);
+        set_bill(&world, ACCOUNT, BillFound::Due(next));
+        world.age(
+            "payment.auto_pay",
+            "UPDATE payment.auto_pay SET looked_on = NULL",
+        );
+        at(&world, "2026-12-02", 600);
+        notice(&world).await;
+        at(&world, "2026-12-04", 600);
+        run(&world).await;
+        quotes_end(&world);
+        run(&world).await;
+    };
+    pay("f").await;
+    assert_eq!(auto_state(&world), "active 0");
+    assert_eq!(events(&world, "autoPayFailed"), "6");
+
+    world.stub.set(|s| s.sending = None);
+    let before = sends(&world);
+    pay("g").await;
+    assert_eq!(sends(&world), before + 1);
+}

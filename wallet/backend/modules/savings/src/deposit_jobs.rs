@@ -184,7 +184,7 @@ impl<O: Outside> SavingsModule<O> {
         }
         let to = match self.carried(&transfer).await? {
             Moved::Done(_) => "open",
-            Moved::Refused => "failed",
+            Moved::Refused | Moved::Stopped => "failed",
         };
         self.settle(ctx, d, "opening", to).await
     }
@@ -259,8 +259,8 @@ impl<O: Outside> SavingsModule<O> {
         match self.carried(&transfer).await? {
             Moved::Done(_) => self.end_closing(ctx, d, true).await,
             // The provider has paid already: the booking stays to be done.
-            Moved::Refused if d.connected => Ok(()),
-            Moved::Refused => self.end_closing(ctx, d, false).await,
+            Moved::Refused | Moved::Stopped if d.connected => Ok(()),
+            Moved::Refused | Moved::Stopped => self.end_closing(ctx, d, false).await,
         }
     }
 
@@ -319,7 +319,7 @@ impl<O: Outside> SavingsModule<O> {
         let transfer = Self::transfer(d, key, kind, (d.remaining, interest, tax))?;
         match self.carried(&transfer).await? {
             Moved::Done(_) => self.settle(ctx, d, "matured", "paid_out").await,
-            Moved::Refused => {
+            Moved::Refused | Moved::Stopped => {
                 self.outside.tell_staff(d.id()?).await?;
                 Ok(())
             }
@@ -373,7 +373,10 @@ impl<O: Outside> SavingsModule<O> {
                 transfer.to = None;
                 transfer.object = new.id()?;
             }
-            if self.carried(&transfer).await? == Moved::Refused {
+            if matches!(
+                self.carried(&transfer).await?,
+                Moved::Refused | Moved::Stopped
+            ) {
                 self.outside.tell_staff(d.id()?).await?;
                 return Ok(true);
             }

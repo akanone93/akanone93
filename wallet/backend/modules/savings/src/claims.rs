@@ -374,9 +374,9 @@ impl<O: Outside> SavingsModule<O> {
         };
         let to = match moved {
             Moved::Done(_) => "paid",
-            Moved::Refused => "refused",
+            Moved::Refused | Moved::Stopped => "refused",
         };
-        if moved == Moved::Refused {
+        if matches!(moved, Moved::Refused | Moved::Stopped) {
             self.outside.tell_staff(policy).await?;
         } else if let Some(claim) = &payment.claim_id {
             self.move_claim(ctx, claim, ("accepted", "paid"), None)

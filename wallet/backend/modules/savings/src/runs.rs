@@ -66,6 +66,8 @@ enum End {
     Done(MovementId),
     Skipped(&'static str),
     Failed,
+    /// A stop order held it back: told, and no failure of the rule.
+    Stopped,
 }
 
 impl<O: Outside> SavingsModule<O> {
@@ -264,6 +266,9 @@ impl<O: Outside> SavingsModule<O> {
                 Some(Moved::Refused) => {
                     return self.finish(ctx, &rule, &run.key, End::Failed).await;
                 }
+                Some(Moved::Stopped) => {
+                    return self.finish(ctx, &rule, &run.key, End::Stopped).await;
+                }
                 None => {}
             }
         }
@@ -307,6 +312,7 @@ impl<O: Outside> SavingsModule<O> {
         let end = match moved {
             Moved::Done(movement) => End::Done(movement),
             Moved::Refused => End::Failed,
+            Moved::Stopped => End::Stopped,
         };
         self.finish(ctx, &rule, &run.key, end).await
     }
@@ -383,6 +389,7 @@ impl<O: Outside> SavingsModule<O> {
             End::Done(movement) => ("done", None, Some(rid!(movement))),
             End::Skipped(reason) => ("skipped", Some(reason), None),
             End::Failed => ("failed", Some("refused"), None),
+            End::Stopped => ("failed", Some("stopped"), None),
         };
         let id = rule.row_id()?;
         let subject = rule.goal()?;
@@ -399,7 +406,8 @@ impl<O: Outside> SavingsModule<O> {
                     return Ok(());
                 };
                 let reason = reason_code(reason)?;
-                if result == "skipped" {
+                // A run that a stop held back did not happen, and is told as such.
+                if result == "skipped" || reason.as_str() == "stopped" {
                     let skipped = SavingsRuleSkipped {
                         party_ids: whose(tx, rid!(subject)).await?,
                         rule_id: rule_id.clone(),

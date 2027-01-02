@@ -7,6 +7,7 @@
 
 use kit_contract::Halted;
 use kit_db::{Cause, Context};
+use kit_errors::{Code, Failure, GeneralError};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, MovementId, PartyId, QuoteId, ScheduleId};
 use kit_money::Money;
@@ -26,6 +27,11 @@ use crate::schedule_target::{currency_of, target_end};
 use crate::{TransferEvent, TransferScheduleFailed, TransferSchedulePaused};
 
 pub(crate) const NAME: &str = "transfer.RunSchedules";
+
+/// The code with which a stop order refuses.
+fn stop_order() -> Code {
+    Failure::from(GeneralError::StoppedForSafety).code()
+}
 
 /// How an attempt or a run ends.
 #[derive(Clone, Copy, Default)]
@@ -369,6 +375,10 @@ impl<O: Outside> TransferModule<O> {
         halted: Halted,
     ) -> Result<(), Fault> {
         match halted {
+            // A stop order is no failure of the schedule (TRS-020).
+            Halted::Refused(refused) if refused.failure.code() == stop_order() => {
+                self.close(ctx, row, ended("failed", "stopped")).await
+            }
             Halted::Refused(_) => self.settle(ctx, now, row, Standing::Refused).await,
             Halted::Unknown(unresolved) => Err(Fault::Unknown(unresolved)),
         }

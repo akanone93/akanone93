@@ -457,7 +457,7 @@ impl<O: Outside> SavingsModule<O> {
         };
         let movement = match moved {
             Moved::Done(movement) => Some(rid!(movement)),
-            Moved::Refused => None,
+            Moved::Refused | Moved::Stopped => None,
         };
         let event = SavingsInterestPosted {
             party_ids: whose_now(ctx, rid!(subject_id)).await?,

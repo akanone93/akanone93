@@ -266,7 +266,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-017` | A lift **MUST** act only with the evidence of §4.3. The module **MUST** hand this evidence to `risk` and `watch`, which check it themselves; without it they **MUST** refuse. | S, E | High | WIP |
 | `TRS-018` | When a lift is confirmed, every known address and every phone **MUST** be told at once with the time at which it acts and the choice "keep the stop", which **MUST** work without sign-in and end the lift. | E, F | High | WIP |
 | `TRS-019` | A phone that was registered after the stop, or is in its cooling-off or in the quiet period of the guard, **MUST NOT** be able to lift the stop, take it back or remove another protection (`WLT-2404`). | S, E | High | WIP |
-| `TRS-020` | A stop **MUST NOT** cancel a movement that has left, destroy a schedule or delete data. After the lift, schedules continue with their next run; skipped runs **MUST NOT** be made up for without a new confirmation. | I, E | High | SPEC |
+| `TRS-020` | A stop **MUST NOT** cancel a movement that has left, destroy a schedule or delete data. After the lift, schedules continue with their next run; skipped runs **MUST NOT** be made up for without a new confirmation. | I, E | High | WIP |
 | `TRS-021` | When a stop starts, the person **MUST** see within one page: that it works and since when, what still works, the payments of the last 24 h with "this was not me", and how to end it. | E, A | High | WIP |
 | `TRS-022` | When staff or a helper have set the stop, the person **MUST** be told who, without a name: "staff", "a person with the stop code". | E | Medium | WIP |
 

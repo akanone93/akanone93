@@ -419,7 +419,9 @@ impl<O: Outside> PaymentModule<O> {
                 Err(RunRefusal::Unfunded) => {
                     return self.ends(ctx, &work, Some("no_funds")).await;
                 }
-                Err(RunRefusal::Refused) => return self.ends(ctx, &work, Some("refused")).await,
+                Err(RunRefusal::Refused | RunRefusal::Stopped) => {
+                    return self.ends(ctx, &work, Some("refused")).await;
+                }
             };
             verify(&quoted, &ask.quote)?;
             work.quote = Some(quoted.quote.quote_id.to_string());
@@ -457,9 +459,8 @@ impl<O: Outside> PaymentModule<O> {
             (Some((_, MovementNews::Cancelled)), _) => Some("cancelled"),
             // Nobody else hands this quote in, and the same key is refused again.
             (None, Some(RunSent::Unfunded)) => Some("no_funds"),
-            (Some((_, MovementNews::Refused)), _) | (None, Some(RunSent::Refused)) => {
-                Some("refused")
-            }
+            (Some((_, MovementNews::Refused)), _)
+            | (None, Some(RunSent::Refused | RunSent::Stopped)) => Some("refused"),
             (Some((_, MovementNews::Started)), _) | (None, Some(RunSent::Taken)) => return Ok(()),
             (None, _) if standing.may_follow => return Ok(()),
             (Some((_, MovementNews::Expired)), _) | (None, Some(RunSent::Unknown)) => {

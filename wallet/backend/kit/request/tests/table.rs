@@ -390,3 +390,43 @@ fn each_edge_fetches_only_the_lists_of_the_sessions_that_it_serves() {
         }
     }
 }
+
+// Verifies: ARC-004, SCR-041.
+#[test]
+fn only_the_connector_part_speaks_as_the_connectors_and_never_as_a_connector() {
+    let now = Instant::from_unix_millis(NOW).unwrap();
+    let connector = Part::named("connector").unwrap();
+    let engine = Part::named("engine").unwrap();
+    let mut reached = BTreeSet::new();
+    for to in Part::all() {
+        let home = Home {
+            cell: cell(1),
+            env: Env::Test,
+            part: to,
+        };
+        for from in Part::all() {
+            let cert = Cert(vec![home.identity(from)], NOW, NOW + HOUR);
+            let Ok(peer) = admit(&cert, home, now) else {
+                continue;
+            };
+            for purpose in Module::Connectors.purposes() {
+                let Ok(principal) = peer.module(Module::Connectors, purpose) else {
+                    continue;
+                };
+                assert_eq!(from, connector, "{} to {}", from.name(), to.name());
+                assert_eq!(principal.caller(), kit_contract::Caller::System);
+                reached.insert(to.name());
+            }
+        }
+    }
+    assert!(reached.contains(&engine.name()), "{reached:?}");
+    // Beside the engine only what every module of the backend may ask: settings and parties.
+    let open = [Module::Configuration, Module::Parties];
+    let open: BTreeSet<String> = open
+        .iter()
+        .filter_map(|m| Part::all().into_iter().find(|p| p.hosts(*m)))
+        .map(Part::name)
+        .collect();
+    let others: BTreeSet<&String> = reached.iter().filter(|p| **p != engine.name()).collect();
+    assert!(others.iter().all(|p| open.contains(*p)), "{reached:?}");
+}

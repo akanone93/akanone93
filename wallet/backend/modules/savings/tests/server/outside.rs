@@ -52,6 +52,8 @@ pub(crate) struct State {
     pub(crate) closings: BTreeMap<(String, String), i64>,
     pub(crate) quotes: usize,
     pub(crate) refuse_moves: bool,
+    /// A stop order refuses every movement.
+    pub(crate) stopped: bool,
     /// Whether the PIN was given in the USSD session.
     pub(crate) ussd_pin: bool,
     pub(crate) barred: BTreeSet<String>,
@@ -93,6 +95,9 @@ impl State {
         let short = transfer
             .from
             .is_some_and(|from| self.balance(from) < amount);
+        if self.stopped {
+            return Moved::Stopped;
+        }
         if short || self.refuse_moves {
             return Moved::Refused;
         }
@@ -182,6 +187,7 @@ impl Default for Fake {
             closings: BTreeMap::new(),
             quotes: 0,
             refuse_moves: false,
+            stopped: false,
             ussd_pin: false,
             barred: BTreeSet::new(),
             insurer: crate::insurer_fake::Insurer::default(),
