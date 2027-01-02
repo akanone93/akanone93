@@ -386,3 +386,17 @@ fn pem(der: &[u8]) -> Vec<u8> {
     out.push_str("\n-----END CERTIFICATE-----\n");
     out.into_bytes()
 }
+
+// Verifies: SCR-162.
+#[tokio::test]
+async fn a_repeat_under_the_same_reference_never_destroys_the_stored_file() {
+    let store = Arc::new(InMemory::new());
+    let files = memory(&store, "cell", keys(&[(1, "0a")]));
+    let reference = files.reference();
+    let first = files.put_as(AREA, &reference, b"owner", b"first").await;
+    assert_eq!(first, Ok(()));
+    let second = files.put_as(AREA, &reference, b"owner", b"second").await;
+    assert_eq!(second, Err(Fault::Unavailable));
+    let read = files.get(AREA, &reference, b"owner", 64).await;
+    assert_eq!(read.as_deref(), Ok(&b"first"[..]));
+}

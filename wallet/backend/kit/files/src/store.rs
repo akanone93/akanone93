@@ -188,7 +188,9 @@ impl Files {
         Reference::fresh(self.random.as_ref())
     }
 
-    /// Stores a file under a reference of [`Files::reference`].
+    /// Stores a file under a reference of [`Files::reference`]. After an error the caller
+    /// deletes what its own record names and nothing confirmed: it is not done here, because a
+    /// repeat would then delete the file that the first call has stored.
     ///
     /// # Errors
     /// The store does not answer, or holds a file under this reference.
@@ -199,11 +201,7 @@ impl Files {
         bound: &[u8],
         content: &[u8],
     ) -> Result<(), Fault> {
-        let written = self.write(area, reference, bound, content).await;
-        if written.is_err() {
-            let _gone = self.delete(area, reference).await;
-        }
-        written
+        self.write(area, reference, bound, content).await
     }
 
     /// Seals the content and stores it. `bound` is what the module names as its owner.
@@ -212,9 +210,16 @@ impl Files {
     /// `Unavailable`.
     pub async fn put(&self, area: Area, bound: &[u8], content: &[u8]) -> Result<Reference, Fault> {
         let reference = self.reference();
-        let written = self.put_as(area, &reference, bound, content).await;
+        let written = self.write(area, &reference, bound, content).await;
+        if written.is_err() {
+            // The answer may be lost and the file stored: nobody would know of it, and nothing
+            // would ever delete it. The reference is fresh, so no other file is meant.
+            let _gone = self.delete(area, &reference).await;
+        }
         written.map(|()| reference)
     }
+
+    /// Writes only where nothing is.
     async fn write(
         &self,
         area: Area,
