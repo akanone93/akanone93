@@ -32,7 +32,7 @@ pub use incident::{Due, StepRule};
 pub use interface::*;
 pub use module::ConsentModule;
 pub use ports::{Answer, Outside, Person, Ports, Settings, Text};
-pub use register::Processing;
+pub use register::{Processing, holders_of_data};
 pub use secrets::Secrets;
 
 use kit_contract::{Code, UuidText};
@@ -53,6 +53,7 @@ kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage
         "consent.privacyRequestReceived.v1",
         "consent.privacyRequestFinished.v1",
         "consent.dataErased.v1",
+        "consent.partRequested.v1",
     ],
     "parties" => [
         "consent.given.v1",

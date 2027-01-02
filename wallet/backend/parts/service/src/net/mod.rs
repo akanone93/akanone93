@@ -106,6 +106,7 @@ called! {
     COMPARE_NAME = "party.CompareName", Parties, false;
     GIVE_CONSENT = "consent.Give", Consent, true;
     CONFIRM_CLOSED = "consent.ConfirmClosed", Consent, true;
+    SUBMIT_PART = "consent.SubmitPart", Consent, true;
     OPEN_CASE = "risk.OpenCase", Risk, true;
     SCREEN = "risk.Screen", Risk, true;
     GET_RATING = "risk.GetPartyRating", Risk, false;

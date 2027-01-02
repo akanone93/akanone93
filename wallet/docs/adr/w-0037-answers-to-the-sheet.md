@@ -39,7 +39,7 @@ Nothing here lets a program act on its word alone. Each right is one line for on
 | D-10 | `payments` and `transfers` ask `agent.ServeFromFloat` whether an outlet may serve a customer in cash | `AGT-081`, `AGT-082` |
 | Q-01 | `migration.ChangeMode` for staff with `four-eyes+reason` and the right `wallet.migration.mode` | Migration §6, §14 |
 | Q-02 | 600 calls a minute for each module and purpose, 60 for a purpose that returns personal data, until the measured peak is known; then three times the highest minute of 28 days, as for the keys. A raise needs two persons | `ARC-088`, `SCR-037` |
-| Q-03 | `consent.SubmitPart` is taken from the modules that the register of processing names, each for its own part of an open request | Consent §6, §14 |
+| Q-03 | `consent.SubmitPart` is taken from the modules that the register of processing names, each for its own part of an open request: such a module may receive `consent.partRequested`, and a foreign part, a second answer that differs and a late one are refused | Consent §6, §14 |
 | Q-04 | Two of the staff decide with a reason. The hold ends by itself after `recalls.holdDays`, which is 0 without a rule of the country: then nothing is held | `TRF-083` |
 | Q-05 | A customer debits only an account of which the core says that this customer may do so alone | `TRF-028`; no statement is a no |
 

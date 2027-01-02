@@ -22,6 +22,7 @@ mod inbox;
 mod intake;
 mod interface;
 mod module;
+mod personal;
 mod ports;
 mod prefs;
 mod queries;
@@ -91,6 +92,11 @@ pub const MIGRATIONS: &[Migration] = &[
         126,
         "0126_messages_stop",
         include_str!("../../../migrations/0126_messages_stop.sql"),
+    ),
+    Migration::new(
+        544,
+        "0544_messages_parts",
+        include_str!("../../../migrations/0544_messages_parts.sql"),
     ),
 ];
 

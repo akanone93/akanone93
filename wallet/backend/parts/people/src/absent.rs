@@ -67,7 +67,7 @@ impl Ports for Absent {
         false
     }
     fn holders(&self) -> Vec<String> {
-        Vec::new()
+        consent::holders_of_data()
     }
 }
 
@@ -109,5 +109,20 @@ impl Outside for Absent {
     }
     fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
         Box::pin(async { false })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Verifies: CNS-045, CNS-046.
+    #[test]
+    fn a_copy_asks_every_module_that_the_register_names_once() {
+        let holders = consent::holders_of_data();
+        let mut once = holders.clone();
+        once.dedup();
+        assert_eq!(holders, once);
+        for module in ["messages", "parties", "cards"] {
+            assert!(holders.iter().any(|h| h == module), "{module}: {holders:?}");
+        }
     }
 }

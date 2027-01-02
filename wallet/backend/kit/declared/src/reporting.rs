@@ -91,7 +91,7 @@ pub(super) const GET_REPORT: Operation = Operation {
 pub(super) const DOWNLOAD_REPORT: Operation = Operation {
     name: "DownloadReport",
     full_name: "report.DownloadReport",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],

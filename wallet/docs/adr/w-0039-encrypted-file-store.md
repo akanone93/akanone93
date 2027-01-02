@@ -24,7 +24,7 @@ Modules keep pictures and files in the object store of the operator. Their ports
 ## Consequences
 
 - Joined: `put`, `get` and `delete` of `onboarding`. Its `delete_after` has no other side yet, so no upload is stored yet. The port names no owner, so nothing but area and reference binds these files here; the module's own seal binds them to their document.
-- Joined: the parts of the files of `reporting`. The module takes a reference from the store, writes it down and only then stores the part, bound to its run; the digest in the row is compared after reading; a job deletes in the store what no run keeps and then marks the row. A download is still refused: it reads in the transaction of its request, where the store is not called.
+- Joined: the parts of the files of `reporting`. The module takes a reference from the store, writes it down and only then stores the part, bound to its run; the digest in the row is compared after reading; a job deletes in the store what no run keeps and then marks the row. A download first checks the right and writes the access record in a transaction, then reads the store and compares the digest.
 - Not joined: `operations` reads the file of a bulk action that nothing stores. `support` keeps its files sealed in its own database and has no port of this store.
 - `files.place` is a setting of the part. `SCR-162` wants a place proven by the machine or registered for the receiver; a store that is moved while the setting stays is not noticed.
 - An object whose write was not answered can stay behind without a record of it.

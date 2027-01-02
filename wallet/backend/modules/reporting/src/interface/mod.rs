@@ -24,7 +24,7 @@ kit_contract::interface! {
         /// The state of one run.
         reads GetReport(operations::GET_REPORT) fn get_report(GetReportRequest) -> GetReportResponse;
         /// One part of the file of a run.
-        writes DownloadReport(operations::DOWNLOAD_REPORT) fn download_report(DownloadReportRequest) -> DownloadReportResponse;
+        acts DownloadReport(operations::DOWNLOAD_REPORT) fn download_report(DownloadReportRequest) -> DownloadReportResponse;
         /// The calendar of returns.
         reads ListObligations(operations::LIST_OBLIGATIONS) fn list_obligations(ListObligationsRequest) -> ListObligationsResponse;
         /// One submission with its checks.

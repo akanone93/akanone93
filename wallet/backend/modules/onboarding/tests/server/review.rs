@@ -341,15 +341,10 @@ async fn a_picture_is_sealed_shown_only_with_a_record_and_deleted_on_its_day() {
     .unwrap();
     let admitted = world.staff::<op::OpenImage>(FIRST_STAFF, false);
     let mut context = world.context();
-    let shown = context
-        .transaction_boxed(Cause::operation("onboarding.OpenImage"), |tx| {
-            let (module, admitted, request) = (&world.module, &admitted, request.clone());
-            Box::pin(async move {
-                Ok::<_, kit_db::DbError>(module.open_image(tx, admitted, request).await)
-            })
-        })
+    let shown = world
+        .module
+        .open_image(&mut context, &admitted, request.clone())
         .await
-        .unwrap()
         .unwrap();
     assert!(shown.part.size.unwrap() > 8, "marked with the viewer");
     let views = "SELECT staff || ' ' || reason FROM onboarding.image_view";
@@ -622,17 +617,12 @@ async fn open_image(
     request: OpenImageRequest,
 ) -> Result<(), String> {
     let mut context = world.context();
-    context
-        .transaction_boxed(Cause::operation("onboarding.OpenImage"), |tx| {
-            let request = request.clone();
-            Box::pin(async move {
-                let done = world.module.open_image(tx, admitted, request).await;
-                done.map(|_| ())
-                    .map_err(|refused| crate::world::Stop::Refused(format!("{refused:?}")))
-            })
-        })
-        .await
-        .map_err(|stop| format!("{stop:?}"))
+    let done = world
+        .module
+        .open_image(&mut context, admitted, request)
+        .await;
+    done.map(|_| ())
+        .map_err(|refused| format!("{:?}", refused.pass()))
 }
 
 // Verifies: CNS-001 (F), ONB-042 (S, E).

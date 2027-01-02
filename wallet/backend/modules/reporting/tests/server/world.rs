@@ -54,6 +54,17 @@ impl From<DbError> for Stop {
     }
 }
 
+/// An operation that acts answers with a halt.
+impl From<kit_contract::Halt<ReportError>> for Stop {
+    fn from(halt: kit_contract::Halt<ReportError>) -> Self {
+        match halt {
+            kit_contract::Halt::Module(error) => Self::Refused(error.into()),
+            kit_contract::Halt::Passed(passed) => Self::Refused(Refusal::Passed(passed)),
+            other @ kit_contract::Halt::Unknown(_) => panic!("halted: {other:?}"),
+        }
+    }
+}
+
 impl From<Refusal<ReportError>> for Stop {
     fn from(refusal: Refusal<ReportError>) -> Self {
         Self::Refused(refusal)
@@ -307,10 +318,6 @@ impl Files for Fakes {
         let key = (reference.to_owned(), run.to_owned());
         let found = locked(&self.files).get(&key).cloned();
         answer(found.ok_or(Unavailable))
-    }
-
-    fn hand_out<'a>(&'a self, run: &'a str, reference: &'a str) -> Answer<'a, Vec<u8>> {
-        self.get(run, reference)
     }
 
     fn remove<'a>(&'a self, reference: &'a str) -> Answer<'a, ()> {

@@ -107,7 +107,8 @@ pub(crate) async fn serve(
     ));
     let alerts = common.alerts(Module::Messages, &random)?;
     common.delivers::<messages::MessageEvent>(&database, &alerts)?;
-    let inbox = crate::news::to_messages(module.clone(), Arc::new(day));
+    let parts = crate::personal::Parts::of(&around, register, &alerts)?;
+    let inbox = crate::news::to_messages(module.clone(), Arc::new(day), parts);
     common.receives(Module::Messages, &database, inbox);
     let jobs = common.jobs(Module::Messages, &database, &alerts, &random);
     let held = Arc::new((module.clone(), Mutex::new(None)));

@@ -144,11 +144,12 @@ impl ReportApi for ReportModule {
 
     async fn download_report(
         &self,
-        tx: &mut Tx<'_>,
+        context: &mut Context,
         admitted: &Admitted<op::DownloadReport>,
         request: DownloadReportRequest,
-    ) -> Result<DownloadReportResponse, Refusal<ReportError>> {
-        self.download(tx, admitted, request).await.map_err(refusal)
+    ) -> Result<DownloadReportResponse, Halt<ReportError>> {
+        let outcome = self.download(context, admitted, request).await;
+        outcome.map_err(|fault| Halt::from(refusal(fault)))
     }
 
     async fn list_obligations(

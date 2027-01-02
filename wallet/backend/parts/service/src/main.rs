@@ -33,6 +33,7 @@ mod notices;
 mod onboarding;
 mod operating;
 mod payments;
+mod personal;
 mod processor;
 mod reports;
 mod returns;
