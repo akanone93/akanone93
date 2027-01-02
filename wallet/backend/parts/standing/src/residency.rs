@@ -99,6 +99,15 @@ impl Residency {
         Ok(table)
     }
 
+    /// The table of one document, for tests of what asks it.
+    ///
+    /// # Errors
+    /// A row that cannot be read.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn of_document(document: &Value) -> Result<Self, ConfigFault> {
+        Self::read(std::iter::once(document))
+    }
+
     /// Whether the institution has stated a table.
     #[must_use]
     pub const fn stated(&self) -> bool {

@@ -17,7 +17,7 @@ One place takes a person or an organisation into the relationship, proves who th
 
 ## 2. Data
 
-All tables are in `vault`. Images and documents are in object storage, encrypted per object.
+All tables are in `vault`. Images and documents are in object storage, encrypted per object ([W-0039](../adr/w-0039-encrypted-file-store.md): the settings `files.*`, all or none; without them the program stores nothing).
 
 ### 2.1 `application`
 

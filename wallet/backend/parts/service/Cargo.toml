@@ -33,6 +33,7 @@ kit-declared = { path = "../../kit/declared" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-formats = { path = "../../kit/formats" }
+kit-files = { path = "../../kit/files" }
 kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-jobs = { path = "../../kit/jobs" }
@@ -58,8 +59,10 @@ support = { path = "../../modules/support" }
 transfers = { path = "../../modules/transfers" }
 trust = { path = "../../modules/trust" }
 tokio = { version = "~1.54", default-features = false, features = ["rt"] }
+zeroize = { version = "1.9.2", default-features = false, features = ["alloc"] }
 
 [dev-dependencies]
+object_store = { version = "0.14", default-features = false }
 staff = { path = "../../modules/staff" }
 standing = { path = "../standing", features = ["testing"] }
 kit-telemetry = { path = "../../kit/telemetry" }

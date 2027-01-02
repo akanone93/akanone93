@@ -20,12 +20,14 @@ caps
 cards
 cfg_if
 chacha20
+chrono
 cmov
 configuration
 connectors
 connectrpc
 const_oid
 cpufeatures
+crc_fast
 crypto_common
 ctutils
 data_encoding
@@ -36,11 +38,13 @@ der_parser
 deranged
 digest
 displaydoc
+either
 enumflags2
 enumflags2_derive
 errno
 fallible_iterator
 foldhash
+form_urlencoded
 futures
 futures_channel
 futures_core
@@ -50,6 +54,7 @@ futures_macro
 futures_sink
 futures_task
 futures_util
+generic_array
 getrandom
 hashbrown
 hmac
@@ -61,6 +66,7 @@ httpdate
 hybrid_array
 hyper
 hyper_util
+iana_time_zone
 icu_collections
 icu_locale_core
 icu_normalizer
@@ -69,7 +75,10 @@ icu_properties
 icu_properties_data
 icu_provider
 identity
+idna
+idna_adapter
 insights
+itertools
 itoa
 jiff
 jiff_core
@@ -81,6 +90,7 @@ kit_declared
 kit_document
 kit_errors
 kit_events
+kit_files
 kit_flow
 kit_formats
 kit_ids
@@ -115,6 +125,7 @@ num_bigint
 num_conv
 num_integer
 num_traits
+object_store
 oid_registry
 onboarding
 once_cell
@@ -137,6 +148,7 @@ powerfmt
 pricing_limits
 proc_macro2
 proofs
+quick_xml
 quote
 rand
 rand_core
@@ -148,6 +160,7 @@ rustix
 rustls
 rustls_pki_types
 rustversion
+ryu
 savings
 scopeguard
 seccompiler
@@ -155,6 +168,7 @@ serde
 serde_core
 serde_derive
 serde_json
+serde_urlencoded
 sha2
 signal_hook_registry
 simdutf8
@@ -163,6 +177,7 @@ slab
 smallvec
 smoothutf8
 socket2
+spin
 stable_deref_trait
 standing
 stringprep
@@ -198,6 +213,7 @@ unicode_ident
 unicode_normalization
 unicode_properties
 untrusted
+url
 utf8_iter
 utf_types
 uuid

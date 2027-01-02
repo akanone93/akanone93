@@ -4128,6 +4128,7 @@ dependencies = [
  "kit-declared",
  "kit-errors",
  "kit-events",
+ "kit-files",
  "kit-flow",
  "kit-formats",
  "kit-ids",
@@ -4145,6 +4146,7 @@ dependencies = [
  "messages",
  "migration",
  "movement",
+ "object_store",
  "onboarding",
  "operations",
  "parties",
@@ -4165,6 +4167,7 @@ dependencies = [
  "transfers",
  "trust",
  "wallets",
+ "zeroize",
 ]
 
 [[package]]

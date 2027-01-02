@@ -129,6 +129,8 @@ An alert that needs no action is removed, not muted.
 | `onboarding.codeNotSent` | A person cannot confirm the phone number and the registration stops | Look whether `messages` answers and the gate for SMS sends; the person asks for a new code | [onboarding](modules/onboarding.md) |
 | `onboarding.closureHeld` | An account that the person wants closed stays open | Open the case: a balance, a loan or an order stands in the way; settle it with the person | [onboarding](modules/onboarding.md) |
 | `onboarding.closureSilent` | The closing of an account waits for a module | Look whether the module that the case names answers; the closing goes on by itself | [onboarding](modules/onboarding.md) |
+| `files.residencyRefused` | Pictures of documents are not stored; applications do not go on | Compare `files.place` of the program with the rows of the residency table for `sensitive` and `store`; never change the place to one where the store does not lie | [security](security.md) §6.4 |
+| `files.unreadable` | The named picture cannot be shown or checked | Look in the store for changes that no program made; see that the file of sealing keys still holds every old key | [W-0039](adr/w-0039-encrypted-file-store.md) |
 
 ## Reports
 

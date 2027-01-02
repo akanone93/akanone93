@@ -143,16 +143,13 @@ service/src/merchants.rs	register_paper
 service/src/merchants.rs	send_refund
 service/src/merchants.rs	start_card
 service/src/onboarding.rs	add_guardian
-service/src/onboarding.rs	delete
 service/src/onboarding.rs	delete_after
 service/src/onboarding.rs	factor
 service/src/onboarding.rs	find_customers
-service/src/onboarding.rs	get
 service/src/onboarding.rs	guardian_proven
 service/src/onboarding.rs	notify
 service/src/onboarding.rs	notify_party
 service/src/onboarding.rs	own_number
-service/src/onboarding.rs	put
 service/src/onboarding.rs	record_bank_reference
 service/src/onboarding.rs	record_register
 service/src/payments.rs	execute_debit

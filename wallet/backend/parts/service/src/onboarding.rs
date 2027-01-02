@@ -29,9 +29,10 @@ use onboarding::{
     Wallets,
 };
 use serde_json::json;
-use standing::{House, Live, Served, absent};
+use standing::{House, Live, Residency, Served, absent};
 
 use crate::around::Around;
+use crate::files::Stored;
 use crate::journeys::Country;
 use crate::net::{Kind, Net, Opening, keyed, review, step, text};
 
@@ -40,6 +41,7 @@ struct Known {
     country: Country,
     house: House,
     served: Served,
+    residency: Residency,
 }
 
 /// Everything around `onboarding`.
@@ -47,6 +49,7 @@ struct Peers {
     net: Arc<Net>,
     known: Arc<Live<Known>>,
     alerts: Alerts,
+    stored: Option<Arc<Stored>>,
 }
 
 impl Peers {
@@ -248,10 +251,24 @@ impl Vault for Peers {
         None
     }
 
+    async fn put(&self, sealed: Vec<u8>) -> Option<String> {
+        let stored = self.stored.as_ref()?;
+        let known = self.known.now();
+        let today = known.house.now(SystemClock.now()).0;
+        let raise = |alert| self.alerts.raise(alert);
+        stored.keep(&known.residency, today, &sealed, raise).await
+    }
+
+    async fn get(&self, reference: &str) -> Option<Vec<u8>> {
+        let raise = |alert| self.alerts.raise(alert);
+        self.stored.as_ref()?.fetch(reference, raise).await
+    }
+
+    async fn delete(&self, reference: &str) -> Option<()> {
+        self.stored.as_ref()?.remove(reference).await
+    }
+
     absent! { None =>
-        put(Vec<u8>) -> Option<String>;
-        get(&str) -> Option<Vec<u8>>;
-        delete(&str) -> Option<()>;
         delete_after() -> Option<BusinessDate>;
     }
 }
@@ -513,12 +530,14 @@ pub(crate) async fn serve(
             country: Country::of(chosen, release)?,
             house: House::of(&around.own, release)?,
             served: Served::of(release),
+            residency: Residency::of(release)?,
         })
     })?;
     let peers = Peers {
         net: around.net.clone(),
         known: Arc::new(known),
         alerts: around.alerts.clone(),
+        stored: around.stored.clone(),
     };
     let clock = Arc::new(SystemClock);
     let module = OnboardingModule::new(Arc::new(peers), clock, random.clone(), secrets);

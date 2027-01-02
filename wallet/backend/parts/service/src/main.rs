@@ -16,6 +16,7 @@ mod billers;
 mod business;
 mod cards;
 mod feeds;
+mod files;
 mod gateway;
 mod investments;
 mod joined;
