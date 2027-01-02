@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! `walletctl`: procedures of a cell as tested program steps. `cell create` builds an empty cell
-//! from a signed release (CFG-090, CFG-091); `cell migrate` brings the database of a finished
+//! from a signed release (CFG-090, CFG-091); `cell restore`, `part replace` and
+//! `part rollback` are procedures of recovery §6; `cell migrate` brings the database of a finished
 //! one to the migrations of this program; `cell prepare` builds an empty
 //! cell, tests it and throws it away (RCV-013); `ledger prove` runs the full proof on any copy of
 //! a database and signs what it found (LED-064). Neither asks a person anything in between.
@@ -11,9 +12,11 @@ mod compare;
 mod create;
 mod fault;
 mod keys;
+mod outside;
 mod plan;
 mod prepare;
 mod prove;
+mod restore;
 mod server;
 mod set;
 
@@ -26,6 +29,7 @@ pub use fault::Fault;
 pub use plan::{Outside, Plan};
 pub use prepare::{Prepared, prepare};
 pub use prove::{Proven, prove, statement, verify};
+pub use restore::{From, numbers, restore};
 pub use set::{file_message, first_set};
 
 /// Runs one procedure and answers what it prints.
@@ -68,6 +72,20 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
                 Err(Fault::Differences(text))
             }
         }
+        Some(["cell", "numbers", file]) => numbers(&Plan::proof(Path::new(file))?).await,
+        Some(["cell", "restore", file]) => {
+            let (plan, from) = Plan::restore(Path::new(file))?;
+            told(Box::pin(restore(&plan, &from)).await?)
+        }
         _ => Err(Fault::Usage),
+    }
+}
+
+/// A result that does not hold ends the call with its own exit code.
+fn told(done: Proven) -> Result<String, Fault> {
+    if done.succeeded {
+        Ok(done.signed)
+    } else {
+        Err(Fault::Differences(done.signed))
     }
 }

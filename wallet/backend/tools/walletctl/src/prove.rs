@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use aws_lc_rs::signature::{ED25519, Ed25519KeyPair, UnparsedPublicKey};
+use aws_lc_rs::signature::{ED25519, Ed25519KeyPair, KeyPair as _, UnparsedPublicKey};
 use kit_db::{Cause, Context};
 use kit_ids::{BusinessDate, BusinessZone, ClosingTime, SystemClock, SystemRandom};
 use kit_program::part::hex as bytes_of;
@@ -97,6 +97,11 @@ impl Signer {
         let pair = Ed25519KeyPair::from_seed_unchecked(&seed).ok()?;
         let name = name.to_owned();
         Some(Self { name, pair })
+    }
+
+    /// The public half of the key.
+    pub(crate) fn public(&self) -> &[u8] {
+        self.pair.public_key().as_ref()
     }
 
     /// One line with a result, and the signature over these words and its canonical form.

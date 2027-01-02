@@ -246,7 +246,11 @@ async fn a_release_that_does_not_hold_changes_nothing() {
 /// The ledger of the site with the keys that the set-up has made.
 fn ledger(site: &Site) -> (Database, Ledger) {
     let mut config = kit_db::Config::new();
-    let address: std::net::SocketAddr = address().parse().unwrap();
+    let plan = site.read("cell.conf");
+    let listens = plan
+        .lines()
+        .find_map(|l| l.strip_prefix("database.address = "));
+    let address: std::net::SocketAddr = listens.unwrap().parse().unwrap();
     config.host("127.0.0.1").port(address.port());
     config.user("engine").dbname(&site.name);
     let program = kit_db::Program {
@@ -271,6 +275,10 @@ fn ledger(site: &Site) -> (Database, Ledger) {
 
 /// Three journals between two accounts, sealed.
 async fn history(site: &Site) {
+    journals(site, [700, 20, 5]).await;
+}
+
+async fn journals(site: &Site, amounts: [i64; 3]) {
     let (database, ledger) = ledger(site);
     let mut context = kit_testdb::context(&database, "movement");
     let word = |text: &str| Code::parse(text).unwrap();
@@ -291,7 +299,7 @@ async fn history(site: &Site) {
             };
             accounts.push(ledger.open_account(tx, &request).await?.account.id);
         }
-        for units in [700, 20, 5] {
+        for units in amounts {
             let line = |account_id, side| LedgerPostingLine {
                 account_id,
                 side,
@@ -609,4 +617,225 @@ async fn a_cell_in_use_is_never_taken_for_a_prepared_one() {
     assert_eq!(site.call(&["cell", "prepare"], "cell.conf").0, 1);
     let there = "SELECT count(*) FROM pg_database WHERE datname = 'other_prepared'";
     assert_eq!(site.db.ask(there), "1");
+}
+
+/// A database server of its own with an archive of its log, and the folder that it shares with
+/// this machine at the same path.
+struct Own {
+    container: String,
+    folder: PathBuf,
+    port: u16,
+}
+
+impl Drop for Own {
+    fn drop(&mut self) {
+        let end = ["rm", "-f", &self.container];
+        drop(Command::new("docker").args(end).output());
+    }
+}
+
+impl Own {
+    /// Runs in the container as this user and answers whether it held, with its output.
+    fn run(&self, user: &str, script: &str) -> (bool, String) {
+        let out = Command::new("docker")
+            .args(["exec", "-u", user, &self.container, "sh", "-c", script])
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+        let said = String::from_utf8_lossy(&out.stderr);
+        if !out.status.success() {
+            eprintln!("{said}");
+        }
+        (out.status.success(), text)
+    }
+
+    fn done(&self, user: &str, script: &str) -> String {
+        let (held, text) = self.run(user, script);
+        assert!(held, "{script}");
+        text
+    }
+
+    fn start(folder: &Path) -> Self {
+        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = free.local_addr().unwrap().port();
+        drop(free);
+        let own = Self {
+            container: format!("wallet-restore-{}", std::process::id()),
+            folder: folder.to_owned(),
+            port,
+        };
+        let shared = format!("{0}:{0}", folder.display());
+        let listens = format!("127.0.0.1:{port}:{port}");
+        let out = Command::new("docker")
+            .args(["run", "-d", "--rm", "--init", "--name", &own.container])
+            .args(["-v", &shared, "-p", &listens, "--entrypoint", "sleep"])
+            .args(["postgres:18-alpine", "infinity"])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        let at = folder.display();
+        own.done(
+            "root",
+            &format!(
+                "mkdir {at}/orig {at}/log {at}/base && chown postgres {at}/orig {at}/log \
+                 {at}/base && chmod 755 {at}"
+            ),
+        );
+        own.done(
+            "postgres",
+            &format!(
+                "initdb -D {at}/orig -U postgres --auth=trust >/dev/null && \
+                 echo 'host all all all trust' >> {at}/orig/pg_hba.conf && \
+                 printf \"listen_addresses = '*'\\nfsync = off\\n\" >> {at}/orig/postgresql.conf"
+            ),
+        );
+        own.original();
+        own.programs();
+        own
+    }
+
+    fn original(&self) {
+        let (at, port) = (self.folder.display(), self.port);
+        self.done(
+            "postgres",
+            &format!(
+                "pg_ctl -D {at}/orig -w -l {at}/orig/server.log -o \"-p {port} -c \
+                 archive_mode=on -c archive_command='cp %p {at}/log/%f'\" start >/dev/null"
+            ),
+        );
+    }
+
+    fn stop(&self, place: &str) {
+        let at = self.folder.display();
+        let stop = format!("pg_ctl -D {at}/{place} -w -m fast stop >/dev/null");
+        self.done("postgres", &stop);
+    }
+
+    /// The programs of the server, as the plan of a restore names their folder.
+    fn programs(&self) {
+        use std::os::unix::fs::PermissionsExt as _;
+        let name = &self.container;
+        let docker = "/usr/bin/docker exec";
+        let bin = self.folder.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let control = format!(
+            "#!/bin/sh\n{docker} -u root {name} chown -R postgres \"$2\" &&\n\
+             exec {docker} -u postgres {name} pg_ctl \"$@\"\n"
+        );
+        let verify = format!("#!/bin/sh\nexec {docker} -u root {name} pg_verifybackup \"$@\"\n");
+        for (program, text) in [("pg_ctl", control), ("pg_verifybackup", verify)] {
+            let file = bin.join(program);
+            std::fs::write(&file, text).unwrap();
+            std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+
+    fn now(&self) -> String {
+        let asked = "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', \
+            'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')";
+        let port = self.port;
+        self.done(
+            "postgres",
+            &format!("psql -qAtX -p {port} -c \"{}\"", asked.replace('"', "\\\"")),
+        )
+    }
+}
+
+// Verifies: RCV-013.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_minute_is_restored_into_an_empty_place_proven_and_kept_closed() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("restore");
+    drop(std::fs::remove_dir_all(&folder));
+    release::write(&folder.join("release")).unwrap();
+    let own = Own::start(&folder);
+    let site = Site {
+        db: TestDb::new(&[]).await,
+        name: "cell_r".to_owned(),
+        folder: folder.clone(),
+    };
+    let listens = format!("127.0.0.1:{}", own.port);
+    let plan = release::plan(&listens, "cell_r", &folder).unwrap();
+    site.write("cell.conf", plan);
+    assert_eq!(site.create().2, "");
+    site.write("keys/prove", format!("prover-1 {}\n", "21".repeat(32)));
+    history(&site).await;
+    let (at, port) = (folder.display(), own.port);
+    own.done(
+        "postgres",
+        &format!("pg_basebackup -D {at}/base -U postgres -p {port} -X stream -c fast"),
+    );
+    let shared = format!(
+        "cell.id = {}\ndatabase.address = {listens}\ndatabase.name = cell_r\n\
+         keys.folder = {at}/keys\n",
+        release::CELL
+    );
+    site.write("numbers.conf", &shared);
+    let (code, numbers, said) = site.call(&["cell", "numbers"], "numbers.conf");
+    assert_eq!((code, &*said), (0, ""));
+    site.write("numbers", &numbers);
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    let minute = own.now();
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    journals(&site, [3, 4, 6]).await;
+
+    let wanted = |name: &str, base: &str, log: &str, minute: &str| {
+        let text = format!(
+            "{shared}restore.base = {at}/{base}\nrestore.log = {at}/{log}\n\
+             restore.place = {at}/{name}\nrestore.minute = {minute}\n\
+             restore.programs = {at}/bin\nrestore.statement = {at}/numbers\n"
+        );
+        site.write(&format!("{name}.conf"), text);
+        site.call(&["cell", "restore"], &format!("{name}.conf"))
+    };
+    // The old cell still runs: nothing is built over it.
+    let (code, _, said) = wanted("new", "base", "log", &minute);
+    assert_eq!(code, 1, "{said}");
+    assert!(said.contains("another database runs"), "{said}");
+    own.stop("orig");
+    let (code, _, said) = wanted("orig", "base", "log", &minute);
+    assert_eq!(code, 1, "{said}");
+    assert!(said.contains("not empty"), "{said}");
+
+    let (code, line, said) = wanted("new", "base", "log", &minute);
+    assert_eq!((code, &*said), (0, ""), "{line}");
+    assert!(line.contains(r#""result":"proven""#), "{line}");
+    // The journals up to the minute, and nobody else signs in.
+    let count = format!("psql -qAtX -p {port} -d cell_r -c 'SELECT count(*) FROM ledger.journal'");
+    assert_eq!(
+        own.done("postgres", &format!("{count} -U wallet_owner")),
+        "3"
+    );
+    for user in ["postgres", "staff"] {
+        assert!(
+            !own.run("postgres", &format!("{count} -U {user}")).0,
+            "{user}"
+        );
+    }
+    let (code, line, _) = wanted("new", "base", "log", &minute);
+    assert_eq!(code, 0, "{line}");
+    own.stop("new");
+
+    // A wrong minute, a missing piece of the log, a changed file and a changed statement.
+    let not_proven = |name: &str, base: &str, log: &str, minute: &str, why: &str| {
+        let (code, line, said) = wanted(name, base, log, minute);
+        assert_eq!((code, &*said), (2, ""), "{name}: {line}");
+        assert!(line.contains(why), "{name}: {line}");
+        let status = format!("pg_ctl -D {at}/{name} status >/dev/null");
+        assert!(!own.run("postgres", &status).0, "{name} runs");
+    };
+    let early = "2020-01-01T00:00:00.000Z";
+    not_proven("early", "base", "log", early, "before the backup was done");
+    let late = "2099-01-01T00:00:00.000Z";
+    not_proven("late", "base", "log", late, "does not reach the minute");
+    own.done("root", &format!("mkdir {at}/short && chmod 755 {at}/short"));
+    not_proven("gap", "base", "short", &minute, "does not reach the minute");
+    own.done(
+        "root",
+        &format!("cp -a {at}/base {at}/changed && echo x >> {at}/changed/PG_VERSION"),
+    );
+    not_proven("bent", "changed", "log", &minute, "changed");
+    let statement = site.read("numbers");
+    site.write("numbers", statement.replacen('0', "1", 1));
+    not_proven("stated", "base", "log", &minute, "statement");
+    site.write("numbers", statement);
 }

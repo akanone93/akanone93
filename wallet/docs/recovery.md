@@ -165,6 +165,17 @@ Every procedure is a tested program step of `walletctl`, not a text to be typed.
 | `people.inform` | Prepares the messages to the persons concerned | `S3` |
 | `day.repeat` | Repeats a stopped day closing | `S2` |
 
+### 6.1 What `walletctl` does today
+
+Every step reads one file, asks nothing, prints one result and can be called again after a stop. Approval of its class is not yet checked by these steps: who may run them is the rule of [staff](modules/staff.md) for emergency access.
+
+| Call | Settings besides `cell.id`, `database.address`, `database.name`, `keys.folder` | What it proves |
+|---|---|---|
+| `cell numbers` | — | Signed time and heads of the record chains of every schema, written right after a base backup |
+| `cell restore` | `restore.base` (plain base backup with its manifest), `restore.log`, `restore.place`, `restore.minute`, `restore.programs` (`pg_ctl`, `pg_verifybackup`), `restore.statement` | The minute is not before that time, the files are those of the backup, the log reaches the minute, no chain is behind the statement, the ledger agrees with its signed roots. The restored server admits only `wallet_owner` and `engine`, so no part signs in and nothing leaves |
+
+`cell.level` has no program: the level is a stop order of the watch, and the watch offers no operation for it.
+
 ## 7. Everything is replaced all the time
 
 Recovery works on the bad day because it is what happens on every other day.
