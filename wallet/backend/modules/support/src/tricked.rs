@@ -16,12 +16,12 @@ use crate::dispute_row::{DisputeRow, dispute_row};
 use crate::dispute_sweep::work;
 use crate::fault::Fault;
 use crate::queries::{
-    DeceivedPayments, DeceptionDues, DeceptionOf, DisputeEvidence, DueDone, DueTold, DueTried,
-    JoinDeception, NoteReturn, SetFailing, WarnDeceptions,
+    DeceivedPayments, DeceptionDues, DeceptionOf, DeceptionsLate, DisputeEvidence, DueDone,
+    DueTold, DueTried, JoinDeception, NoteReturn, SetFailing, WarnDeceptions,
 };
 use crate::{
-    DecideDisputeRequest, DisputeNotice, DisputeSettings, DisputedMovement, Evidence, KindRule,
-    Ports, Settings, ShareClaim, SupportError, SupportModule, SupportResult, SweepFailed,
+    Alert, DecideDisputeRequest, DisputeNotice, DisputeSettings, DisputedMovement, Evidence,
+    KindRule, Ports, Settings, ShareClaim, SupportError, SupportModule, SupportResult, SweepFailed,
 };
 
 /// The kind of the dispute.
@@ -308,6 +308,38 @@ impl<P: Ports> SupportModule<P> {
     }
 
     /// Alerts staff at half and at 80% of each time, and hands over claims and returns.
+    /// SUP-095: the watch hears of a passed period, and of one that the law does not name, for
+    /// as long as it lasts: no such case counts as in time.
+    async fn report_late_deceptions(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let settings = self.settings().await?;
+        let mut rules = settings.disputes.rules.iter();
+        let decides = rules.any(|rule| rule.kind.as_str() == TRICKED);
+        let counts = ctx
+            .read_boxed(|rx| {
+                Box::pin(
+                    async move { Ok::<_, Fault>(rx.optional::<DeceptionsLate>((decides,)).await?) },
+                )
+            })
+            .await?;
+        let (late, unnamed) = counts.ok_or(Fault::Damaged("count"))?;
+        let count = |n: i64| usize::try_from(n).map_err(|_| Fault::Damaged("count"));
+        let (late, unnamed) = (count(late)?, count(unnamed)?);
+        for (count, alert) in [
+            (late, Alert::DeceptionLate(late)),
+            (unnamed, Alert::DeceptionPeriodMissing(unnamed)),
+        ] {
+            if count > 0 {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.tricked",
+                    "report_late_deceptions 1",
+                    Moment::BeforeSending,
+                ));
+                let _ = self.ports.alert(alert).await;
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) async fn watch_deceptions(&self, ctx: &mut Context) -> Result<(), Fault> {
         self.boundaries.step_boundary(Boundary::new(
             "support.tricked",
@@ -318,6 +350,7 @@ impl<P: Ports> SupportModule<P> {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<WarnDeceptions>(()).await?) })
         })
         .await?;
+        self.report_late_deceptions(ctx).await?;
         let rows = ctx
             .read_boxed(|rx| {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<DeceptionDues>(()).await?) })

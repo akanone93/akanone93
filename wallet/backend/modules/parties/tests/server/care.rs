@@ -195,3 +195,21 @@ async fn only_support_and_trust_read_the_mark_and_only_for_this_purpose() {
     let refused = write!(world, end_care, me::<op::EndCare>(), theirs).unwrap_err();
     assert!(refused.contains("WLT-1300"), "{refused}");
 }
+
+// Verifies: PTY-110.
+#[tokio::test(flavor = "multi_thread")]
+async fn staff_without_the_duty_do_not_read_the_mark_and_no_record_carries_it() {
+    let world = world().await;
+    let body = mark(ME, "more_time", &day(&world, 5), "");
+    write!(world, set_care, me::<op::SetCare>(), body).unwrap();
+    // Staff read only through support and trust, which ask for the duty; never by themselves.
+    let staff = admitted::<op::GetCare>(Caller::Staff, Module::Parties, None);
+    assert!(staff.is_none());
+    read!(world, get_care, module(Module::Support), ask("more_care")).unwrap();
+    // No table of the module other than the sealed mark holds what the mark says.
+    let found = "SELECT coalesce(string_agg(t.table_name, ','), '') FROM information_schema.tables
+        AS t WHERE t.table_schema = 'party' AND t.table_type = 'BASE TABLE'
+        AND query_to_xml(format('SELECT * FROM party.%I', t.table_name), false, true, '')::text
+            ~ 'more_time'";
+    assert_eq!(world.sql(found), "");
+}

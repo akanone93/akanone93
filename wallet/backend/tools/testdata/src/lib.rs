@@ -20,7 +20,7 @@ pub use run::Run;
 pub use things::{account, card, document, free_text};
 
 /// The version of the data. It changes with every change of the bytes.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 /// A profile of §4.1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,6 +176,23 @@ fn standing(rng: &mut Rng, index: u64, serial: u64) -> String {
     format!("\"level\":{level},\"age\":{age}")
 }
 
+/// The customer who carries the marker values of testing §4.3, so that every run on this data
+/// has them in it. The secrets among the markers are typed or issued in the run, not loaded.
+fn plant(out: &mut dyn Write, seed: u64, serial: u64) -> io::Result<()> {
+    write!(
+        out,
+        "{{\"kind\":\"probe\",\"id\":{serial},\"level\":3,\"age\":41"
+    )?;
+    for marker in markers(seed).iter().filter(|marker| !marker.secret) {
+        let key = match marker.kind {
+            "identity_number" => "identityNumber",
+            kind => kind,
+        };
+        write!(out, ",\"{key}\":{}", quoted(&marker.value))?;
+    }
+    writeln!(out, "}}")
+}
+
 /// Writes the data as one JSON object on each line.
 ///
 /// # Errors
@@ -223,6 +240,7 @@ pub fn write(out: &mut dyn Write, seed: u64, profile: Profile) -> io::Result<()>
         )?;
         serial = serial.saturating_add(1);
     }
+    plant(out, seed, serial)?;
     let holders = profile.counts().iter().map(|(_, count)| *count).sum();
     let [count, days] = profile.movements();
     movements::write(out, &mut rng, [holders, count, days])

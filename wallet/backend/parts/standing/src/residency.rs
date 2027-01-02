@@ -12,6 +12,8 @@ use crate::Release;
 
 /// The kind of its document.
 const KIND: &str = "residency";
+/// The last day of a permit whose own cannot be read.
+const ENDED: &str = "1970-01-01";
 
 /// What is done with data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,9 +64,13 @@ fn row(value: &Value) -> Option<Row> {
         let all = [Use::Store, Use::Process, Use::Copy, Use::Send];
         all.iter().any(|one| one.word() == *word)
     })?;
+    // SCR-163: a permit whose end cannot be read has ended; it allows nothing and is told.
     let until = match value.get("until") {
         None => None,
-        Some(day) => Some(CalendarDate::parse(day.as_str()?).ok()?),
+        Some(day) => Some(match day.as_str().map(CalendarDate::parse) {
+            Some(Ok(day)) => day,
+            _ => CalendarDate::parse(ENDED).ok()?,
+        }),
     };
     Some(Row {
         class: filled("class")?.to_owned(),
@@ -182,7 +188,12 @@ mod tests {
         let name = "names:send:remittance:2028-12-31";
         assert_eq!(ending.len(), 1);
         assert_eq!(ending.first().unwrap().0, name);
-        assert!(read(&document("2028-02-30")).is_err());
+        let unreadable = read(&document("2028-02-30")).unwrap();
+        let today = CalendarDate::parse("2027-01-01").unwrap();
+        assert!(!unreadable.allows("names", Use::Send, "remittance", today));
+        assert!(!unreadable.names("remittance", today));
+        let ended: Vec<_> = unreadable.ending().collect();
+        assert_eq!(ended.first().unwrap().0, "names:send:remittance:1970-01-01");
         for (field, wrong) in [
             ("use", "sell"),
             ("basis", " "),

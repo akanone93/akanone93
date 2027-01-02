@@ -73,6 +73,8 @@ const fn alarm(alert: &Alert) -> &'static str {
         Alert::CreditLate(_) => "support.CreditLate",
         Alert::ProvisionalLate(_) => "support.ProvisionalLate",
         Alert::HandlerExcluded(_) => "support.HandlerExcluded",
+        Alert::DeceptionLate(_) => "support.DeceptionLate",
+        Alert::DeceptionPeriodMissing(_) => "support.DeceptionPeriodMissing",
     }
 }
 

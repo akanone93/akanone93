@@ -163,6 +163,8 @@ An alert that needs no action is removed, not muted.
 | `support.CreditAboveLimit` | A person waits for money above the limit | Decide in the queue `disputes` | [support](modules/support.md) |
 | `support.CreditLate` | Money after a fraud is late | Credit now; the period is a legal one | [support](modules/support.md) |
 | `support.ProvisionalLate` | A provisional credit is late | Credit now | [support](modules/support.md) |
+| `support.DeceptionLate` | A deceived customer waits past the time of the law | Decide or book the refund now | [support](modules/support.md) |
+| `support.DeceptionPeriodMissing` | No time of the law is watched for a case of deception | Set `tricked.decideDays` and `tricked.refundHours`; handle the case now | [support](modules/support.md) |
 | `support.DeskDelayed` | Messages do not reach the external desk | Look at its connector; answer from the portal meanwhile | [support](modules/support.md) |
 | `support.HandlerExcluded` | None; the claim was refused | Give the case to another unit; talk to the person | [support](modules/support.md) |
 | `support.NoticesOverdue` | Customers read an end that has passed | Change or end the notice | [support](modules/support.md) |

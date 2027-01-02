@@ -244,6 +244,10 @@ pub enum Alert {
     ProvisionalLate(usize),
     /// Somebody who is complained about tried to handle the case.
     HandlerExcluded(StaffId),
+    /// Cases of deceived customers whose time for the decision or the refund has passed.
+    DeceptionLate(usize),
+    /// Cases of deceived customers for which the place names no such time.
+    DeceptionPeriodMissing(usize),
 }
 
 /// A call back that staff are to make.
