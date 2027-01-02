@@ -72,7 +72,7 @@ impl LendingModule {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<OpenRemovals>((PAGE,)).await?) })
             })
             .await?;
-        for (loan, borrower) in open {
+        for (loan, borrower, content) in open {
             let id = LoanId::parse(&loan).map_err(|_| Fault::Damaged)?;
             let borrower = PartyId::parse(&borrower).map_err(|_| Fault::Damaged)?;
             self.boundaries.step_boundary(Boundary::new(
@@ -83,7 +83,7 @@ impl LendingModule {
             if self
                 .outside
                 .bureau
-                .remove_record(id, borrower)
+                .remove_record(id, borrower, &content)
                 .await
                 .is_none()
             {

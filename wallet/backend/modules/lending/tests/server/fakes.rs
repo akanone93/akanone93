@@ -410,7 +410,7 @@ impl Bureau for Fakes {
         Box::pin(ready(state.bureau))
     }
 
-    fn remove_record(&self, loan: LoanId, _: PartyId) -> Later<'_, Option<()>> {
+    fn remove_record<'a>(&'a self, loan: LoanId, _: PartyId, _: &'a str) -> Later<'a, Option<()>> {
         let mut state = self.get();
         state.removals.push(loan);
         Box::pin(ready(state.bureau))

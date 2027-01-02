@@ -97,7 +97,6 @@ service/src/lending.rs	provision
 service/src/lending.rs	put_mandate
 service/src/lending.rs	read
 service/src/lending.rs	related
-service/src/lending.rs	remove_record
 service/src/lending.rs	repaid
 service/src/lending.rs	repay
 service/src/lending.rs	repayment
@@ -106,7 +105,6 @@ service/src/lending.rs	request_report
 service/src/lending.rs	reserved
 service/src/lending.rs	store
 service/src/lending.rs	submit
-service/src/lending.rs	submit_record
 service/src/lending.rs	text
 service/src/marketplace.rs	age
 service/src/marketplace.rs	audience_of
