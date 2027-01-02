@@ -13,3 +13,4 @@ SELECT count(*) FILTER (WHERE CASE WHEN decided THEN execution_due_at ELSE due_a
         <= transaction_timestamp()),
     count(*) FILTER (WHERE (NOT decided AND NOT $1) OR (refund AND refund_hours IS NULL))
 FROM open_cases
+LIMIT 1

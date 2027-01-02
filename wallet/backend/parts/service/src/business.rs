@@ -435,6 +435,25 @@ mod tests {
         assert_eq!(read.reminder_plan, ReminderPlan::new(&[4, 5, 6]).unwrap());
     }
 
+    // Verifies: BUS-100, SCR-004.
+    #[test]
+    fn the_time_of_a_signed_call_may_be_off_by_a_minute_at_most() {
+        let of = |text: &str| {
+            let row = |skew: &str| {
+                format!(
+                    "\"default\": \"{skew}\",\n      \"keys\": [\n        \"business.softwareClockSkew\""
+                )
+            };
+            assert!(REGISTER.contains(&row("60 s")));
+            let register = REGISTER.replace(&row("60 s"), &row(text));
+            settings(&Chosen::delivered(&register).unwrap()).unwrap()
+        };
+        let short = of("30 s");
+        assert_eq!(short.signature_skew.as_secs(), 30);
+        short.check().unwrap();
+        assert!(of("5 min").check().is_err());
+    }
+
     // Verifies: CFG-116 (U).
     #[test]
     fn a_plan_of_reminders_that_makes_no_sense_stops_the_program() {
