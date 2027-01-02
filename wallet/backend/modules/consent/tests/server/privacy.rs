@@ -4,11 +4,12 @@
 //! Privacy requests: who may ask, one of a type, and the parts of a copy.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use consent::{ConsentApi, Outside, Storage, op};
 use kit_contract::testing::{Ask, OTHER_PERSON, PERSON};
-use kit_contract::{Caller, Declared, Module};
+use kit_contract::{Approval, Caller, Declared, Module};
 use kit_ids::{FixedClock, Instant};
 use kit_jobs::{Job, Runner};
 use serde_json::json;
@@ -263,4 +264,47 @@ async fn a_copy_finishes_only_with_every_part() {
     jobs_after(&world, Duration::from_secs(60)).await;
     let state = "SELECT state || file_ref FROM consent.request";
     assert_eq!(world.db.ask(state), "finishedfile-1");
+}
+
+#[tokio::test]
+async fn nothing_starts_or_runs_for_a_requester_who_is_not_proven() {
+    let world = World::new().await;
+    let stored = "SELECT (SELECT count(*) FROM consent.request) || '/' || \
+                  (SELECT count(*) FROM consent.part) || '/' || \
+                  (SELECT count(*) FROM consent.kit_outbox)";
+    // Staff ask for a person whose identity nobody has checked.
+    // Verifies: CNS-041, VER-005.
+    world.facts.unchecked.store(true, Ordering::SeqCst);
+    for party in [PERSON, OTHER_PERSON] {
+        let refused = call!(
+            world,
+            start_privacy_request,
+            op::StartPrivacyRequest,
+            world.staff(&[Approval::Permission, Approval::Reason]),
+            json!({"partyId": party, "type": "CONSENT_REQUEST_TYPE_COPY"})
+        );
+        assert!(code(&refused).contains("WLT-1504"), "{}", code(&refused));
+        assert!(!format!("{refused:?}").contains(party), "{refused:?}");
+        assert_eq!(world.db.ask(stored), "0/0/0");
+    }
+
+    // A request that stands does not run while the proof is missing.
+    let made = start!(world, PERSON, "CONSENT_REQUEST_TYPE_COPY").unwrap();
+    let id = made.request.id.as_str().to_owned();
+    let before = world.db.ask(stored);
+    let ran = call!(
+        world,
+        decide_privacy_request,
+        op::DecidePrivacyRequest,
+        world.as_(Caller::Staff),
+        json!({"requestId": id, "etag": "1", "reason": "checked",
+            "decision": "CONSENT_REQUEST_DECISION_RUN"})
+    );
+    assert!(code(&ran).contains("WLT-1504"), "{}", code(&ran));
+    assert!(!format!("{ran:?}").contains(PERSON), "{ran:?}");
+    assert_eq!(world.db.ask(stored), before);
+    assert_eq!(
+        world.db.ask("SELECT state FROM consent.request"),
+        "received"
+    );
 }
