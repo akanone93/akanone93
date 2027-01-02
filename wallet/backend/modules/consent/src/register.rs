@@ -3,7 +3,9 @@
 
 //! The register of processing (CNS-070) and where data may go (CNS-072).
 
-use kit_contract::{Admitted, Country};
+use std::collections::BTreeSet;
+
+use kit_contract::{Admitted, Country, Module};
 use kit_db::Context;
 
 use crate::fault::{Fault, read};
@@ -15,6 +17,18 @@ use crate::{ConsentError, GetRegisterRequest, GetRegisterResponse, op};
 
 /// Made by `build.rs` from the definitions and `register.tsv`.
 const FIELDS: &str = include_str!(concat!(env!("OUT_DIR"), "/register.tsv"));
+
+/// The modules that the register of processing names as holding personal data, each once and in
+/// order. Each of them owes a part of a copy (`CNS-045`, `CNS-046`).
+#[must_use]
+pub fn holders_of_data() -> Vec<String> {
+    let named = FIELDS
+        .lines()
+        .filter_map(|line| line.split(['\t', '.']).next());
+    let modules = named.filter(|n| Module::ALL.iter().any(|m| m.name() == *n));
+    let found: BTreeSet<&str> = modules.collect();
+    found.into_iter().map(str::to_owned).collect()
+}
 
 /// One processing of data by a partner or connector.
 #[derive(Debug, Clone, PartialEq, Eq)]

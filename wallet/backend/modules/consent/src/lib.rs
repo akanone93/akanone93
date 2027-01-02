@@ -32,7 +32,7 @@ pub use incident::{Due, StepRule};
 pub use interface::*;
 pub use module::ConsentModule;
 pub use ports::{Answer, Outside, Person, Ports, Settings, Text};
-pub use register::Processing;
+pub use register::{Processing, holders_of_data};
 pub use secrets::Secrets;
 
 use kit_contract::{Code, UuidText};
