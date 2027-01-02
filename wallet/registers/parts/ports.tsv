@@ -83,7 +83,6 @@ service/src/cards.rs	void
 service/src/lending.rs	arrived
 service/src/lending.rs	assess
 service/src/lending.rs	batch
-service/src/lending.rs	copy
 service/src/lending.rs	create
 service/src/lending.rs	decide
 service/src/lending.rs	deliver

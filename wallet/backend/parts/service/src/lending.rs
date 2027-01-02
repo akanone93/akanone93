@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use jiff::Timestamp;
 use jiff::civil::Date;
 use kit_contract::Beside;
 use kit_contract::Module;
@@ -16,7 +17,7 @@ use kit_ids::{
 };
 use kit_ids::{Random, StaffId, SystemClock};
 use kit_jobs::Step;
-use kit_money::Money;
+use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
 use kit_program::ground::PerCall;
@@ -26,15 +27,18 @@ use kit_program::run::StartFault;
 use lending::decision::Assessment;
 use lending::ports::{
     Accepted, Assess, Bureau, Calendar, Catalogue, Consent, Copy, Creation, Documents, Facts,
-    History, Known, Later, Lender, Made, Moved, Movements, Notices, Parties, Payment, Received,
-    Reminders, Right, Risk, RiskAnswer, RiskAsk, Signals, Staff, Stores, Written,
+    History, Instalment, Known, Later, Lender, Made, Moved, Movements, Notices, Parties, Payment,
+    Received, Reminders, Right, Risk, RiskAnswer, RiskAsk, Signals, Staff, Stores, Written,
 };
 use lending::product::Terms;
 use lending::{CodeKey, LendingModule, Parts};
 
+use serde_json::{Value, json};
+
 use crate::around::Around;
+use crate::billers::{money, rows};
 use crate::loan_terms;
-use crate::net::{Filled, Net, step, text};
+use crate::net::{Filled, Kind, Net, step, text};
 use standing::absent_boxed;
 use standing::{Chosen, House};
 
@@ -272,11 +276,73 @@ impl Movements for Peers {
     }
 }
 
+/// An amount of the lender in the smallest unit, only in the currency of the loan.
+fn owed(value: &Value, name: &str, currency: Currency) -> Option<i64> {
+    let found = money(value, name).ok()??;
+    (found.currency() == currency).then_some(found.minor_units())
+}
+
+fn instalment(row: &Value, currency: Currency) -> Option<Instalment> {
+    Some(Instalment {
+        due_on: text(row, "due_on")?.parse().ok()?,
+        principal: owed(row, "principal", currency)?,
+        interest: owed(row, "interest", currency)?,
+        fees: owed(row, "fees", currency)?,
+        penalty: owed(row, "penalty", currency)?,
+        paid: owed(row, "paid", currency)?,
+    })
+}
+
+/// A loan as its lender states it. Nothing where the answer is about another loan, is not
+/// complete or mixes currencies.
+fn copied(reference: &str, loan: &Value, list: &Value) -> Option<Copy> {
+    if text(loan, "loan_ref")? != reference {
+        return None;
+    }
+    let currency = money(loan, "principal_left").ok()??.currency();
+    let settlement = match loan.get("settlement_amount") {
+        None | Some(Value::Null) => None,
+        Some(_) => Some(owed(loan, "settlement_amount", currency)?),
+    };
+    let as_of: Timestamp = text(loan, "as_of")?.parse().ok()?;
+    let lines = rows(list, "instalments")?;
+    Some(Copy {
+        currency: currency.code().to_owned(),
+        state: text(loan, "state")?,
+        principal_left: owed(loan, "principal_left", currency)?,
+        interest_due: owed(loan, "interest_due", currency)?,
+        penalty_due: owed(loan, "penalty_due", currency)?,
+        days_late: loan.get("days_late")?.as_u64()?.try_into().ok()?,
+        settlement,
+        instalments: lines
+            .iter()
+            .map(|row| instalment(row, currency))
+            .collect::<Option<_>>()?,
+        as_of: as_of.as_millisecond(),
+    })
+}
+
 impl Lender for Peers {
+    fn copy<'a>(&'a self, reference: &'a str, settle_on: Date) -> Later<'a, Option<Copy>> {
+        Box::pin(async move {
+            let asked = json!({"loan_ref": reference, "settle_on": settle_on.to_string()});
+            let loan = self
+                .net
+                .enquire(Kind::LoanProvider, "GetLoan", "enquiry", &asked);
+            let loan = loan.await.ok()??;
+            let asked = json!({"loan_ref": reference});
+            let list = self
+                .net
+                .enquire(Kind::LoanProvider, "ListInstalments", "enquiry", &asked);
+            copied(reference, &loan, &list.await.ok()??)
+        })
+    }
+
+    // A creation needs an offer and an approval, and a repayment a kind and a time that the
+    // module does not give.
     absent_boxed! { None =>
         create(Creation) -> Later<'a, Option<Made>>;
         made(LoanId) -> Later<'a, Option<Made>>;
-        copy(&'a str, Date) -> Later<'a, Option<Copy>>;
         repay(&'a str, &'a str, Money) -> Later<'a, Option<Accepted>>;
         repaid(&'a str) -> Later<'a, Option<Accepted>>;
     }
@@ -390,9 +456,36 @@ pub(crate) async fn serve(
 
 #[cfg(test)]
 mod tests {
-    use kit_ids::CalendarDate;
+    #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
 
-    use super::full_years;
+    use kit_ids::CalendarDate;
+    use serde_json::json;
+
+    use super::{copied, full_years};
+
+    // Verifies: ARC-105.
+    #[test]
+    fn a_loan_of_a_lender_counts_only_whole() {
+        let sum = |units: &str| json!({"minor_units": units, "currency_code": "KWD"});
+        let loan = json!({"loan_ref": "L1", "state": "active", "principal_left": sum("700"),
+            "interest_due": sum("5"), "penalty_due": sum("0"), "days_late": 0,
+            "as_of": "2027-01-02T10:00:00Z"});
+        let row = json!({"due_on": "2027-02-01", "principal": sum("700"),
+            "interest": sum("5"), "fees": sum("0"), "penalty": sum("0"), "paid": sum("0")});
+        let list = json!({"instalments": [row]});
+        let copy = copied("L1", &loan, &list);
+        assert_eq!(
+            copy.as_ref().map(|c| (c.principal_left, c.settlement)),
+            Some((700, None))
+        );
+        assert_eq!(copied("L1", &loan, &list), copy);
+        assert_eq!(copied("L2", &loan, &list), None);
+        assert_eq!(copied("L1", &loan, &json!({})), None);
+        let mut other = loan.clone();
+        let field = other.get_mut("interest_due").unwrap();
+        *field = json!({"minor_units": "5", "currency_code": "USD"});
+        assert_eq!(copied("L1", &other, &list), None);
+    }
 
     // Verifies: LND-017.
     #[test]
