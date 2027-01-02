@@ -366,6 +366,8 @@ mod tests {
         };
         assert!(!of("off").unwrap());
         assert!(of("on").unwrap());
+        let unclear = of("maybe").unwrap_err().to_string();
+        assert!(unclear.contains("party.findableDefault"), "{unclear}");
         let consent = include_str!("../../../../registers/settings/consent.json");
         let law = || vec!["XA".to_owned(), "XU".to_owned()];
         let at = |value: &str| {
@@ -374,7 +376,8 @@ mod tests {
         };
         assert_eq!(at("the country of the institution").unwrap(), law());
         assert_eq!(at("XU").unwrap(), ["XU"]);
-        assert!(at("XB").is_err());
+        let beyond = at("XB").unwrap_err().to_string();
+        assert!(beyond.contains("consent.dataLocations"), "{beyond}");
     }
 
     // Verifies: CFG-113, PTY-025.
