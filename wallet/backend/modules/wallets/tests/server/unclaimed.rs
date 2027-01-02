@@ -9,7 +9,7 @@ use kit_contract::{Code, UuidText};
 use kit_errors::GeneralError;
 use kit_ids::{JournalId, MovementId, PartyId, StaffId, WalletId};
 use wallets::{
-    Booked, Fault, HandOver, OtherClaim, Place, Settings, WalletError, WalletEvent,
+    About, Booked, Fault, HandOver, OtherClaim, Place, Settings, WalletError, WalletEvent,
     WalletUnclaimedState, Wallets,
 };
 
@@ -59,12 +59,12 @@ async fn sweep(world: &World) -> usize {
     };
     age("acted_on", 800);
     world
-        .run(async |w, tx| w.sweep_dormant(tx, 100).await)
+        .run(async |w, tx| w.sweep_dormant(tx, 100, &mut Vec::new()).await)
         .await
         .unwrap();
     age("dormant_on", 400);
     world
-        .run(async |w, tx| w.sweep_unclaimed(tx, 100).await)
+        .run(async |w, tx| w.sweep_unclaimed(tx, 100, &mut Vec::new()).await)
         .await
         .unwrap()
 }
@@ -469,4 +469,48 @@ async fn pay_back(world: &World, movement: MovementId) -> JournalId {
         .await
         .unwrap()
         .id
+}
+
+// Verifies: WAL-036, WAL-062.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopped_wallet_holds_up_no_other_one_in_a_sweep() {
+    let world = World::new().await;
+    let mut opened = Vec::new();
+    for nth in 1..=2 {
+        let party = world.party();
+        let wallet = world.open(&world.main(nth, party)).await.unwrap();
+        opened.push(wallet.wallet_id);
+    }
+    let _ = world.db.ask(
+        "ALTER TABLE wallet.activity DISABLE TRIGGER USER;
+         UPDATE wallet.activity SET acted_on = acted_on - 800;
+         ALTER TABLE wallet.activity ENABLE TRIGGER USER;",
+    );
+    world.orders.stop(About {
+        party: None,
+        wallet: Some(opened[0]),
+        class: None,
+    });
+    let skip = std::sync::Mutex::new(Vec::new());
+    let sweep = async || {
+        let mut passed = skip.lock().unwrap().clone();
+        let count = world
+            .run(async |w, tx| w.sweep_dormant(tx, 100, &mut passed).await)
+            .await;
+        *skip.lock().unwrap() = passed;
+        count
+    };
+    let asleep = || {
+        world
+            .db
+            .ask("SELECT count(*) FROM wallet.activity WHERE dormant_on IS NOT NULL")
+    };
+    let refused = sweep().await;
+    assert!(matches!(
+        refused,
+        Err(Fault::General(GeneralError::StoppedForSafety))
+    ));
+    assert_eq!((asleep().as_str(), skip.lock().unwrap().len()), ("0", 1));
+    assert_eq!(sweep().await.unwrap(), 1);
+    assert_eq!(asleep(), "1");
 }

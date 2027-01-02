@@ -96,3 +96,4 @@ wallets	engine	sweep_unclaimed	wallet.Close	1 h	26 h	unclaimed money is not list
 reporting	staff	schedule	report.RequestReport	10 min	6 h	scheduled returns are not begun
 reporting	staff	watch	report.RequestReport	10 min	6 h	returns that are due or late are not told
 parties	people	drop_erased_keys	party.ChangePhone	1 s	1 min	keys of erased persons stay open in memory
+merchants	service	take_paper_rules	merchant.Apply	10 min	6 h	a changed rule for receipts is not followed

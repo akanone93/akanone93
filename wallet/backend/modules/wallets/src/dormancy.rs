@@ -79,15 +79,25 @@ impl Wallets {
 
     /// Sets dormant what the owner has not used for `wallet.dormantAfter` (`WAL-062`). No money
     /// moves and nothing is charged. Returns how many.
+    /// A wallet of `skip` is passed by. Where a stop order holds one, the round is refused with
+    /// `WLT-0018`, and `skip` names it for the next round.
     ///
     /// # Errors
     /// Those of the database.
-    pub async fn sweep_dormant(&self, tx: &mut Tx<'_>, most: u16) -> Result<usize, Fault> {
+    pub async fn sweep_dormant(
+        &self,
+        tx: &mut Tx<'_>,
+        most: u16,
+        skip: &mut Vec<RowId>,
+    ) -> Result<usize, Fault> {
         let months = i32::from(self.settings.dormant_after_months);
-        let slept = tx.all::<SweepDormant>((months, i32::from(most))).await?;
+        let slept = tx
+            .all::<SweepDormant>((months, i32::from(most), skip.as_slice()))
+            .await?;
+        let round: Vec<_> = slept.iter().map(|row| row.0).collect();
+        self.round_not_stopped(tx, &round, skip).await?;
         for row in &slept {
             let one = named(row)?;
-            self.wallet_not_stopped(tx, one.wallet).await?;
             let event = WalletBecameDormant {
                 wallet_id: one.wallet,
                 party_id: one.party,

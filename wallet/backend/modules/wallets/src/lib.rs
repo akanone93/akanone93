@@ -96,6 +96,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(457, "0457_wallet_holder_votes"),
     migration!(466, "0466_wallet_pack"),
     migration!(506, "0506_wallet_pots"),
+    migration!(523, "0523_wallet_sweeps"),
 ];
 
 /// Every query, for the check against the migrated database.
