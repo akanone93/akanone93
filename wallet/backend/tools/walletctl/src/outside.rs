@@ -26,6 +26,17 @@ pub(crate) fn command(program: &Path, arguments: &[&OsStr]) -> std::process::Com
     command
 }
 
+/// What the program said, if it held.
+pub(crate) fn output(program: &Path, arguments: &[&OsStr]) -> Option<String> {
+    let mut command = command(program, arguments);
+    command.stdout(std::process::Stdio::piped());
+    let done = command.output().ok()?;
+    done.status
+        .success()
+        .then_some(done.stdout)
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+}
+
 /// Whether the program ran and answered that it held.
 pub(crate) fn succeeds(program: &Path, arguments: &[&OsStr]) -> bool {
     command(program, arguments)

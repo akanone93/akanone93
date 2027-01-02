@@ -76,7 +76,10 @@ pub async fn run(words: &[OsString]) -> Result<String, Fault> {
                 Err(Fault::Differences(text))
             }
         }
-        Some(["cell", "numbers", file]) => numbers(&Plan::proof(Path::new(file))?).await,
+        Some(["cell", "numbers", file]) => {
+            let (plan, manifest) = Plan::numbers(Path::new(file))?;
+            numbers(&plan, &manifest).await
+        }
         Some(["cell", "restore", file]) => {
             let (plan, from) = Plan::restore(Path::new(file))?;
             told(Box::pin(restore(&plan, &from)).await?)

@@ -723,11 +723,39 @@ impl Own {
              exec {docker} -u postgres {name} pg_ctl \"$@\"\n"
         );
         let verify = format!("#!/bin/sh\nexec {docker} -u root {name} pg_verifybackup \"$@\"\n");
-        for (program, text) in [("pg_ctl", control), ("pg_verifybackup", verify)] {
+        let server = format!("#!/bin/sh\nexec {docker} -u root {name} postgres \"$@\"\n");
+        let programs = [
+            ("pg_ctl", control),
+            ("pg_verifybackup", verify),
+            ("postgres", server),
+        ];
+        for (program, text) in programs {
             let file = bin.join(program);
             std::fs::write(&file, text).unwrap();
             std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
+    }
+
+    /// A first record in a chain of `staff`, as a program of a part writes it.
+    fn recorded(&self, database: &str) {
+        let zeros = "A".repeat(43);
+        let sql = format!(
+            "BEGIN; SELECT kit.open_cause('walletctl', sha256('walletctl'), \
+             'config.CreateCell', '\\x00000000000000000000000000000001', sha256('test'), 'release-line', NULL, NULL); \
+             INSERT INTO staff.kit_chains (chain, part, seq, hash, sent) \
+             VALUES ('test', 'staff', 0, decode(repeat('00', 32), 'hex'), 0); \
+             INSERT INTO staff.kit_records (chain, seq, kind, entry) VALUES \
+             ('test', 1, 'start', \
+             '{{\"seq\":1,\"prev\":\"{zeros}\",\"body\":\"{{\\\"kind\\\":\\\"start\\\"}}\"}}'); COMMIT;"
+        );
+        std::fs::write(self.folder.join("record.sql"), sql).unwrap();
+        let (at, port) = (self.folder.display(), self.port);
+        self.done(
+            "postgres",
+            &format!(
+                "psql -qX -v ON_ERROR_STOP=1 -U postgres -p {port} -d {database} -f {at}/record.sql"
+            ),
+        );
     }
 
     fn now(&self) -> String {
@@ -769,10 +797,7 @@ async fn a_minute_is_restored_into_an_empty_place_proven_and_kept_closed() {
          keys.folder = {at}/keys\n",
         release::CELL
     );
-    site.write("numbers.conf", &shared);
-    let (code, numbers, said) = site.call(&["cell", "numbers"], "numbers.conf");
-    assert_eq!((code, &*said), (0, ""));
-    site.write("numbers", &numbers);
+    stated_of(&own, &site, &shared);
     std::thread::sleep(std::time::Duration::from_millis(1100));
     let minute = own.now();
     std::thread::sleep(std::time::Duration::from_millis(1100));
@@ -811,9 +836,7 @@ async fn a_minute_is_restored_into_an_empty_place_proven_and_kept_closed() {
             "{user}"
         );
     }
-    let (code, line, _) = wanted("new", "base", "log", &minute);
-    assert_eq!(code, 0, "{line}");
-    own.stop("new");
+    opened(&own, || wanted("new", "base", "log", &minute));
 
     // A wrong minute, a missing piece of the log, a changed file and a changed statement.
     let not_proven = |name: &str, base: &str, log: &str, minute: &str, why: &str| {
@@ -834,6 +857,21 @@ async fn a_minute_is_restored_into_an_empty_place_proven_and_kept_closed() {
         &format!("cp -a {at}/base {at}/changed && echo x >> {at}/changed/PG_VERSION"),
     );
     not_proven("bent", "changed", "log", &minute, "changed");
+    // Settings of the backup that the manifest check does not look at.
+    own.done(
+        "root",
+        &format!(
+            "cp -a {at}/base {at}/set && echo \"hba_file = '/tmp/open'\" \
+             >> {at}/set/postgresql.auto.conf"
+        ),
+    );
+    not_proven(
+        "settled",
+        "set",
+        "log",
+        &minute,
+        "not the one of the statement",
+    );
     let statement = site.read("numbers");
     site.write("numbers", statement.replacen('0', "1", 1));
     not_proven("stated", "base", "log", &minute, "statement");
@@ -841,6 +879,43 @@ async fn a_minute_is_restored_into_an_empty_place_proven_and_kept_closed() {
 
     // The report of what lies after the minute, from the preserved old cell.
     reported(&own, &site, &shared, &minute);
+}
+
+/// What the backup states, written right after it.
+fn stated_of(own: &Own, site: &Site, shared: &str) {
+    let at = own.folder.display();
+    site.write(
+        "numbers.conf",
+        format!("{shared}numbers.manifest = {at}/base/backup_manifest\n"),
+    );
+    // A cell without any record states nothing, and nothing is proven by it.
+    let (code, _, said) = site.call(&["cell", "numbers"], "numbers.conf");
+    assert_eq!(code, 1, "{said}");
+    assert!(said.contains("none or too many"), "{said}");
+    own.recorded("cell_r");
+    let (code, numbers, said) = site.call(&["cell", "numbers"], "numbers.conf");
+    assert_eq!((code, &*said), (0, ""));
+    site.write("numbers", &numbers);
+}
+
+/// A repeat proves again; no replication is admitted; an opened cell is left as it is.
+fn opened(own: &Own, again: impl Fn() -> (i32, String, String)) {
+    let (at, port) = (own.folder.display(), own.port);
+    let (code, line, _) = again();
+    assert_eq!(code, 0, "{line}");
+    let read = format!("psql -qAtX -p {port} -d cell_r -U wallet_owner");
+    let replication = format!("{read} 'replication=database' -c 'IDENTIFY_SYSTEM'");
+    assert!(!own.run("postgres", &replication).0);
+    // A cell that somebody has opened is neither touched nor stopped.
+    own.done("root", &format!("sed -i 1d {at}/new/pg_hba.conf"));
+    let (code, _, said) = again();
+    assert_eq!(code, 1, "{said}");
+    assert!(said.contains("was opened"), "{said}");
+    assert!(
+        own.run("postgres", &format!("pg_ctl -D {at}/new status >/dev/null"))
+            .0
+    );
+    own.stop("new");
 }
 
 fn reported(own: &Own, site: &Site, shared: &str, minute: &str) {
