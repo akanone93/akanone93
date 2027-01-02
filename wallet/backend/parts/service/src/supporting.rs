@@ -428,15 +428,17 @@ fn execution_days(chosen: &Chosen) -> Result<u32, ConfigFault> {
 }
 
 /// A payment that failed and was charged is reversed within `complaints.reversalHours` of the law,
-/// counted in whole days, at least one.
+/// counted in whole days, at least one. The law counts hours, so the days are those of the
+/// calendar: a weekend gives no more time.
 fn failed_payments(chosen: &Chosen, rules: &mut [KindRule]) {
     let Some(hours) = chosen.law_number("complaints.reversalHours") else {
         return;
     };
-    let most = hours.div_ceil(24).max(1);
+    let most = hours.div_euclid(24).max(1);
     for rule in rules {
         if rule.kind.as_str() == "failed_but_charged" {
             rule.longest_days = rule.longest_days.min(most);
+            rule.business_days = false;
         }
     }
 }
@@ -675,9 +677,13 @@ mod tests {
                 provisional_max: None,
             }];
             failed_payments(&chosen(REGISTER, &[], &law), &mut rules);
-            rules.first().map(|rule| rule.longest_days)
+            rules
+                .first()
+                .map(|rule| (rule.longest_days, rule.business_days))
         };
-        assert_eq!((longest(24), longest(240)), (Some(1), Some(3)));
+        assert_eq!(longest(24), Some((1, false)));
+        assert_eq!(longest(47), Some((1, false)));
+        assert_eq!(longest(240), Some((3, false)));
         let credit = |own: &str, delivered| {
             let own = [("support.provisionalCredit", own)];
             let units = chosen(REGISTER, &own, &[]).count_named(own[0].0, "twice", delivered);

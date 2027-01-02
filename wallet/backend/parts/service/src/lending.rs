@@ -276,10 +276,12 @@ impl Movements for Peers {
     }
 }
 
-/// An amount of the lender in the smallest unit, only in the currency of the loan.
+/// An amount of the lender in the smallest unit, only in the currency of the loan and never
+/// below zero.
 fn owed(value: &Value, name: &str, currency: Currency) -> Option<i64> {
     let found = money(value, name).ok()??;
-    (found.currency() == currency).then_some(found.minor_units())
+    let fits = found.currency() == currency && found.minor_units() >= 0;
+    fits.then_some(found.minor_units())
 }
 
 fn instalment(row: &Value, currency: Currency) -> Option<Instalment> {
@@ -484,6 +486,9 @@ mod tests {
         let mut other = loan.clone();
         let field = other.get_mut("interest_due").unwrap();
         *field = json!({"minor_units": "5", "currency_code": "USD"});
+        assert_eq!(copied("L1", &other, &list), None);
+        let field = other.get_mut("interest_due").unwrap();
+        *field = sum("-5");
         assert_eq!(copied("L1", &other, &list), None);
     }
 

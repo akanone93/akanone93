@@ -445,11 +445,13 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
                 }
                 // Back it goes by two members of staff only (`MER-084`).
                 "party.statusChanged" => match fact.state()? {
-                    // Who leaves works in no shop; a merchant of its own is ended first.
-                    (Some(party), "closed" | "erased") => {
-                        module.close_party(ctx, party).await.ok().map(|_| ())
-                    }
-                    (Some(party), "restricted" | "deceased") => {
+                    // Who leaves works in no shop. Whoever still has a merchant left without
+                    // ending it: it takes no more money (`MER-084`).
+                    (Some(party), state @ ("closed" | "erased" | "restricted" | "deceased")) => {
+                        let left = matches!(state, "closed" | "erased");
+                        if left && module.close_party(ctx, party).await.ok()? {
+                            return Some(());
+                        }
                         let why = Code::parse("party_restricted").ok()?;
                         let state = merchants::MerchantState::Suspended;
                         module.party_restricted(ctx, party, state, &why).await.ok()
