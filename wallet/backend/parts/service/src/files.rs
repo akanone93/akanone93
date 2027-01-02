@@ -227,6 +227,21 @@ impl Stored {
     }
 }
 
+/// A store in memory for the tests of the program, in the place `XT`.
+#[cfg(test)]
+pub(crate) fn in_memory() -> Stored {
+    let line = format!("1 {}", "0a".repeat(32));
+    let keys = SealingKeys::parse(&line).unwrap_or_else(|_| unreachable!("a sealing key"));
+    let store = Arc::new(object_store::memory::InMemory::new());
+    let random = Arc::new(SystemRandom);
+    Stored {
+        kind: &KINDS[0],
+        files: Files::new(store, "cell", keys, random, Limits::default()),
+        place: "XT".to_owned(),
+        port: 443,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]

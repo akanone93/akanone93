@@ -57,7 +57,7 @@ The schema holds party IDs, never a name, phone number or email address.
 | `push_address.party_id`, `device_id`, `token`, `platform`, `failures` | | `token` is `secret` |
 | `email_state.party_id`, `address_hash`, `confirmed_at`, `code_hash`, `code_expires_at`, `tries` | | Keyed hash of the address; `secret` code hash |
 | `code_counter.destination_hash`, `window`, `count` | | Keyed hash of a number; no number |
-| `personal_part.request_id`, `party_id`, `reference`, `stored`, `removed` | | The part of a copy of a person's data (CNS-045): written before the object store is called; the file is deleted when the request has ended |
+| `personal_part.request_id`, `party_id`, `reference`, `stored`, `removed` | | The part of a copy of a person's data (CNS-045): written before the object store is called; made only for a copy, and a deletion is answered as failed; the file is deleted when the request has ended, and an ended request takes no later file |
 | `letter.message_id`, `document_ref`, `document_hash`, `valid_from`, `valid_until`, `opened_at`, `confirmed_at`, `device_id` | | Proof of reading |
 | `campaign.id`, `template_key`, `criteria` (list of field, operation, value), `start_at`, `estimate`, `cost_estimate`, `rate`, `state`, `sent`, `delivered`, `failed`, `skipped`, `created_by`, `approved_by` | | |
 

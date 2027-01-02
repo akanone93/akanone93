@@ -758,10 +758,14 @@ pub(crate) fn to_messages(
         Box::pin(async move {
             if fact.name == "consent.partRequested" {
                 let (request, party) = (fact.word("requestId")?, fact.id("partyId")?);
-                return sender.deliver(ctx, &module, request, party).await;
+                let kind = fact.word("type")?;
+                return sender
+                    .requested(ctx, "messages", &*module, kind, request, party)
+                    .await;
             }
             if fact.name == "consent.privacyRequestFinished" {
-                sender.forget(ctx, &module, fact.word("requestId")?).await?;
+                let (request, party) = (fact.word("requestId")?, fact.id("partyId")?);
+                sender.forget(ctx, &*module, request, party).await?;
             }
             // Values and addresses of an erased person go, the proof stays (`MSG-051`).
             if fact.name == "consent.dataErased" {

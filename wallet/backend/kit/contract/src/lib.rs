@@ -45,7 +45,7 @@ mod store;
 #[cfg(feature = "database")]
 pub mod stored;
 #[cfg(feature = "database")]
-pub use personal::PersonalData;
+pub use personal::{PartAnswer, PartFile, PersonalData, PersonalParts, request_row};
 #[cfg(feature = "suite")]
 pub mod suite;
 #[cfg(any(feature = "suite", feature = "fake"))]

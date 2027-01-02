@@ -38,7 +38,6 @@ mod words;
 
 pub use interface::*;
 pub use module::MessageModule;
-pub use personal::PartFile;
 pub use ports::{
     Answer, Audience, Book, Cards, Choice, Documents, FileFacts, Happening, Kind, Parcel, People,
     Provider, Reach, Rule, Silent, Standing, Step, Timing, Waiting, Words,

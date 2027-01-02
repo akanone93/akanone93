@@ -127,6 +127,7 @@ kit_db::queries! {
     read PartOf = "queries/part_of.sql": (RowId) -> (RowId, String, bool, bool);
     write PartStored = "queries/part_stored.sql": (RowId,) -> ();
     write PartRemoved = "queries/part_removed.sql": (RowId,) -> ();
+    write PartClosed = "queries/part_closed.sql": (RowId, RowId) -> ();
     read Unread = "queries/unread.sql": (RowId) -> (i64);
     read Letter = "queries/letter.sql": (RowId)
         -> (String, Vec<u8>, At, Option<At>, Option<At>, Option<At>);

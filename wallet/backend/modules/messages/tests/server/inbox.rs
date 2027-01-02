@@ -3,6 +3,7 @@
 
 //! The inbox, documents and secure letters, and attacks on them.
 
+use kit_contract::PersonalParts as _;
 use kit_contract::testing::Ask;
 use kit_contract::{
     Admitted, Caller, Code, Declared, PersonalData as _, PersonalText, Token, UuidText,
@@ -257,4 +258,10 @@ async fn the_part_of_a_copy_holds_the_rows_of_its_person_and_one_file_for_a_requ
         module.part_standing(&mut context, request).await,
         Some(None)
     );
+    // A request that ended before any part was asked for takes no file later.
+    let late = "01900000-0000-7000-8000-000000000002";
+    module.part_closed(&mut context, late, me).await.unwrap();
+    module.part_closed(&mut context, late, me).await.unwrap();
+    let after = module.part_file(&mut context, late, me, &second).await;
+    assert!(after.unwrap().removed);
 }
