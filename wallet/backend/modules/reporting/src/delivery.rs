@@ -39,15 +39,46 @@ pub(crate) fn unchanged(sealed: &[u8], sum: &[u8]) -> Result<(), Fault> {
 }
 
 impl ReportModule {
+    /// One part of a file. The first transaction checks the right, the state and the person and
+    /// writes the access record; the store is asked when it has ended (`ARC-024`).
     pub(crate) async fn download(
         &self,
-        tx: &mut Tx<'_>,
+        context: &mut Context,
         admitted: &Admitted<op::DownloadReport>,
         request: DownloadReportRequest,
     ) -> Result<DownloadReportResponse, Fault> {
         let person = self.person(admitted).await?;
+        let (person, asked) = (&person, &request);
+        let access = context
+            .transaction_boxed::<_, Fault, _>(Cause::operation("report.DownloadReport"), |tx| {
+                Box::pin(async move { self.allow_download(tx, admitted, person, asked).await })
+            })
+            .await?;
+        let owner = owner_of(&access.file);
+        let sealed = self.outside.files.get(owner, &access.reference).await?;
+        unchanged(&sealed, &access.sum)?;
+        let place = place(&access.file, request.position);
+        let plain = self.outside.key.open(&place, &sealed)?;
+        let parsed = PartContent::parse(&base64(&plain));
+        Ok(DownloadReportResponse {
+            part: FilePart {
+                position: request.position,
+                content: parsed.map_err(|_| Fault::Damaged("part"))?,
+                head: access.head,
+            },
+            parts: access.parts,
+        })
+    }
+
+    async fn allow_download(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::DownloadReport>,
+        person: &Person,
+        request: &DownloadReportRequest,
+    ) -> Result<Access, Fault> {
         // Every part is a call of its own under the key of the whole file.
-        let once = Once::of(admitted, &request, request.position)?;
+        let once = Once::of(admitted, request, request.position)?;
         let new = matches!(once.take(tx).await?, Seen::New);
         let id = RowId::new(request.report_id.to_bytes());
         let run = load(tx, id).await?;
@@ -66,31 +97,22 @@ impl ReportModule {
             return Err(invalid("position"));
         }
         if spec.personal && new {
-            self.limit_export(tx, &person, id, &run, request.position)
+            self.limit_export(tx, person, id, &run, request.position)
                 .await?;
         }
-        self.record_download(tx, admitted, &person, id, request.position)
+        self.record_download(tx, admitted, person, id, request.position)
             .await?;
         let position = i32::try_from(request.position).map_err(|_| invalid("position"))?;
         let stored = tx.optional::<q::Part>((file, position)).await?;
         let (reference, sum) = stored.ok_or(Fault::Damaged("part"))?;
-        let owner = owner_of(file);
-        let sealed = self.outside.files.hand_out(owner, &reference).await?;
-        unchanged(&sealed, &sum)?;
-        let plain = self
-            .outside
-            .key
-            .open(&place(file, request.position), &sealed)?;
-        let content = PartContent::parse(&base64(&plain));
-        Ok(DownloadReportResponse {
-            part: FilePart {
-                position: request.position,
-                content: content.map_err(|_| Fault::Damaged("part"))?,
-                head: (request.position == 0)
-                    .then(|| head(&run, &spec))
-                    .transpose()?,
-            },
+        Ok(Access {
+            file: file.clone(),
+            reference,
+            sum,
             parts,
+            head: (request.position == 0)
+                .then(|| head(&run, &spec))
+                .transpose()?,
         })
     }
 
@@ -377,6 +399,15 @@ impl ReportModule {
             .await?;
         outcome
     }
+}
+
+/// What the first transaction of a download has allowed.
+struct Access {
+    file: String,
+    reference: String,
+    sum: Vec<u8>,
+    parts: u32,
+    head: Option<FileHead>,
 }
 
 /// The receivers of a run that were told already.

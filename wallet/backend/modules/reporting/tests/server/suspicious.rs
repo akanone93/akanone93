@@ -173,7 +173,7 @@ async fn for_everybody_else_it_does_not_exist() {
         position: 0,
     };
     general(
-        change!(world, download_report, admitted, request),
+        read!(world, download_report, admitted, request),
         GeneralError::NotFound,
     );
     let admitted = world.staff::<op::PrepareSubmission>(outsider, &all);

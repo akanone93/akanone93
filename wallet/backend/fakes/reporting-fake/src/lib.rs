@@ -13,7 +13,7 @@ kit_contract::fake! {
         writes RequestReport fn request_report(RequestReportRequest) -> RequestReportResponse;
         writes CancelReport fn cancel_report(CancelReportRequest) -> CancelReportResponse;
         reads GetReport fn get_report(GetReportRequest) -> GetReportResponse;
-        writes DownloadReport fn download_report(DownloadReportRequest) -> DownloadReportResponse;
+        acts DownloadReport fn download_report(DownloadReportRequest) -> DownloadReportResponse;
         reads ListObligations fn list_obligations(ListObligationsRequest) -> ListObligationsResponse;
         reads GetSubmission fn get_submission(GetSubmissionRequest) -> GetSubmissionResponse;
         writes PrepareSubmission fn prepare_submission(PrepareSubmissionRequest) -> PrepareSubmissionResponse;

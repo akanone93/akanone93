@@ -244,7 +244,7 @@ async fn a_late_return_is_marked_told_and_sent_with_a_reason_and_proof() {
         report_id: run.id,
         position: 0,
     };
-    change!(world, download_report, admitted, fetch).unwrap();
+    read!(world, download_report, admitted, fetch).unwrap();
     let done = submit(&world, request).await.unwrap();
     assert_eq!(done.state, ReportSubmissionState::Submitted);
     assert_eq!(done.receipt_ref.unwrap().as_str(), "HO1");

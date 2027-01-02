@@ -120,11 +120,6 @@ impl Files for Kept {
         })
     }
 
-    // A download reads in the transaction of its request, where the store is not called.
-    fn hand_out<'a>(&'a self, _: &'a str, _: &'a str) -> Answer<'a, Vec<u8>> {
-        no()
-    }
-
     fn remove<'a>(&'a self, reference: &'a str) -> Answer<'a, ()> {
         Box::pin(async move {
             let stored = self.stored.as_ref().ok_or(Unavailable)?;

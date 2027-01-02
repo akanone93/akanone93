@@ -297,7 +297,15 @@ impl Door for Real {
             "RequestReport" => writes!(self, call, request, RequestReport, request_report),
             "CancelReport" => writes!(self, call, request, CancelReport, cancel_report),
             "GetReport" => reads!(self, call, request, GetReport, get_report),
-            "DownloadReport" => writes!(self, call, request, DownloadReport, download_report),
+            "DownloadReport" => {
+                let (admitted, request) = enter::<op::DownloadReport>(call, request)?;
+                let mut context = self.0.context();
+                let answer = self
+                    .0
+                    .module
+                    .download_report(&mut context, &admitted, request);
+                Ok(leave(&answer.await.map_err(kit_contract::Halt::pass)?))
+            }
             "ListObligations" => reads!(self, call, request, ListObligations, list_obligations),
             "GetSubmission" => reads!(self, call, request, GetSubmission, get_submission),
             "PrepareSubmission" => {

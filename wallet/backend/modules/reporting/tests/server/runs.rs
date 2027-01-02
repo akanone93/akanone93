@@ -61,7 +61,7 @@ async fn fetch(
         report_id: id,
         position,
     };
-    let answer = change!(world, download_report, admitted, request)?;
+    let answer = read!(world, download_report, admitted, request)?;
     Ok(answer.part.content.as_str().to_owned())
 }
 
@@ -524,4 +524,21 @@ async fn a_part_that_no_run_keeps_is_deleted_and_a_changed_part_is_not_given() {
     assert_eq!(world.module.expire(&mut context).await.unwrap(), 0);
     assert_eq!(world.module.expire(&mut context).await.unwrap(), 0);
     assert_eq!(count().trim(), "1");
+}
+
+// Verifies: RPT-025.
+#[tokio::test]
+async fn a_download_reads_the_store_after_the_access_record() {
+    let world = World::new().await;
+    balances(&world, &[("a", "cash", 1)]).await;
+    let run = ask(&world, "trial_balance", &BASE).await.unwrap();
+    world.work().await;
+    let id = run.id;
+    *world.fakes.store_away.lock().unwrap() = true;
+    let parts = std::mem::take(&mut *world.fakes.files.lock().unwrap());
+    assert!(fetch(&world, CHECKER, &BASE, id, 0).await.is_err());
+    // The record stands before the store is asked, so a read that fails is still recorded.
+    assert_eq!(world.count("SELECT count(*) FROM report.download"), 1);
+    *world.fakes.files.lock().unwrap() = parts;
+    fetch(&world, CHECKER, &BASE, id, 0).await.unwrap();
 }
