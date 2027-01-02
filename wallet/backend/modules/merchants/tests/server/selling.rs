@@ -3,6 +3,7 @@
 
 //! Codes, links and payments.
 
+use kit_contract::{Body, Caller, Door as _};
 use merchants::{CardNews, Charge, Moved, Stand};
 use serde_json::{Value, json};
 
@@ -475,4 +476,45 @@ async fn totals_are_the_sum_of_the_payments() {
             "{group}"
         );
     }
+}
+
+// Verifies: ARC-062.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_foreign_and_an_unknown_identifier_are_refused_alike() {
+    let world = opened("shop+paid+rival").await;
+    let none = MERCHANT.replace("0800000000000", "0a00000000000");
+    let stranger = crate::seed::RIVAL;
+    let before = world.effects();
+    let cases = [
+        (
+            "GetMerchant",
+            json!({"merchantId": MERCHANT, "withOpenItems": true}),
+            json!({"merchantId": none, "withOpenItems": true}),
+        ),
+        (
+            "GetPaper",
+            json!({"movementId": crate::seed::movement(1).to_string()}),
+            json!({"movementId": crate::seed::movement(99).to_string()}),
+        ),
+        (
+            "Upgrade",
+            json!({"merchantId": MERCHANT, "etag": 1, "kind": "MERCHANT_KIND_REGISTERED",
+                "applicationId": "app_01jv000000e00800000000000a"}),
+            json!({"merchantId": none, "etag": 1, "kind": "MERCHANT_KIND_REGISTERED",
+                "applicationId": "app_01jv000000e00800000000000a"}),
+        ),
+    ];
+    for (name, foreign, unknown) in cases {
+        let mut told = Vec::new();
+        for request in [foreign, unknown] {
+            let call = World::ask(name, Caller::Customer).call().unwrap();
+            let call = crate::world::signed_in(&call, stranger);
+            let call = call.with_key(World::key(7));
+            let done = world.call(&call, name, Body::new(request)).await;
+            assert!(done.is_err(), "{name}: an answer");
+            told.push(done.map_err(|refused| format!("{refused:?}")).err());
+        }
+        assert_eq!(told.first(), told.last(), "{name}");
+    }
+    assert_eq!(world.effects(), before);
 }

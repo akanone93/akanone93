@@ -224,7 +224,7 @@ impl World {
 }
 
 /// The same call by somebody else.
-fn signed_in(call: &Call, who: &str) -> Call {
+pub(crate) fn signed_in(call: &Call, who: &str) -> Call {
     use kit_contract::{Principal, Session};
     use kit_ids::{PartyId, SessionId};
     let old = call.principal();

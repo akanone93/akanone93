@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::{Caller, Code};
 use kit_errors::GeneralError;
-use kit_ids::{DisputeId, Instant, MovementId, PartyId};
+use kit_ids::{ComplaintId, DisputeId, Instant, MovementId, PartyId};
 use kit_money::{Currency, Money};
 use serde_json::json;
 use support::{
@@ -630,4 +630,46 @@ async fn the_country_pack_names_errors_and_only_trust_names_a_person() {
     let asked = ask(Some(PERSON));
     let made = write!(world, OpenDispute, open_dispute, by_trust, 4, asked);
     assert_eq!(made.unwrap().dispute.party_id.to_string(), PERSON);
+}
+
+// Verifies: ARC-062.
+#[tokio::test]
+async fn a_foreign_and_an_unknown_case_are_refused_alike() {
+    let world = World::new().await;
+    let made = world.start(CUSTOMER, 1, "help").await.unwrap();
+    let complaint = world.for_customer(2, PERSON).await;
+    complaint.unwrap();
+    seed(&world, 1, 1, PERSON, None);
+    let id = |table: &str| {
+        let question = format!("SELECT replace(id::text, '-', '') FROM support.{table}");
+        u128::from_str_radix(&world.number(&question), 16).unwrap()
+    };
+    let count = "SELECT count(*) FROM support.kit_outbox";
+    let before = world.number(count);
+    let complaint = id("complaint");
+    let dispute = id("dispute");
+    let mut told = Vec::new();
+    for change in [0, 1] {
+        let complaint = ComplaintId::from_bytes((complaint ^ change).to_be_bytes()).unwrap();
+        let dispute = DisputeId::from_bytes((dispute ^ change).to_be_bytes()).unwrap();
+        let mut conversation = made.conversation.conversation_id.to_string();
+        if change == 1 {
+            let last = conversation.pop();
+            conversation.push(if last == Some('0') { '1' } else { '0' });
+        }
+        let asked = request::<op::GetConversation>(&json!({"conversationId": conversation}));
+        let admitted = admit::<op::GetConversation>(STRANGER, 3);
+        let mut context = world.context();
+        let seen = world
+            .module
+            .get_conversation(&mut context, &admitted, asked);
+        told.push([
+            format!("{:?}", seen.await.unwrap_err()),
+            format!("{:?}", world.read_complaint(STRANGER, complaint).await),
+            format!("{:?}", world.read_dispute(STRANGER, dispute).await),
+        ]);
+    }
+    assert!(told.iter().flatten().all(|one| !one.starts_with("Ok")));
+    assert_eq!(told.first(), told.last());
+    assert_eq!(world.number(count), before);
 }
