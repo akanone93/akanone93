@@ -13,6 +13,7 @@ mod pack;
 mod pockets;
 mod prices;
 mod schedule;
+mod sweeps;
 mod ties;
 
 use std::sync::Arc;
@@ -148,9 +149,9 @@ impl Books {
         // What happens to wallets, limits and batches is told while they are served. The ledger
         // has no receiver.
         let alerts = |common: &Common, module| common.alerts(module, &random);
-        let told = alerts(&self.wallets, Module::Wallets)?;
+        let told_wallets = alerts(&self.wallets, Module::Wallets)?;
         self.wallets
-            .delivers::<wallets::WalletEvent>(&database, &told)?;
+            .delivers::<wallets::WalletEvent>(&database, &told_wallets)?;
         let told = alerts(&self.pricing, Module::PricingLimits)?;
         self.pricing
             .delivers::<pricing_limits::PricingEvent>(&database, &told)?;
@@ -158,6 +159,10 @@ impl Books {
         self.settlement
             .delivers::<settlement::SettlementEvent>(&database, &told)?;
         let wallets = wallets.with_uses(self.tied.open(&self.wallets)?);
+        let jobs = self
+            .wallets
+            .jobs(Module::Wallets, &database, &told_wallets, &random);
+        let sweeping = sweeps::of(jobs, &Arc::new(wallets.clone()))?;
         let (books, pockets) = (Arc::new(ledger), Arc::new(NativeWallets::new(wallets)));
         let (pricing, batches) = (Arc::new(pricing), Arc::new(settlement));
         let ledger = Offer {
@@ -197,7 +202,7 @@ impl Books {
             Box::pin(self.ledger.serve(ledger, random.clone(), idle())),
             Box::pin(
                 self.wallets
-                    .serve_sharing(wallets, ending, random.clone(), idle())
+                    .serve_sharing(wallets, ending, random.clone(), sweeping)
             ),
             Box::pin(self.pricing.serve(prices, random.clone(), idle())),
             Box::pin(self.settlement.serve(clearing, random, idle())),

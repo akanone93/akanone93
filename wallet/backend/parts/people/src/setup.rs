@@ -169,6 +169,7 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     let jobs = common.jobs(Module::Parties, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;
         upkeep => |ctx| done(Box::pin(module.now().upkeep(&mut ctx)).await);
+        drop_erased_keys => |ctx| done(module.now().drop_erased_keys(&mut ctx).await);
     );
     let offer = Offer {
         database,

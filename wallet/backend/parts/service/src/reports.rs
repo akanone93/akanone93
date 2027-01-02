@@ -262,6 +262,11 @@ pub(crate) async fn serve(
             pass.faults.is_empty().then_some(Step::Idle)
         };
         expire => |ctx| done(module.expire(&mut ctx).await);
+        schedule => |ctx| {
+            // A run that was refused is a duty that nobody does.
+            (module.schedule(&mut ctx).await.ok()? == 0).then_some(Step::Idle)
+        };
+        watch => |ctx| done(Box::pin(module.watch(&mut ctx)).await);
     );
     let offer = Offer {
         database,
