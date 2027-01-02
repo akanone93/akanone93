@@ -59,18 +59,28 @@ fn done(word: Option<(Option<String>,)>) -> Result<(), Fault> {
 impl Wallets {
     /// Creates one item for each wallet dormant for `wallet.unclaimedAfter` and publishes
     /// `wallet.unclaimedDue` (`WAL-064`). Returns how many.
+    /// A wallet of `skip` is passed by. Where a stop order holds one, the round is refused with
+    /// `WLT-0018`, and `skip` names it for the next round.
     ///
     /// # Errors
     /// Those of the database.
-    pub async fn sweep_unclaimed(&self, tx: &mut Tx<'_>, most: u16) -> Result<usize, Fault> {
+    pub async fn sweep_unclaimed(
+        &self,
+        tx: &mut Tx<'_>,
+        most: u16,
+        skip: &mut Vec<RowId>,
+    ) -> Result<usize, Fault> {
         let years = i32::from(self.settings.unclaimed_after_years);
-        let made = tx.all::<SweepUnclaimed>((years, i32::from(most))).await?;
+        let made = tx
+            .all::<SweepUnclaimed>((years, i32::from(most), skip.as_slice()))
+            .await?;
+        let round: Vec<_> = made.iter().filter_map(|row| row.1).collect();
+        self.round_not_stopped(tx, &round, skip).await?;
         for row in &made {
             let (Some(id), Some(wallet), Some(currency), Some(units)) = row else {
                 return Err(damaged());
             };
             let wallet = wallet_id(*wallet)?;
-            self.wallet_not_stopped(tx, wallet).await?;
             let currency = Currency::parse(currency).map_err(|_| damaged())?;
             let event = WalletUnclaimedDue {
                 item_id: uuid_text(id)?,

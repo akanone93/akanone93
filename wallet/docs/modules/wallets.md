@@ -575,6 +575,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | A claim on handed over money is noted and becomes `claimed` when a journal shows that the authority has paid back | `WAL-067`, §3.3 | — |
 | `wallet.handOver` is written as authority, smallest amount and waiting time, and a value without an authority is refused. The list carries the reference of the authority, not its name; the payment is not yet tied to the named authority | `WAL-067`, §9 | The payment of a list |
 | `wallet.dormantAfter` and `wallet.unclaimedAfter` are never later than `dormancy.dormantMonths` and `dormancy.unclaimedYears` of the country | The law is the highest value | — |
+| A round of a sweep that meets a stopped wallet changes nothing, and the next one passes by it. Where twenty rounds meet only stopped ones, the job is late and staff are told | `WAL-036`, `WAL-062`: a stop of one customer must not hold up the others | — |
 | Items on the way out to the authority show as `kept` until the payment is completed | §3.3 has no state between | §3.3 |
 | In connected mode the steps of a movement are kept by their movement and number (`posting_step`), each with one key for ever; another content under the same number is refused | A lost answer can then never lead to a second key | §2.5 |
 | Gap: a refusal of the provider without a reason ends with `WLT-0006`, of the guard with `WLT-0005`, of the payment outside with `WLT-0010`, an ended hold with `WLT-1060` | §8 has no code of its own for them | §8 |

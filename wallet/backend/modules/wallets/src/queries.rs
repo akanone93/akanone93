@@ -18,7 +18,7 @@ kit_db::queries! {
     write Answer = "queries/answer.sql": (RowId, &'a str, bool, i64) -> (String);
     /// Closes pending wallets whose time has passed.
     write SweepPending = "queries/sweep_pending.sql":
-        (i64, i32) -> (RowId, Option<RowId>, String);
+        (i64, i32, &'a [RowId]) -> (RowId, Option<RowId>, String);
     /// Locks the wallets of a payment and checks them.
     write CheckUse = "queries/check_use.sql":
         (&'a [RowId], &'a [bool], &'a [bool], &'a [String], bool) -> (String, Option<String>);
@@ -113,7 +113,8 @@ kit_db::queries! {
         &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<RowId>, i64
     ) -> (RowId);
     /// Sets unused wallets dormant.
-    write SweepDormant = "queries/sweep_dormant.sql": (i32, i32) -> (RowId, String, String);
+    write SweepDormant = "queries/sweep_dormant.sql":
+        (i32, i32, &'a [RowId]) -> (RowId, String, String);
     /// Notes the notices that are due before a wallet becomes dormant.
     write NoticeDormancy = "queries/notice_dormancy.sql":
         (i32, &'a [i32], i32) -> (RowId, String, String);
@@ -159,7 +160,7 @@ kit_db::queries! {
     read ProvenDays = "queries/proven_days.sql": (&'a str, RowId, &'a str) -> (Option<String>);
     /// Creates the items of long dormant wallets.
     write SweepUnclaimed = "queries/sweep_unclaimed.sql":
-        (i32, i32) -> (Option<RowId>, Option<RowId>, Option<String>, Option<i64>);
+        (i32, i32, &'a [RowId]) -> (Option<RowId>, Option<RowId>, Option<String>, Option<i64>);
     /// Accepts a claim.
     write ClaimUnclaimed = "queries/claim_unclaimed.sql":
         (RowId, RowId, &'a str, Option<&'a str>, Option<&'a str>, &'a [String]) -> (Option<String>);
