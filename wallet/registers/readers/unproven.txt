@@ -200,7 +200,6 @@ report.maxAttempts
 report.minGroupSize
 report.sendAlertAfter
 report.warehouseMode
-retention.complaints
 retention.transactions
 risk.blockConfirmTime
 risk.claimTimeout

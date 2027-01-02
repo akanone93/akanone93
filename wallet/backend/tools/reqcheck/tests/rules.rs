@@ -22,7 +22,7 @@ const REAL_DATA: usize = 136;
 const UNTESTED_ERRORS: usize = 14;
 const NOT_RUN: usize = 13;
 const IDLE_KEYS: usize = 186;
-const UNPROVEN_KEYS: usize = 300;
+const UNPROVEN_KEYS: usize = 299;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")

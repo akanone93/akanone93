@@ -757,7 +757,7 @@ mod tests {
     fn the_years_of_complaints_come_from_the_country_pack_alone() {
         let years =
             |law: &[(&str, serde_json::Value)]| super::complaint_years(&chosen(REGISTER, &[], law));
-        assert_eq!(years(&[]), None);
+        assert_eq!(years(&[]), Some(2));
         assert_eq!(
             years(&[("retention.complaints", serde_json::json!(7))]),
             Some(7)
