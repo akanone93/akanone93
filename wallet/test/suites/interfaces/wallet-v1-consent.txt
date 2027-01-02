@@ -27,6 +27,8 @@ message wallet.v1.ConsentRetentionCount
 message wallet.v1.ConsentRetentionRun
 message wallet.v1.ConsentServiceCancelPrivacyRequestRequest
 message wallet.v1.ConsentServiceCancelPrivacyRequestResponse
+message wallet.v1.ConsentServiceCheckHoldRequest
+message wallet.v1.ConsentServiceCheckHoldResponse
 message wallet.v1.ConsentServiceCheckRequest
 message wallet.v1.ConsentServiceCheckResponse
 message wallet.v1.ConsentServiceConfirmClosedRequest
@@ -237,6 +239,7 @@ wallet.v1.ConsentRunState.CONSENT_RUN_STATE_RUNNING 1
 wallet.v1.ConsentRunState.CONSENT_RUN_STATE_UNSPECIFIED 0
 wallet.v1.ConsentService rpc CancelPrivacyRequest ( ConsentServiceCancelPrivacyRequestRequest ) returns ( ConsentServiceCancelPrivacyRequestResponse )
 wallet.v1.ConsentService rpc Check ( ConsentServiceCheckRequest ) returns ( ConsentServiceCheckResponse )
+wallet.v1.ConsentService rpc CheckHold ( ConsentServiceCheckHoldRequest ) returns ( ConsentServiceCheckHoldResponse )
 wallet.v1.ConsentService rpc ConfirmClosed ( ConsentServiceConfirmClosedRequest ) returns ( ConsentServiceConfirmClosedResponse )
 wallet.v1.ConsentService rpc DecidePrivacyRequest ( ConsentServiceDecidePrivacyRequestRequest ) returns ( ConsentServiceDecidePrivacyRequestResponse )
 wallet.v1.ConsentService rpc GetPrivacyRequest ( ConsentServiceGetPrivacyRequestRequest ) returns ( ConsentServiceGetPrivacyRequestResponse )
@@ -260,6 +263,8 @@ wallet.v1.ConsentService rpc UpdateIncident ( ConsentServiceUpdateIncidentReques
 wallet.v1.ConsentService rpc Withdraw ( ConsentServiceWithdrawRequest ) returns ( ConsentServiceWithdrawResponse )
 wallet.v1.ConsentServiceCancelPrivacyRequestRequest.request_id 1 string
 wallet.v1.ConsentServiceCancelPrivacyRequestResponse.request 1 ConsentPrivacyRequest
+wallet.v1.ConsentServiceCheckHoldRequest.party_id 1 string
+wallet.v1.ConsentServiceCheckHoldResponse.held 1 bool
 wallet.v1.ConsentServiceCheckRequest.party_id 1 string
 wallet.v1.ConsentServiceCheckRequest.purpose 2 ConsentPurpose
 wallet.v1.ConsentServiceCheckRequest.receiver 3 optional string

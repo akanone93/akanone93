@@ -116,7 +116,7 @@ async fn only_a_known_adult_is_findable_without_a_choice_of_their_own() {
             let id = PartyId::parse(party).unwrap();
             let id = uuid::of(id.to_bytes());
             world.sql(&format!(
-                "SELECT findable FROM party.party WHERE id = '{id}'"
+                "SELECT findable::text FROM party.party WHERE id = '{id}'"
             ))
         };
         let adult = world.person("Abebe", "Bekele", "1990-04-02").await.unwrap();

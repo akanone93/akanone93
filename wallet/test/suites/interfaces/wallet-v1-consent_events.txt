@@ -2,6 +2,8 @@ message wallet.v1.ConsentDataErased
 message wallet.v1.ConsentErasureStarted
 message wallet.v1.ConsentExpired
 message wallet.v1.ConsentGiven
+message wallet.v1.ConsentHoldLifted
+message wallet.v1.ConsentHoldPlaced
 message wallet.v1.ConsentPartRequested
 message wallet.v1.ConsentPrivacyRequestFinished
 message wallet.v1.ConsentPrivacyRequestReceived
@@ -20,6 +22,10 @@ wallet.v1.ConsentGiven.receiver 4 optional string
 wallet.v1.ConsentGiven.record_id 1 string
 wallet.v1.ConsentGiven.scope 5 repeated string
 wallet.v1.ConsentGiven.text_version 6 string
+wallet.v1.ConsentHoldLifted.hold_id 2 string
+wallet.v1.ConsentHoldLifted.party_id 1 string
+wallet.v1.ConsentHoldPlaced.hold_id 2 string
+wallet.v1.ConsentHoldPlaced.party_id 1 string
 wallet.v1.ConsentPartRequested.party_id 2 string
 wallet.v1.ConsentPartRequested.request_id 1 string
 wallet.v1.ConsentPartRequested.type 3 ConsentRequestType

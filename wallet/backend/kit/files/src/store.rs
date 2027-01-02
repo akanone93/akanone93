@@ -136,6 +136,12 @@ fn place(area: Area, reference: &Reference) -> Path {
     Path::from_iter([area.module, area.kind, &reference.0])
 }
 
+/// Whether the whole bucket is missing. Then nothing is known of the file: it is neither absent
+/// nor deleted, and a wrong setting must not read as a deletion.
+fn no_bucket(source: &(dyn std::error::Error + Send + Sync)) -> bool {
+    format!("{source:?}").contains("NoSuchBucket")
+}
+
 impl Files {
     /// The files of `cell` in `store`.
     #[must_use]
@@ -181,8 +187,13 @@ impl Files {
     /// `Unavailable`.
     pub async fn put(&self, area: Area, bound: &[u8], content: &[u8]) -> Result<Reference, Fault> {
         let reference = Reference::fresh(self.random.as_ref());
-        self.write(area, &reference, bound, content).await?;
-        Ok(reference)
+        let written = self.write(area, &reference, bound, content).await;
+        if written.is_err() {
+            // The answer may be lost and the file stored: nobody would know of it, and nothing
+            // would ever delete it. The reference is fresh, so no other file is meant.
+            let _gone = self.delete(area, &reference).await;
+        }
+        written.map(|()| reference)
     }
 
     /// Writes only where nothing is.
@@ -223,7 +234,7 @@ impl Files {
         let most = most.saturating_add(OVERHEAD);
         let read = self.turn(async {
             let found = self.store.get(&place).await.map_err(|fault| match fault {
-                Error::NotFound { .. } => Fault::NotFound,
+                Error::NotFound { source, .. } if !no_bucket(&*source) => Fault::NotFound,
                 _ => Fault::Unavailable,
             })?;
             // The stated length is not believed: the bytes are counted as they come.
@@ -257,8 +268,8 @@ impl Files {
         let place = place(area, reference);
         self.turn(async {
             match self.store.delete(&place).await {
-                Ok(()) | Err(Error::NotFound { .. }) => Ok(()),
-                Err(_) => Err(Fault::Unavailable),
+                Err(Error::NotFound { source, .. }) if !no_bucket(&*source) => Ok(()),
+                done => done.map_err(|_| Fault::Unavailable),
             }
         })
         .await

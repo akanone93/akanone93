@@ -200,6 +200,7 @@ report.maxAttempts
 report.minGroupSize
 report.sendAlertAfter
 report.warehouseMode
+retention.complaints
 retention.transactions
 risk.blockConfirmTime
 risk.claimTimeout
@@ -258,7 +259,6 @@ support.conversationIdle
 support.conversationReopen
 support.customerReplyTime
 support.deskDelayAlert
-support.executionTime
 support.fileMaxSize
 support.filesPerCase
 support.fourEyesAmount

@@ -163,6 +163,10 @@ enum Manner {
     /// Sends for ever.
     Endless,
     Silent,
+    /// Stores the file and answers a fault.
+    Loses,
+    /// Has lost the whole bucket.
+    NoBucket,
 }
 
 #[derive(Clone)]
@@ -195,6 +199,16 @@ impl Server {
         let tags = "etag: \"1\"\r\nlast-modified: Fri, 01 Jan 2027 00:00:00 GMT\r\n";
         let (answer, content) = match (manner, &*method) {
             (Manner::Silent, _) => return std::future::pending().await,
+            (Manner::NoBucket, _) => {
+                let why = b"<Error><Code>NoSuchBucket</Code></Error>".to_vec();
+                let length = why.len();
+                let head = format!("HTTP/1.1 404 Not Found\r\ncontent-length: {length}\r\n\r\n");
+                (head, why)
+            }
+            (Manner::Loses, "put") => {
+                self.objects.lock().unwrap().insert(path, body);
+                (plain("503 Service Unavailable"), Vec::new())
+            }
             (Manner::Endless, "get") => {
                 let start = format!("HTTP/1.1 200 OK\r\ncontent-length: 1000000000\r\n{tags}\r\n");
                 stream.write_all(start.as_bytes()).await.ok()?;
@@ -295,6 +309,17 @@ async fn signed_requests_put_get_and_delete_and_a_lying_or_silent_store_gives_no
     assert_eq!(get().await, Err(Fault::Unavailable));
     let lost = files.delete(AREA, &reference).await;
     assert_eq!(lost, Err(Fault::Unavailable));
+
+    // Without its bucket nothing is known of a file: it is neither absent nor deleted.
+    as_manner(Manner::NoBucket);
+    assert_eq!(get().await, Err(Fault::Unavailable));
+    let lost = files.delete(AREA, &reference).await;
+    assert_eq!(lost, Err(Fault::Unavailable));
+    // A file whose storing was not confirmed does not stay behind unknown.
+    as_manner(Manner::Loses);
+    let unsure = files.put(AREA, b"anna", b"lost answer").await;
+    assert_eq!(unsure, Err(Fault::Unavailable));
+    assert_eq!(server.objects.lock().unwrap().len(), 1);
 
     as_manner(Manner::Honest);
     files.delete(AREA, &reference).await.unwrap();

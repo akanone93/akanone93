@@ -27,6 +27,7 @@ Modules keep pictures and files in the object store of the operator. Their ports
 - Not joined: `reporting` names its files itself and keeps no reference that a port returns, which this store does not allow. `operations` reads the file of a bulk action that nothing stores.
 - `files.place` is a setting of the part. `SCR-162` wants a place proven by the machine or registered for the receiver; a store that is moved while the setting stays is not noticed.
 - An object whose write was not answered can stay behind without a record of it.
+- A missing bucket is a store that does not answer, never a missing or deleted file. A file whose storing was not confirmed is deleted at once. A program that ends between the two leaves a sealed object that no record names; finding those needs a comparison of the store with the records, which is not built.
 
 ## Alternatives considered
 
