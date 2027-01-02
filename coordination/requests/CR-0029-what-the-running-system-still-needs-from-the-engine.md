@@ -18,7 +18,7 @@
 ## Proposal
 
 1. A movement type that returns a completed `instant_in` or other received payment, in whole or in part, linked to the original like a reversal. Never more than what was received less what has gone back (`MOV-044`), never below zero in the wallet. Two ways to begin it: a decision of two members of staff with reason, called by `transfers`; and without staff only where the country pack says `returned`. It carries the references of the network. One test for each: a part, a repeat, two at once, a crash between booking and sending, and an unknown outcome.
-2. Give `Clearing` the currency of the institution and `Holdings` where the engine program makes one. `parts/books/src/main.rs` shows how.
+2. Give `Clearing` the currency of the institution and `Holdings` where the engine program makes one. `parts/books/tests/served/world.rs` shows how.
 3. Refuse above the limit with an alert to the watch, as `risk` will do on my side.
 4. Join the two calls where the engine program makes its directory.
 
