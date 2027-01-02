@@ -118,7 +118,7 @@ impl World {
         .map(|a| a.complaint)
     }
 
-    async fn for_customer(&self, key: u8, party: &str) -> Result<String> {
+    pub(crate) async fn for_customer(&self, key: u8, party: &str) -> Result<String> {
         let asked = json!({"partyId": party, "category": "fees",
             "description": "The fee is wrong", "confirmationId": CONFIRMATION});
         let asked = request::<op::OpenComplaintFor>(&asked);

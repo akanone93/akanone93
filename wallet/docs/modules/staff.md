@@ -222,7 +222,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `STF-050` | The OpenID Connect provider **MUST** use the code flow with PKCE, exact redirect addresses, tokens bound to the client, and a different person ID for each client. It **MUST NOT** hand out a token that a part of the wallet system accepts. | S, C | High | WIP |
-| `STF-051` | An assistant **MUST** act with the rights of the person who uses it, limited to reading, and every read **MUST** be recorded for that person. | S | High | SPEC |
+| `STF-051` | An assistant **MUST** act with the rights of the person who uses it, limited to reading, and every read **MUST** be recorded for that person. | S | High | WIP |
 | `STF-052` | An assistant or program **MUST NOT** be able to hold a staff credential. A signature without a check of the person by the authenticator **MUST** be refused. | S | High | WIP |
 
 ### 5.7 First start

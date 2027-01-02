@@ -3,11 +3,13 @@
 
 //! Opening, owner, holders.
 
-use kit_contract::Code;
+use kit_contract::testing::Ask;
+use kit_contract::{Admitted, Caller, Code, Declared, Reading, Wire as _};
 use kit_errors::GeneralError;
 use kit_ids::RelationId;
 use wallets::{
-    Fault, Proposed, WalletError, WalletHolderRight, WalletPurpose, WalletSigning, is_wallet_number,
+    Fault, NativeWallets, Proposed, WalletApi as _, WalletError, WalletHolderRight, WalletPurpose,
+    WalletSigning, is_wallet_number, op,
 };
 
 use crate::world::World;
@@ -210,4 +212,37 @@ async fn a_child_wallet_has_the_child_as_owner_and_a_guardian_who_confirms() {
         world.pay("late", place, bank, 100, &[child]).await,
         Err(Fault::Refused(WalletError::WalletRestricted { .. }))
     ));
+}
+
+// Verifies: ARC-062.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_foreign_and_an_unknown_wallet_are_refused_alike() {
+    let world = World::new().await;
+    let opened = world.open(&world.main(1, world.party())).await.unwrap();
+    let none = kit_ids::WalletId::parse("wal_01jv000000e00800000000000z").unwrap();
+    let count = "SELECT count(*) FROM wallet.kit_outbox";
+    let before = world.db.ask(count);
+    let api = NativeWallets::new(world.wallets.clone());
+    let mut context = world.context();
+    let mut told = Vec::new();
+    for id in [opened.wallet_id, none] {
+        let id = serde_json::json!({"walletId": id.to_string()});
+        macro_rules! refused {
+            ($op:ty, $method:ident) => {{
+                let call = Ask::new(<$op>::OPERATION, Caller::Customer).unwrap();
+                let call = call.another().call().unwrap();
+                let admitted = Admitted::<$op>::check(&call).unwrap();
+                let request = <<$op as Declared>::Request>::decode(id.clone(), Reading::REQUEST);
+                let done = api.$method(&mut context, &admitted, request.unwrap());
+                format!("{:?}", done.await.unwrap_err())
+            }};
+        }
+        told.push([
+            refused!(op::Get, get),
+            refused!(op::GetBalance, get_balance),
+            refused!(op::ListEntries, list_entries),
+        ]);
+    }
+    assert_eq!(told.first(), told.last());
+    assert_eq!(world.db.ask(count), before);
 }
