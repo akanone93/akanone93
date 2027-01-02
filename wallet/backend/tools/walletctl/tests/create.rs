@@ -963,12 +963,15 @@ fn only_an_approved_build_replaces_a_program_and_only_a_ready_one_stays() {
     let first = build_of(&folder, port, 1, true);
     let second = build_of(&folder, port, 2, true);
     let broken = build_of(&folder, port, 3, false);
-    let list = format!("service 1 {first}\nservice 2 {second}\nservice 3 {broken}\n");
-    let signed = format!("wallet-approved-builds-v1\n{list}");
+    let list = format!("list 2\nservice 1 {first}\nservice 2 {second}\nservice 3 {broken}\n");
     let line = pair(release::RELEASE_LINE).unwrap();
-    std::fs::write(folder.join("builds/approved"), &list).unwrap();
-    let signature = hex(line.sign(signed.as_bytes()).as_ref());
-    std::fs::write(folder.join("builds/approved.sig"), signature).unwrap();
+    let publish = |list: &str| {
+        let signed = format!("wallet-approved-builds-v1\n{list}");
+        std::fs::write(folder.join("builds/approved"), list).unwrap();
+        let signature = hex(line.sign(signed.as_bytes()).as_ref());
+        std::fs::write(folder.join("builds/approved.sig"), signature).unwrap();
+    };
+    publish(&list);
     let at = folder.display();
     let call = |word: &str, build: &str| {
         let text = format!(
@@ -999,6 +1002,9 @@ fn only_an_approved_build_replaces_a_program_and_only_a_ready_one_stays() {
     assert_eq!(call("replace", &first).0, 0);
     assert_eq!(running(), instance);
     assert_eq!(call("replace", &second).0, 0);
+    let (code, _, said) = call("replace", &first);
+    assert_eq!(code, 1);
+    assert!(said.contains("only a rollback"), "{said}");
     let (code, _, said) = call("rollback", &broken);
     assert_eq!(code, 1);
     assert!(said.contains("earlier approved build"), "{said}");
@@ -1014,6 +1020,9 @@ fn only_an_approved_build_replaces_a_program_and_only_a_ready_one_stays() {
     assert!(call("replace", &"0".repeat(64)).2.contains("not approved"));
     std::fs::write(folder.join("builds/approved"), format!("{list}\n")).unwrap();
     assert!(call("replace", &second).2.contains("not signed"));
+    // An older list, with a good signature, would bring a withdrawn build back.
+    publish(&list.replacen("list 2", "list 1", 1));
+    assert!(call("rollback", &first).2.contains("older than one"));
     let id = running().split_whitespace().next().unwrap().to_owned();
     let ended = Command::new("kill").arg(id).status().unwrap();
     assert!(ended.success());

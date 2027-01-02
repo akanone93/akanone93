@@ -86,23 +86,43 @@ impl Change {
         PathBuf::from(name)
     }
 
-    /// The approved builds of this part with their numbers, from the signed list.
-    fn approved(&self) -> Option<Vec<(u64, String)>> {
+    /// The signed list: its own number, and the approved builds of this part with theirs.
+    fn approved(&self) -> Option<(u64, Vec<(u64, String)>)> {
         let list = fs::read_to_string(self.builds.join("approved")).ok()?;
         let signature = fs::read_to_string(self.builds.join("approved.sig")).ok()?;
         let signature = bytes_of(signature.trim_end())?;
         UnparsedPublicKey::new(&ED25519, &self.release_line)
             .verify(format!("{WORDS}{list}").as_bytes(), &signature)
             .ok()?;
+        let mut lines = list.lines();
+        let own = lines.next()?.strip_prefix("list ")?.parse().ok()?;
         let mut found = Vec::new();
-        for line in list.lines() {
+        for line in lines {
             let mut words = line.split(' ');
             let (part, number, digest) = (words.next()?, words.next()?, words.next()?);
             if part == self.name {
                 found.push((number.parse().ok()?, digest.to_owned()));
             }
         }
-        Some(found)
+        Some((own, found))
+    }
+
+    /// Keeps the number of the list beside the program; a list with a lower one than was ever
+    /// accepted could bring a withdrawn build back.
+    fn newest(&self, number: u64) -> Result<(), Fault> {
+        let file = self.beside(".list");
+        let kept = match fs::read_to_string(&file) {
+            Ok(text) => text.trim_end().parse().ok(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(0),
+            Err(_) => None,
+        };
+        let kept: u64 = kept.ok_or(Fault::Part("the number of the last list cannot be read"))?;
+        if number < kept {
+            return Err(Fault::Part("the list is older than one already accepted"));
+        }
+        let new = self.beside(".list.new");
+        fs::write(&new, format!("{number}\n")).map_err(fault)?;
+        fs::rename(new, file).map_err(fault)
     }
 }
 
@@ -146,16 +166,20 @@ fn instance(change: &Change) -> Option<(u32, String)> {
     (since == start && state != 'Z').then_some((id, digest))
 }
 
+/// Ends the instance, and waits until its address is silent: a process can be gone a moment
+/// before its socket is.
 async fn stop(change: &Change) -> Result<(), Fault> {
+    if instance(change).is_none() {
+        return Ok(());
+    }
     for signal in ["-TERM", "-KILL"] {
-        let Some((id, _)) = instance(change) else {
-            return Ok(());
-        };
-        let id = id.to_string();
-        let words = [OsStr::new(signal), OsStr::new(&id)];
-        outside::succeeds(Path::new("/bin/kill"), &words);
+        if let Some((id, _)) = instance(change) {
+            let id = id.to_string();
+            let words = [OsStr::new(signal), OsStr::new(&id)];
+            outside::succeeds(Path::new("/bin/kill"), &words);
+        }
         for _ in 0..100 {
-            if instance(change).is_none() {
+            if instance(change).is_none() && asked(change.health).is_none() {
                 return Ok(());
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -213,7 +237,8 @@ async fn start(change: &Change, build: &str) -> Result<bool, Fault> {
 /// ready in time is no error: the program of before stands again, and the text says so.
 pub async fn change(change: &Change, back: bool) -> Result<String, Fault> {
     let refused = Fault::Part("the list of approved builds is missing or not signed");
-    let approved = change.approved().ok_or(refused)?;
+    let (list, approved) = change.approved().ok_or(refused)?;
+    change.newest(list)?;
     let number = |wanted: &str| approved.iter().find(|(_, d)| d == wanted).map(|(n, _)| *n);
     let target = number(&change.digest);
     let target = target.ok_or(Fault::Part("the build is not approved"))?;
@@ -227,6 +252,13 @@ pub async fn change(change: &Change, back: bool) -> Result<String, Fault> {
             .is_none_or(|now| now <= target)
     {
         return Err(Fault::Part("a rollback takes an earlier approved build"));
+    }
+    let lower = current
+        .as_deref()
+        .and_then(number)
+        .is_some_and(|now| now > target);
+    if !back && lower {
+        return Err(Fault::Part("only a rollback goes back to an earlier build"));
     }
     let word = if back { "rollback" } else { "replace" };
     if !installed {
