@@ -161,9 +161,7 @@ impl Engine {
         if !may || self.now() >= until {
             return Err(unknown());
         }
-        let to = self.parts.directory.wallet(tx, wallet(stored.destination)?);
-        let to = to.await?.ok_or(MovementError::DestinationNotUsable)?;
-        let to = crate::approval::receiver(to);
+        let to = self.receiver_of(tx, stored).await?;
         self.content_of(tx, stored, &to).await
     }
 
@@ -248,12 +246,13 @@ impl Engine {
         let found = found.ok_or(Fault::Damaged("quote"))?;
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let owner = stored.party.to_string();
-        let payer = match stored.helper {
-            Some(_) => {
+        let payer = match (stored.helper, &stored.counter) {
+            (Some(_), Some(counter)) => Some(counter.here.name()),
+            (Some(_), None) => {
                 let facts = self.parts.directory.wallet(tx, stored.source).await?;
                 Some(facts.ok_or(MovementError::SourceNotUsable)?.name)
             }
-            None => None,
+            (None, _) => None,
         };
         let payment = Payment {
             whom: payer.as_deref().map(|name| (owner.as_str(), name)),

@@ -66,13 +66,13 @@ pub(crate) fn limit_request(
     (sent, received): (Money, Money),
     from: &WalletFacts,
     to: &Receiver,
-    plus: bool,
+    (plus, counter): (bool, bool),
 ) -> Result<LimitRequest, Fault> {
     let positive = |money: Money| money.require_positive();
     let named = pricing_code(movement_type.as_str())?;
-    let side = |limits: &LimitSide| -> Result<LimitSide, Fault> {
+    let side = |limits: &LimitSide, pays: bool| -> Result<LimitSide, Fault> {
         let mut side = limits.clone();
-        side.facts = in_app(side.facts, named.clone())?;
+        side.facts = seated(side.facts, named.clone(), counter.then_some(pays))?;
         Ok(side)
     };
     Ok(LimitRequest {
@@ -80,8 +80,12 @@ pub(crate) fn limit_request(
         at,
         sent: positive(sent)?,
         received: positive(received)?,
-        source: Some(side(&from.limits)?),
-        receiver: to.limits.as_ref().map(side).transpose()?,
+        source: Some(side(&from.limits, true)?),
+        receiver: to
+            .limits
+            .as_ref()
+            .map(|limits| side(limits, false))
+            .transpose()?,
         receiver_approves: to.limits.is_some() && from.owner == to.owner,
         counterparty: Some(pricing_code(&to.counterparty)?),
         fulfilled: plus.then_some(Effect::ApproveMore).into_iter().collect(),
@@ -93,10 +97,26 @@ pub(crate) fn pricing_code(code: &str) -> Result<pricing_limits::Code, Fault> {
     Ok(pricing_limits::Code::parse(code)?)
 }
 
-/// The facts that the engine knows itself and takes from nobody else.
-pub(crate) fn in_app(facts: Facts, movement_type: pricing_limits::Code) -> Result<Facts, Fault> {
+/// The facts that the engine knows itself and takes from nobody else. `counter` says for a
+/// service at an outlet whether this side pays; the side of the float is that of the agent.
+pub(crate) fn seated(
+    facts: Facts,
+    movement_type: pricing_limits::Code,
+    counter: Option<bool>,
+) -> Result<Facts, Fault> {
+    let kind = movement_type.as_str();
+    let float = counter.is_some_and(|pays| {
+        if pays {
+            crate::counter::from_float(kind)
+        } else {
+            crate::counter::into_float(kind)
+        }
+    });
+    let channel = if counter.is_some() { "outlet" } else { "app" };
+    let role = if float { "agent" } else { "customer" };
+    let (channel, role) = (pricing_code(channel)?, pricing_code(role)?);
     Ok(facts
         .with(CodeField::MovementType, movement_type)
-        .with(CodeField::Channel, pricing_code("app")?)
-        .with(CodeField::Role, pricing_code("customer")?))
+        .with(CodeField::Channel, channel)
+        .with(CodeField::Role, role))
 }

@@ -23,9 +23,9 @@ use kit_program::run::StartFault;
 use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
     DebitSent, DebitTerms, Debits, Down, Holder, ImportedBiller, ImportedProduct, Mandated,
-    Mandates, Merchants, Messages, MovementNews, Operator, Parties, PaymentModule, PaymentQuote,
-    PaymentSource, Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal,
-    RunSent, Settings, Shop, ShopRef, Staff, Standing,
+    Mandates, Merchants, Messages, MovementNews, Operator, Outlets, Parties, PaymentModule,
+    PaymentQuote, PaymentSource, Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk,
+    RunRefusal, RunSent, Seat, ServeAsk, Settings, Shop, ShopRef, Staff, Standing,
 };
 use serde_json::{Value, json};
 
@@ -123,6 +123,16 @@ fn source(source: &PaymentSource) -> (&'static str, String) {
     }
 }
 
+/// The outlet as `movement` is told of it.
+fn seated(seat: &Seat) -> net::At<'_> {
+    net::At {
+        agent: seat.agent,
+        outlet: seat.outlet,
+        number: &seat.number,
+        name: &seat.name,
+    }
+}
+
 /// The destination: the merchant for a shop, otherwise the biller.
 fn target(ask: &QuoteAsk) -> net::End<'_> {
     let kind = if ask.movement_type == "merchant_payment" {
@@ -168,6 +178,8 @@ impl Peers {
             parent: None,
             own: false,
             service_step: false,
+            counter: ask.counter.as_ref().map(seated),
+            counter_receiver: None,
         };
         let found = self.net.quote(&keyed(key)?, &body).await?;
         let quote = found
@@ -179,6 +191,31 @@ impl Peers {
             shop: ask.shop.clone(),
             tip: ask.tip,
             quote: quote.ok_or_else(net::unread)?,
+        })
+    }
+}
+
+impl Outlets for Peers {
+    async fn serve(&self, key: [u8; 16], ask: &ServeAsk) -> Result<Seat, Halted> {
+        let body = net::ServeBody {
+            counter: ask.counter.write(),
+            service: if ask.airtime { "AIRTIME" } else { "BILLS" },
+            quote: ask
+                .quote
+                .as_ref()
+                .map(|q| (q.quote_id, [q.amount, q.fee, q.tax])),
+        };
+        let found = match keyed(key) {
+            Ok(key) => self.net.serve(&key, body).await,
+            Err(fault) => Err(fault),
+        };
+        let found = found.map_err(halted)?;
+        Ok(Seat {
+            outlet: ask.counter.outlet_id,
+            agent: found.agent,
+            number: found.number,
+            name: found.name,
+            float: found.float,
         })
     }
 }

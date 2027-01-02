@@ -13,6 +13,7 @@ use pricing_limits::{Effect, GiveBack, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
 use crate::content::{canonical, object};
+use crate::counter::{Counter, at_counter_only, into_float};
 use crate::definitions::CASH_BY_CODE;
 use crate::engine::{Asker, CLAIM, Customer, CutOff, Fault, Receiver, outbound, row, wallet_of};
 use crate::exchange::{EXCHANGE, Exchanged};
@@ -23,7 +24,7 @@ use crate::owed::is_owed;
 use crate::payee::outside_of;
 use crate::ports::ServiceRules;
 use crate::ports::{Rules, WalletFacts};
-use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
+use crate::price::{Sums, limit_request, pricing_code, seated, sums};
 use crate::queries::{
     NeedHolders, NeedSecond, NoteKey, NoteReference, PutClaim, PutExchange, PutGiveBack, PutQuote,
     PutService, Recent,
@@ -54,10 +55,22 @@ impl Engine {
         arrives: Option<Money>,
     ) -> Result<Priced, Fault> {
         let amount: PositiveMoney = request.amount.require_positive()?;
-        let facts = in_app(
-            from.limits.facts.clone(),
-            pricing_code(request.movement_type.as_str())?,
-        )?;
+        // A limit on the largest balance of a receiving wallet needs what it holds now.
+        let balance = if to.limits.is_some() {
+            let destination = crate::stored::wallet(destination)?;
+            let found = self.parts.wallets.balance(tx, destination).await?;
+            // A float is filled at a counter only, and there nothing else is.
+            let float = found.kind == wallets::WalletKind::AgentFloat;
+            if float != into_float(request.movement_type.as_str()) {
+                return Err(MovementError::DestinationNotUsable.into());
+            }
+            Some(found.booked)
+        } else {
+            None
+        };
+        let kind = pricing_code(request.movement_type.as_str())?;
+        let counter = request.counter.is_some();
+        let facts = seated(from.limits.facts.clone(), kind, counter.then_some(true))?;
         let price = pricing_limits::price(
             &rules.fees,
             &rules.packs,
@@ -80,15 +93,8 @@ impl Engine {
             (request.amount, arrives.unwrap_or(price.receiver_gets)),
             from,
             to,
-            false,
+            (false, counter),
         )?;
-        // A limit on the largest balance of a receiving wallet needs what it holds now.
-        let balance = if to.limits.is_some() {
-            let destination = crate::stored::wallet(destination)?;
-            Some(self.parts.wallets.balance(tx, destination).await?.booked)
-        } else {
-            None
-        };
         let verdict = self
             .parts
             .pricing
@@ -120,6 +126,11 @@ impl Engine {
         admitted: &Admitted<op::Quote>,
         request: QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
+        if let Some(outlet) = &request.counter {
+            return self
+                .quote_at_counter(ctx, admitted, (&request, outlet))
+                .await;
+        }
         if let Some(module) = admitted.principal().calling_module() {
             if request.mandate.is_none() && is_owed(request.movement_type.as_str()) {
                 return self.quote_owed(ctx, module.name(), &request).await;
@@ -175,6 +186,9 @@ impl Engine {
                     || (d.name == CASH_BY_CODE && module == Module::Cards.name());
                 return own && customer.key.is_some();
             }
+            if at_counter_only(d.name) {
+                return customer.counter.is_some() && customer.key.is_some();
+            }
             if d.name == CLAIM {
                 return self.claims.is_some() && self.outbound.is_some() && customer.key.is_some();
             }
@@ -208,6 +222,11 @@ impl Engine {
             .startable(name, customer, service)
             .ok_or(MovementError::TypeNotAvailable)?;
         plain(request, service.is_some())?;
+        // An outlet counts only where a module has named it.
+        let named = request.counter.is_some() || request.counter_receiver.is_some();
+        if named && customer.counter.is_none() {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
         let rules = self
             .parts
             .configuration
@@ -220,8 +239,14 @@ impl Engine {
         let (available, from, mut to) = match &owned {
             Some((_, payee)) => self.service_ends(tx, customer.party, source, payee).await?,
             None => {
-                self.ends(tx, name, customer.party, source, destination)
-                    .await?
+                self.ends(
+                    tx,
+                    name,
+                    customer.party,
+                    (source, destination),
+                    customer.counter.as_ref(),
+                )
+                .await?
             }
         };
         if let Some(shop) = &shop {
@@ -380,11 +405,13 @@ impl Engine {
     ) -> Result<QuoteResponse, Fault> {
         let (id_text, until) = (drawn.new.id.to_string(), drawn.new.expires.to_string());
         let (owner, name) = (customer.party.to_string(), &drawn.payer_name);
-        let whom = customer.helper.as_ref();
-        let whom = whom.map(|_| (owner.as_str(), name.as_str()));
+        let another = |one: &Counter| one.actor != customer.party;
+        let for_them = customer.helper.is_some() || customer.counter.as_ref().is_some_and(another);
+        let whom = for_them.then_some((owner.as_str(), name.as_str()));
         let payment = drawn.payment(&id_text, &until, whom)?;
         drawn.insert(tx, customer, &canonical(&payment)).await?;
         Self::keep_helper(tx, customer, row(drawn.new.id.to_bytes())).await?;
+        Self::keep_counter(tx, customer, row(drawn.new.id.to_bytes())).await?;
         if let Some(discount) = drawn.discount {
             Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
         }

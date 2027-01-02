@@ -21,6 +21,7 @@ mod debits;
 mod interface;
 mod interface_debits;
 mod interface_programs;
+mod outlet;
 mod parked;
 mod paying;
 mod privacy;

@@ -1,6 +1,14 @@
 {
   "callers": [
     {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
       "module": "operations",
       "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
@@ -16,6 +24,8 @@
       "condition": null,
       "connectors": [],
       "modules": [
+        "transfers",
+        "payments",
         "agents"
       ],
       "operation": "agent.FindOutlets",
@@ -29,6 +39,8 @@
       "condition": null,
       "connectors": [],
       "modules": [
+        "transfers",
+        "payments",
         "agents"
       ],
       "operation": "agent.CheckOutlet",
@@ -36,6 +48,18 @@
       "readers": [
         "reporting"
       ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "payments",
+        "transfers"
+      ],
+      "operation": "agent.ServeFromFloat",
+      "purpose": "With the pass of an agent or assistant, and for a module only: check whether an outlet may serve somebody who pays in cash for a bill, airtime or a transfer, and record the quoted service (W-0037, `AGT-081`, `AGT-082`)",
+      "readers": []
     }
   ],
   "purposes": [
@@ -89,6 +113,7 @@
     "agent.FindOutlets",
     "agent.CheckOutlet",
     "agent.ReportOutlet",
-    "agent.EndPayoutAccount"
+    "agent.EndPayoutAccount",
+    "agent.ServeFromFloat"
   ]
 }

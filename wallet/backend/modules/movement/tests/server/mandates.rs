@@ -172,6 +172,8 @@ pub(crate) async fn quote(
             execution,
             order: None,
         }),
+        counter: None,
+        counter_receiver: None,
     };
     let admitted = module::<op::Quote>(world, Module::Transfers, None);
     let answer = world

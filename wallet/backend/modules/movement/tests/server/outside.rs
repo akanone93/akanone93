@@ -187,6 +187,18 @@ impl Directory for Outside {
         Box::pin(async move { Ok(found) })
     }
 
+    fn agent<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        float: WalletId,
+        agent: PartyId,
+    ) -> Work<'t, Option<pricing::LimitSide>, DbError> {
+        let wallets = self.wallets.lock().unwrap();
+        let found = wallets.get(&float.to_bytes()).cloned();
+        let found = found.filter(|facts| facts.owner == agent);
+        Box::pin(async move { Ok(found.map(|facts| facts.limits)) })
+    }
+
     fn asks<'t>(&'t self, _: &'t mut Tx<'_>, person: PartyId) -> Work<'t, movement::Asks, DbError> {
         let asks = self.asks.lock().unwrap().get(&person).cloned();
         Box::pin(async move { Ok(asks.unwrap_or_default()) })
@@ -362,6 +374,25 @@ pub(crate) fn rules_giving(
         levels: texts(&["level2"]),
         amounts: (1, 1_000_000_000),
     })
+    // At the counter of an agent, whose float pays, or is paid by the customer.
+    .chain(
+        [
+            ("cash_in", "agent"),
+            ("float_transfer", "agent"),
+            ("bill_payment", "agent"),
+            ("claim_transfer", "agent"),
+            ("cash_out", "customer"),
+        ]
+        .map(|(kind, role)| pricing::Allowed {
+            movement_type: pcode(kind),
+            currency: etb(),
+            received_currency: None,
+            channels: texts(&["outlet"]),
+            roles: texts(&[role]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        }),
+    )
     .chain([
         pricing::Allowed {
             movement_type: pcode("remit_out"),
@@ -399,6 +430,7 @@ pub(crate) fn rules_giving(
                     pcode("partner_payment"),
                     pcode("card_withdrawal"),
                     pcode("claim_transfer"),
+                    pcode("cash_out"),
                     pcode("remit_out"),
                 ]
             } else {
@@ -440,6 +472,8 @@ pub(crate) fn rules_giving(
                 }],
             ),
             rule("refund", "refund", Vec::new()),
+            rule("cash-in", "cash_in", Vec::new()),
+            rule("float", "float_transfer", Vec::new()),
         ],
     };
     let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();

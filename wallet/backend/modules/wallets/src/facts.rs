@@ -4,7 +4,7 @@
 //! What the engine of movements reads of the wallet of a customer.
 
 use kit_db::{RowId, Tx};
-use kit_ids::{PartyId, WalletId};
+use kit_ids::{OutletId, PartyId, WalletId};
 
 use crate::Wallets;
 use crate::queries::{Find, Holders};
@@ -23,6 +23,24 @@ pub struct CustomerFacts {
 }
 
 impl Wallets {
+    /// The outlet whose float this active wallet is; nothing for every other wallet, and for the
+    /// deposit of an agent, which pays nothing.
+    ///
+    /// # Errors
+    /// A failure of the database.
+    pub async fn outlet_of(
+        &self,
+        tx: &mut Tx<'_>,
+        wallet: WalletId,
+    ) -> Result<Option<OutletId>, kit_db::DbError> {
+        let id = RowId::new(wallet.to_bytes());
+        let found = tx.optional::<Find>((&[id],)).await?;
+        let found = found.filter(|(_, kind, purpose, .., state, _, _)| {
+            (kind.as_str(), purpose.as_str(), state.as_str()) == ("agent_float", "float", "active")
+        });
+        Ok(found.and_then(|one| OutletId::parse(&one.3).ok()))
+    }
+
     /// The facts of the active wallet of a customer; nothing for every other wallet.
     ///
     /// # Errors

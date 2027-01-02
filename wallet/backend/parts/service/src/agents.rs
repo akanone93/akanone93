@@ -1,16 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `agents` and what it asks of `parties`, `wallets` and `risk`. The movements of
-//! agents are not served by the engine yet, so that cash and float stand still.
+//! The module `agents` and what it asks of `parties`, `wallets`, `risk` and `movement`.
 
 use core::future::Future;
 use std::sync::Arc;
 
 use agents::{
-    AgentModule, Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Look, Notice,
-    Outside, PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Supervision, Unanswered,
-    Values,
+    AgentModule, Answer, Application, Balance, Counter, Course, Credit, Customer, CustomerBy, Look,
+    Notice, Outside, PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Supervision,
+    Unanswered, Values,
 };
 use kit_contract::Beside;
 use kit_contract::shared::queue::QueueKind;
@@ -32,7 +31,7 @@ use serde_json::json;
 
 use crate::agent_notices;
 use crate::around::Around;
-use crate::net::{Net, Opening, step};
+use crate::net::{At, Net, Opening, QuoteBody, step};
 use rulings::{self, AgentClasses};
 use standing::absent;
 use standing::{Chosen, House};
@@ -42,6 +41,16 @@ struct Peers {
     net: Arc<Net>,
     house: House,
     values: Values,
+}
+
+/// The outlet as `movement` is told of it.
+fn at(counter: &Counter) -> At<'_> {
+    At {
+        agent: counter.agent,
+        outlet: counter.outlet,
+        number: &counter.number,
+        name: &counter.name,
+    }
 }
 
 /// The smallest coin of the currency. Without it cash could not be counted.
@@ -206,7 +215,55 @@ impl Outside for Peers {
         use_payer_code(&str, PartyId, &Token) -> Answer<bool>;
         send_balance(&str, PartyId, OutletId) -> Answer<bool>;
         pay_out(&PayOut) -> Answer<PayOutcome>;
-        quote(QuoteAsk) -> Answer<Option<Quote>>;
+    }
+
+    /// Cash and float at an outlet. A payer code is not taken until the engine can check one,
+    /// and float does not go to an account outside.
+    async fn quote(&self, ask: QuoteAsk) -> Answer<Option<Quote>> {
+        let movement_type = match ask.service {
+            Service::CashIn => "cash_in",
+            Service::CashOut => "cash_out",
+            Service::Float => "float_transfer",
+        };
+        let Some(to) = ask.to.filter(|_| ask.payer_code.is_none()) else {
+            return Err(Unanswered);
+        };
+        // The module asks once for each key of its own, and keeps the answer with it.
+        let key = self.net.fresh().ok_or(Unanswered)?;
+        let (from, to) = (ask.from.to_string(), to.to_string());
+        let currency = self.house.currency;
+        let amount = Money::new(currency, ask.amount_minor);
+        let body = QuoteBody {
+            movement_type,
+            source: ("wallet", &from),
+            destination: ("wallet", &to),
+            amount,
+            reference: None,
+            mandate: None,
+            order: None,
+            parent: None,
+            own: false,
+            service_step: false,
+            counter: Some(at(&ask.here)),
+            counter_receiver: ask.there.as_ref().map(at),
+        };
+        let found = match self.net.quote(&key, &body).await {
+            Ok(found) => found,
+            Err(NotDone::Refused(_)) => return Ok(None),
+            Err(NotDone::NotSent | NotDone::Unknown(_)) => return Err(Unanswered),
+        };
+        let read = || {
+            let (fee_minor, tax_minor) = found.charges(currency)?;
+            Some(Quote {
+                id: found.id()?,
+                fee_minor,
+                tax_minor,
+                // No plan of commission can be released yet.
+                commission_minor: 0,
+                commission_tax_minor: 0,
+            })
+        };
+        read().map(Some).ok_or(Unanswered)
     }
 
     async fn application(&self, id: ApplicationId) -> Answer<Option<Application>> {

@@ -19,15 +19,15 @@ use crate::queries::{
 };
 use crate::{
     AgentError, AgentEvent, AgentFix, AgentFloatLevel, AgentFloatLow, AgentFloatWay,
-    AgentLocationSource, AgentModule, AgentQuote, Answer, GetFloatRequest, GetFloatResponse,
-    Outside, PrepareFloatTransferRequest, PrepareFloatTransferResponse,
+    AgentLocationSource, AgentModule, AgentQuote, Answer, Counter, GetFloatRequest,
+    GetFloatResponse, Outside, PrepareFloatTransferRequest, PrepareFloatTransferResponse,
     PrepareFloatWithdrawalRequest, PrepareFloatWithdrawalResponse, QuoteAsk, Unanswered, Values,
     op,
 };
 
 /// Where the money of a preparation goes.
 enum Target {
-    Float(WalletId),
+    Float(WalletId, Counter),
     Account(String),
 }
 
@@ -320,6 +320,7 @@ impl<O: Outside> AgentModule<O> {
     /// Asks `movement` for a quote and refuses what the float does not cover (AGT-036).
     async fn quoted(
         &self,
+        ctx: &mut Context,
         outlet: &Outlet,
         principal: &Principal,
         amount: kit_money::Money,
@@ -331,9 +332,9 @@ impl<O: Outside> AgentModule<O> {
             return Err(GeneralError::InvalidRequest { field: "amount" }.into());
         }
         let from = outlet.float.ok_or(AgentError::FloatTooLow)?;
-        let (to, account) = match to {
-            Target::Float(wallet) => (Some(wallet), None),
-            Target::Account(account) => (None, Some(account)),
+        let (to, there, account) = match to {
+            Target::Float(wallet, outlet) => (Some(wallet), Some(outlet), None),
+            Target::Account(account) => (None, None, Some(account)),
         };
         self.boundaries.step_boundary(Boundary::new(
             "agent.PrepareFloat",
@@ -342,8 +343,8 @@ impl<O: Outside> AgentModule<O> {
         ));
         let ask = QuoteAsk {
             service: crate::Service::Float,
-            agent: outlet.agent,
-            outlet: outlet.id,
+            here: self.named(ctx, outlet).await?,
+            there,
             customer: None,
             payer_code: None,
             from,
@@ -408,9 +409,10 @@ impl<O: Outside> AgentModule<O> {
         {
             return Err(AgentError::OutletNotAvailable.into());
         }
-        let to = Target::Float(receiver.float.ok_or(AgentError::OutletNotAvailable)?);
+        let float = receiver.float.ok_or(AgentError::OutletNotAvailable)?;
+        let to = Target::Float(float, self.named(ctx, &receiver).await?);
         let quote = self
-            .quoted(&outlet, principal, r.amount, to, &values)
+            .quoted(ctx, &outlet, principal, r.amount, to, &values)
             .await?;
         let quote = &quote;
         let (from, into) = (outlet.id.to_string(), receiver.id.to_string());
@@ -460,6 +462,7 @@ impl<O: Outside> AgentModule<O> {
         }
         let quote = self
             .quoted(
+                ctx,
                 &outlet,
                 principal,
                 r.amount,

@@ -559,6 +559,7 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `agent.cashHandoverQuestioned`, to customer and outlet | `cash_question` | security | P+S | No | money, outlet, how to answer |
 | `agent.cardHandedOut` | `card_handed_out` | security | P→S | No | masked card, outlet |
 | `message.Send` by `agents` | `cash_in_done`, `cash_out_done` | money | P→S | one | reference, outlet, outlet name, money; fee for cash in |
+| `message.Send` by `agents` | `outlet_receipt` | money | P→S | one | reference, outlet, outlet name, money with the charges |
 | `message.Send` by `agents` | `cash_out_paid` | money | P | Yes | reference, money |
 | `message.Send` by `agents` | `handover_question`, `handover_disputed`, `handover_decided` | security | P+S | No | reference |
 | `message.Send` by `agents` | `agent_service_done`, `agent_service_failed`, `agent_card_done` | money | P→S | one | reference, outlet |

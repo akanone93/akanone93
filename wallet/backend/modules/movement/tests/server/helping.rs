@@ -142,6 +142,8 @@ impl Scene {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let call = self.call::<op::Quote>(rights, None, self.world.next());
         let call = call.unwrap();

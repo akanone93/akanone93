@@ -60,6 +60,8 @@ pub(crate) fn asked(
         parent_id: parent,
         relation,
         mandate: None,
+        counter: None,
+        counter_receiver: None,
     }
 }
 

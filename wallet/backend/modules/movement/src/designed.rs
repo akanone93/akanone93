@@ -218,7 +218,7 @@ const OTHER_INSTITUTIONS: &[Designed] = &[
 
 const CASH: &[Designed] = &[
     designed(
-        ("cash_in", ""),
+        ("cash_in", "with_commission"),
         (Internal, &[Person]),
         &[
             line("2100", From, Debit, A::Amount),
@@ -241,7 +241,7 @@ const CASH: &[Designed] = &[
         ],
     ),
     designed(
-        ("cash_out", ""),
+        ("cash_out", "with_commission"),
         (Internal, &[Person, Code]),
         &[
             line("2000", From, Debit, A::Total),
@@ -273,7 +273,6 @@ const CASH: &[Designed] = &[
     moves!("float_topup", "", FromOutside, &[Person, Inbound], "1000" Own => "2100" To)
         .exit("bank"),
     charged!("float_withdrawal", Outbound, ANY, "2100" From => "2400" Own).exit("bank"),
-    moves!("float_transfer", "", Internal, &[Person], "2100" From => "2100" To),
     designed(
         ("commission_credit", ""),
         (Internal, RULE),

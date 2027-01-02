@@ -606,6 +606,8 @@ message MovementCharge {
   Money amount = 2;
   // Who pays it.
   MovementPayer payer = 3;
+  // Whether it is a tax.
+  bool tax = 4;
 }
 
 // Why other persons must approve.
@@ -903,6 +905,8 @@ message Movement {
   optional string final_at = 31;
   // When its present step ends. Type: instant.
   optional string deadline_at = 32;
+  // The outlet at which an agent has served the customer.
+  optional MovementCounter counter = 33;
 }
 
 // One change of state.
@@ -1140,6 +1144,29 @@ message MovementServiceQuoteRequest {
   optional MovementRelation relation = 11;
   // Execution of a mandate.
   optional MovementMandateUse mandate = 12;
+  // The outlet at which an agent serves the customer. Only a module names it, after it has
+  // checked outlet, phone, hours and right of the person.
+  optional MovementAgent counter = 13;
+  // The outlet that gets the money of a `float_transfer`.
+  optional MovementAgent counter_receiver = 14;
+}
+
+// An agent at one of its outlets.
+message MovementAgent {
+  // The agent, to whom the float belongs. Type: pty_.
+  string agent_party_id = 1;
+  // The outlet.
+  MovementCounter outlet = 2;
+}
+
+// An outlet of an agent, as customers know it.
+message MovementCounter {
+  // Outlet. Type: agt_.
+  string outlet_id = 1;
+  // Number of the outlet. Type: token.
+  string outlet_number = 2;
+  // Public name of the outlet. Type: personal.
+  string outlet_name = 3;
 }
 
 // Answer of Quote.

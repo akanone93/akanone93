@@ -4,7 +4,8 @@
 //! Questions to `movement`.
 
 use kit_contract::{UuidText, Value, Wire as _};
-use kit_money::Money;
+use kit_ids::{OutletId, PartyId};
+use kit_money::{Currency, Money};
 use kit_program::ask::NotDone;
 use serde_json::{Map, json};
 
@@ -31,6 +32,26 @@ pub(crate) struct QuoteBody<'a> {
     pub(crate) own: bool,
     /// Whether the money only waits until this module says that the service was given.
     pub(crate) service_step: bool,
+    /// The outlet of an agent at which the person stands, and the one that gets float.
+    pub(crate) counter: Option<At<'a>>,
+    pub(crate) counter_receiver: Option<At<'a>>,
+}
+
+/// An outlet and the agent to whom its float belongs.
+#[derive(Clone, Copy)]
+pub(crate) struct At<'a> {
+    pub(crate) agent: PartyId,
+    pub(crate) outlet: OutletId,
+    pub(crate) number: &'a str,
+    pub(crate) name: &'a str,
+}
+
+impl At<'_> {
+    fn write(&self) -> Value {
+        json!({"agentPartyId": self.agent.to_string(), "outlet": {
+            "outletId": self.outlet.to_string(),
+            "outletNumber": self.number, "outletName": self.name}})
+    }
 }
 
 fn end((kind, reference): End<'_>) -> Value {
@@ -52,6 +73,29 @@ impl Quoted {
 
     pub(crate) fn id(&self) -> Option<String> {
         self.text("quoteId")
+    }
+
+    /// The fees and the taxes that the payer bears, in minor units of this currency.
+    pub(crate) fn charges(&self, currency: Currency) -> Option<(i64, i64)> {
+        let (mut fee, mut tax) = (0_i64, 0_i64);
+        let lines = match self.0.get("charges") {
+            Some(lines) => lines.as_array()?.as_slice(),
+            None => &[],
+        };
+        for line in lines {
+            if text(line, "payer")? != "MOVEMENT_PAYER_SOURCE" {
+                continue;
+            }
+            let money = Money::accept(line.get("amount")?.clone()).ok()?;
+            let units = Some(money.minor_units()).filter(|units| *units >= 0)?;
+            if money.currency() != currency {
+                return None;
+            }
+            let is_tax = line.get("tax").and_then(Value::as_bool) == Some(true);
+            let sum = if is_tax { &mut tax } else { &mut fee };
+            *sum = sum.checked_add(units)?;
+        }
+        Some((fee, tax))
     }
 
     /// Kind in small letters and reference of a side.
@@ -183,6 +227,14 @@ impl Net {
             fields.insert("parentId".to_owned(), parent.into());
             let relation = format!("MOVEMENT_RELATION_{relation}");
             fields.insert("relation".to_owned(), relation.into());
+        }
+        for (name, at) in [
+            ("counter", &asked.counter),
+            ("counterReceiver", &asked.counter_receiver),
+        ] {
+            if let Some(at) = at {
+                fields.insert(name.to_owned(), at.write());
+            }
         }
         let asking = async {
             if asked.own {

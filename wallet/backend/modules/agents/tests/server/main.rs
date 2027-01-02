@@ -26,6 +26,7 @@ mod payout;
 mod preparation;
 mod rebalance;
 mod seed;
+mod served;
 mod shifts;
 mod stage;
 mod stops;

@@ -21,6 +21,7 @@ mod network_recalls;
 mod network_requests;
 mod news;
 mod once;
+mod outlet;
 mod party_data;
 mod payee;
 mod ports;

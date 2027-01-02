@@ -287,6 +287,7 @@ impl<O: Outside> PaymentModule<O> {
             amount: held.sum.total,
             tip: held.sum.tip,
             shop: Some(held.shop.place.clone()),
+            counter: None,
         }
     }
 
@@ -405,6 +406,7 @@ impl Held<'_> {
             numbered: self.shop.single_use,
             partial: false,
             amount: self.sum.total,
+            seat: None,
         }
     }
 }

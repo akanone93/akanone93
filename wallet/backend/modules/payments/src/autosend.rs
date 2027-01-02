@@ -300,6 +300,7 @@ impl<O: Outside> PaymentModule<O> {
                 amount: run.amount,
                 tip: None,
                 shop: None,
+                counter: None,
             },
             order: None,
         })

@@ -24,6 +24,7 @@ mod mandate_ports;
 mod module;
 mod once;
 mod outcome;
+mod outlet;
 mod pay;
 mod ports;
 mod program;

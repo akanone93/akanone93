@@ -8,15 +8,16 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
-use kit_contract::{Admitted, Declared, Halted, Wire};
-use kit_ids::CalendarDate;
+use kit_contract::{Admitted, Declared, Halted, Refusal, Wire};
+use kit_errors::GeneralError;
+use kit_ids::{CalendarDate, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
     DebitSent, DebitTerms, Debits, Down, Holder, ImportedBiller, ImportedProduct, Mandated,
-    Mandates, Merchants, Messages, MovementNews, Operator, Parties, PaymentQuote, PaymentSource,
-    Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal, RunSent,
-    Settings, Staff, Standing,
+    Mandates, Merchants, Messages, MovementNews, Operator, Outlets, Parties, PaymentError,
+    PaymentQuote, PaymentSource, Payments, ProgramTerms, QuoteAsk, Quoted, Resolved, Rules, RunAsk,
+    RunRefusal, RunSent, Seat, ServeAsk, Settings, Staff, Standing,
 };
 use serde_json::json;
 
@@ -82,6 +83,10 @@ pub(crate) struct Says {
     pub(crate) alerts: Vec<&'static str>,
     pub(crate) asks: Vec<QuoteAsk>,
     pub(crate) quotes: BTreeMap<[u8; 16], u32>,
+    /// What the outlet was asked: airtime or a bill, and amount, fees and taxes to record.
+    pub(crate) served: Vec<(bool, Option<[i64; 3]>)>,
+    /// The outlet may not serve.
+    pub(crate) outlet_shut: bool,
     /// Changes the quote before it is returned.
     pub(crate) twist: Option<fn(&mut Quoted)>,
 }
@@ -264,6 +269,33 @@ impl Payments for Stub {
             may_follow: false,
         };
         Ok(self.set(|s| s.standing.get(quote_id).cloned().unwrap_or(open)))
+    }
+}
+
+/// The agent to whom the float of the outlet belongs.
+pub(crate) const AGENT: &str = "pty_01jv000000e00800000000000s";
+/// The float of the outlet.
+pub(crate) const FLOAT: &str = "wal_01m8qedc00e008000000000009";
+
+impl Outlets for Stub {
+    async fn serve(&self, _: [u8; 16], ask: &ServeAsk) -> Result<Seat, Halted> {
+        tokio::task::yield_now().await;
+        let quote = ask.quote.as_ref();
+        let sums = quote.map(|q| [q.amount, q.fee, q.tax].map(|money| money.minor_units()));
+        let shut = self.set(|s| {
+            s.served.push((ask.airtime, sums));
+            s.outlet_shut
+        });
+        if shut {
+            return Err(Refusal::<PaymentError>::from(GeneralError::NotAllowed).into());
+        }
+        Ok(Seat {
+            outlet: ask.counter.outlet_id,
+            agent: PartyId::parse(AGENT).unwrap(),
+            number: "1042".to_owned(),
+            name: "A shop".to_owned(),
+            float: WalletId::parse(FLOAT).unwrap(),
+        })
     }
 }
 

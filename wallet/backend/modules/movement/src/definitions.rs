@@ -4,6 +4,7 @@
 //! The movement types between wallets (movement.md §15.1) as data that is checked: proof
 //! classes and exit of proofs.md §13.2, the lines of the journal and the states.
 
+use crate::counter::{CASH_IN, CASH_OUT, FLOAT_TRANSFER};
 use ledger::LedgerSide::{self, Credit, Debit};
 
 pub use crate::definition_check::load;
@@ -360,6 +361,37 @@ pub const DEFINITIONS: &[Definition] = &[
             ],
         )
     },
+    // At the counter of an agent. No commission plan can be released yet, so none is booked:
+    // with the first plan these get their next version, with the lines of `designed`.
+    internal(
+        CASH_IN,
+        &[Person],
+        &[
+            line("2100", Source, Debit, A::Amount),
+            line("2000", Destination, Credit, A::Amount),
+        ],
+    ),
+    Definition {
+        exit: Some("cash"),
+        ..internal(
+            CASH_OUT,
+            &[Person],
+            &[
+                line("2000", Source, Debit, A::Total),
+                line("2100", Destination, Credit, A::Amount),
+                FEE,
+                TAX,
+            ],
+        )
+    },
+    internal(
+        FLOAT_TRANSFER,
+        &[Person],
+        &[
+            line("2100", Source, Debit, A::Amount),
+            line("2100", Destination, Credit, A::Amount),
+        ],
+    ),
     internal(
         "fee",
         &[Rule],

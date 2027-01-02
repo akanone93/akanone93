@@ -254,6 +254,8 @@ impl CashMoney for Peers {
                 parent: None,
                 own: false,
                 service_step: true,
+                counter: None,
+                counter_receiver: None,
             };
             match self.net.quote(&key, &body).await {
                 Ok(found) => cash_offer(&found).map_or(Said::Unconfirmed, Said::Done),

@@ -82,6 +82,8 @@ fn request(who: &Person, kind: &str, units: i64, service_step: bool) -> QuoteReq
         parent_id: None,
         relation: None,
         mandate: None,
+        counter: None,
+        counter_receiver: None,
     }
 }
 

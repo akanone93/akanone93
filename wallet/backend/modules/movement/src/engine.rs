@@ -15,8 +15,9 @@ use kit_ids::{
 };
 use kit_money::{Money, MoneyError};
 use pricing_limits::{PricingFault, PricingLimits};
-use wallets::{NativeProvider, Wallets};
+use wallets::{NativeProvider, WalletKind, Wallets};
 
+use crate::counter::Counter;
 use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
 use crate::{MovementEndpoint, MovementEndpointKind, MovementError};
 
@@ -270,10 +271,22 @@ impl Customer {
     /// pass this part has checked itself. Only for what changes nothing for the customer: an
     /// offer, which the one who asked for it alone can accept.
     pub(crate) fn behind<O: Declared>(admitted: &kit_contract::Admitted<O>) -> Result<Self, Fault> {
-        let principal = admitted.principal();
-        let role = principal.person_role().unwrap_or(principal.caller());
         let owner = crate::help::helped(admitted)?;
-        if role != Caller::Customer {
+        let person = Self::signed(admitted, Caller::Customer)?;
+        Ok(Self {
+            party: owner.unwrap_or(person.party),
+            acting: owner.map(|_| person.party),
+            ..person
+        })
+    }
+
+    /// The signed-in person of this role in the app, with the phone, for nobody else.
+    pub(crate) fn signed<O: Declared>(
+        admitted: &kit_contract::Admitted<O>,
+        role: Caller,
+    ) -> Result<Self, Fault> {
+        let principal = admitted.principal();
+        if principal.person_role().unwrap_or(principal.caller()) != role {
             return Err(MovementError::TypeNotAvailable.into());
         }
         if principal.person_channel() != Some(Channel::App) {
@@ -283,8 +296,8 @@ impl Customer {
         let session = session.ok_or(Fault::General(GeneralError::NotAuthenticated))?;
         let device = principal.device().ok_or(Fault::invalid("device"))?;
         Ok(Self {
-            party: owner.unwrap_or(session.party()),
-            acting: owner.map(|_| session.party()),
+            party: session.party(),
+            acting: None,
             session: session.id(),
             device: device.id,
             phone_key: session.phone_key().as_str().to_owned(),
@@ -312,6 +325,8 @@ pub(crate) struct Asker {
     pub(crate) helper: Option<crate::help::Helper>,
     /// Whether a program of the payer pays with its mandate.
     pub(crate) program: bool,
+    /// The outlet of an agent at which the person stands.
+    pub(crate) counter: Option<Counter>,
 }
 
 impl Customer {
@@ -331,6 +346,7 @@ impl Customer {
             acting: self.acting,
             helper: None,
             program: false,
+            counter: None,
         }
     }
 }
@@ -388,28 +404,15 @@ impl Engine {
         wallet: WalletId,
         out: bool,
     ) -> Result<wallets::Balance, Fault> {
-        use wallets::WalletSides;
-        let balance = match self.parts.wallets.balance_for(tx, party, wallet).await {
-            Err(wallets::Fault::General(_)) => {
-                return Err(if out {
-                    MovementError::SourceNotUsable.into()
-                } else {
-                    MovementError::DestinationNotUsable.into()
-                });
-            }
+        let found = match self.parts.wallets.balance_for(tx, party, wallet).await {
+            Err(wallets::Fault::General(_)) => return Err(unusable(out)),
             other => other?,
         };
-        let blocked = match balance.blocked_sides {
-            WalletSides::Both => true,
-            WalletSides::Outgoing => out,
-            WalletSides::Incoming => !out,
-            WalletSides::None => false,
-        };
-        match (blocked, out) {
-            (false, _) => Ok(balance),
-            (true, true) => Err(MovementError::SourceNotUsable.into()),
-            (true, false) => Err(MovementError::DestinationNotUsable.into()),
+        // A float moves at a counter only.
+        if found.kind == WalletKind::AgentFloat || blocked(&found, out) {
+            return Err(unusable(out));
         }
+        Ok(found)
     }
 
     /// Source and destination of a payment, checked for the type. The destination is the ID
@@ -419,8 +422,8 @@ impl Engine {
         tx: &mut kit_db::Tx<'_>,
         movement_type: &str,
         party: PartyId,
-        source: WalletId,
-        destination: RowId,
+        (source, destination): (WalletId, RowId),
+        counter: Option<&Counter>,
     ) -> Result<(Money, WalletFacts, Receiver), Fault> {
         if let Some(into) = crate::goal::direction(movement_type) {
             let wallet = WalletId::from_bytes(*destination.as_bytes());
@@ -428,13 +431,18 @@ impl Engine {
             return self.goal_ends(tx, into, party, (source, wallet)).await;
         }
         // A person holds no merchant wallet by `wallets`: `shop_terms` has asked `merchants`.
-        let available = if movement_type == crate::shop::REFUND {
-            self.merchant_funds(tx, source).await?
-        } else {
-            self.held(tx, party, source, true).await?
-        };
-        let from = self.parts.directory.wallet(tx, source).await?;
-        let from = from.ok_or(MovementError::SourceNotUsable)?;
+        let (available, from) =
+            if let Some(outlet) = counter.and_then(|one| one.pays(movement_type)) {
+                self.float(tx, (source, outlet), true).await?
+            } else {
+                let available = if movement_type == crate::shop::REFUND {
+                    self.merchant_funds(tx, source).await?
+                } else {
+                    self.held(tx, party, source, true).await?
+                };
+                let from = self.parts.directory.wallet(tx, source).await?;
+                (available, from.ok_or(MovementError::SourceNotUsable)?)
+            };
         let to = if outbound(movement_type) || movement_type == CLAIM {
             self.outside_receiver(tx, movement_type, party, destination)
                 .await?
@@ -444,20 +452,19 @@ impl Engine {
             if source == wallet {
                 return Err(MovementError::SameEndpoint.into());
             }
-            let to = self.parts.directory.wallet(tx, wallet).await?;
-            let to = to.ok_or(MovementError::DestinationNotUsable)?;
+            let to = if let Some(outlet) = counter.and_then(|one| one.receives(movement_type)) {
+                self.float(tx, (wallet, outlet), false).await?.1
+            } else {
+                let to = self.parts.directory.wallet(tx, wallet).await?;
+                to.ok_or(MovementError::DestinationNotUsable)?
+            };
             if movement_type == "own_transfer" || movement_type == crate::exchange::EXCHANGE {
                 self.held(tx, party, wallet, false).await?;
-            } else if to.owner == party {
+            } else if to.owner == party && counter.is_none() {
+                // At a counter `agents` has judged a deal of somebody with themselves.
                 return Err(MovementError::DestinationNotUsable.into());
             }
-            Receiver {
-                owner: to.owner,
-                account: to.number.clone(),
-                name: to.name.clone(),
-                counterparty: to.number.clone(),
-                limits: Some(to.limits),
-            }
+            crate::approval::receiver(to)
         };
         if !crate::content::is_name(&to.name) || !crate::content::is_name(&to.account) {
             return Err(Fault::Damaged("name"));
@@ -484,6 +491,26 @@ impl Engine {
             counterparty: account.to_string(),
             limits: None,
         })
+    }
+}
+
+/// Whether a restriction stops this side of the wallet.
+pub(crate) fn blocked(balance: &wallets::Balance, out: bool) -> bool {
+    use wallets::WalletSides;
+    match balance.blocked_sides {
+        WalletSides::Both => true,
+        WalletSides::Outgoing => out,
+        WalletSides::Incoming => !out,
+        WalletSides::None => false,
+    }
+}
+
+/// The refusal of a wallet on the side on which it stands.
+pub(crate) fn unusable(out: bool) -> Fault {
+    if out {
+        MovementError::SourceNotUsable.into()
+    } else {
+        MovementError::DestinationNotUsable.into()
     }
 }
 

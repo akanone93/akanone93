@@ -205,6 +205,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Who pays it.
         payer: kit_contract::Code,
+        /// Whether it is a tax.
+        tax: bool,
     }
     /// A row of what a person confirms.
     pub struct TransferContentRow {
@@ -521,6 +523,8 @@ kit_contract::message! {
         abroad: Option<super::TransferAbroad>,
         /// The code of the link, to pay a request that was made as a link.
         link_code: Option<kit_contract::PersonalText>,
+        /// For an outlet only: a sender without a wallet pays in cash for somebody without one.
+        counter: Option<super::TransferCounter>,
     }
     /// Answer of Prepare.
     pub struct PrepareResponse {
@@ -858,6 +862,34 @@ kit_contract::message! {
         recalls: Vec<super::TransferRecall>,
         /// Where the next page begins.
         next_page_token: Option<kit_contract::Token>,
+    }
+    /// The outlet of an agent at which somebody pays in cash.
+    pub struct TransferCounter {
+        /// Outlet id.
+        outlet_id: kit_ids::OutletId,
+        /// Where the device of the outlet is.
+        fix: super::TransferFix,
+        /// Number for the receipt of whoever pays.
+        receipt_phone: Option<kit_contract::PersonalText>,
+        /// Name of the sender.
+        sender_name: kit_contract::PersonalText,
+        /// Document type of the sender.
+        sender_document_type: kit_contract::Code,
+        /// Document number of the sender.
+        sender_document_number: kit_contract::PersonalText,
+    }
+    /// Where the device of an outlet is.
+    pub struct TransferFix {
+        /// Latitude.
+        latitude: kit_contract::PersonalText,
+        /// Longitude.
+        longitude: kit_contract::PersonalText,
+        /// Accuracy metres.
+        accuracy_metres: u32,
+        /// Measured at.
+        measured_at: kit_ids::Instant,
+        /// `device` or `simulated`.
+        source: kit_contract::Code,
     }
 }
 

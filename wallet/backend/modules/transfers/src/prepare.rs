@@ -5,7 +5,7 @@
 //! Nothing is submitted, approved or booked here. What movement does not carry yet, it
 //! refuses, and the refusal is passed on.
 
-use kit_contract::{Admitted, Refused};
+use kit_contract::{Admitted, Caller, Refused};
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, QuoteId};
@@ -18,7 +18,7 @@ use crate::check::{Stored, needs_confirmation, typed};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
 use crate::module::TransferModule;
 use crate::once::Once;
-use crate::ports::{Checked, Endpoint, Outside, QuoteAsk, Quoted, Wallet};
+use crate::ports::{Checked, Endpoint, Outside, QuoteAsk, Quoted, Seat, Wallet};
 use crate::queries::{InsertPrepared, Instant as InstantPayments, PreparedOf};
 use crate::quoted::{marker, verify, warnings};
 use crate::receiver::{Details, Found, Looking, Target};
@@ -28,7 +28,7 @@ use crate::{
     TransferSource, op,
 };
 
-const NAME: &str = "transfer.Prepare";
+pub(crate) const NAME: &str = "transfer.Prepare";
 /// The code of `consent` for terms whose day has passed.
 const TERMS_NOT_ACCEPTED: u16 = 1503;
 
@@ -80,6 +80,7 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
     };
     Ok(Plan {
         ask: QuoteAsk {
+            counter: None,
             own: movement_type == "own_transfer",
             network_reference: None,
             movement_type: movement_type.to_owned(),
@@ -104,6 +105,9 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::Prepare>,
         request: PrepareRequest,
     ) -> Result<PrepareResponse, Fault> {
+        if request.counter.is_some() || admitted.principal().caller() == Caller::Agent {
+            return Box::pin(self.quote_at_outlet(ctx, admitted, request)).await;
+        }
         let wallet = wallet_of(Some(&request.source));
         let touches = Touches {
             wallet: wallet.as_deref(),
@@ -112,7 +116,7 @@ impl<O: Outside> TransferModule<O> {
         let party = self.party_of(admitted, touches).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
-            return self.replay(ctx, admitted, &once, &first).await;
+            return self.replay(ctx, admitted, (&once, &first), None).await;
         }
         let back_too = request.request_id.is_some() || request.abroad.is_some();
         if request.return_of.is_some() && back_too {
@@ -164,7 +168,7 @@ impl<O: Outside> TransferModule<O> {
         let mark = marker(&plan, &quoted.quote.quote_id.to_string());
         let kept = self.end(ctx, &once, NAME, mark.clone()).await?;
         if kept != mark {
-            return self.replay(ctx, admitted, &once, &kept).await;
+            return self.replay(ctx, admitted, (&once, &kept), None).await;
         }
         self.respond(&plan, quoted.quote).await
     }
@@ -313,6 +317,7 @@ impl<O: Outside> TransferModule<O> {
         };
         Ok(Plan {
             ask: QuoteAsk {
+                counter: None,
                 own: false,
                 network_reference: None,
                 movement_type: movement_type.to_owned(),
@@ -364,7 +369,7 @@ impl<O: Outside> TransferModule<O> {
         Ok(("bank_transfer_out", Some(day)))
     }
 
-    async fn ask_movement(
+    pub(crate) async fn ask_movement(
         &self,
         admitted: &Admitted<op::Prepare>,
         once: &Once,
@@ -492,12 +497,12 @@ impl<O: Outside> TransferModule<O> {
     }
 
     /// The first answer of a key: the same quote of movement and the same check.
-    async fn replay(
+    pub(crate) async fn replay(
         &self,
         ctx: &mut Context,
         admitted: &Admitted<op::Prepare>,
-        once: &Once,
-        first: &str,
+        (once, first): (&Once, &str),
+        counter: Option<Seat>,
     ) -> Result<PrepareResponse, Fault> {
         let first: Value = serde_json::from_str(first).map_err(|_| Fault::Damaged("answer"))?;
         let text = |name: &str| first.get(name).and_then(Value::as_str);
@@ -521,6 +526,7 @@ impl<O: Outside> TransferModule<O> {
         };
         let plan = Plan {
             ask: QuoteAsk {
+                counter,
                 own: first.get("own").and_then(Value::as_bool) == Some(true),
                 network_reference: text("network").map(str::to_owned),
                 movement_type: need("type")?.to_owned(),

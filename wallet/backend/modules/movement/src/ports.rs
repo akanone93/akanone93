@@ -160,6 +160,26 @@ pub trait Directory: Send + Sync {
         Box::pin(async { Ok(()) })
     }
 
+    /// The same about persons as agents, whose floats a movement at a counter moves.
+    fn learn_agents<'a>(
+        &'a self,
+        _: &'a mut Context,
+        _purpose: &'a str,
+        _: &'a [PartyId],
+    ) -> Work<'a, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+
+    /// Whose limits count for this float of an agent. Without them no float moves.
+    fn agent<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _float: WalletId,
+        _agent: PartyId,
+    ) -> Work<'t, Option<LimitSide>, DbError> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// The facts of this wallet.
     fn wallet<'t>(
         &'t self,

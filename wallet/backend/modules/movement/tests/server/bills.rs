@@ -52,6 +52,8 @@ pub(crate) async fn quote_to(
         parent_id: None,
         relation: None,
         mandate: None,
+        counter: None,
+        counter_receiver: None,
     };
     let admitted = world
         .admitted::<op::Quote>(who, None, key(world.next()))

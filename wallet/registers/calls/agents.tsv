@@ -68,3 +68,9 @@ agent.SetAgentStatus	ledger.PlaceHold
 agent.SetAgentStatus	wallet.LiftRestriction
 # agent.SetAgentStatus: through wallet.LiftRestriction: wallets lifts the stop in the ledger
 agent.SetAgentStatus	ledger.ReleaseHold
+# agent.PrepareCashIn: ports.rs Outside::quote
+agent.PrepareCashIn	movement.Quote
+# agent.PrepareCashOut: ports.rs Outside::quote
+agent.PrepareCashOut	movement.Quote
+# agent.PrepareFloatTransfer: ports.rs Outside::quote
+agent.PrepareFloatTransfer	movement.Quote

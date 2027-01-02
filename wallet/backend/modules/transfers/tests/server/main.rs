@@ -15,6 +15,7 @@ mod engine;
 mod interface;
 mod kinds;
 mod network;
+mod outlet;
 mod parked;
 mod parts;
 mod payees;

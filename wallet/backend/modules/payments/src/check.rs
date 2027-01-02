@@ -19,6 +19,7 @@ use crate::fault::{Fault, not_found};
 use crate::fields::{Reference, mask_name, reference};
 use crate::module::{PaymentModule, customer};
 use crate::once::{Once, answer};
+use crate::outlet::asker;
 use crate::ports::{Answered, Bill, BillFound, Outside, Rules};
 use crate::queries::{CountCheck, InsertLookup, InsertMismatch, LookupOf};
 use crate::records::{row, uuid};
@@ -174,7 +175,7 @@ impl<O: Outside> PaymentModule<O> {
         admitted: &Admitted<op::GetBill>,
         request: GetBillRequest,
     ) -> Result<GetBillResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = asker(admitted)?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             return answer(&first);

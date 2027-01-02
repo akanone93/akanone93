@@ -107,6 +107,8 @@ pub(crate) struct State {
     /// What the parts were asked, in order.
     pub(crate) calls: Vec<&'static str>,
     pub(crate) asks: Vec<QuoteAsk>,
+    /// Amount, fees and taxes that the outlet was asked to record; nothing for a question.
+    pub(crate) served: Vec<Option<[i64; 3]>>,
     pub(crate) quotes: BTreeMap<[u8; 16], u32>,
     references: BTreeMap<[u8; 16], String>,
     pub(crate) names: Names,
@@ -176,6 +178,7 @@ impl State {
             accounts: BTreeMap::new(),
             calls: Vec::new(),
             asks: Vec::new(),
+            served: Vec::new(),
             quotes: BTreeMap::new(),
             references: BTreeMap::new(),
             names: Names::Compares,

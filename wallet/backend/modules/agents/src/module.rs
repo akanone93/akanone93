@@ -34,10 +34,11 @@ use crate::{
     RemoveAssistantResponse, ReplaceOutletCodeRequest, ReplaceOutletCodeResponse,
     ReportNoCashRequest, ReportNoCashResponse, ReportOutletRequest, ReportOutletResponse,
     RequestFloatRequest, RequestFloatResponse, RequestOutletMoveRequest, RequestOutletMoveResponse,
-    SetAgentStatusRequest, SetAgentStatusResponse, SetOutletStatusRequest, SetOutletStatusResponse,
-    SetStrangerDepositsRequest, SetStrangerDepositsResponse, SubmitTestRequest, SubmitTestResponse,
-    TerminateRequest, TerminateResponse, UpdateAssistantRequest, UpdateAssistantResponse,
-    UpdateOutletRequest, UpdateOutletResponse, UpdateRequestRequest, UpdateRequestResponse, op,
+    ServeFromFloatRequest, ServeFromFloatResponse, SetAgentStatusRequest, SetAgentStatusResponse,
+    SetOutletStatusRequest, SetOutletStatusResponse, SetStrangerDepositsRequest,
+    SetStrangerDepositsResponse, SubmitTestRequest, SubmitTestResponse, TerminateRequest,
+    TerminateResponse, UpdateAssistantRequest, UpdateAssistantResponse, UpdateOutletRequest,
+    UpdateOutletResponse, UpdateRequestRequest, UpdateRequestResponse, op,
 };
 
 /// The module over its database and what it needs from others.
@@ -168,4 +169,5 @@ operations! {
     built_reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse = check_outlet_of;
     built_writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse = report_outlet_of;
     built_acts end_payout_account(op::EndPayoutAccount, EndPayoutAccountRequest) -> EndPayoutAccountResponse = end_payout;
+    built_acts serve_from_float(op::ServeFromFloat, ServeFromFloatRequest) -> ServeFromFloatResponse = serve;
 }

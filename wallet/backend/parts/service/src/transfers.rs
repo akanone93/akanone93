@@ -25,10 +25,10 @@ use serde_json::json;
 use transfers::{
     AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
     CodeTarget, Corridor, Credited, Down, Endpoint, LinkedAccount, LocalNow, MandateStanding,
-    MandateTerms, Mandated, Mandates, Network, Parties, PartyData, Payments, Person, QuoteAsk,
-    Quoted, RemitReport, Remittances, Reported, ReturnCredit, Rules, RunAsk, RunQuote, Settings,
-    Standing, TransferFindable, TransferFrequency, TransferModule, TransferQuote, Wallet, Wallets,
-    Wish, op,
+    MandateTerms, Mandated, Mandates, Network, Outlets, Parties, PartyData, Payments, Person,
+    QuoteAsk, Quoted, RemitReport, Remittances, Reported, ReturnCredit, Rules, RunAsk, RunQuote,
+    Seat, ServeAsk, Settings, Standing, TransferFindable, TransferFrequency, TransferModule,
+    TransferQuote, Wallet, Wallets, Wish, op,
 };
 
 use crate::around::Around;
@@ -168,6 +168,8 @@ impl Peers {
                 parent: None,
                 own: ask.own,
                 service_step: false,
+                counter: ask.counter.as_ref().map(seated),
+                counter_receiver: None,
             };
             let found = self.net.quote(&keyed(key)?, &body).await?;
             quoted(ask, &found).ok_or_else(net::unread)
@@ -474,6 +476,41 @@ impl Payments for Peers {
     }
 }
 
+/// The outlet as `movement` is told of it.
+fn seated(seat: &Seat) -> net::At<'_> {
+    net::At {
+        agent: seat.agent,
+        outlet: seat.outlet,
+        number: &seat.number,
+        name: &seat.name,
+    }
+}
+
+impl Outlets for Peers {
+    async fn serve(&self, key: [u8; 16], ask: &ServeAsk) -> Result<Seat, Halted> {
+        let body = net::ServeBody {
+            counter: ask.counter.write(),
+            service: "CLAIM_TRANSFER",
+            quote: ask
+                .quote
+                .as_ref()
+                .map(|q| (q.quote_id, [q.amount, q.fee, q.tax])),
+        };
+        let found = match keyed(key) {
+            Ok(key) => self.net.serve(&key, body).await,
+            Err(fault) => Err(fault),
+        };
+        let found = found.map_err(halted)?;
+        Ok(Seat {
+            outlet: ask.counter.outlet_id,
+            agent: found.agent,
+            number: found.number,
+            name: found.name,
+            float: found.float,
+        })
+    }
+}
+
 impl Mandates for Peers {
     async fn put_mandate(
         &self,
@@ -517,6 +554,8 @@ impl Mandates for Peers {
                 parent: None,
                 own: false,
                 service_step: false,
+                counter: None,
+                counter_receiver: None,
             };
             let found = self.net.quote(&keyed(key)?, &body).await?;
             found.id().ok_or_else(net::unread)

@@ -140,6 +140,7 @@ pub const SERVICES: &[Service] = &[
             agents::CHECK_OUTLET,
             agents::REPORT_OUTLET,
             agents::END_PAYOUT_ACCOUNT,
+            agents::SERVE_FROM_FLOAT,
         ],
     },
     Service {

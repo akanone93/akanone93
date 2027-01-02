@@ -161,6 +161,8 @@ pub struct QuoteAsk {
     pub tip: Option<Money>,
     /// For `merchant_payment`: where in the merchant; the destination is the `mer_` ID.
     pub shop: Option<ShopRef>,
+    /// The outlet at which somebody pays in cash, with its float as source.
+    pub counter: Option<Seat>,
 }
 
 /// The place of a shop payment.
@@ -276,6 +278,7 @@ pub trait Payments: Send + Sync {
 }
 
 pub use crate::mandate_ports::*;
+pub use crate::outlet::{Outlets, Seat, ServeAsk, Served};
 
 /// `wallets`, `accounts` and `parties`: where money comes from, and the private values.
 pub trait Parties: Send + Sync {
@@ -497,11 +500,20 @@ pub trait Staff: Send + Sync {
 
 /// Everything around the module.
 pub trait Outside:
-    Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
+    Billers + Merchants + Payments + Outlets + Mandates + Debits + Parties + Messages + Settings + Staff
 {
 }
 
 impl<T> Outside for T where
-    T: Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
+    T: Billers
+        + Merchants
+        + Payments
+        + Outlets
+        + Mandates
+        + Debits
+        + Parties
+        + Messages
+        + Settings
+        + Staff
 {
 }

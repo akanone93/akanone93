@@ -251,6 +251,8 @@ kit_contract::message! {
         amount: kit_money::Money,
         /// Who pays it.
         payer: super::MovementPayer,
+        /// Whether it is a tax.
+        tax: bool,
     }
     /// Why other persons must approve.
     pub struct MovementSecondPerson {
@@ -511,6 +513,8 @@ kit_contract::message! {
         final_at: Option<kit_ids::Instant>,
         /// When its present step ends.
         deadline_at: Option<kit_ids::Instant>,
+        /// The outlet at which an agent has served the customer.
+        counter: Option<super::MovementCounter>,
     }
     /// One change of state.
     pub struct MovementTransition {
@@ -709,6 +713,26 @@ kit_contract::message! {
         relation: Option<super::MovementRelation>,
         /// Execution of a mandate.
         mandate: Option<super::MovementMandateUse>,
+        /// The outlet at which an agent serves the customer. Only a module names it, after it has checked outlet, phone, hours and right of the person.
+        counter: Option<super::MovementAgent>,
+        /// The outlet that gets the money of a `float_transfer`.
+        counter_receiver: Option<super::MovementAgent>,
+    }
+    /// An agent at one of its outlets.
+    pub struct MovementAgent {
+        /// The agent, to whom the float belongs.
+        agent_party_id: kit_ids::PartyId,
+        /// The outlet.
+        outlet: super::MovementCounter,
+    }
+    /// An outlet of an agent, as customers know it.
+    pub struct MovementCounter {
+        /// Outlet.
+        outlet_id: kit_ids::OutletId,
+        /// Number of the outlet.
+        outlet_number: kit_contract::Token,
+        /// Public name of the outlet.
+        outlet_name: kit_contract::PersonalText,
     }
     /// Answer of Quote.
     pub struct QuoteResponse {

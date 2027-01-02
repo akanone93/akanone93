@@ -330,6 +330,8 @@ impl World {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let admitted = self
             .admitted::<op::Quote>(who, None, key(self.next()))

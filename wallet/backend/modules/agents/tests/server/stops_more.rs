@@ -6,13 +6,14 @@
 
 use std::sync::Arc;
 
-use kit_contract::{Approval, Caller};
+use kit_contract::{Approval, Caller, Module};
 use kit_ids::{ApplicationId, DeviceId, Instant, MovementId, OutletId, PartyId};
 use serde_json::json;
 
 use crate::assisted::{card, print};
 use crate::cash_in::{MOVEMENT, counter, deposit};
 use crate::seed;
+use crate::served::{quoted, with_sender};
 use crate::stage::CUSTOMER;
 use crate::stops::{Flow, Run, network, owner, send};
 use crate::world::{ME, World};
@@ -92,6 +93,32 @@ pub(crate) const FLOWS: &[Flow] = &[
             request["payerDocumentType"] = json!("national_id");
             request["payerDocumentNumber"] = json!("123");
             send(world, owner("PrepareCashIn", &[]), "PrepareCashIn", request)
+        },
+    },
+    Flow {
+        name: "ServeFromFloat",
+        prepare: crate::served::serving,
+        call: |world| {
+            let ask = World::ask("ServeFromFloat", Caller::System, &[Approval::Session]);
+            let mut request = with_sender(quoted("CLAIM_TRANSFER"));
+            request["receiptPhone"] = json!("+251911000000");
+            let ask = ask.from_module(Module::Transfers);
+            send(world, ask, "ServeFromFloat", request)
+        },
+    },
+    Flow {
+        name: "ServiceWaits",
+        prepare: |world| {
+            crate::served::serving(world);
+            world.by_hand(&[crate::served::waiting_row()]);
+        },
+        call: |world| {
+            hook(world, |world| async move {
+                let (quote, movement) = crate::served::ids();
+                let mut context = world.context();
+                let done = world.module.service_waits(&mut context, quote, movement);
+                done.await.is_ok()
+            })
         },
     },
     Flow {

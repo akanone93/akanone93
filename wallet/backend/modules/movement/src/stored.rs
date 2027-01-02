@@ -14,12 +14,15 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 
 use crate::MovementRelation;
+use crate::counter::Counter;
 use crate::definitions::CASH_BY_CODE;
 use crate::engine::{Fault, row};
 use crate::exchange::Exchanged;
 use crate::payee::outside_kind;
 use crate::queries::ReversalOf;
-use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, HelpersOf, Services, Travel, Uses};
+use crate::queries::{
+    ClaimsOf, CountersOf, Exchanges, Find, FindMore, HelpersOf, Services, Travel, Uses,
+};
 use crate::quote::code;
 use crate::taxes::{TAX_MARK, Taxes, cut, taxes};
 use crate::{
@@ -83,6 +86,8 @@ pub(crate) struct Stored {
     pub(crate) helper: Option<PartyId>,
     /// Whether a program of the payer has started it.
     pub(crate) program: bool,
+    /// The outlet of an agent at which it was started.
+    pub(crate) counter: Option<Counter>,
 }
 
 fn instant(ms: i64) -> Result<Instant, Fault> {
@@ -210,6 +215,7 @@ pub(crate) fn charges(
         .zip(payers)
         .map(|((charge, units), who)| {
             Ok(MovementCharge {
+                tax: charge.starts_with(TAX_MARK),
                 code: code(charge.strip_prefix(TAX_MARK).unwrap_or(charge))?,
                 amount: Money::new(currency, *units),
                 payer: match who.as_str() {
@@ -247,6 +253,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let travel = tx.all::<Travel>((ids,)).await?;
     let services = tx.all::<Services>((ids,)).await?;
     let helpers = tx.all::<HelpersOf>((ids,)).await?;
+    let counters = tx.all::<CountersOf>((ids,)).await?;
     let claims = tx.all::<ClaimsOf>((ids,)).await?;
     let shops = tx.all::<crate::queries::Shops>((ids,)).await?;
     let exchanges = tx.all::<Exchanges>((ids,)).await?;
@@ -279,6 +286,13 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
         }
         if let Some((_, person)) = helpers.iter().find(|one| one.0 == more.11) {
             acted_by(&mut stored, party(person)?)?;
+        }
+        if let Some(counter) = Counter::of(more.11, &counters)? {
+            if counter.actor != stored.party {
+                acted_by(&mut stored, counter.actor)?;
+            }
+            stored.movement.counter = Some(counter.here.shown.clone());
+            stored.counter = Some(counter);
         }
         if let Some((_, merchant, account)) = shops.iter().find(|one| one.0 == more.11) {
             stored.shop = Some(crate::shop::Shop::read(*merchant, account)?);
@@ -400,6 +414,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         shop: None,
         helper: None,
         program: false,
+        counter: None,
         shortfall: None,
     })
 }
@@ -474,6 +489,7 @@ fn movement_of(
         submitted_at: Some(instant(created_ms)?),
         final_at: final_ms.map(instant).transpose()?,
         deadline_at: None,
+        counter: None,
     })
 }
 

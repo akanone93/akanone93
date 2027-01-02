@@ -103,6 +103,19 @@ pub enum Notice {
         /// The reference.
         reference: String,
     },
+    /// A bill, airtime or a transfer was paid in cash at an outlet (AGT-081, AGT-082).
+    PaidAtOutlet {
+        /// What was paid with the charges, in minor units.
+        amount_minor: i64,
+        /// The currency.
+        currency: String,
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The public name of the outlet.
+        outlet_name: String,
+        /// The reference.
+        reference: String,
+    },
     /// The counted cash of a shift differs by more than the setting (AGT-092).
     CashDifference {
         /// The shift.
@@ -203,15 +216,29 @@ pub enum Relation {
     SuperAgentOf,
 }
 
+/// An outlet as the customer confirms it, and the agent to whom its float belongs.
+#[derive(Clone, Debug)]
+pub struct Counter {
+    /// The outlet.
+    pub outlet: OutletId,
+    /// The agent.
+    pub agent: PartyId,
+    /// The number of the outlet.
+    pub number: String,
+    /// Its public name.
+    pub name: String,
+}
+
 /// A movement of float that `movement` is asked to quote.
 #[derive(Clone, Debug)]
 pub struct QuoteAsk {
     /// What the movement is for.
     pub service: Service,
-    /// The agent of the outlet, for the limits and the commission of pricing (AGT-071).
-    pub agent: PartyId,
-    /// The outlet.
-    pub outlet: OutletId,
+    /// The outlet that serves, with its agent for the limits and the commission of pricing
+    /// (AGT-071).
+    pub here: Counter,
+    /// The outlet that gets float.
+    pub there: Option<Counter>,
     /// The customer of a cash service.
     pub customer: Option<PartyId>,
     /// The customer's payer code, which `movement` checks and uses once (AGT-061).

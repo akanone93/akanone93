@@ -117,5 +117,7 @@ kit_contract::interface! {
         writes ReportOutlet(operations::REPORT_OUTLET) fn report_outlet(ReportOutletRequest) -> ReportOutletResponse;
         /// Ends the payout account with the right of the owner.
         acts EndPayoutAccount(operations::END_PAYOUT_ACCOUNT) fn end_payout_account(EndPayoutAccountRequest) -> EndPayoutAccountResponse;
+        /// Checks whether an outlet may serve somebody who pays in cash for a service of another module, and with a quote records the service.
+        acts ServeFromFloat(operations::SERVE_FROM_FLOAT) fn serve_from_float(ServeFromFloatRequest) -> ServeFromFloatResponse;
     }
 }

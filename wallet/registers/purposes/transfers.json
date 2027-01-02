@@ -56,7 +56,7 @@
         "transfers"
       ],
       "operation": "transfer.Prepare",
-      "purpose": "Quote of a transfer, request payment, return",
+      "purpose": "Quote of a transfer, request payment, return; for an agent only a claim transfer that the float pays (`AGT-082`)",
       "readers": [
         "reporting"
       ]

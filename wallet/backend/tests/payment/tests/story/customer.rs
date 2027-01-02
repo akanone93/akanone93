@@ -198,6 +198,8 @@ impl Customer {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let asked = self.admitted::<op::Quote>(world, None, world.key());
         let mut ctx = world.context(&world.engine_db, "movement");

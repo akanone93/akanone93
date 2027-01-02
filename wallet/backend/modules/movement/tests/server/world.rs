@@ -170,6 +170,7 @@ impl World {
         self.outside.rules.lock().unwrap().extend([
             ("bank_transfer_out", p2p.clone()),
             ("bill_payment", p2p.clone()),
+            ("cash_out", p2p.clone()),
             ("prepaid_purchase", p2p.clone()),
             ("airtime_purchase", p2p.clone()),
             ("instant_out", p2p.clone()),
@@ -185,6 +186,8 @@ impl World {
             ("p2p_transfer", p2p),
             ("savings_contribution", own.clone()),
             ("savings_withdrawal", own.clone()),
+            ("cash_in", own.clone()),
+            ("float_transfer", own.clone()),
             ("own_transfer", own),
         ]);
     }
@@ -468,6 +471,16 @@ impl World {
         approval: Option<(&Hash, &str)>,
         of_key: UuidText,
     ) -> Result<Admitted<O>, kit_errors::GeneralError> {
+        self.admitted_as(Caller::Customer, who, approval, of_key)
+    }
+
+    pub(crate) fn admitted_as<O: Declared>(
+        &self,
+        role: Caller,
+        who: &Person,
+        approval: Option<(&Hash, &str)>,
+        of_key: UuidText,
+    ) -> Result<Admitted<O>, kit_errors::GeneralError> {
         #[expect(
             clippy::disallowed_methods,
             reason = "the test stands for the request layer"
@@ -487,7 +500,7 @@ impl World {
             approved
         });
         let cell = CellId::parse(CELL).unwrap();
-        let principal = Principal::person(cell, Channel::App, Caller::Customer, session, approved)
+        let principal = Principal::person(cell, Channel::App, role, session, approved)
             .unwrap()
             .on_device(Device {
                 id: who.device,
@@ -542,6 +555,8 @@ impl World {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let admitted = self
             .admitted::<op::Quote>(who, None, key(self.next()))
@@ -562,9 +577,20 @@ impl World {
         of_key: UuidText,
         confirm: bool,
     ) -> Result<Movement, Fault> {
+        self.submit_as(Caller::Customer, who, quote, (of_key, confirm))
+            .await
+    }
+
+    pub(crate) async fn submit_as(
+        &self,
+        role: Caller,
+        who: &Person,
+        quote: &MovementQuote,
+        (of_key, confirm): (UuidText, bool),
+    ) -> Result<Movement, Fault> {
         let (hash, act) = self.seen(quote);
         let admitted = self
-            .admitted::<op::Submit>(who, Some((&hash, &act)), of_key)
+            .admitted_as::<op::Submit>(role, who, Some((&hash, &act)), of_key)
             .unwrap();
         let request = SubmitRequest {
             quote_id: quote.quote_id,

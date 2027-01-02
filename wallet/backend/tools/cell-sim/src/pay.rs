@@ -346,6 +346,8 @@ impl Bench {
             parent_id: None,
             relation: None,
             mandate: None,
+            counter: None,
+            counter_receiver: None,
         };
         let mut ctx = self.context()?;
         let asked = admitted::<op::Quote>(from, None)?;

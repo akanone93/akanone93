@@ -13,7 +13,7 @@ use crate::biller::Biller;
 use crate::check::stored;
 use crate::fault::{Fault, invalid};
 use crate::fields::mask;
-use crate::module::{PaymentModule, Reading, customer};
+use crate::module::{PaymentModule, Reading};
 use crate::once::Once;
 use crate::pay::{Plan, allowed};
 use crate::ports::Outside;
@@ -141,41 +141,48 @@ impl<O: Outside> PaymentModule<O> {
         admitted: &Admitted<op::PrepareAirtime>,
         request: PrepareAirtimeRequest,
     ) -> Result<PrepareAirtimeResponse, Fault> {
-        let party = customer(admitted)?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let phone = number(request.number.reveal_for(&Reading).as_str())?;
+        let outlet = (request.counter.as_ref(), true);
+        let buyer = self.buyer(admitted, &once, outlet, &request.source).await?;
+        let party = buyer.party.as_str();
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             let (quote, _, biller) = self
-                .again(ctx, admitted, &once, &party, &first, &request.source)
+                .again(ctx, admitted, &once, &buyer, &first, &request.source)
                 .await?;
+            self.record_service(&once, outlet, &quote).await?;
             let biller = biller.parse().map_err(|_| Fault::Damaged("biller"))?;
             let biller = self.biller_of(ctx, biller).await?;
             return Ok(PrepareAirtimeResponse {
                 purchase_id: UuidText::parse(&first).map_err(|_| Fault::Damaged("purchase"))?,
                 quote,
                 operator_code: code(&biller.external_code)?,
-                own_number: self.own_number(&party, phone).await?,
+                own_number: self.own_number(party, phone).await?,
             });
         }
-        let own = self.own_number(&party, phone).await?;
+        let own = self.own_number(party, phone).await?;
         if !own && !request.irreversible_confirmed {
             return Err(PaymentError::IrreversibleConfirmation.into());
         }
-        let currency = self.own_source(&party, &request.source).await?;
-        self.count_check(ctx, &party, once.derive(&self.keys, "check"))
+        let currency = match &buyer.seat {
+            None => Some(self.own_source(party, &request.source).await?),
+            // The currency of a float is the one of the quote; the outlet checks it.
+            Some(_) => None,
+        };
+        self.count_check(ctx, &buyer.person, once.derive(&self.keys, "check"))
             .await?;
         let operator = self.operator(phone).await?;
         let offer = self.offer(ctx, &operator, &request).await?;
-        if offer.amount.currency() != currency {
+        if currency.is_some_and(|own| offer.amount.currency() != own) {
             return Err(invalid("source"));
         }
         let key = once.derive(&self.keys, "number");
-        let held = self.outside.put_reference(&party, phone, key).await?;
+        let held = self.outside.put_reference(party, phone, key).await?;
         let plan = Plan {
             kind: offer.biller.shown.kind,
             biller: offer.biller.shown.biller_id.to_string(),
-            bill_key: self.top_up_key(&party, phone, &offer),
-            target_hash: self.number_hash(&party, phone),
+            bill_key: self.top_up_key(party, phone, &offer),
+            target_hash: self.number_hash(party, phone),
             target_masked: mask(phone),
             target_ref: held,
             product: offer.product,
@@ -183,11 +190,13 @@ impl<O: Outside> PaymentModule<O> {
             numbered: false,
             partial: false,
             amount: offer.amount,
-            party,
+            party: party.to_owned(),
+            seat: buyer.seat.clone(),
         };
         let (purchase_id, quote) = self
             .hold(ctx, admitted, &once, NAME, &request.source, &plan)
             .await?;
+        self.record_service(&once, outlet, &quote).await?;
         Ok(PrepareAirtimeResponse {
             purchase_id,
             quote,

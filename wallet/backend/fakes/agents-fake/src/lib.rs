@@ -60,4 +60,5 @@ kit_contract::fake! {
         reads CheckOutlet fn check_outlet(CheckOutletRequest) -> CheckOutletResponse;
         writes ReportOutlet fn report_outlet(ReportOutletRequest) -> ReportOutletResponse;
         acts EndPayoutAccount fn end_payout_account(EndPayoutAccountRequest) -> EndPayoutAccountResponse;
+        acts ServeFromFloat fn serve_from_float(ServeFromFloatRequest) -> ServeFromFloatResponse;
 }

@@ -658,6 +658,8 @@ message TransferCharge {
   Money amount = 2;
   // Who pays it. Type: code.
   string payer = 3;
+  // Whether it is a tax.
+  bool tax = 4;
 }
 
 // A row of what a person confirms.
@@ -1000,6 +1002,8 @@ message TransferServicePrepareRequest {
   optional TransferAbroad abroad = 9;
   // The code of the link, to pay a request that was made as a link. Type: personal.
   optional string link_code = 10;
+  // For an outlet only: a sender without a wallet pays in cash for somebody without one.
+  optional TransferCounter counter = 11;
 }
 
 // Answer of Prepare.
@@ -1387,4 +1391,34 @@ message TransferServiceListRecallsResponse {
   repeated TransferRecall recalls = 1;
   // Where the next page begins. Type: token.
   optional string next_page_token = 2;
+}
+
+// The outlet of an agent at which somebody pays in cash.
+message TransferCounter {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Where the device of the outlet is.
+  TransferFix fix = 2;
+  // Number for the receipt of whoever pays. Type: personal.
+  optional string receipt_phone = 3;
+  // Name of the sender. Type: personal.
+  string sender_name = 4;
+  // Document type of the sender. Type: code.
+  string sender_document_type = 5;
+  // Document number of the sender. Type: personal.
+  string sender_document_number = 6;
+}
+
+// Where the device of an outlet is.
+message TransferFix {
+  // Latitude. Type: personal.
+  string latitude = 1;
+  // Longitude. Type: personal.
+  string longitude = 2;
+  // Accuracy metres.
+  uint32 accuracy_metres = 3;
+  // Measured at. Type: instant.
+  string measured_at = 4;
+  // `device` or `simulated`. Type: code.
+  string source = 5;
 }

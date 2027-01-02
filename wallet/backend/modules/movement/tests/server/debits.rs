@@ -106,6 +106,8 @@ pub(crate) fn asked(
             execution: 1,
             order: None,
         }),
+        counter: None,
+        counter_receiver: None,
     }
 }
 

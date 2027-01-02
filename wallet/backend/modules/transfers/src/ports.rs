@@ -226,7 +226,11 @@ pub struct QuoteAsk {
     /// Whether the money stays with the customer or goes back to whom it belongs: terms that
     /// were not accepted never stop it (`CNS-031`).
     pub own: bool,
+    /// The outlet at which the sender pays in cash, with its float as source.
+    pub counter: Option<Seat>,
 }
+
+pub use crate::outlet::{Outlets, Seat, ServeAsk, Served};
 
 /// What `movement` answered.
 pub struct Quoted {
@@ -352,12 +356,22 @@ pub trait Settings: Send + Sync {
 
 /// Everything around the module.
 pub trait Outside:
-    Acting + Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+    Acting
+    + Outlets
+    + Parties
+    + Wallets
+    + Network
+    + Payments
+    + Settings
+    + Mandates
+    + Calendar
+    + Remittances
 {
 }
 
 impl<T> Outside for T where
     T: Acting
+        + Outlets
         + Parties
         + Wallets
         + Network

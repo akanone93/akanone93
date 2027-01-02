@@ -174,6 +174,14 @@ pub(crate) fn to_agents<O: agents::Outside + 'static>(
                 let done = module.service_ended(ctx, quote, movement, completed);
                 return done.await.ok();
             }
+            // A transfer waits for its receiver: whoever sent it has paid (AGT-082).
+            if fact.name == "movement.awaitingApproval" {
+                if fact.data.get("quoteId").is_none() {
+                    return Some(());
+                }
+                let (quote, movement) = (fact.id("quoteId")?, fact.id("movementId")?);
+                return module.service_waits(ctx, quote, movement).await.ok();
+            }
             // What was undone gives no commission; a refund by the customer is another service.
             if fact.name == "movement.linked" {
                 if fact.word("relation")? != "MOVEMENT_RELATION_REVERSES" {

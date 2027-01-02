@@ -388,8 +388,8 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `AGT-080` | Registration at an outlet **MUST** use `onboarding.StartAssisted`; the module **MUST** book registration commission with one `commission_credit` per application and only after `onboarding.firstUsed`, and not for a customer registered by the same actor's own numbers. | I, P, S | High | WIP |
-| `AGT-081` | For bills and airtime paid in cash the outlet page **MUST** call the payment operations with the float as source, and the customer **MUST** receive a receipt with the outlet number. The outlet page **MUST** let the actor start an emergency stop for a customer through `trust.SetEmergencyStop`, under the proof rules of that operation, and show help texts for USSD. | E | High | SPEC |
-| `AGT-082` | A transfer for a sender without a wallet **MUST** be either a cash-in to the receiver's wallet or, for a receiver without one, a `claim_transfer` from the float; the sender **MUST** always be recorded as in `AGT-052`. | E, S | High | SPEC |
+| `AGT-081` | For bills and airtime paid in cash the outlet page **MUST** call the payment operations with the float as source, and the customer **MUST** receive a receipt with the outlet number. The outlet page **MUST** let the actor start an emergency stop for a customer through `trust.SetEmergencyStop`, under the proof rules of that operation, and show help texts for USSD. | E | High | WIP |
+| `AGT-082` | A transfer for a sender without a wallet **MUST** be either a cash-in to the receiver's wallet or, for a receiver without one, a `claim_transfer` from the float; the sender **MUST** always be recorded as in `AGT-052`. | E, S | High | WIP |
 | `AGT-083` | A card hand-out **MUST** record the envelope number and the customer's payer code and publish `agent.cardHandedOut`; the outlet **MUST NOT** activate the card. | E, S | High | WIP |
 | `AGT-084` | A balance **MUST** be given only on a printed slip or SMS to the customer, after the customer's payer code; it **MUST NOT** appear on the outlet screen or be stored by this module. | S | High | WIP |
 
@@ -461,6 +461,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `agent.FindOutlets`, `CheckOutlet` | `customer`, `system` | Finder and genuine check | `none` |
 | `agent.ReportOutlet` | `customer` | Report a closed outlet | `none` |
 | `agent.EndPayoutAccount` | `agent` | End the payout account, with the right of the owner; no PIN and no second person (W-0021, `GRD-014`) | `session` |
+| `agent.ServeFromFloat` | `agent`, `system` (`payments`, `transfers`) | With the pass of an agent or assistant, and for a module only: check whether an outlet may serve somebody who pays in cash for a bill, airtime or a transfer, and record the quoted service (W-0037, `AGT-081`, `AGT-082`) | `session`; `session` of `payment.PrepareBill`, `payment.PrepareAirtime`, `transfer.Prepare` for `system` |
 
 Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote of a `Prepare…` operation. For `agent.PrintBalance` and `agent.RecordCardHandout` the approval is the customer's payer code.
 
@@ -636,6 +637,11 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | A deposit that completes after the shift ended is an entry without a shift | A closed shift stays | — |
 | A request that reaches its expiry becomes `expired` also after one side confirmed cash or with a transfer prepared; who confirmed what goes to `agent_review`, also where a transfer completes after the end | `AGT-041` as written; the trace of cash that moved stays | — |
 | Cash-in says who pays in (`payer`); the customer comes with no payer data, another person with all of it at any amount | Nothing rests on a field left out; `AGT-082` asks for the sender always and no request tells a sender from another depositor, so `agent.payerIdThreshold` decides nothing on cash-in | Add a third value to `payer` for a sender and use the threshold for the others |
+| A bill, airtime or a transfer paid in cash is offered by `payments` or `transfers`, never by this module. They ask `agent.ServeFromFloat` twice: before the quote, whether this outlet may serve and which float pays, and with the quote, to record the service. A quote that no outlet has recorded is not shown | `AGT-081`, `AGT-082`, W-0037: the rules of an outlet stand in one place, and the drawer counts only what was recorded | An operation of its own for each service |
+| The drawer counts amount and charges of such a service when it is completed; of a transfer as soon as it waits for its receiver, because the sender has paid by then. If nobody claims it, the float has the money again and the cash stays in the drawer until the sender fetches it: `agent_review` gets an item | The count of a shift must match what lies in the drawer | Book the cash out when the sender has it |
+| The receipt goes as a message to the number that whoever pays names, where it has a wallet. Otherwise the outlet shows or prints it, and the answer never says which of the two it was | `AGT-081`; an outlet must not learn who has a wallet (`AGT-051`) | Messages to numbers without a party |
+| What is bought in advance, such as units of electricity, is not sold at an outlet yet | Its code would go to the outlet and not to whoever has paid | A message with the code to the number of the receipt |
+| A commission for bills, airtime and transfers is zero until a plan of commission can be released for them | `movement` refuses a rule with commission (`AGT-070`) | Release a plan |
 | Staff decide an unanswered hand-over once it went to review, through `disputed` | The state diagram has no other way to `resolved` | — |
 | A customer's payer code is used at `identity` once and never kept; a card hand-out records that it was used, the envelope and the time | A code is a secret; its hash is as good as the code | — |
 | The balance slip or SMS is made by `messages`; this module never learns the figure | `AGT-084` | Port `send_balance` |
