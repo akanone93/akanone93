@@ -326,6 +326,9 @@ impl<O: Outside> PaymentModule<O> {
                 return self.end_run(ctx, rules, run, "failed", "refused").await;
             }
             Err(RunRefusal::Unfunded) => return self.unfunded(ctx, rules, run).await,
+            Err(RunRefusal::Stopped) => {
+                return self.end_run(ctx, rules, run, "failed", "stopped").await;
+            }
         };
         verify(&quoted, &ask.quote)?;
         // Nobody sees this quote: with its charges it stays within what the person confirmed.
@@ -419,6 +422,7 @@ impl<O: Outside> PaymentModule<O> {
         let answer = match self.outside.submit_run(key, ask, quote).await {
             RunSent::Unfunded => "unfunded",
             RunSent::Refused => "refused",
+            RunSent::Stopped => "stopped",
             RunSent::Taken | RunSent::Unknown => return Ok(()),
         };
         let id = run.id;

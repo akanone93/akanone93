@@ -53,6 +53,8 @@ const AGAIN: Duration = Duration::from_secs(5);
 
 /// `INSUFFICIENT_FUNDS`, as the engine refuses a payment without cover.
 pub(crate) const NO_MONEY: u16 = 1003;
+/// `STOPPED_FOR_SAFETY`, as a stop order refuses a movement.
+pub(crate) const STOPPED: u16 = 18;
 
 /// Declares the operations that this program asks, and the list that a test compares with
 /// their owners.

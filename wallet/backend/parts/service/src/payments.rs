@@ -32,8 +32,8 @@ use serde_json::{Value, json};
 use crate::around::Around;
 use crate::billers::Outdoors;
 use crate::net::{
-    self, Filled, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text,
-    halted, keyed, minted, step, text, unsettled,
+    self, Filled, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE,
+    STOPPED, Text, halted, keyed, minted, step, text, unsettled,
 };
 use standing::absent;
 use standing::{Chosen, House};
@@ -430,6 +430,7 @@ impl Mandates for Peers {
         let found = self.offer(key, &ask.quote, mandate, order.as_ref()).await;
         found.map_err(|fault| match fault {
             fault if fault.is(NO_MONEY) => RunRefusal::Unfunded,
+            fault if fault.is(STOPPED) => RunRefusal::Stopped,
             NotDone::Refused(_) => RunRefusal::Refused,
             NotDone::NotSent | NotDone::Unknown(_) => RunRefusal::NoAnswer,
         })
@@ -443,6 +444,7 @@ impl Mandates for Peers {
         match self.net.submit(&key, quote_id, proof).await {
             Ok(found) if found.ended() != Some(false) => RunSent::Taken,
             Err(fault) if fault.is(NO_MONEY) => RunSent::Unfunded,
+            Err(fault) if fault.is(STOPPED) => RunSent::Stopped,
             Ok(_) | Err(NotDone::Refused(_)) => RunSent::Refused,
             Err(NotDone::NotSent | NotDone::Unknown(_)) => RunSent::Unknown,
         }

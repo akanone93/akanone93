@@ -97,6 +97,8 @@ pub struct RunAsk {
 pub enum RunRefusal {
     /// Missing funds.
     Unfunded,
+    /// A stop order holds the movement back (`TRS-020`).
+    Stopped,
     /// Any other refusal.
     Refused,
     /// No usable answer: the same attempt is asked again.
@@ -110,6 +112,8 @@ pub enum RunSent {
     Taken,
     /// Refused for missing funds.
     Unfunded,
+    /// Refused because of a stop order (`TRS-020`).
+    Stopped,
     /// Refused for another reason.
     Refused,
     /// Whether it was taken is not known.
