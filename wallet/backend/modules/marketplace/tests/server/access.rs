@@ -77,7 +77,7 @@ async fn a_partner_gets_only_what_was_granted_and_a_number_of_its_own() {
     assert_eq!(world.one(code_stored), "0");
 }
 
-// Verifies: MKT-033.
+// Verifies: MKT-033, SCR-004.
 // Example: MKT-033/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_second_use_of_a_code_takes_its_access() {
@@ -93,7 +93,7 @@ async fn a_second_use_of_a_code_takes_its_access() {
     assert_eq!(exchange(&world, 2, &code).await, refused("WLT-0004"));
 }
 
-// Verifies: MKT-033.
+// Verifies: MKT-033, SCR-004.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_code_counts_for_its_partner_until_its_end_and_once_at_the_same_moment() {
     let (world, code) = with_code(&[NAME]).await;

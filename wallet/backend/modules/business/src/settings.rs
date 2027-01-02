@@ -71,14 +71,15 @@ pub struct Settings {
     pub user_review_period: Duration,
     /// `business.userReviewGrace`.
     pub user_review_grace: Duration,
-    /// How far the time of a signed call of company software may be off (`BUS-100`).
+    /// `business.softwareClockSkew`: how far the time of a signed call of company software may
+    /// be off (`BUS-100`).
     pub signature_skew: Duration,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            signature_skew: Duration::from_secs(300),
+            signature_skew: Duration::from_secs(60),
             files: FileSettings {
                 max_lines: 10_000,
                 max_size: 10 * 1024 * 1024,
@@ -117,6 +118,9 @@ impl Settings {
             return Err("business.similarPaymentDays");
         }
         let within = |value: Duration, low: u64, high: u64| (low..=high).contains(&value.as_secs());
+        if !within(self.signature_skew, 10, 60) {
+            return Err("business.softwareClockSkew");
+        }
         if !within(self.invite_lifetime, DAY, 30 * DAY) {
             return Err("business.inviteLifetime");
         }

@@ -149,7 +149,7 @@ impl World {
     }
 }
 
-// Verifies: BUS-100, BUS-101, BUS-015.
+// Verifies: BUS-100, BUS-101, BUS-015, SCR-004.
 // Example: BUS-101/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn software_is_known_by_its_key_and_its_payments_wait_for_persons() {
@@ -162,8 +162,11 @@ async fn software_is_known_by_its_key_and_its_payments_wait_for_persons() {
     assert!(world.signs("A", "192.0.2.7", at, "one").await.is_none());
     assert!(world.signs("A", "192.0.2.8", at, "two").await.is_none());
     assert!(world.signs("B", "192.0.2.7", at, "two").await.is_none());
-    let old = world.now(-400);
-    assert!(world.signs("A", "192.0.2.7", old, "two").await.is_none());
+    // `SCR-004`: a proof older, or further ahead, than the minute of the profile is refused.
+    for shift in [-75, 75] {
+        let off = world.now(shift);
+        assert!(world.signs("A", "192.0.2.7", off, "two").await.is_none());
+    }
     let forged = world
         .as_module("UPDATE business.technical_user SET allowed_addresses = ARRAY['192.0.2.8']");
     assert!(forged.unwrap_err().contains("permission denied"));

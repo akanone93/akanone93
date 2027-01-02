@@ -647,6 +647,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.deliveryRetry` | 48 h | 1 h–7 d | Institution | Live |
 | `business.lateShift` | 14 d | 1–90 d | Customer | Live |
 | `business.technicalDailyLimit` | zero | zero to the country limit | Institution, Customer | Four-eyes |
+| `business.softwareClockSkew` | 60 s | 10–60 s | Installation | Four-eyes |
 | `business.reminderPlan` | 3, 10 and 20 days after due date | 0–5 reminders | Institution, Customer | Live |
 | `business.debitReserve` | 10% of the debits that can still come back | 0–100% | Country, Institution | Four-eyes |
 
@@ -839,7 +840,7 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | `ApiGetStatus` of a salary file gives the state only | A sum of one line is one salary | `BUS-050` |
 | Attention: a requirement is asked for payments, for every account, the start of every band and known and new receivers; a person who holds rights to add suppliers and to pay is named as in `TryRules`; a user without any known sign-in counts as unused; sign-ins of at most 100 users are asked, and where one is not answered both codes are left out | The stricter reading; `identity` is asked per person | `BUS-116` |
 | A draft that is sent again takes the supplier of that moment; a file whose supplier changed is not released, also between its last check and the release | A removed or changed receiver is never paid by an old judgement | `BUS-063` |
-| A signed call is verified through `verifies` and the engine submits the payment through `submit`; unjoined both refuse. The time may be off by 5 minutes (`signature_skew`, no key in §9 yet) | Another module keeps the key code and the engine | Question to the lead |
+| A signed call is verified through `verifies` and the engine submits the payment through `submit`; unjoined both refuse. The time may be off by `business.softwareClockSkew` | Another module keeps the key code and the engine | Question to the lead |
 | Revoking software ends its access; orders it has made still wait for persons, who may decline them | No money moves without them | `BUS-101` |
 | The database itself refuses: no decision (`NULL`), a wallet of another company, a proposer or confirmer of a supplier who is no user with that right, a comment of a non-user, a file order of another than the uploader, a right given by staff, a draft sent while suspended or closing | A program that was taken over gets no further than a person | Change the functions of 0340 to 0349 |
 | Days and delays are those of the database: a substitution is judged by its clock, a caller cannot make an execution day come earlier, a single owner waits 24 h at least and the review keeps the lowest bounds of §9 | A caller could name any day or zero | `BUS-007`, `BUS-028`, `BUS-113` |

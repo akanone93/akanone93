@@ -53,7 +53,7 @@ async fn a_key_needs_two_persons_and_only_a_public_part_comes_in() {
     assert!(by_hand.unwrap_err().contains("42501"));
 }
 
-// Verifies: MKT-121.
+// Verifies: MKT-121, SCR-004.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_call_is_taken_once_in_time_and_only_under_a_living_key() {
     let world = World::new().await;

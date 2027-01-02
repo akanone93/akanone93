@@ -513,7 +513,7 @@ Server calls of partners carry the partner signature of `MKT-121`; `none` means 
 | `market.stopComplaintCount` | 10 | 2–1,000 | Institution, by partner | Live |
 | `market.stopMinCalls` | 200 | 10–100,000 | Institution | Live |
 | `market.stopWindow` | 15 min | 5 min–24 h | Institution | Live |
-| `market.codeLifetime` | 60 s | 10 s–5 min | Installation, Institution | Live |
+| `market.codeLifetime` | 60 s | 10–60 s | Installation, Institution | Live |
 | `market.deletionDays` | 30 d | 1–90 d | Country, Institution | Four-eyes |
 | `market.requestLifetime` | 15 min | 2 min–24 h | Institution, by partner | Live |
 | `market.noticeRetry` | 72 h | 1 h–7 d | Institution | Live |

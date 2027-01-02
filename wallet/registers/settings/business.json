@@ -176,6 +176,17 @@
       ]
     },
     {
+      "bounds": "10–60 s",
+      "change": "Four-eyes",
+      "default": "60 s",
+      "keys": [
+        "business.softwareClockSkew"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
       "bounds": "0–5 reminders",
       "change": "Live",
       "default": "3, 10 and 20 days after due date",
