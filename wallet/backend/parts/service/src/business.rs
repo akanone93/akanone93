@@ -42,7 +42,7 @@ struct Peers {
     accounts: hmac::Key,
 }
 
-/// The settings in force. How far the clock of company software may be off is no setting.
+/// The settings in force.
 fn settings(chosen: &Chosen) -> Result<Settings, ConfigFault> {
     let wrong = |key| ConfigFault::Invalid(key, "a value within its bounds");
     let days = chosen.numbers("business.reminderPlan")?.into_iter();
@@ -69,7 +69,7 @@ fn settings(chosen: &Chosen) -> Result<Settings, ConfigFault> {
         debit_reserve: u8::try_from(reserve).map_err(|_| wrong("business.debitReserve"))?,
         user_review_period: chosen.span("business.userReviewPeriod")?,
         user_review_grace: chosen.span("business.userReviewGrace")?,
-        signature_skew: Settings::default().signature_skew,
+        signature_skew: chosen.span("business.softwareClockSkew")?,
     })
 }
 

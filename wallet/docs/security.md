@@ -623,7 +623,7 @@ A major change is a change of sign-in, confirmation, PIN, keys, zones, guard, wa
 | `SCR-001` | For each standard of §1 a mapping file **MUST** name, for every control, the requirements and the evidence, or the reason why the control does not apply. A control without an entry, or an entry without evidence, **MUST** fail `reqcheck`. | U, R | Medium | WIP |
 | `SCR-002` | The wallet system **MUST NOT** receive, store, process or transmit a full card number, a card security code or a card PIN in any part, connector, plugin, file or log. | S, E | High | WIP |
 | `SCR-003` | If a free text contains 13 to 19 digits in a row whose check digit is valid, also inside a longer row of digits, and also with one character between them that is neither a letter nor a digit, then the number **MUST NOT** be stored, logged or passed on. The operation refuses the text or keeps only the last four digits. | U, P, S | High | WIP |
-| `SCR-004` | The interfaces of merchants, companies and partners **MUST** follow the FAPI 2.0 Security Profile: the client proves its identity with a registered key or certificate, access tokens are bound to that key, and access granted by a customer uses pushed authorisation requests, PKCE and codes that work once and for at most 60 s. | C, S | High | SPEC |
+| `SCR-004` | The interfaces of merchants, companies and partners **MUST** follow the FAPI 2.0 Security Profile: the client proves its identity with a registered key or certificate, access tokens are bound to that key, and access granted by a customer uses pushed authorisation requests, PKCE and codes that work once and for at most 60 s. | C, S | High | WIP |
 | `SCR-010` | When a change adds an interface, a file format, a connector type, a right or a place where data is stored, the same pull request **MUST** add its threats and controls to §2.4 and to the rows of the [breach analysis](breach-analysis.md), or record that the existing rows cover them. | R | High | WIP |
 
 ### 10.2 Methods
@@ -681,7 +681,7 @@ Error answers follow `ARC-031` and `ARC-062`: no internal detail, and the same t
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SCR-060` | An uploaded file **MUST** first be written to the quarantine area. It **MUST** be released only when its size, its type as found in the content and its number of pages are allowed and the file scanning service has found it clean. If the service does not answer, then the file **MUST** stay in quarantine. | S, F | High | WIP |
-| `SCR-061` | A file from outside **MUST** be shown only from a web origin of its own, through an address that is valid for one person and at most 5 min. A picture **MUST** be decoded and written anew without its metadata; a PDF file **MUST** be shown as pictures made by `worker`. | S, E | High | SPEC |
+| `SCR-061` | A file from outside **MUST** be shown only from a web origin of its own, through an address that is valid for one person and at most 5 min. A picture **MUST** be decoded and written anew without its metadata; a PDF file **MUST** be shown as pictures made by `worker`. | S, E | High | WIP |
 | `SCR-062` | The content of a QR code, deep link, push message or clipboard **MUST** only fill fields or open a page of the app. It **MUST NOT** confirm, send or change anything or open a web address, and the payee shown **MUST** be the one found by the cell. | S, P, E | High | SPEC |
 
 ### 10.7 Portals, sessions and app

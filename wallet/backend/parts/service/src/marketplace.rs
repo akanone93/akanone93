@@ -393,7 +393,7 @@ mod tests {
             ("market.stopComplaintCount", "11"),
             ("market.stopMinCalls", "201"),
             ("market.stopWindow", "16 min"),
-            ("market.codeLifetime", "61 s"),
+            ("market.codeLifetime", "59 s"),
             ("market.deletionDays", "32 d"),
             ("market.requestLifetime", "17 min"),
             ("market.noticeRetry", "73 h"),
@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(now.rollout_steps, [20_000, 1_000_000]);
         assert_eq!((now.step_seconds, now.stop_window_seconds), (7_200, 960));
         assert_eq!((now.stop.error_share, now.stop.complaints), (25_000, 11));
-        assert_eq!((now.stop_min_calls, now.code_seconds), (201, 61));
+        assert_eq!((now.stop_min_calls, now.code_seconds), (201, 59));
         assert_eq!(
             (now.request_seconds, now.notice_retry_seconds),
             (1_020, 262_800)

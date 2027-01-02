@@ -93,7 +93,7 @@
       ]
     },
     {
-      "bounds": "10 s–5 min",
+      "bounds": "10–60 s",
       "change": "Live",
       "default": "60 s",
       "keys": [

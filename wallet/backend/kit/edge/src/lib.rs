@@ -6,6 +6,7 @@
 //! ([`setup`]), and an origin for browsers ([`site`], [`pages`], [`browser`]). It holds no code
 //! that speaks to a database (`ARC-080`).
 
+pub mod address;
 pub mod browser;
 pub mod follow;
 pub mod network;

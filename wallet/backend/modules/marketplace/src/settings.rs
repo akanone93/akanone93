@@ -202,7 +202,7 @@ impl Settings {
                 within(self.stop_window_seconds, 300, 86_400),
                 "market.stopWindow",
             ),
-            (within(self.code_seconds, 10, 300), "market.codeLifetime"),
+            (within(self.code_seconds, 10, 60), "market.codeLifetime"),
             (within(self.deletion_days, 1, 90), "market.deletionDays"),
             (
                 within(self.request_seconds, 120, 86_400),
