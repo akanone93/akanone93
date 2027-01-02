@@ -266,6 +266,7 @@ kit_db::queries! {
         RowId, String, i64, i64, i32, At, Option<i64>, Option<String>);
     write SettleClaim = "queries/decide_claim.sql":
         (RowId, i64, &'a str, &'a [u8], &'a str, &'a str) -> ();
+    read DeceptionsLate = "queries/deceptions_late.sql": (bool) -> (i64, i64);
     read ClaimsWatched = "queries/claims_watched.sql": () -> (RowId, RowId, RowId, At, i16);
     write ClaimWarned = "queries/claim_warned.sql": (RowId, i16) -> ();
     read ClaimsUnpaid = "queries/claims_unpaid.sql":

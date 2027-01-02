@@ -7,7 +7,7 @@
 use kit_ids::{DisputeId, Instant, MovementId};
 use kit_money::Money;
 use serde_json::json;
-use support::{SupportDispute, SupportError, TrickedRule, op};
+use support::{Alert, SupportDispute, SupportError, TrickedRule, op};
 
 use crate::calls::{invalid, own};
 use crate::decisions::signed;
@@ -339,6 +339,33 @@ async fn staff_are_alerted_at_half_and_near_the_end_of_each_time() {
     );
     world.work().await;
     assert_eq!(codes(&world), "decision_half,decision_near,refund_near");
+}
+
+// Verifies: SUP-095.
+#[tokio::test]
+async fn the_watch_hears_of_a_passed_time_and_of_a_time_that_is_not_named() {
+    let mut law = xu();
+    law.refund_hours = None;
+    let world = World::place(law, &[(1, 90_000)]).await;
+    world.tricked(1, &[1]).await.unwrap();
+    let ahead = "UPDATE support.dispute SET due_at = now() + interval '40 hours'";
+    world.set("dispute", ahead);
+    world.stub.state().alerts.clear();
+    world.work().await;
+    let heard = |world: &World| {
+        let alerts = std::mem::take(&mut world.stub.state().alerts);
+        let late = alerts.iter().any(|a| matches!(a, Alert::DeceptionLate(1)));
+        let unnamed = |a: &Alert| matches!(a, Alert::DeceptionPeriodMissing(1));
+        (late, alerts.iter().any(unnamed))
+    };
+    assert_eq!(heard(&world), (false, true));
+    world.set(
+        "dispute",
+        "UPDATE support.dispute SET opened_at = now() - interval '2 hours',
+         due_at = now() - interval '1 hour'",
+    );
+    world.work().await;
+    assert_eq!(heard(&world), (true, true));
 }
 
 /// The next number of a simple generator with a fixed start: a failing run is repeated as is.
